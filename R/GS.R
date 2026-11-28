@@ -3081,7 +3081,7 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       if(m<nSub){
         # As for the direct fit, but REML alone does not form the eigenvectors
         # of the record cross product
-        vcDoubles = nSub*m+4*m^2+nT^2*nSub+optimDoubles+fixDoubles
+        vcDoubles = nSub*m+5*m^2+nT^2*nSub+optimDoubles+fixDoubles
       }else{
         vcDoubles = 4*nSub^2+nT^2*nSub+optimDoubles+fixDoubles
       }
@@ -3160,9 +3160,11 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       fixDoubles = 2*nT*q^2+4*q^2+5*n*q
       if(m<n){
         # Rotation by the eigenvectors of the marker cross product, which is
-        # held, symmetrized and decomposed, and the eigenvectors of the record
-        # cross product formed from them, plus one small inverse per record
-        doubles = 2*n*m+4*m^2+nT^2*n+optimDoubles+fixDoubles
+        # held, symmetrized and copied into the eigensolver, with its
+        # eigenvectors and their scaled copy, as for one trait, and the
+        # eigenvectors of the record cross product formed from them, plus one
+        # small inverse per record
+        doubles = 2*n*m+5*m^2+nT^2*n+optimDoubles+fixDoubles
       }else{
         # Rotation by the eigenvectors of the record cross product, which
         # is held, symmetrized and decomposed
