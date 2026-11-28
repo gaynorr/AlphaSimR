@@ -2020,10 +2020,9 @@ public:
         }
       }
     }
-    multTerms(Tt, d.planes, d.ploidy, d.terms, d.offset, Ut, tabs,
-              d.nThreads);
+    rowsTerms(Tt, Ut);
     Tt -= (Tt*d.fd.Q)*d.fd.Q.t(); // S applied to each trait
-    multTermsT(Wt, d.planes, d.ploidy, d.terms, d.offset, Tt, d.nThreads);
+    rowsTermsT(Wt, Tt);
     for(arma::uword b=0; b<nB; ++b){
       out[b] = *in[b];
       for(arma::uword t=0; t<d.nTerm; ++t){
@@ -2090,7 +2089,7 @@ public:
     const arma::uword nT = d.nT;
     const arma::uword nB = (nT>0) ? Tin.n_rows/nT : 0;
     sizeWork(Tin.n_rows);
-    multTermsT(Wt, d.planes, d.ploidy, d.terms, d.offset, Tin, d.nThreads);
+    rowsTermsT(Wt, Tin);
     std::vector<arma::mat> Bt(nB);
     for(arma::uword b=0; b<nB; ++b){
       Bt[b].set_size(nR(), d.nLoci);
@@ -2120,8 +2119,7 @@ public:
   // row of each for every trait of every block
   void fitted(arma::mat& Tout, const std::vector<arma::mat>& Uin){
     sizeWork(Uin[0].n_rows);
-    multTerms(Tout, d.planes, d.ploidy, d.terms, d.offset, Uin, tabs,
-              d.nThreads);
+    rowsTerms(Tout, Uin);
   }
 
   // Solves the equations for each A[b] from the right hand side B[b], with
@@ -2174,6 +2172,62 @@ private:
   // Sizes the workspace for nRow rows of traits, nT for each block. Only a
   // change of size reallocates it, and every product overwrites what it
   // uses, so nothing needs clearing.
+  // multTerms and multTermsT over every row of Ut or Tin. The fixed loops
+  // take at most maxFixedTraits rows, and a product with more took the
+  // general loops, which cost about twice as much per row: at 20,000 records
+  // and 4,000 markers a product took 0.036 seconds with 8 rows and 0.084 with
+  // 9. A wider product is therefore taken maxFixedTraits rows at a time, each
+  // a pass over the genotypes of its own. Each row's result depends only on
+  // that row, so the passes give what one would, up to the order of the sums
+  // within the fixed loops.
+  bool chunkRows(arma::uword nRow) const{
+    return (nRow>maxFixedTraits) &&
+      fixedTemplated(d.ploidy, maxFixedTraits, d.terms);
+  }
+
+  void rowsTerms(arma::mat& Tout, const std::vector<arma::mat>& Uin){
+    const arma::uword nRow = Uin[0].n_rows;
+    if(!chunkRows(nRow)){
+      multTerms(Tout, d.planes, d.ploidy, d.terms, d.offset, Uin, tabs,
+                d.nThreads);
+      return;
+    }
+    std::vector<arma::mat> Uc(d.nTerm);
+    arma::mat Tc, tabc;
+    for(arma::uword r0=0; r0<nRow; r0+=maxFixedTraits){
+      const arma::uword r1 = std::min(nRow, r0+maxFixedTraits);
+      for(arma::uword t=0; t<d.nTerm; ++t){
+        Uc[t] = Uin[t].rows(r0, r1-1);
+      }
+      Tc.set_size(r1-r0, d.nInd);
+      tabc.set_size(32*(r1-r0)*d.nTerm, d.planes.n_cols);
+      multTerms(Tc, d.planes, d.ploidy, d.terms, d.offset, Uc, tabc,
+                d.nThreads);
+      Tout.rows(r0, r1-1) = Tc;
+    }
+  }
+
+  void rowsTermsT(std::vector<arma::mat>& Wout, const arma::mat& Tin){
+    const arma::uword nRow = Tin.n_rows;
+    if(!chunkRows(nRow)){
+      multTermsT(Wout, d.planes, d.ploidy, d.terms, d.offset, Tin,
+                 d.nThreads);
+      return;
+    }
+    std::vector<arma::mat> Wc(d.nTerm);
+    for(arma::uword r0=0; r0<nRow; r0+=maxFixedTraits){
+      const arma::uword r1 = std::min(nRow, r0+maxFixedTraits);
+      for(arma::uword t=0; t<d.nTerm; ++t){
+        Wc[t].set_size(r1-r0, d.nLoci);
+      }
+      multTermsT(Wc, d.planes, d.ploidy, d.terms, d.offset,
+                 Tin.rows(r0, r1-1), d.nThreads);
+      for(arma::uword t=0; t<d.nTerm; ++t){
+        Wout[t].rows(r0, r1-1) = Wc[t];
+      }
+    }
+  }
+
   void sizeWork(arma::uword nRow){
     if((Tt.n_rows==nRow) && (Tt.n_cols==d.nInd) &&
        (tabs.n_rows==32*nRow*d.nTerm)){
@@ -2224,12 +2278,13 @@ private:
 // use five samples, and a prototype found five as accurate as ten, so five
 // are the default. Four were enough on RRBLUP_D at 20,000 records, but on
 // 2,000 records the worst of five seeds fell from a correlation with the
-// predictions of the direct fit of 0.9996 to 0.997. Eight or more would take
-// the products past maxFixedTraits rows onto the general loops, which ten
-// samples made twice as slow. The deviates come from substreams of a generator seeded from R's
-// state, one for each block of markers of each term and each block of
-// records, with the blocks fixed by the size of the problem, so the draws
-// and the fit do not depend on the number of threads.
+// predictions of the direct fit of 0.9996 to 0.997. With eight or more the
+// products are taken in passes of maxFixedTraits rows, see rowsTerms, which
+// cost about as much per row as one pass. The deviates come from substreams
+// of a generator seeded from R's state, one for each block of markers of
+// each term and each block of records, with the blocks fixed by the size of
+// the problem, so the draws and the fit do not depend on the number of
+// threads.
 //
 // Average information. With the working variates f_k = M_k*u_k/theta_k and
 // f_e = e/theta_e, twice the average information is F'*P*F, which with the
