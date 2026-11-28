@@ -59,6 +59,8 @@ Rcpp::List remlMultiKernelGram(const arma::mat& Y, const arma::mat& X,
 arma::uvec deflationSubset(arma::uword nInd, arma::uword nSub);
 void applyDeflation(arma::vec& v, const arma::mat& W, const arma::vec& shrink,
                     int nThreads);
+void applyDeflationMulti(arma::mat& V, const arma::mat& W, const arma::mat& S,
+                         int nThreads);
 
 namespace {
 
@@ -1540,8 +1542,9 @@ struct PcgReport{
 // of every block that needs one are taken together, in one pass over the
 // genotypes, because a pass costs far less than one per block.
 // applyCoef(out, in) is that batched product, for a list of pointers to the
-// blocks in, and precondition(Z, R) one block's product with the inverse of
-// the preconditioner. lamMax is the largest diagonal entry of the
+// blocks in, and precondition(Z, R) the products with the inverse of the
+// preconditioner of the blocks R points to, into those Z points to, batched
+// in the same way, because the deflation is far larger than a block. lamMax is the largest diagonal entry of the
 // coefficient matrix. Within a block the terms and traits share one
 // recurrence, because the terms are coupled through the records. With warm
 // set the iteration starts from A as given, which the caller has projected,
@@ -1634,6 +1637,9 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
   const arma::uword nB = B.size();
   const arma::uword maxRestart = 20;
   enum class State { restart, iterate, done };
+  // What a block preconditioned for: the first search direction of a
+  // restart, or the next one of the recurrence
+  enum class Wait { none, restart, step };
   struct Block{
     arma::mat R, Z, Ap, P, Aprev;
     arma::vec rowTol, prevNorm;
@@ -1643,6 +1649,7 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
     double rz = 0.0;
     arma::uword restart = 0;
     State state = State::restart;
+    Wait wait = Wait::none;
   };
   std::vector<Block> blk(nB);
   PcgReport report;
@@ -1659,7 +1666,8 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
   };
 
   // A restart once the residual of block b is in hand: the tests for
-  // convergence, rounding and a stall, then the first search direction
+  // convergence, rounding and a stall. A block that goes on waits for its
+  // first search direction from the preconditioner.
   auto restartFrom = [&](arma::uword b){
     Block& k = blk[b];
     PcgStatus& s = report.status[b];
@@ -1698,17 +1706,7 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
       stop(b, false);
       return;
     }
-    precondition(k.Z, k.R);
-    k.P = k.Z;
-    k.rz = arma::accu(k.R%k.Z);
-    if(!(k.rz>0.0)){
-      // The residual is at rounding level in every direction the
-      // preconditioner sees
-      stop(b, true);
-      return;
-    }
-    k.Aprev = A[b];
-    k.state = State::iterate;
+    k.wait = Wait::restart;
   };
 
   // The recurrence has claimed convergence, so the next restart follows
@@ -1720,6 +1718,52 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
       stop(b, false);
     }else{
       k.state = State::restart;
+    }
+  };
+
+  // Every block waiting for the preconditioner gets it in one batched call,
+  // which reads the deflation once for all of them, and then goes on
+  std::vector<arma::mat*> zOut;
+  std::vector<const arma::mat*> rIn;
+  auto preconditionWaiting = [&](){
+    zOut.clear();
+    rIn.clear();
+    for(arma::uword b=0; b<nB; ++b){
+      if(blk[b].wait!=Wait::none){
+        zOut.push_back(&blk[b].Z);
+        rIn.push_back(&blk[b].R);
+      }
+    }
+    if(rIn.empty()){
+      return;
+    }
+    precondition(zOut, rIn);
+    for(arma::uword b=0; b<nB; ++b){
+      Block& k = blk[b];
+      if(k.wait==Wait::restart){
+        k.wait = Wait::none;
+        k.P = k.Z;
+        k.rz = arma::accu(k.R%k.Z);
+        if(!(k.rz>0.0)){
+          // The residual is at rounding level in every direction the
+          // preconditioner sees
+          stop(b, true);
+          continue;
+        }
+        k.Aprev = A[b];
+        k.state = State::iterate;
+      }else if(k.wait==Wait::step){
+        k.wait = Wait::none;
+        double rzNew = arma::accu(k.R%k.Z);
+        if(!(rzNew>0.0)){
+          // Nothing the preconditioner can see is left in the residual, so
+          // there is no direction left to search in
+          claim(b);
+          continue;
+        }
+        k.P = k.Z+(rzNew/k.rz)*k.P;
+        k.rz = rzNew;
+      }
     }
   };
 
@@ -1744,6 +1788,7 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
       restartFrom(b);
     }
   }
+  preconditionWaiting();
 
   std::vector<const arma::mat*> in;
   std::vector<arma::uword> who;
@@ -1801,17 +1846,9 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
         claim(b);
         continue;
       }
-      precondition(k.Z, k.R);
-      double rzNew = arma::accu(k.R%k.Z);
-      if(!(rzNew>0.0)){
-        // Nothing the preconditioner can see is left in the residual, so
-        // there is no direction left to search in
-        claim(b);
-        continue;
-      }
-      k.P = k.Z+(rzNew/k.rz)*k.P;
-      k.rz = rzNew;
+      k.wait = Wait::step;
     }
+    preconditionWaiting();
   }
   return report;
 }
@@ -1982,13 +2019,40 @@ public:
     }
   }
 
-  void precondition(arma::mat& Z, const arma::mat& R) const{
+  // Products with the inverse of the preconditioner, Z[b] = P^-1*R[b]. With
+  // more than one block the deflation is applied to all of them together by
+  // applyDeflationMulti, which reads W once and gives each block exactly the
+  // result applyDeflation gives it on its own.
+  void precondition(std::vector<arma::mat*>& Z,
+                    const std::vector<const arma::mat*>& R) const{
+    const arma::uword nB = R.size();
     if(defl.W.n_cols==0){
-      applyScale(Z, R, P);
+      for(arma::uword b=0; b<nB; ++b){
+        applyScale(*Z[b], *R[b], P);
+      }
+    }else if(nB==1){
+      applyDeflatedPrecond(*Z[0], *R[0], defl, d.nThreads);
     }else{
-      applyDeflatedPrecond(Z, R, defl, d.nThreads);
+      // One row of V for each block, its scaled residual laid out as the rows
+      // of W are, direction within marker
+      const arma::uword nR = R[0]->n_rows;
+      const arma::uword nLoci = R[0]->n_cols;
+      arma::mat V(nB, nR*nLoci);
+      for(arma::uword b=0; b<nB; ++b){
+        arma::mat Vb = *R[b];
+        Vb.each_col() %= defl.sqrtS;
+        V.row(b) = arma::vectorise(Vb).t();
+      }
+      arma::mat S = arma::repmat(defl.shrink, 1, nB);
+      applyDeflationMulti(V, defl.W, S, d.nThreads);
+      for(arma::uword b=0; b<nB; ++b){
+        *Z[b] = arma::reshape(V.row(b), nR, nLoci);
+        Z[b]->each_col() %= defl.sqrtS;
+      }
     }
-    project(Z);
+    for(arma::uword b=0; b<nB; ++b){
+      project(*Z[b]);
+    }
   }
 
   // Removes the directions the records cannot see, see deflateUnseen
@@ -2047,7 +2111,8 @@ public:
                        const std::vector<const arma::mat*>& in){
       applyCoef(out, in);
     };
-    auto prec = [this](arma::mat& Z, const arma::mat& R){
+    auto prec = [this](std::vector<arma::mat*>& Z,
+                       const std::vector<const arma::mat*>& R){
       precondition(Z, R);
     };
     auto proj = [this](arma::mat& R){
