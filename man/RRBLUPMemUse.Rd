@@ -10,7 +10,7 @@ RRBLUPMemUse(
   model = "RRBLUP",
   nTraits = 1L,
   nFixEff = 1L,
-  fastMode = FALSE,
+  direct = TRUE,
   nSubsample = NULL,
   useEM = TRUE
 )
@@ -25,7 +25,7 @@ that fits it. One of "RRBLUP", "RRBLUP2", "RRBLUP_D", "RRBLUP_D2",
 "RRBLUP_GCA", "RRBLUP_GCA2", "RRBLUP_SCA" or "RRBLUP_SCA2".
 The older values "REG", "GCA" and "SCA" are still accepted and are read as
 "RRBLUP", "RRBLUP_GCA" and "RRBLUP_SCA", and "fastRRBLUP" is read as
-"RRBLUP" with fastMode TRUE.}
+"RRBLUP" with direct FALSE.}
 
 \item{nTraits}{the number of traits fitted at once.
 \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}},
@@ -35,24 +35,23 @@ the numbered models fit one.}
 \item{nFixEff}{the number of fixed effect levels, which is the number of
 distinct values in the population's fixEff slot.}
 
-\item{fastMode}{whether to estimate the memory of the fast mode of
-\code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}}
-or \code{\link{RRBLUP_SCA}}. Ignored by every other model. A model given
-fastMode TRUE uses fast mode only where it is expected to be faster, and
-otherwise needs the memory estimated with fastMode FALSE.}
+\item{direct}{whether the model is fitted directly, as with direct TRUE
+in \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}}
+and \code{\link{RRBLUP_SCA}}, or by conjugate gradient. Ignored by every
+other model.}
 
 \item{nSubsample}{the number of records used to estimate variance
-components in fast mode. Ignored when fastMode is FALSE, by the models
-without a fast mode, and in fast mode when Vu and Ve are supplied. NULL,
+components with direct FALSE by \code{\link{RRBLUP}}, and by the other
+models for several traits. Ignored otherwise, and when useEM is FALSE.
+NULL,
 the default, uses the model's own default: 5000 for \code{\link{RRBLUP}},
 10000 for \code{\link{RRBLUP_D}} and \code{\link{RRBLUP_GCA}}, and
 15000 for \code{\link{RRBLUP_SCA}}.}
 
 \item{useEM}{whether the variance components will be estimated. FALSE is
 for a numbered model with useEM FALSE, or for an unnumbered model given Vu
-and Ve, or varComp, with fastMode FALSE, which solves one trait without
-estimating them. Ignored in fast mode, where nSubsample and supplying Vu
-and Ve decide it.}
+and Ve, or varComp, which solves without estimating them. With direct
+TRUE that is for one trait only.}
 }
 \value{
 Returns an estimate for the required gigabytes of RAM
@@ -71,7 +70,7 @@ the genotypes of the loci that are not markers.
 The models differ in what they have to hold in memory, and the differences
 are large enough to decide which one is usable.
 
-\code{\link{RRBLUP}} with fastMode TRUE reads the genotypes as one byte
+\code{\link{RRBLUP}} with direct FALSE reads the genotypes as one byte
 per locus, then frees them and iterates over a copy packed to one bit per
 allele, so it holds no square matrix of all the records or all the
 markers. Its estimate is
@@ -101,23 +100,26 @@ With the variance components fixed, which is useEM false, the numbered
 models write the model on the records instead when there are fewer
 records than marker effects, so their estimate depends on useEM, and with
 useEM false it grows with the number of records once the marker effects
-outnumber them. The unnumbered models given Vu and Ve with fastMode FALSE
+outnumber them. The unnumbered models given Vu and Ve with direct TRUE
 use the solver of the REML fit of the GCA, SCA and dominance models,
 with a single term for \code{\link{RRBLUP}}, and are estimated as that
 fit is, which is an upper bound.
 
-The GCA, SCA and dominance models with fastMode TRUE hold the markers
+The GCA, SCA and dominance models with direct FALSE hold the markers
 packed to one bit per allele, assumed here to be a diploid's two bits per
 marker, and no square matrix of the markers or the records. Their
 iteration holds a few matrices of markers by terms and traits. It also
 holds the eigenvectors
 its preconditioner deflates, each with one value per marker, term and
 trait, in as much memory as the 1,000 of \code{\link{RRBLUP}} for one
-trait. Before that, the variance
-components are estimated by the same model on the subset of records,
-given each term's markers or, with more markers than records in the
-subset, a factor of their cross product, which holds a square matrix of
-the subset for each term.
+trait. The variance components of one trait are estimated on every
+record, which solves the records together with five sets of simulated
+records, so the iteration holds six times as much, along with the random
+deviates the simulated records are made from. For several traits they are
+estimated first, by the same model on the subset of records, given each
+term's markers or, with more markers than records in the subset, a factor
+of their cross product, which holds a square matrix of the subset for
+each term.
 
 The GCA, SCA and dominance models fit more than one random effect. They
 work with whichever of two forms is cheaper: a square matrix of the
@@ -134,10 +136,10 @@ needed grows with the square of the number of traits.
 RRBLUPMemUse(nInd=1000, nMarker=5000)
 
 # The same training data, fitted several ways
-RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", fastMode=TRUE)
+RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", direct=FALSE)
 RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP")
 RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA")
-RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", fastMode=TRUE)
+RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", direct=FALSE)
 
 # RRBLUP with more markers than records, estimating the variance
 # components and given them

@@ -209,7 +209,7 @@ matter of memory and speed.
 | GCA of inbreds in a two-pool hybrid program | `RRBLUP_GCA` | `"female"`, `"male"` |
 | Performance of a specific single cross | `RRBLUP_SCA` | `"gv"` |
 | Several correlated traits at once | Any of the above with `traits=1:n` | as for one trait |
-| Training population too large to fit | Any of the above with `fastMode=TRUE` | as for that model |
+| Training population too large to fit | Any of the above with `direct=FALSE` | as for that model |
 
 **`RRBLUP`** is the default choice. It fits additive marker effects. If
 you are unsure, start here. Every model in this table can also fit
@@ -241,16 +241,16 @@ notes that no consistent benefit over `RRBLUP_GCA` has been observed in
 `AlphaSimR`'s own testing, so it is worth checking both in your own
 simulation rather than assuming the more complex model wins.
 
-**`fastMode=TRUE`** is the escape hatch for size. `RRBLUP`, `RRBLUP_D`,
+**`direct=FALSE`** is the escape hatch for size. `RRBLUP`, `RRBLUP_D`,
 `RRBLUP_GCA` and `RRBLUP_SCA` all take it. Each still fits the same model,
-but never forms a square matrix to solve it, so its memory cost stays close
-to the cost of the genotypes themselves and of the subset of records it
-uses for the variance components. Use it when the training population has
-grown large enough that the default mode will not fit. Fast mode is a
-request rather than a command: the cost of both ways of fitting is
-estimated, and fast mode is used only when it is expected to take less than
-half as long, and never when `nSubsample` covers every record. Otherwise the
-model is fitted exactly as without it.
+but solves it by conjugate gradient on the genotypes and never forms a
+square matrix to do so, so its memory cost stays close to the cost of the
+genotypes themselves. Use it when the training population has grown large
+enough that the default, direct, fit is slow or will not fit in memory.
+`RRBLUP`, and the other models fitted to several traits, estimate the
+variance components on a subset of the records; `RRBLUP_D`, `RRBLUP_GCA`
+and `RRBLUP_SCA` estimate those of one trait on every record, as described
+below.
 
 ### Fitting several traits
 
@@ -258,9 +258,9 @@ Giving `traits` more than one trait fits a multiple trait model. The
 marker effects of the traits are correlated, as are their errors, and
 both covariance matrices are estimated by REML, so a trait with a low
 heritability can borrow information from a correlated trait with a high
-one. `RRBLUP`, in either mode, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`
-all do this, except that variance components supplied outside fast mode
-are for one trait. Every trait must be recorded on every individual in the
+one. `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` all do this,
+fitted directly or not, except that variance components supplied with
+`direct=TRUE` are for one trait. Every trait must be recorded on every individual in the
 training population, and a missing value stops the fit.
 
 The example below uses two correlated traits with dominance, the second
@@ -310,11 +310,11 @@ as fitting the traits one at a time. The dominance and hybrid models
 cannot use that rotation. Every record and every marker effect is counted
 once per trait, so a fit to three traits can take several times as long
 as three single trait fits; `RRBLUPMemUse` takes the number of traits into
-account. With `fastMode=TRUE`, the solve for the marker effects keeps its
+account. With `direct=FALSE`, the solve for the marker effects keeps its
 memory close to the size of the genotypes however many traits are fitted, but
-the variance components are still estimated by the default mode's REML on the
-`nSubsample` records, and that fit grows with the number of traits just as the
-default mode does. For several traits on a large training population it
+the variance components of several traits are still estimated by the direct
+REML on the `nSubsample` records, and that fit grows with the number of
+traits just as the direct fit does. For several traits on a large training population it
 dominates both the time and the memory. Passing an earlier fit as `varComp`,
 supplying `Vu` and `Ve`, or a smaller `nSubsample` avoids it, as described
 next.
@@ -336,18 +336,18 @@ cor(ebv(candidates)[, 1], gv(candidates)[, 1])
 ```
 
 The work reduces to a single solve of the mixed model equations, which is
-quick. In the default mode that solve is direct, written on whichever of
-the markers and the records is the smaller, and it is for one trait. With
-`fastMode=TRUE` the solve is by fast mode's conjugate gradient, and works
+quick. With the default, `direct=TRUE`, that solve is written on
+whichever of the markers and the records is the smaller, and it is for one
+trait. With `direct=FALSE` the solve is by conjugate gradient, and works
 for any number of traits. Refitting the multiple trait dominance model from
 above with its own variance components gives the same predictions:
 
 ```{r}
-mvFast = RRBLUP_D(trainPop2, traits = 1:2, fastMode = TRUE,
+mvFast = RRBLUP_D(trainPop2, traits = 1:2, direct = FALSE,
                   varComp = mvModel, simParam = SP2)
 candidatesFast = setEBV(candidates2, mvFast, simParam = SP2)
 
-# The default mode's predictions and fast mode's agree
+# The direct and conjugate gradient predictions agree
 diag(cor(ebv(candidatesFast), ebv(candidates2)))
 ```
 
@@ -370,7 +370,7 @@ of the dominance and hybrid models, so this call is the same as the one
 above:
 
 ```{r eval=FALSE}
-mvFast = RRBLUP_D(trainPop2, traits = 1:2, fastMode = TRUE,
+mvFast = RRBLUP_D(trainPop2, traits = 1:2, direct = FALSE,
                   Vu = mvModel@Vu, Ve = mvModel@Ve, simParam = SP2)
 ```
 
@@ -385,7 +385,7 @@ the model, so a fit like that can be passed on as it is.
 The numbered functions `RRBLUP2`, `RRBLUP_D2`, `RRBLUP_GCA2` and
 `RRBLUP_SCA2` used to be the way to do this, and are deprecated. With
 `useEM=FALSE`, each gives the same result, to rounding, as its unnumbered
-counterpart given the same variance components with `fastMode=FALSE`. Left
+counterpart given the same variance components with `direct=TRUE`. Left
 to estimate the variance components, they use an EM algorithm, which is
 slower and less reliable than the REML of the unnumbered models.
 
@@ -482,23 +482,22 @@ the expensive one. Three cheaper options, in rough order of how much
 they give up:
 
 - Refit every cycle with the variance components held fixed, passing one
-  full fit from the start as `varComp`, for one trait in the default mode.
-- Refit every cycle with `fastMode=TRUE`, passing an earlier fit as
+  full fit from the start as `varComp`, for one trait with `direct=TRUE`.
+- Refit every cycle with `direct=FALSE`, passing an earlier fit as
   `varComp`, which leaves only the solve for the marker effects, whose cost
   grows far more slowly with the number of records than a full fit's. This
   also works for several traits and for the dominance and hybrid models.
-  Without supplied variance components, fast mode is used only when it is
-  expected to be faster, and most of its time goes on estimating them from
-  the subset of records, so re-estimating them only every few cycles saves
-  most of the time:
+  Without supplied variance components, most of the time goes on
+  estimating them, so re-estimating them only every few cycles saves most
+  of the time:
 
   ```{r eval=FALSE}
   if (cycle %% 5 == 1) {
     # Estimate the variance components afresh
-    gsModel = RRBLUP(trainPop, fastMode = TRUE, simParam = SP)
+    gsModel = RRBLUP(trainPop, direct = FALSE, simParam = SP)
   } else {
     # Reuse the last estimates
-    gsModel = RRBLUP(trainPop, fastMode = TRUE, varComp = gsModel,
+    gsModel = RRBLUP(trainPop, direct = FALSE, varComp = gsModel,
                      simParam = SP)
   }
   ```
@@ -656,21 +655,19 @@ The cost of these models is driven by the number of training records and
 the number of markers, and the balance between the two decides which
 implementation to use. `RRBLUPMemUse` estimates the memory required, and
 takes the model as the name of the function that fits it, with
-`fastMode` for the fast mode of a model:
+`direct` for how it is fitted:
 
 ```{r}
-RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP", fastMode = TRUE)
+RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP", direct = FALSE)
 RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP")
 RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP_SCA")
-RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP_SCA", fastMode = TRUE)
+RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP_SCA", direct = FALSE)
 ```
 
 The estimate covers the matrices the solvers hold at their peak, not the
 population object or the rest of the session, so it is a lower bound on
-what the simulation needs. With `fastMode = TRUE` it estimates fast mode
-itself. A model given `fastMode=TRUE` uses fast mode only when it is
-expected to be faster, and otherwise needs the memory estimated without it.
-`RRBLUPMemUse` is most useful for spotting the point at which a training
+what the simulation needs. With `direct = FALSE` it estimates the
+conjugate gradient fit. `RRBLUPMemUse` is most useful for spotting the point at which a training
 population outgrows the machine.
 
 ## What the models fit
@@ -759,16 +756,16 @@ row per record and trait or per marker effect and trait. Their cost
 therefore grows quickly with the number of traits, and `RRBLUPMemUse`
 takes the number of traits into account.
 
-**Given their variance components** with `fastMode=FALSE`, the models
+**Given their variance components** with `direct=TRUE`, the models
 estimate nothing. They evaluate the same model the REML of `RRBLUP_D`,
 `RRBLUP_GCA` and `RRBLUP_SCA` fits, with a single term for `RRBLUP`, once at
 the supplied values, on whichever of the variance matrix of the records and
 Henderson's equations is cheaper, and a term whose variance is zero is left
 out. `RRBLUPMemUse` with `useEM=FALSE` reports the memory this needs; without
 it, `RRBLUPMemUse` reports the memory of the full fit for each model and
-choice of mode.
+choice of `direct`.
 
-**`RRBLUP` with `fastMode=TRUE`** forms no square matrix to solve the model. It solves the mixed
+**`RRBLUP` with `direct=FALSE`** forms no square matrix to solve the model. It solves the mixed
 model equations by preconditioned conjugate gradient, iterating over the
 genotypes rather than over a stored coefficient matrix
 [@stranden1999Solving]. Neither the coefficient matrix nor a numeric copy of
@@ -778,39 +775,50 @@ shared across `nThreads`.
 
 It also differs in how it gets its variance components. REML needs a
 matrix decomposition costing the square of the number of records in
-memory and their cube in time, which is exactly what the fast mode exists
-to avoid, so it estimates the variance components from a random subset
-of the records. `nSubsample` sets the size of that subset and defaults
-to 3000. Variance components are nuisance parameters here, estimated far
+memory and their cube in time, which is exactly what conjugate gradient
+is used to avoid, so it estimates the variance components from a random
+subset of the records. `nSubsample` sets the size of that subset and
+defaults to 5000. Variance components are nuisance parameters here, estimated far
 more precisely than a breeding program needs, so a few thousand records
 give values good enough to shrink with - and the marker effects
 themselves are always solved for using every record. Passing an earlier
 fit as `varComp`, or supplying `Vu` and `Ve`, skips the estimation
 entirely. Fitted to several traits, it estimates
-covariance matrices by the multiple trait REML of `RRBLUP`'s default mode on the same
+covariance matrices by the multiple trait REML of `RRBLUP` with `direct=TRUE` on the same
 subset, separates the traits with a canonical transformation, and solves
 them together by conjugate gradient, which takes about as long as solving
 each trait on its own.
 
-**`RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `fastMode=TRUE`** work the
+**`RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `direct=FALSE`** work the
 same way, but have two or three random terms, each with its own variance,
 or for several traits its own covariance matrix. The canonical
 transformation cannot separate them, so the effects of every term and trait
 are solved together as one system by conjugate gradient. The responses are
 first whitened by `Ve`, which makes the coefficient matrix the identity plus
 a positive semidefinite matrix whatever the variance components are, and the
-iteration is preconditioned with a small block for each marker that covers
-every term and trait, because the codes of different terms at one marker are
-correlated. The variance components come from the default mode's REML on the
-subset of records. An iteration costs about as much as one product with the
-genotypes for each term and trait, so the time taken grows with the number
-of terms times the number of traits, while the memory stays close to the
-size of the genotypes.
+iteration is preconditioned by scaling each term and trait and deflating the
+largest eigenvalues, as for `RRBLUP`. An iteration costs about as much as
+one product with the genotypes for each term and trait, so the time taken
+grows with the number of terms times the number of traits, while the memory
+stays close to the size of the genotypes.
+
+The variance components of one trait are estimated by average information
+REML on every record, with every solve done by conjugate gradient. REML
+needs traces of the inverse of the mixed model equations, which conjugate
+gradient does not give, so they are estimated by Monte Carlo from five sets
+of records simulated from the model, which are drawn once per fit and
+solved for together with the records at every iteration. The simulated
+records come from the simulation's random numbers, so a fit is repeated
+exactly from a seed whatever `nThreads` is. The estimates carry the Monte
+Carlo error of five samples, so they differ a little from those of
+`direct=TRUE`, but the predictions barely do. For several traits, the
+covariance matrices are estimated by the direct REML on a subset of
+`nSubsample` records, as for `RRBLUP`.
 
 Some combinations of effects cannot be told apart by the records at all.
 For inbred lines, whose two haplotypes are the same, the maternal and
 paternal codes of `RRBLUP_GCA` coincide, and only the prior decides how an
-effect is split between the two parents. Fast mode finds those combinations
+effect is split between the two parents. The solver finds those combinations
 at each marker and removes them exactly, so the split follows the variance
 components however large the variance ratio. Iteration stops only when the
 residual bounds the error of the marker effects, as well as being small next

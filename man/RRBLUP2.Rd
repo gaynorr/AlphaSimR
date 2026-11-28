@@ -89,9 +89,9 @@ values. Only one trait can be modeled.
 \subsection{Replacing it}{
 RRBLUP2 was for retraining a model cheaply when the variance components
 are already known. \code{\link{RRBLUP}} now does the same: called with Vu
-and Ve, or with an earlier fit as varComp, and fastMode FALSE, it solves
+and Ve, or with an earlier fit as varComp, and direct TRUE, it solves
 the mixed model equations directly and gives the same result, to
-rounding, as RRBLUP2 with useEM FALSE. With fastMode TRUE it does so for
+rounding, as RRBLUP2 with useEM FALSE. With direct FALSE it does so for
 several traits as well.
 
 When the variance components are unknown, use \code{\link{RRBLUP}}

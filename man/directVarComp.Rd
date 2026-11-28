@@ -2,7 +2,7 @@
 % Please edit documentation in R/GS.R
 \name{directVarComp}
 \alias{directVarComp}
-\title{Fixed variance components outside fast mode}
+\title{Fixed variance components of the direct route}
 \usage{
 directVarComp(Vu, Ve, varComp, model, nTerm, nTraits, lociPerChr, lociLoc)
 }
@@ -25,7 +25,7 @@ directVarComp(Vu, Ve, varComp, model, nTerm, nTraits, lociPerChr, lociLoc)
 }
 \description{
 Takes the variance components supplied to a model whose
-fastMode is FALSE, as Vu and Ve or as an earlier fit in varComp, and puts
+direct is TRUE, as Vu and Ve or as an earlier fit in varComp, and puts
 them in the form the C++ solvers hold fixed: one variance per random term
 followed by the error variance. Returns an empty vector when none are
 supplied, in which case they are estimated by REML as usual. Holding them

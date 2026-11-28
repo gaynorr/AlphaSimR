@@ -92,9 +92,9 @@ use average effects of allele substitution, as described for
 This function was for retraining a model cheaply when the variance
 components are already known. \code{\link{RRBLUP_D}} now does the same:
 called with an earlier fit as varComp, or with Vu=c(Va, Vd) and Ve,
-and fastMode FALSE, it solves the mixed model equations directly with
+and direct TRUE, it solves the mixed model equations directly with
 the solver of its own REML fit and gives the same result, to rounding,
-as this function with useEM FALSE. With fastMode TRUE it does so for
+as this function with useEM FALSE. With direct FALSE it does so for
 several traits as well. When the variance components are unknown, use
 \code{\link{RRBLUP_D}} without them: the EM algorithm here is generally
 far slower than its average information REML, and the default maxIter

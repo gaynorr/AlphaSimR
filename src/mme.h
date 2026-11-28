@@ -70,10 +70,7 @@ inline bool useRecordSide(arma::uword n, arma::uword m){
 // choices lost at most 3% against the faster side over those timings, and
 // one corrected term alone would move the crossover away from the measured
 // one, so the expression is kept as it is. Change it only with new
-// timings, and change its copies in fastModeCosts and RRBLUPMemUse in
-// R/GS.R with it: the first decides the route of the fast mode models with
-// these costs, and its constant for the conjugate gradient solve was
-// measured against them.
+// timings, and change its copy in RRBLUPMemUse in R/GS.R with it.
 //
 // Memory crosses over near the same place, since the two sides hold n^2 and
 // c^2 doubles.

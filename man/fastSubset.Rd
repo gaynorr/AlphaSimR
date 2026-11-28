@@ -2,7 +2,7 @@
 % Please edit documentation in R/GS.R
 \name{fastSubset}
 \alias{fastSubset}
-\title{Records for fast mode variance components}
+\title{Records for variance components by conjugate gradient}
 \usage{
 fastSubset(nSubsample, nRecords)
 }
@@ -12,8 +12,9 @@ fastSubset(nSubsample, nRecords)
 \item{nRecords}{the number of records}
 }
 \description{
-The records the fast mode of the RR-BLUP models estimates
-variance components on: a random subset of nSubsample records, or every
+The records the RR-BLUP models with direct FALSE estimate
+variance components on, for \code{\link{RRBLUP}} and for several traits
+in the other models: a random subset of nSubsample records, or every
 record when nSubsample is zero or at least the number of records.
 }
 \keyword{internal}

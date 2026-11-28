@@ -43,7 +43,7 @@ components}
 \item{nThreads}{number of threads}
 }
 \description{
-The fast mode of \code{\link{RRBLUP}}, which solves the
+\code{\link{RRBLUP}} with direct FALSE, which solves the
 mixed model equations by preconditioned conjugate gradient. See
 \code{\link{RRBLUP}} for what it fits and for its arguments. simParam and
 nThreads have already been resolved by the caller.

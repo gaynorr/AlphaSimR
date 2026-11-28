@@ -9,12 +9,12 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 * `pedigreeCross` makes each generation's crosses in one call, which changes the order of random numbers.
 * `addTrait` functions with `gamma=TRUE` now sample effects at the requested correlation.
 * Genetic values, `genParam` output and new traits' effects can differ in the last few digits (around 1e-13), which can change results that depend on exact ties.
-* The fast mode of `RRBLUP`, which replaces `fastRRBLUP`, estimates the variance components by REML unless they are supplied. With them supplied, it agrees with `fastRRBLUP` to about one part in a million.
+* `RRBLUP` with `direct=FALSE`, which replaces `fastRRBLUP`, estimates the variance components by REML unless they are supplied. With them supplied, it agrees with `fastRRBLUP` to about one part in a million.
 * The reimplemented mixed model solvers (see below) give estimates that differ from earlier versions, so `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` can too.
 
 ## Breaking changes
 
-* Removed `fastRRBLUP`. Use `RRBLUP(..., fastMode=TRUE)` in its place, which is faster and takes `Vu` and `Ve` as before. Unless they are supplied, fast mode estimates them by REML on `nSubsample` records, 5000 by default, where `fastRRBLUP` took them from the simulation's settings. `fastMode=TRUE` uses fast mode only when it is expected to be faster.
+* Removed `fastRRBLUP`. Use `RRBLUP(..., direct=FALSE)` in its place, which is faster and takes `Vu` and `Ve` as before. Unless they are supplied, it estimates them by REML on `nSubsample` records, 5000 by default, where `fastRRBLUP` took them from the simulation's settings.
 * Deprecated `RRBLUP2`, `RRBLUP_D2`, `RRBLUP_GCA2` and `RRBLUP_SCA2`. Their unnumbered counterparts now accept `Vu` and `Ve`, or an earlier fit as `varComp`, so `RRBLUP_D2(pop, Va=a, Vd=d, Ve=e, useEM=FALSE)` becomes `RRBLUP_D(pop, Vu=c(a, d), Ve=e)`.
 * `RRBLUP_SCA` and `RRBLUP_SCA2` give an error for a population that is not diploid.
 * The default `maxIter` of `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` is now 100 REML iterations, up from 40.
@@ -39,10 +39,10 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 
 ## Genomic selection
 
-* Added `fastMode` to `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`, which solves the model with much less memory on large populations. Fast mode estimates the variance components, unless they are supplied, by REML on `nSubsample` records, 10000 by default for `RRBLUP_D` and `RRBLUP_GCA` and 15000 for `RRBLUP_SCA`, which keeps the GCA variances from being estimated as zero at low heritability.
-* Added multiple trait models to the fast mode of `RRBLUP` and to `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA` and `solveRRBLUPMK`.
+* Added `direct` to `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`. `direct=FALSE` solves the model by conjugate gradient on the genotypes, with much less memory and, on large training populations, in less time. For one trait, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` then estimate the variance components by REML on every record with Monte Carlo traces, repeatable from a seed whatever the number of threads. Several traits, and `RRBLUP`, are estimated on `nSubsample` records.
+* Added multiple trait models to `RRBLUP` with `direct=FALSE` and to `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA` and `solveRRBLUPMK`.
 * Added `varComp` to the `RRBLUP` models, which reuses the variance components of an earlier fit. Fits now record their model in a new `model` slot of `RRsol`.
-* `RRBLUPMemUse` takes `fastMode` and `nTraits`, and estimates the memory of the reimplemented solvers.
+* `RRBLUPMemUse` takes `direct` and `nTraits`, and estimates the memory of the reimplemented solvers.
 * Reimplemented the mixed model solvers `solveUVM`, `solveRRBLUP`, `solveMVM`, `solveRRBLUPMV`, `solveMKM` and `solveRRBLUPMK` from published methods, replacing code derived from packages with licenses incompatible with AlphaSimR's. Arguments and return values are unchanged, except that `LL` is now the restricted log-likelihood documented on each help page. The solvers drop linearly dependent columns of `X`, reject non-finite inputs, and are faster, in some cases by an order of magnitude or more.
 * Added `onlyValues` to `setEBV`, which returns the estimates without changing the population.
 

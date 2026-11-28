@@ -14,7 +14,7 @@ RRBLUP_D(
   simParam = NULL,
   nThreads = NULL,
   ...,
-  fastMode = FALSE,
+  direct = TRUE,
   Vu = NULL,
   Ve = NULL,
   nSubsample = 10000L,
@@ -39,8 +39,8 @@ to use}
 If TRUE, snpChip specifies which trait's QTL to use, and thus these
 QTL may not match the QTL underlying the phenotype supplied in traits.}
 
-\item{maxIter}{maximum number of iterations. In fast mode, it limits the
-iterations of the conjugate gradient solver, and NULL gives 1000.
+\item{maxIter}{maximum number of iterations. With direct FALSE, it limits
+the iterations of each conjugate gradient solve, and NULL gives 1000.
 Otherwise it limits the iterations of the REML fit, and NULL gives 100.}
 
 \item{simParam}{an object of class \code{\link{SimParam}}. If
@@ -53,31 +53,29 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 \item{...}{additional arguments if using a function for
 traits}
 
-\item{fastMode}{should the model be solved by preconditioned conjugate
-gradient where that is expected to be faster, as it is for large training
-populations. The cost of both ways of fitting the model is estimated from
-the numbers of records, markers, traits and nSubsample, and fast mode is
-used only when its cost is less than half that of the default, and never
-when nSubsample covers every record. Otherwise the model is fitted as it
-is when fastMode is FALSE, with the same result. Supplying Vu and Ve
-with fastMode TRUE always uses fast mode. See details.}
+\item{direct}{should the model be fitted directly, on the variance matrix
+of the records or Henderson's mixed model equations? FALSE solves it by
+preconditioned conjugate gradient instead, which needs far less memory and
+is faster for large training populations, and estimates the variance
+components of one trait by REML with Monte Carlo traces. See details.}
 
 \item{Vu}{the variances of the marker effects, one per random term. For
 one trait, a vector, and for several traits, a list of covariance
 matrices among the traits, one per term, or the block diagonal matrix held
 in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
 REML. When supplied with Ve, the marker effects are solved for with the
-variance components held fixed: by fast mode when fastMode is TRUE, and
-directly otherwise, which is for one trait only. See details.}
+variance components held fixed: directly when direct is TRUE, which is
+for one trait only, and by conjugate gradient otherwise. See details.}
 
 \item{Ve}{the error variance, or for several traits the covariance matrix
 of the errors among traits, which must be positive definite. If value is
 NULL, this and Vu are estimated by REML. See Vu and details.}
 
 \item{nSubsample}{the number of records used to estimate the variance
-components when fastMode is TRUE. Ignored when Vu and Ve are supplied, and
-when fastMode is FALSE. A value of zero uses every record, which is only
-advisable for small training populations. The default of 10000 is larger
+components of several traits when direct is FALSE. One trait is estimated
+on every record, and nSubsample is not used. Ignored when Vu and Ve are
+supplied, and when direct is TRUE. A value of zero uses every record,
+which is only advisable for small training populations. The default of 10000 is larger
 than for \code{\link{RRBLUP}}, because a smaller subset can estimate the
 additive variance as zero at low heritability, which leaves the term out
 of the model. The dominance variance is often estimated as zero whatever
@@ -141,31 +139,46 @@ of the marker effects as a block diagonal matrix, additive first, with rows
 and columns named "a:trait" and "d:trait".
 }
 
-\subsection{Fast mode}{
-Setting fastMode to TRUE gives a fast and low memory alternative for
-training populations too large to fit directly. It is used only where it
-is expected to be faster, see fastMode. The mixed model equations
-of every random term and trait are then solved together by preconditioned
+\subsection{Conjugate gradient}{
+Setting direct to FALSE gives a fast and low memory alternative for
+training populations too large to fit directly. The mixed model equations
+of every random term and trait are solved together by preconditioned
 conjugate gradient, iterating over the genotypes rather than over a stored
 coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 use stays close to the size of the genotypes. The preconditioner scales
 each term and trait and deflates the largest eigenvalues of the
-equations, as in the fast mode of \code{\link{RRBLUP}}, with the
+equations, as \code{\link{RRBLUP}} does with direct FALSE, with the
 eigenvectors estimated from the codes of every term on a subset of the
-records. The variance components are
-estimated by REML on a random subset of the records, set by nSubsample,
-with the same method as outside fast mode, unless Vu and Ve are supplied,
-and the marker effects are always solved for using every record. Given the
-variance components, the result is the BLUP of the same model that is
-fitted when fastMode is FALSE.
+records. Given the variance components, the result is the BLUP of the
+same model that is fitted when direct is TRUE.
+
+For one trait, the variance components are estimated by average
+information REML on every record, unless Vu and Ve are supplied, with
+every solve done by conjugate gradient. REML needs traces of the inverse
+of the mixed model equations, which conjugate gradient does not give, so
+they are estimated by Monte Carlo: five sets of records are simulated from
+the model, drawn once per fit, and solved for along with the records at
+every iteration. The simulated records are drawn from the simulation's
+random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
+nThreads is. The estimates carry the Monte Carlo error of five samples,
+and so differ a little from those of direct TRUE, but the predictions
+barely do: on training populations of 8,000 to 50,000 individuals, the
+estimated genetic values correlated with those of direct TRUE above
+0.9999. The error is larger on small training populations with little
+genetic variance, which direct TRUE fits quickly.
+
+For several traits, the variance components are estimated by REML on a
+random subset of the records, set by nSubsample, with the same method as
+direct TRUE, unless Vu and Ve are supplied, and the marker effects are
+then solved for using every record.
 }
 
 \subsection{Known variance components}{
 Retraining a model whose variance components are already known,
 for example from an earlier fit in the same simulation, needs only
 the solve for the marker effects. Pass the earlier fit as varComp, or
-give Vu and Ve. With fastMode TRUE the solve is by fast mode, for any
-number of traits. With fastMode FALSE the mixed model equations of one
+give Vu and Ve. With direct FALSE the solve is by conjugate gradient, for
+any number of traits. With direct TRUE the mixed model equations of one
 trait are solved directly, on whichever of the markers and the records
 is cheaper, with Vu holding one variance per term. A variance of zero,
 as REML often estimates for a dominance term, leaves its term out. This
@@ -194,8 +207,8 @@ pop = setEBV(pop, ans, simParam=SP)
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 
-#Run GS model in fast mode
-ans = RRBLUP_D(pop, fastMode=TRUE, simParam=SP)
+#Run GS model by conjugate gradient
+ans = RRBLUP_D(pop, direct=FALSE, simParam=SP)
 
 }
 \references{

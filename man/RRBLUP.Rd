@@ -14,7 +14,7 @@ RRBLUP(
   simParam = NULL,
   nThreads = NULL,
   ...,
-  fastMode = FALSE,
+  direct = TRUE,
   Vu = NULL,
   Ve = NULL,
   nSubsample = 5000L,
@@ -38,8 +38,8 @@ to use}
 If TRUE, snpChip specifies which trait's QTL to use, and thus these
 QTL may not match the QTL underlying the phenotype supplied in traits.}
 
-\item{maxIter}{maximum number of iterations. In fast mode, it limits the
-iterations of the conjugate gradient solver. Otherwise it is only used
+\item{maxIter}{maximum number of iterations. With direct FALSE, it limits
+the iterations of the conjugate gradient solver. Otherwise it is only used
 when the number of traits is greater than 1, and limits the iterations of
 the REML fit of the multiple trait model.}
 
@@ -53,29 +53,25 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 \item{...}{additional arguments if using a function for
 traits}
 
-\item{fastMode}{should the model be solved by preconditioned conjugate
-gradient where that is expected to be faster, as it is for large training
-populations. The cost of both ways of fitting the model is estimated from
-the numbers of records, markers, traits and nSubsample, and fast mode is
-used only when its cost is less than half that of the default, and never
-when nSubsample covers every record. Otherwise the model is fitted as it
-is when fastMode is FALSE, with the same result. Supplying Vu and Ve
-with fastMode TRUE always uses fast mode. See details.}
+\item{direct}{should the model be fitted directly, from an
+eigendecomposition of the markers or the records? FALSE solves it by
+preconditioned conjugate gradient instead, which needs far less memory and
+is faster for large training populations. See details.}
 
 \item{Vu}{marker effect variance, or for several traits the covariance
 matrix of the marker effects among traits. If value is NULL, this and Ve
 are estimated by REML. When supplied with Ve, the marker effects are
-solved for with the variance components held fixed: by fast mode when
-fastMode is TRUE, and directly otherwise, which is for one trait only. See
-details.}
+solved for with the variance components held fixed: directly when direct
+is TRUE, which is for one trait only, and by conjugate gradient otherwise.
+See details.}
 
 \item{Ve}{error variance, or for several traits the covariance matrix of
 the errors among traits, which must be positive definite. If value is
 NULL, this and Vu are estimated by REML. See Vu and details.}
 
 \item{nSubsample}{the number of records used to estimate the variance
-components when fastMode is TRUE. Ignored when Vu and Ve are supplied, and
-when fastMode is FALSE. A value of zero uses every record, which is only
+components when direct is FALSE. Ignored when Vu and Ve are supplied, and
+when direct is TRUE. A value of zero uses every record, which is only
 advisable for small training populations, because the memory needed grows
 with the square of this value. Smaller subsets bias the estimates
 downward as well as making them noisier, and the default of 5000 keeps
@@ -137,11 +133,10 @@ maxIter iterations. The Vu and Ve slots of the result hold the two
 covariance matrices.
 }
 
-\subsection{Fast mode}{
-Setting fastMode to TRUE gives a fast and low memory alternative for
-training populations too large to fit directly. It fits the same model and
-is used only where it is expected to be faster, see fastMode. The mixed
-model equations are then solved by preconditioned conjugate gradient,
+\subsection{Conjugate gradient}{
+Setting direct to FALSE gives a fast and low memory alternative for
+training populations too large to fit directly. It fits the same model.
+The mixed model equations are then solved by preconditioned conjugate gradient,
 iterating over the genotypes rather than over a stored coefficient matrix
 \insertCite{stranden1999Solving}{AlphaSimR}. Neither the coefficient
 matrix nor a numeric copy of the genotypes is formed, so memory use stays
@@ -176,9 +171,9 @@ traits takes about as long as fitting them one at a time, while the memory
 used stays close to the size of the genotypes.
 
 Variance components are estimated by REML when they are not supplied,
-with the same method as outside fast mode. REML needs a matrix
-decomposition whose cost is the square of the number of records in memory
-and their cube in time, which is what fast mode is built to avoid, so the
+with the same method as direct TRUE. REML needs a matrix decomposition
+whose cost is the square of the number of records in memory and their
+cube in time, which is what conjugate gradient is used to avoid, so the
 estimate is taken from a random subset of the records set by nSubsample.
 Variance components are nuisance parameters for genomic prediction and are
 estimated far more precisely than a breeding program needs, so a subset
@@ -190,8 +185,8 @@ marker effects are always solved for using every record.
 Retraining a model whose variance components are already known, for
 example from an earlier fit in the same simulation, needs only the solve
 for the marker effects. Pass the earlier fit as varComp, or give Vu and Ve.
-With fastMode TRUE the solve is by fast mode, for any number of traits.
-With fastMode FALSE the mixed model equations of one trait are solved
+With direct FALSE the solve is by conjugate gradient, for any number of
+traits. With direct TRUE the mixed model equations of one trait are solved
 directly, written on whichever of the markers and the records is the
 smaller, so the result is exact rather than to the tolerance of an
 iterative solver. This takes the place of \code{\link{RRBLUP2}} with
@@ -219,11 +214,11 @@ pop = setEBV(pop, ans, simParam=SP)
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 
-#Run GS model in fast mode
-ans = RRBLUP(pop, fastMode=TRUE, simParam=SP)
+#Run GS model by conjugate gradient
+ans = RRBLUP(pop, direct=FALSE, simParam=SP)
 
-#Refit in fast mode, taking the variance components from that fit
-ans = RRBLUP(pop, fastMode=TRUE, varComp=ans, simParam=SP)
+#Refit by conjugate gradient, taking the variance components from that fit
+ans = RRBLUP(pop, direct=FALSE, varComp=ans, simParam=SP)
 
 #Refit directly with the same variance components held fixed
 ans = RRBLUP(pop, varComp=ans, simParam=SP)

@@ -1,5 +1,5 @@
 // Fast mode of the multikernel RR-BLUP models: RRBLUP_D, RRBLUP_GCA and
-// RRBLUP_SCA with fastMode TRUE.
+// RRBLUP_SCA with direct FALSE.
 //
 // These models have several random terms, each a matrix of marker codes with
 // its own variance, or for several traits its own covariance matrix among the
@@ -2177,10 +2177,6 @@ private:
 // relative change in the component itself never settles for one heading to
 // zero.
 
-// Iterations allowed to the REML fit on every record, and the Monte Carlo
-// samples it draws, unless options() say otherwise
-const arma::uword mcRemlMaxIterDefault = 20;
-const arma::uword mcRemlSamplesDefault = 5;
 // The tolerance the simulated records are solved to is
 // max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change, and
 // the records are solved the same way with recTolScale. The working
@@ -2192,56 +2188,30 @@ const double aiTol = 1.0e-3;
 const double pcgTol = 1.0e-8;
 const double mcRemlTol = 1.0e-4;
 
-// The settings of the REML fit on every record. They are read from hidden
-// options, so that the tests can check the Monte Carlo traces against exact
-// ones and the iteration can be followed while it is tuned:
-// AlphaSimR.mcRemlSamples, AlphaSimR.mcRemlMaxIter, AlphaSimR.mcRemlExact
-// and AlphaSimR.mcRemlVerbose.
+// The settings of the REML fit on every record, which fastRemlControl in
+// R/GS.R builds from its defaults and hidden options, so that the tests can
+// check the Monte Carlo traces against exact ones and the iteration can be
+// followed: the number of samples, the most iterations, whether the traces
+// are exact, and whether the iteration is reported.
 struct McRemlControl{
-  arma::uword nMC = mcRemlSamplesDefault;
-  arma::uword maxIter = mcRemlMaxIterDefault;
+  arma::uword nMC = 5;
+  arma::uword maxIter = 20;
   bool exact = false;
   bool verbose = false;
-  // TEMPORARY, for tuning: the scales of the adaptive tolerances and the
-  // tolerance of the working variates, from AlphaSimR.mcRemlTolScales as
-  // c(sample scale, record scale, AI tolerance); a scale of zero or less
-  // solves to pcgTol throughout
-  double mcScale = mcTolScale;
-  double recScale = recTolScale;
-  double aiTolerance = aiTol;
 };
 
-McRemlControl mcRemlControl(){
+McRemlControl mcRemlControl(const arma::vec& control){
+  if(control.n_elem!=4){
+    Rcpp::stop("remlControl must have four elements");
+  }
   McRemlControl ctrl;
-  Rcpp::Environment base = Rcpp::Environment::base_env();
-  Rcpp::Function getOption = base["getOption"];
-  SEXP v = getOption("AlphaSimR.mcRemlSamples");
-  if(!Rf_isNull(v)){
-    int n = Rcpp::as<int>(v);
-    if(n<1){
-      Rcpp::stop("option AlphaSimR.mcRemlSamples must be at least one");
-    }
-    ctrl.nMC = arma::uword(n);
+  if(!(control(0)>=1.0) || !(control(1)>=1.0)){
+    Rcpp::stop("the REML samples and iterations must be at least one");
   }
-  v = getOption("AlphaSimR.mcRemlMaxIter");
-  if(!Rf_isNull(v)){
-    int n = Rcpp::as<int>(v);
-    if(n<1){
-      Rcpp::stop("option AlphaSimR.mcRemlMaxIter must be at least one");
-    }
-    ctrl.maxIter = arma::uword(n);
-  }
-  v = getOption("AlphaSimR.mcRemlExact");
-  ctrl.exact = !Rf_isNull(v) && Rcpp::as<bool>(v);
-  v = getOption("AlphaSimR.mcRemlVerbose");
-  ctrl.verbose = !Rf_isNull(v) && Rcpp::as<bool>(v);
-  v = getOption("AlphaSimR.mcRemlTolScales");
-  if(!Rf_isNull(v)){
-    arma::vec s = Rcpp::as<arma::vec>(v);
-    ctrl.mcScale = s(0);
-    ctrl.recScale = s(1);
-    ctrl.aiTolerance = std::max(pcgTol, s(2));
-  }
+  ctrl.nMC = arma::uword(control(0));
+  ctrl.maxIter = arma::uword(control(1));
+  ctrl.exact = control(2)!=0.0;
+  ctrl.verbose = control(3)!=0.0;
   return ctrl;
 }
 
@@ -2317,8 +2287,8 @@ struct McRemlResult{
 
 McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
                         arma::uword maxRank, arma::uword maxIter,
+                        const McRemlControl& ctrl,
                         const std::string& name){
-  const McRemlControl ctrl = mcRemlControl();
   const arma::uword k = d.nTerm;
   const arma::uword n = d.nInd;
   const arma::uword m = d.nLoci;
@@ -2442,12 +2412,11 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
 
     // The solves start loose and tighten as the fit settles
     auto adaptiveTol = [&](double scale){
-      return (scale>0.0) ?
-        std::max(pcgTol, std::min(mcTolMax, scale*lastChange)) : pcgTol;
+      return std::max(pcgTol, std::min(mcTolMax, scale*lastChange));
     };
     arma::vec tol(nB);
-    tol.fill(adaptiveTol(ctrl.mcScale));
-    tol(0) = adaptiveTol(ctrl.recScale);
+    tol.fill(adaptiveTol(mcTolScale));
+    tol(0) = adaptiveTol(recTolScale);
     // Start from the last solutions, the records' effects rescaled to the
     // new components, which keeps their marker effects where they were
     bool warm = !A.empty();
@@ -2537,7 +2506,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     // working variate, started from the last
     std::vector<arma::mat> Bf = sys.rhsBlocks(Sf);
     arma::vec tolT(nV);
-    tolT.fill(ctrl.aiTolerance);
+    tolT.fill(aiTol);
     bool warmT = !Tsol.empty();
     if(warmT){
       for(arma::uword b=0; b<nV; ++b){
@@ -2690,7 +2659,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
 // and nPrecond and maxRank as for FastMKSystem. For one trait the variance
 // components are estimated by REML on every record, see fastMKReml, and
 // subset is not used; for several traits they are still estimated on the
-// subset by fastMKVarComp.
+// subset by fastMKVarComp. remlControl is as for mcRemlControl.
 FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                           const PackedGeno& g, const LociPos& pos,
                           const std::vector<TermKind>& kinds,
@@ -2699,7 +2668,8 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                           const arma::mat& VeIn, arma::uword maxIter,
                           bool estVarComp, arma::uvec subset,
                           arma::uword nPrecond, arma::uword maxRank,
-                          int nThreads, const std::string& name){
+                          const arma::vec& remlControl, int nThreads,
+                          const std::string& name){
   FastMKData d = fastMKData(Y, x, g, pos, kinds, domCovariate, nThreads,
                             name);
   const arma::uword nTerm = d.nTerm;
@@ -2709,7 +2679,8 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
   McRemlResult reml;
   const bool fullReml = estVarComp && (d.nT==1);
   if(fullReml){
-    reml = fastMKReml(d, nPrecond, maxRank, maxIter, name);
+    reml = fastMKReml(d, nPrecond, maxRank, maxIter,
+                      mcRemlControl(remlControl), name);
     fit.Vu.resize(nTerm);
     for(arma::uword t=0; t<nTerm; ++t){
       fit.Vu[t].set_size(1,1);
@@ -2836,7 +2807,7 @@ arma::uvec fixedMarkers(const arma::mat& genoCount, double nInd){
 
 } // namespace
 
-// Called by RRBLUP_D with fastMode TRUE
+// Called by RRBLUP_D with direct FALSE
 // x is an indicator vector for the fixed effect levels, as in callRRBLUP
 // [[Rcpp::export]]
 Rcpp::List callFastRRBLUP_D(const arma::mat& Y, arma::uvec x,
@@ -2846,13 +2817,14 @@ Rcpp::List callFastRRBLUP_D(const arma::mat& Y, arma::uvec x,
                             const arma::mat& Ve, arma::uword maxIter,
                             bool estVarComp, arma::uvec subset,
                             arma::uword nPrecond, arma::uword maxRank,
-                            int nThreads){
+                            const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
   LociPos pos = findLoci(g, lociPerChr, lociLoc);
   std::vector<TermKind> kinds = {TermKind::additive, TermKind::dominance};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, true, Vu, Ve,
                                   maxIter, estVarComp, subset, nPrecond,
-                                  maxRank, nThreads, "RRBLUP_D fastMode");
+                                  maxRank, remlControl, nThreads,
+                                  "RRBLUP_D (direct FALSE)");
   // Average effects from the genotype frequencies, as in callRRBLUP_D
   double dn = double(g.nInd);
   arma::uvec fixed = fixedMarkers(fit.stats.genoCount, dn);
@@ -2874,7 +2846,7 @@ Rcpp::List callFastRRBLUP_D(const arma::mat& Y, arma::uvec x,
   );
 }
 
-// Called by RRBLUP_GCA with fastMode TRUE
+// Called by RRBLUP_GCA with direct FALSE
 // [[Rcpp::export]]
 Rcpp::List callFastRRBLUP_GCA(const arma::mat& Y, arma::uvec x,
                               const Rcpp::S4& pop,
@@ -2883,13 +2855,14 @@ Rcpp::List callFastRRBLUP_GCA(const arma::mat& Y, arma::uvec x,
                               const arma::mat& Ve, arma::uword maxIter,
                               bool estVarComp, arma::uvec subset,
                               arma::uword nPrecond, arma::uword maxRank,
-                              int nThreads){
+                              const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
   LociPos pos = findLoci(g, lociPerChr, lociLoc);
   std::vector<TermKind> kinds = {TermKind::maternal, TermKind::paternal};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, false, Vu, Ve,
                                   maxIter, estVarComp, subset, nPrecond,
-                                  maxRank, nThreads, "RRBLUP_GCA fastMode");
+                                  maxRank, remlControl, nThreads,
+                                  "RRBLUP_GCA (direct FALSE)");
   arma::rowvec Mmean1 = fit.stats.Mmean.col(0).t();
   arma::rowvec Mmean2 = fit.stats.Mmean.col(1).t();
   return Rcpp::List::create(Rcpp::Named("alpha1")=fit.U[0],
@@ -2902,7 +2875,7 @@ Rcpp::List callFastRRBLUP_GCA(const arma::mat& Y, arma::uvec x,
                             Rcpp::Named("rank")=int(fit.rank));
 }
 
-// Called by RRBLUP_SCA with fastMode TRUE
+// Called by RRBLUP_SCA with direct FALSE
 // Only works with diploids
 // [[Rcpp::export]]
 Rcpp::List callFastRRBLUP_SCA(const arma::mat& Y, arma::uvec x,
@@ -2912,17 +2885,18 @@ Rcpp::List callFastRRBLUP_SCA(const arma::mat& Y, arma::uvec x,
                               const arma::mat& Ve, arma::uword maxIter,
                               bool estVarComp, arma::uvec subset,
                               arma::uword nPrecond, arma::uword maxRank,
-                              int nThreads){
+                              const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
   if(g.ploidy!=2){
-    Rcpp::stop("RRBLUP_SCA fastMode: only diploids are supported");
+    Rcpp::stop("RRBLUP_SCA (direct FALSE): only diploids are supported");
   }
   LociPos pos = findLoci(g, lociPerChr, lociLoc);
   std::vector<TermKind> kinds = {TermKind::maternal, TermKind::paternal,
                                  TermKind::dominance};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, true, Vu, Ve,
                                   maxIter, estVarComp, subset, nPrecond,
-                                  maxRank, nThreads, "RRBLUP_SCA fastMode");
+                                  maxRank, remlControl, nThreads,
+                                  "RRBLUP_SCA (direct FALSE)");
   // Average effects of each parent, as in callRRBLUP_SCA
   double dn = double(g.nInd);
   arma::uvec fixed = fixedMarkers(fit.stats.genoCount, dn);
