@@ -6,11 +6,35 @@
 #define arma_dsyevr DSYEVR
 #endif
 
+// LAPACK's dsyevr, with Armadillo's integer type for LAPACK, that of the
+// LAPACK it links, and the hidden lengths of the three one-character
+// arguments where Armadillo passes them, as R's own declaration in
+// R_ext/Lapack.h has them
 extern "C"
-void arma_fortran(arma_dsyevr)(char* JOBZ, char* RANGE, char* UPLO, long long int* N, double* A, long long int* LDA, double* VL,
-                  double* VU, long long int* IL, long long int* IU, double* ABSTOL, long long int* M, double* W, double* Z,
-                  long long int* LDZ, long long int* ISUPPZ, double* WORK, long long int* LWORK, long long int* IWORK,
-                  long long int* LIWORK, long long int* INFO);
+void arma_fortran(arma_dsyevr)(const char* JOBZ, const char* RANGE,
+                               const char* UPLO, const arma::blas_int* N,
+                               double* A, const arma::blas_int* LDA,
+                               const double* VL, const double* VU,
+                               const arma::blas_int* IL,
+                               const arma::blas_int* IU, const double* ABSTOL,
+                               arma::blas_int* M, double* W, double* Z,
+                               const arma::blas_int* LDZ,
+                               arma::blas_int* ISUPPZ, double* WORK,
+                               const arma::blas_int* LWORK,
+                               arma::blas_int* IWORK,
+                               const arma::blas_int* LIWORK,
+                               arma::blas_int* INFO
+#if defined(ARMA_USE_FORTRAN_HIDDEN_ARGS)
+                               , arma::blas_len JOBZ_LEN,
+                               arma::blas_len RANGE_LEN,
+                               arma::blas_len UPLO_LEN
+#endif
+                               );
+#if defined(ARMA_USE_FORTRAN_HIDDEN_ARGS)
+#define ARMA_DSYEVR_LENS , 1, 1, 1
+#else
+#define ARMA_DSYEVR_LENS
+#endif
 
 #include "mme.h"
 #include "packedGv.h"
@@ -119,52 +143,86 @@ private:
   bool hasTrace = true;
 };
 
-// Replacement for Armadillo's eig_sym
-// Fixes an error with decomposition of large matrices
-// If calcVec = false, eigvec is not used
-// It would be better to template this function in the future
+// Symmetric eigendecomposition, eigenvalues in ascending order. Up to
+// eigenDcRows rows it is Armadillo's eig_sym with LAPACK's divide and
+// conquer routine, dsyevd. Above that it calls dsyevr directly.
+//
+// dsyevd needs a workspace of 1+6N+2N^2 doubles, whose length LAPACK counts
+// in a 32-bit integer, as R's LAPACK and Armadillo's blas_int are here. From
+// about 32,700 rows the length overflows, and a workspace query returns one
+// far too small without reporting an error. Armadillo therefore falls back
+// to dsyev above 32,000 rows, which is safe but slow, and says so only at a
+// warning level it does not print. eigen2 was written in 2017 for the errors
+// such large matrices gave, and dsyevr asks for a workspace of only about 33N
+// doubles and 10N integers. Below the limit dsyevd is the faster routine:
+// at 8,000 rows it took 36 seconds where dsyevr took 41 on a full rank
+// matrix, and 33 seconds against about 200 when half the eigenvalues were
+// tied, as they are in a cross product of more markers than records.
+// Eigenvectors of tied eigenvalues may differ between the two by a rotation
+// within their space, which nothing the solvers compute from them depends
+// on.
+//
+// X is symmetrized first: dsyevr reads only its lower triangle, and eig_sym
+// warns about a matrix that is not symmetric, as a product such as M'*M can
+// be in its last bits. eigval and eigvec are set to the right sizes. If
+// calcVec is false, eigvec is not used. Returns zero on success and nonzero
+// otherwise, as LAPACK's info does.
+const arma::uword eigenDcRows = 32000;
+
 int eigen2(arma::vec& eigval, arma::mat& eigvec, arma::mat X,
            bool calcVec){
-  char JOBZ;
-  if(calcVec){
-    JOBZ = 'V';
-  }else{
-    JOBZ = 'N';
+  X = 0.5*(X+X.t());
+  const arma::uword n = X.n_rows;
+  if(n<=eigenDcRows){
+    bool ok = calcVec ? arma::eig_sym(eigval, eigvec, X, "dc") :
+      arma::eig_sym(eigval, X);
+    return ok ? 0 : 1;
   }
+  char JOBZ = calcVec ? 'V' : 'N';
   char RANGE = 'A';
   char UPLO = 'L';
-  long long int N = X.n_rows;
-  // A = X
-  long long int LDA = N;
+  arma::blas_int N = arma::blas_int(n);
+  arma::blas_int LDA = N;
   double VL = 0.0;
   double VU = 0.0;
-  long long int IL = 0;
-  long long int IU = 0;
+  arma::blas_int IL = 0;
+  arma::blas_int IU = 0;
   double ABSTOL = 0.0;
-  long long int M = N;
-  // W=eigval
-  // Z=eigvec
-  long long int LDZ = N;
-  arma::Col<long long int> ISUPPZ(2*M);
-  // WORK length to be determined
-  double tmpWORK;
-  long long int LWORK = -1; // To be calculated
-  // IWORK length to be determined
-  long long int tmpIWORK = 0;
-  long long int LIWORK = -1; // To be calculated
-  long long int INFO = 0;
-  // Calculate LWORK and LIWORK
-  F77_CALL(dsyevr)(&JOBZ,&RANGE,&UPLO,&N,&*X.begin(),&LDA,&VL,&VU,&IL,&IU,&ABSTOL,&M,&*eigval.begin(),
-          &*eigvec.begin(),&LDZ,&*ISUPPZ.begin(),&tmpWORK,&LWORK,&tmpIWORK,&LIWORK,&INFO);
-  LWORK = (long long int) tmpWORK;
+  arma::blas_int M = 0;
+  arma::blas_int LDZ = calcVec ? N : 1;
+  eigval.set_size(n);
+  // Without eigenvectors LAPACK does not touch Z, and eigvec is left alone
+  double zUnused = 0.0;
+  double* Z = &zUnused;
+  if(calcVec){
+    eigvec.set_size(n, n);
+    Z = eigvec.memptr();
+  }
+  arma::Col<arma::blas_int> ISUPPZ(2*n);
+  // Workspace query
+  double tmpWORK = 0.0;
+  arma::blas_int LWORK = -1;
+  arma::blas_int tmpIWORK = 0;
+  arma::blas_int LIWORK = -1;
+  arma::blas_int INFO = 0;
+  arma_fortran(arma_dsyevr)(&JOBZ, &RANGE, &UPLO, &N, X.memptr(), &LDA, &VL,
+                            &VU, &IL, &IU, &ABSTOL, &M, eigval.memptr(),
+                            Z, &LDZ, ISUPPZ.memptr(), &tmpWORK,
+                            &LWORK, &tmpIWORK, &LIWORK, &INFO
+                            ARMA_DSYEVR_LENS);
+  if(INFO!=0){
+    return int(INFO);
+  }
+  LWORK = arma::blas_int(tmpWORK);
   LIWORK = tmpIWORK;
-  // Allocate WORK and IWORK
   arma::vec WORK(LWORK);
-  arma::Col<long long int> IWORK(LIWORK);
-  // Perform decomposition
-  F77_CALL(dsyevr)(&JOBZ,&RANGE,&UPLO,&N,&*X.begin(),&LDA,&VL,&VU,&IL,&IU,&ABSTOL,&M,&*eigval.begin(),
-          &*eigvec.begin(),&LDZ,&*ISUPPZ.begin(),&*WORK.begin(),&LWORK,&*IWORK.begin(),&LIWORK,&INFO);
-  return INFO; // Return error code
+  arma::Col<arma::blas_int> IWORK(LIWORK);
+  arma_fortran(arma_dsyevr)(&JOBZ, &RANGE, &UPLO, &N, X.memptr(), &LDA, &VL,
+                            &VU, &IL, &IU, &ABSTOL, &M, eigval.memptr(),
+                            Z, &LDZ, ISUPPZ.memptr(),
+                            WORK.memptr(), &LWORK, IWORK.memptr(), &LIWORK,
+                            &INFO ARMA_DSYEVR_LENS);
+  return int(INFO);
 }
 
 // Objective function for REML using the FaST-LMM algorithm of Lippert et al.

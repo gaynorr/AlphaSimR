@@ -7,8 +7,10 @@
 #include "alphasimr.h"
 #include <type_traits>
 
-// Symmetric eigendecomposition through LAPACK's dsyevr, defined in MME.cpp.
-// If calcVec is false, eigvec is not used.
+// Symmetric eigendecomposition, eigenvalues in ascending order, defined in
+// MME.cpp: Armadillo's eig_sym by divide and conquer up to 32,000 rows, and
+// LAPACK's dsyevr above, where the workspace of divide and conquer would
+// overflow a 32-bit length. If calcVec is false, eigvec is not used.
 int eigen2(arma::vec& eigval, arma::mat& eigvec, arma::mat X,
            bool calcVec = true);
 
