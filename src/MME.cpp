@@ -1104,24 +1104,30 @@ void multMc(arma::vec& t, const arma::Mat<unsigned char>& planes,
 // runs of different columns proceed together. A diploid's two sets per
 // record already keep its runs apart, and it gained nothing from this, so it
 // takes multMcTColumns one column at a time.
+//
+// The fixed loops bin each whole byte instead, into 256 bins for each set,
+// which takes one addition to memory per haplotype rather than two, and
+// they are folded into the 32 bins of the half bytes once per column. The
+// sums are the same up to their order. The multikernel transpose,
+// multTermsT in mmeFastMK.cpp, was about 40 percent faster this way, as the
+// additions are what limit it.
 const arma::uword mcTColumns = 2;
 
-// One record's haplotypes into its bins. In a diploid the first haplotype
-// goes into set[0] and the second into set[1], and at other ploidies every
-// haplotype goes into set[0]. The haplotypes are written as a pack expansion
-// so that the choice of set is fixed at compile time.
+// One record's haplotypes into the bins of their bytes. In a diploid the
+// first haplotype goes into set[0] and the second into set[1], and at other
+// ploidies every haplotype goes into set[0]. The haplotypes are written as a
+// pack expansion so that the choice of set is fixed at compile time.
 template<std::size_t P, std::size_t... H>
-inline void binRecord(double (*set)[32], const unsigned char* rec, double t,
+inline void binRecord(double (*set)[256], const unsigned char* rec, double t,
                       std::index_sequence<H...>){
-  ((set[(P==2) ? H : 0][rec[H] & 15u] += t,
-    set[(P==2) ? H : 0][16+(rec[H]>>4)] += t), ...);
+  ((set[(P==2) ? H : 0][rec[H]] += t), ...);
 }
 
 // The record loop of multMcT for sizeof...(G) columns at once, with the
 // ploidy P fixed at compile time. Records are taken in pairs, the first into
 // sets 0 and 1 and the second into sets 2 and 3, as in the general loop.
 template<std::size_t P, std::size_t... G>
-void multMcTColumns(double (*bins)[4][32], const unsigned char* const* cols,
+void multMcTColumns(double (*bins)[4][256], const unsigned char* const* cols,
                     const double* tPtr, arma::uword nInd,
                     std::index_sequence<G...>){
   constexpr auto hs = std::make_index_sequence<P>{};
@@ -1164,8 +1170,10 @@ void multMcT(arma::vec& w, const arma::Mat<unsigned char>& planes,
     arma::uword colEnd = blockStart(nCol, nBlocks, block+1);
     arma::uword nGroup = 1;
     // For each column of a group, four sets of 32 bins: the low half byte's
-    // bins, then the high's
+    // bins, then the high's. The fixed loops fill four sets of 256 bins
+    // instead, one for each value of a byte, which are folded into the 32.
     double bins[mcTColumns][4][32];
+    double bytes[mcTColumns][4][256];
     const unsigned char* cols[mcTColumns];
     for(arma::uword c0=colStart; c0<colEnd; c0+=nGroup){
       // A tetraploid takes columns mcTColumns at a time while enough of the
@@ -1178,19 +1186,34 @@ void multMcT(arma::vec& w, const arma::Mat<unsigned char>& planes,
           for(arma::uword q=0; q<32; ++q){
             bins[g][s][q] = 0.0;
           }
+          if(fixed){
+            for(arma::uword q=0; q<256; ++q){
+              bytes[g][s][q] = 0.0;
+            }
+          }
         }
       }
       if(fixed){
         withFixedPloidy(ploidy, [&](auto p){
           constexpr std::size_t P = decltype(p)::value;
           if(nGroup==mcTColumns){
-            multMcTColumns<P>(bins, cols, tPtr, nInd,
+            multMcTColumns<P>(bytes, cols, tPtr, nInd,
                               std::make_index_sequence<mcTColumns>{});
           }else{
-            multMcTColumns<P>(bins, cols, tPtr, nInd,
+            multMcTColumns<P>(bytes, cols, tPtr, nInd,
                               std::make_index_sequence<1>{});
           }
         });
+        // Each byte value's sum goes to the bin of its low half byte and the
+        // bin of its high one, the bins the general loop adds it to
+        for(arma::uword g=0; g<nGroup; ++g){
+          for(arma::uword s=0; s<4; ++s){
+            for(unsigned int v=0; v<256; ++v){
+              bins[g][s][v & 15u] += bytes[g][s][v];
+              bins[g][s][16+(v>>4)] += bytes[g][s][v];
+            }
+          }
+        }
       }else{
         const unsigned char* col = cols[0];
         for(arma::uword i=0; i<nInd; ++i){
@@ -1986,24 +2009,22 @@ void multMcBlockFixed(double* tPtr, const arma::Mat<unsigned char>& planes,
 }
 
 // Every record of multMcTBlock at one column, into four sets of bins of
-// setLen = 32*NT values. In a diploid each of a record's two haplotypes has
-// its own set and the next record takes the other two; at other ploidies a
-// record's haplotypes share the set of its parity, as in the general loop.
+// setLen = 256*NT values, one bin for each value of a byte, as in multMcT.
+// In a diploid each of a record's two haplotypes has its own set and the
+// next record takes the other two; at other ploidies a record's haplotypes
+// share the set of its parity, as in the general loop.
 template<std::size_t P, std::size_t NT>
 void multMcTBlockFixed(double* binPtr, const unsigned char* col,
                        const double* tPtr, arma::uword nInd){
-  const arma::uword setLen = 32*NT;
+  const arma::uword setLen = 256*NT;
   for(arma::uword i=0; i<nInd; ++i){
     const double* ti = tPtr+i*NT;
     double* pair = binPtr+2*(i & 1u)*setLen;
     for(std::size_t h=0; h<P; ++h){
       double* bh = (P==2) ? pair+h*setLen : pair;
-      unsigned int b = col[P*i+h];
-      double* lo = bh+(b & 15u)*NT;
-      double* hi = bh+(16+(b>>4))*NT;
+      double* bt = bh+col[P*i+h]*NT;
       for(arma::uword k=0; k<NT; ++k){
-        lo[k] += ti[k];
-        hi[k] += ti[k];
+        bt[k] += ti[k];
       }
     }
   }
@@ -2190,9 +2211,11 @@ void multMcTBlock(arma::mat& Wt, const arma::Mat<unsigned char>& planes,
     arma::uword colStart = blockStart(nCol, nBlocks, block);
     arma::uword colEnd = blockStart(nCol, nBlocks, block+1);
     // Four sets of 32 bins of nT values: in each, the low half byte's bins,
-    // then the high's
+    // then the high's. The fixed loops fill four sets of 256 bins instead,
+    // one for each value of a byte, which are folded into the 32.
     const arma::uword setLen = 32*nT;
-    std::vector<double> bins(4*setLen), merged(setLen);
+    const arma::uword binLen = fixed ? 256*nT : setLen;
+    std::vector<double> bins(4*binLen), merged(setLen);
     for(arma::uword c=colStart; c<colEnd; ++c){
       const unsigned char* col = planes.colptr(c);
       std::fill(bins.begin(), bins.end(), 0.0);
@@ -2206,9 +2229,26 @@ void multMcTBlock(arma::mat& Wt, const arma::Mat<unsigned char>& planes,
       }else{
         multMcTBlockGeneral(bins.data(), col, Tt, ploidy);
       }
-      for(arma::uword e=0; e<setLen; ++e){
-        merged[e] = (bins[e]+bins[setLen+e])+
-          (bins[2*setLen+e]+bins[3*setLen+e]);
+      if(fixed){
+        // Each byte value's sum goes to the bin of its low half byte and the
+        // bin of its high one, the bins the general loop adds it to
+        std::fill(merged.begin(), merged.end(), 0.0);
+        for(unsigned int v=0; v<256; ++v){
+          double* lo = merged.data()+(v & 15u)*nT;
+          double* hi = merged.data()+(16+(v>>4))*nT;
+          for(arma::uword k=0; k<nT; ++k){
+            arma::uword e = v*nT+k;
+            double s = (bins[e]+bins[binLen+e])+
+              (bins[2*binLen+e]+bins[3*binLen+e]);
+            lo[k] += s;
+            hi[k] += s;
+          }
+        }
+      }else{
+        for(arma::uword e=0; e<setLen; ++e){
+          merged[e] = (bins[e]+bins[setLen+e])+
+            (bins[2*setLen+e]+bins[3*setLen+e]);
+        }
       }
       for(arma::uword b=0; b<8; ++b){
         arma::uword j = 8*c+b;
