@@ -2152,11 +2152,18 @@ private:
 // (Genet Sel Evol 56:73) saved few products in the prototype and
 // would need a preconditioner of its own.
 //
-// The simulated records only feed the traces, so they are solved to a
-// looser tolerance than the records, which tightens with the last change in
-// the components, as in an inexact Newton method. A fixed loose tolerance
+// No solve during the iterations needs the accuracy of the final one. The
+// simulated records only feed the traces and the records only the score, so
+// each is solved to a tolerance that tightens with the last change in the
+// components, as in an inexact Newton method. A fixed loose tolerance there
 // leaves an error in the traces that changes from one iteration to the next,
-// and the iteration then never settles.
+// and the iteration then never settles. The solve for the working variates
+// only gives the average information, which sets the step but not the point
+// the iteration settles on, so it is solved to a fixed loose tolerance. On
+// RRBLUP_D at 8,000 to 50,000 records these tolerances took 35 to 40
+// percent less work than solving everything to 1e-8, with the same
+// components to six figures and the same number of iterations; a scale of
+// 1e-2 on the simulated records stalled the iteration in a prototype.
 //
 // There is no likelihood under PCG, because log|C| is not available, so a
 // step cannot be tested for an increase. A random term heading to zero is
@@ -2175,9 +2182,13 @@ private:
 const arma::uword mcRemlMaxIterDefault = 20;
 const arma::uword mcRemlSamplesDefault = 5;
 // The tolerance the simulated records are solved to is
-// max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change
+// max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change, and
+// the records are solved the same way with recTolScale. The working
+// variates are solved to aiTol.
 const double mcTolMax = 1.0e-3;
-const double mcTolScale = 1.0e-4;
+const double mcTolScale = 1.0e-3;
+const double recTolScale = 1.0e-4;
+const double aiTol = 1.0e-3;
 const double pcgTol = 1.0e-8;
 const double mcRemlTol = 1.0e-4;
 
@@ -2191,6 +2202,13 @@ struct McRemlControl{
   arma::uword maxIter = mcRemlMaxIterDefault;
   bool exact = false;
   bool verbose = false;
+  // TEMPORARY, for tuning: the scales of the adaptive tolerances and the
+  // tolerance of the working variates, from AlphaSimR.mcRemlTolScales as
+  // c(sample scale, record scale, AI tolerance); a scale of zero or less
+  // solves to pcgTol throughout
+  double mcScale = mcTolScale;
+  double recScale = recTolScale;
+  double aiTolerance = aiTol;
 };
 
 McRemlControl mcRemlControl(){
@@ -2217,6 +2235,13 @@ McRemlControl mcRemlControl(){
   ctrl.exact = !Rf_isNull(v) && Rcpp::as<bool>(v);
   v = getOption("AlphaSimR.mcRemlVerbose");
   ctrl.verbose = !Rf_isNull(v) && Rcpp::as<bool>(v);
+  v = getOption("AlphaSimR.mcRemlTolScales");
+  if(!Rf_isNull(v)){
+    arma::vec s = Rcpp::as<arma::vec>(v);
+    ctrl.mcScale = s(0);
+    ctrl.recScale = s(1);
+    ctrl.aiTolerance = std::max(pcgTol, s(2));
+  }
   return ctrl;
 }
 
@@ -2415,12 +2440,14 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     secs(3) += secSince(tPart);
     tPart = Clock::now();
 
-    // The simulated records start loose and tighten as the fit settles
-    double tolMC = std::max(pcgTol, std::min(mcTolMax,
-                                             mcTolScale*lastChange));
+    // The solves start loose and tighten as the fit settles
+    auto adaptiveTol = [&](double scale){
+      return (scale>0.0) ?
+        std::max(pcgTol, std::min(mcTolMax, scale*lastChange)) : pcgTol;
+    };
     arma::vec tol(nB);
-    tol.fill(tolMC);
-    tol(0) = pcgTol;
+    tol.fill(adaptiveTol(ctrl.mcScale));
+    tol(0) = adaptiveTol(ctrl.recScale);
     // Start from the last solutions, the records' effects rescaled to the
     // new components, which keeps their marker effects where they were
     bool warm = !A.empty();
@@ -2510,7 +2537,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     // working variate, started from the last
     std::vector<arma::mat> Bf = sys.rhsBlocks(Sf);
     arma::vec tolT(nV);
-    tolT.fill(pcgTol);
+    tolT.fill(ctrl.aiTolerance);
     bool warmT = !Tsol.empty();
     if(warmT){
       for(arma::uword b=0; b<nV; ++b){
