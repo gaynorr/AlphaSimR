@@ -1707,12 +1707,209 @@ PcgStatus restartedPCG(arma::mat& At, const arma::mat& Bt,
   return status;
 }
 
-// Fits the multikernel model in fast mode. kinds lists the terms and
-// domCovariate adds the summed dominance code to the fixed effects, as the
-// direct form does for the models with dominance. VuIn, VeIn, estVarComp and
-// subset are as for fastMKVarComp. nPrecond and maxRank set the deflation of
-// the preconditioner, see mkDeflation; either of them zero leaves the
-// scaling of directionScale alone.
+// Everything a fast multikernel fit needs that does not depend on the
+// variance components: the packed genotypes, the fixed effects and their
+// absorption, the marker statistics, and the responses with each level's
+// offset taken off. A fit builds it once, so a REML fit can solve at many
+// values of the variance components without reading the genotypes again for
+// any of it.
+struct FastMKData{
+  arma::uword nT = 0;
+  arma::uword nTerm = 0;
+  arma::uword ploidy = 0;
+  arma::uword nInd = 0;
+  arma::uword nLoci = 0;
+  int nThreads = 1;
+  std::vector<FastTerm> terms;
+  arma::Mat<unsigned char> planes;
+  arma::mat X;
+  FixedDesign fd;
+  MarkerStats stats;
+  arma::mat offset;      // what multTerms takes off each term's codes
+  arma::mat Yc;          // the responses less levelOffset
+  arma::mat levelOffset; // one row per level of the fixed effects
+};
+
+// kinds lists the terms, and domCovariate adds the summed dominance code to
+// the fixed effects, as the direct form does for the models with dominance.
+FastMKData fastMKData(const arma::mat& Y, arma::uvec x,
+                      const PackedGeno& g, const LociPos& pos,
+                      const std::vector<TermKind>& kinds,
+                      bool domCovariate, int nThreads,
+                      const std::string& name){
+  FastMKData d;
+  d.nT = Y.n_cols;
+  d.nTerm = kinds.size();
+  d.ploidy = g.ploidy;
+  d.nInd = g.nInd;
+  d.nLoci = pos.base.size();
+  d.nThreads = nThreads;
+  if(Y.n_rows!=d.nInd){
+    Rcpp::stop("%s: the responses must have one row per individual",
+               name.c_str());
+  }
+  if(!Y.is_finite()){
+    Rcpp::stop("%s: every trait must be recorded on every individual",
+               name.c_str());
+  }
+  for(TermKind kind : kinds){
+    d.terms.push_back(makeTerm(kind, d.ploidy));
+  }
+  d.planes = packChipPlanes(g, pos, nThreads);
+
+  // Fixed effects: the sum to zero design with an intercept, as in the
+  // direct form, and for the models with dominance the summed dominance code
+  d.X = makeX(x);
+  if(domCovariate){
+    double scale = makeTerm(TermKind::dominance, d.ploidy).scale;
+    d.X = join_rows(d.X, dominanceSum(d.planes, d.ploidy, scale, nThreads));
+  }
+
+  // The fixed effects are absorbed with S = I-Q*Q', for an orthonormal basis
+  // Q of their span. Columns of X that depend on the others, as the summed
+  // dominance code can on the intercept, are dropped, as the direct form
+  // drops them.
+  d.fd = fixedDesign(d.X);
+
+  d.stats = markerStats(d.planes, d.ploidy, d.nLoci, d.terms, d.fd.Q,
+                        nThreads);
+  d.offset = d.stats.Mmean;
+  for(arma::uword t=0; t<d.nTerm; ++t){
+    d.offset.col(t) += d.terms[t].constant;
+  }
+  d.levelOffset = levelOffsets(Y, x, d.Yc);
+  return d;
+}
+
+// The equations of a fast multikernel fit at one value of the variance
+// components: the whitening, the coefficient matrix, its preconditioner and
+// the right hand sides, with the workspace their products share. nPrecond
+// and maxRank set the deflation of the preconditioner, see mkDeflation;
+// either of them zero leaves the scaling of directionScale alone.
+class FastMKSystem{
+public:
+  const FastMKData& d;
+  Whitened w;
+  DirScale P;
+  bool anyNull = false;
+  std::vector<arma::mat> nullBasis;
+  MKDeflation defl;
+
+  FastMKSystem(const FastMKData& data, const std::vector<arma::mat>& Vu,
+               const arma::mat& Ve, arma::uword nPrecond, arma::uword maxRank,
+               const std::string& name) : d(data){
+    w = whitenTerms(Vu, Ve, name);
+    P = directionScale(d.stats, w, d.nLoci);
+    nullBasis = unseenDirections(d.stats, w, d.nT, d.nInd, d.nLoci,
+                                 d.nThreads, anyNull);
+    defl = mkDeflation(d.planes, d.ploidy, d.terms, w, P, d.nT, d.nInd,
+                       d.nLoci, nPrecond, maxRank);
+    tabs.set_size(32*d.nT*d.nTerm, d.planes.n_cols);
+    Ut.resize(d.nTerm);
+    Wt.resize(d.nTerm);
+    for(arma::uword t=0; t<d.nTerm; ++t){
+      Ut[t].set_size(d.nT, d.nLoci);
+      Wt[t].set_size(d.nT, d.nLoci);
+    }
+    Tt.set_size(d.nT, d.nInd);
+  }
+
+  // The number of whitened directions, the rows of the stacked effects. With
+  // every variance zero it is zero, there are no effects to solve for, and
+  // the model is fitted on its fixed effects alone, as the direct form fits
+  // it.
+  arma::uword nR() const{
+    return w.off[d.nTerm];
+  }
+
+  // One product with the coefficient matrix, out = (I+F'*W'*S*W*F)*in, with
+  // the effects of every term stacked in the rows of in and out
+  void applyCoef(arma::mat& out, const arma::mat& in){
+    const std::vector<arma::uword>& off = w.off;
+    for(arma::uword t=0; t<d.nTerm; ++t){
+      if(off[t+1]==off[t]){
+        Ut[t].zeros();
+      }else{
+        Ut[t] = w.F[t]*in.rows(off[t], off[t+1]-1);
+      }
+    }
+    multTerms(Tt, d.planes, d.ploidy, d.terms, d.offset, Ut, tabs,
+              d.nThreads);
+    Tt -= (Tt*d.fd.Q)*d.fd.Q.t(); // S applied to each trait
+    multTermsT(Wt, d.planes, d.ploidy, d.terms, d.offset, Tt, d.nThreads);
+    out = in;
+    for(arma::uword t=0; t<d.nTerm; ++t){
+      if(off[t+1]>off[t]){
+        out.rows(off[t], off[t+1]-1) += w.F[t].t()*Wt[t];
+      }
+    }
+    project(out);
+  }
+
+  void precondition(arma::mat& Z, const arma::mat& R) const{
+    if(defl.W.n_cols==0){
+      applyScale(Z, R, P);
+    }else{
+      applyDeflatedPrecond(Z, R, defl, d.nThreads);
+    }
+    project(Z);
+  }
+
+  // Removes the directions the records cannot see, see deflateUnseen
+  void project(arma::mat& R) const{
+    deflateUnseen(R, nullBasis, anyNull);
+  }
+
+  // The right hand side F'*W'*Tt' for whitened records Tt, one row per trait,
+  // which the caller has already absorbed the fixed effects from
+  arma::mat rhs(const arma::mat& Tin){
+    const std::vector<arma::uword>& off = w.off;
+    multTermsT(Wt, d.planes, d.ploidy, d.terms, d.offset, Tin, d.nThreads);
+    arma::mat Bt(nR(), d.nLoci);
+    for(arma::uword t=0; t<d.nTerm; ++t){
+      if(off[t+1]>off[t]){
+        Bt.rows(off[t], off[t+1]-1) = w.F[t].t()*Wt[t];
+      }
+    }
+    project(Bt);
+    return Bt;
+  }
+
+  // The genetic values W*U of every term's effects Uin, one row per trait,
+  // into Tout
+  void fitted(arma::mat& Tout, const std::vector<arma::mat>& Uin){
+    multTerms(Tout, d.planes, d.ploidy, d.terms, d.offset, Uin, tabs,
+              d.nThreads);
+  }
+
+  // Solves the equations for At from the right hand side Bt
+  PcgStatus solve(arma::mat& At, const arma::mat& Bt, arma::uword maxIter){
+    auto coef = [this](arma::mat& out, const arma::mat& in){
+      applyCoef(out, in);
+    };
+    auto prec = [this](arma::mat& Z, const arma::mat& R){
+      precondition(Z, R);
+    };
+    auto proj = [this](arma::mat& R){
+      project(R);
+    };
+    // The largest diagonal entry of the coefficient matrix, a lower bound on
+    // its norm, for judging when a residual is at rounding level. Rounding
+    // in a product with the coefficient matrix grows with the matrix times
+    // the effects, not with the product, which is far smaller when the
+    // effects cancel.
+    return restartedPCG(At, Bt, coef, prec, proj, P.lamMax, maxIter);
+  }
+
+private:
+  arma::mat tabs;
+  std::vector<arma::mat> Ut, Wt;
+  arma::mat Tt;
+};
+
+// Fits the multikernel model in fast mode. kinds and domCovariate are as
+// for fastMKData, VuIn, VeIn, estVarComp and subset as for fastMKVarComp,
+// and nPrecond and maxRank as for FastMKSystem.
 FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                           const PackedGeno& g, const LociPos& pos,
                           const std::vector<TermKind>& kinds,
@@ -1722,131 +1919,27 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                           bool estVarComp, arma::uvec subset,
                           arma::uword nPrecond, arma::uword maxRank,
                           int nThreads, const std::string& name){
-  const arma::uword nT = Y.n_cols;
-  const arma::uword nTerm = kinds.size();
-  arma::uword ploidy = g.ploidy;
-  arma::uword nInd = g.nInd;
-  arma::uword nLoci = pos.base.size();
-  if(Y.n_rows!=nInd){
-    Rcpp::stop("%s: the responses must have one row per individual",
-               name.c_str());
-  }
-  if(!Y.is_finite()){
-    Rcpp::stop("%s: every trait must be recorded on every individual",
-               name.c_str());
-  }
-  std::vector<FastTerm> terms;
-  for(TermKind kind : kinds){
-    terms.push_back(makeTerm(kind, ploidy));
-  }
-  arma::Mat<unsigned char> planes = packChipPlanes(g, pos, nThreads);
-
-  // Fixed effects: the sum to zero design with an intercept, as in the
-  // direct form, and for the models with dominance the summed dominance code
-  arma::mat X = makeX(x);
-  if(domCovariate){
-    double scale = makeTerm(TermKind::dominance, ploidy).scale;
-    X = join_rows(X, dominanceSum(planes, ploidy, scale, nThreads));
-  }
+  FastMKData d = fastMKData(Y, x, g, pos, kinds, domCovariate, nThreads,
+                            name);
+  const arma::uword nTerm = d.nTerm;
+  const arma::mat& Q = d.fd.Q;
 
   FastMKFit fit;
-  fastMKVarComp(fit, Y, X, planes, ploidy, nLoci, terms, VuIn, VeIn,
-                estVarComp, subset, nThreads, name);
-  const Whitened w = whitenTerms(fit.Vu, fit.Ve, name);
-  const std::vector<arma::mat>& F = w.F;
-  const std::vector<arma::uword>& off = w.off;
-  // With every variance zero there are no effects to solve for, nR is zero
-  // and the model is fitted on its fixed effects alone, as the direct form
-  // fits it
-  const arma::uword nR = off[nTerm];
-
-  // The fixed effects are absorbed with S = I-Q*Q', for an orthonormal basis
-  // Q of their span. Columns of X that depend on the others, as the summed
-  // dominance code can on the intercept, are dropped, as the direct form
-  // drops them.
-  FixedDesign fd = fixedDesign(X);
-  const arma::mat& Q = fd.Q;
-
-  fit.stats = markerStats(planes, ploidy, nLoci, terms, Q, nThreads);
-  arma::mat offset = fit.stats.Mmean;
-  for(arma::uword t=0; t<nTerm; ++t){
-    offset.col(t) += terms[t].constant;
-  }
-
-  const DirScale P = directionScale(fit.stats, w, nLoci);
-  bool anyNull = false;
-  const std::vector<arma::mat> nullBasis =
-    unseenDirections(fit.stats, w, nT, nInd, nLoci, nThreads, anyNull);
-  const MKDeflation defl = mkDeflation(planes, ploidy, terms, w, P, nT, nInd,
-                                       nLoci, nPrecond, maxRank);
-  fit.rank = defl.W.n_cols;
-
-  arma::mat tabs(32*nT*nTerm, planes.n_cols);
-  std::vector<arma::mat> Ut(nTerm), Wt(nTerm);
-  for(arma::uword t=0; t<nTerm; ++t){
-    Ut[t].set_size(nT,nLoci);
-    Wt[t].set_size(nT,nLoci);
-  }
-  arma::mat Tt(nT,nInd);
-
-  // One product with the coefficient matrix, out = (I+F'*W'*S*W*F)*in, with
-  // the effects of every term stacked in the rows of in and out
-  auto applyCoef = [&](arma::mat& out, const arma::mat& in){
-    for(arma::uword t=0; t<nTerm; ++t){
-      if(off[t+1]==off[t]){
-        Ut[t].zeros();
-      }else{
-        Ut[t] = F[t]*in.rows(off[t], off[t+1]-1);
-      }
-    }
-    multTerms(Tt, planes, ploidy, terms, offset, Ut, tabs, nThreads);
-    Tt -= (Tt*Q)*Q.t(); // S applied to each trait
-    multTermsT(Wt, planes, ploidy, terms, offset, Tt, nThreads);
-    out = in;
-    for(arma::uword t=0; t<nTerm; ++t){
-      if(off[t+1]>off[t]){
-        out.rows(off[t], off[t+1]-1) += F[t].t()*Wt[t];
-      }
-    }
-    deflateUnseen(out, nullBasis, anyNull);
-  };
-  auto precondition = [&](arma::mat& Z, const arma::mat& R){
-    if(defl.W.n_cols==0){
-      applyScale(Z, R, P);
-    }else{
-      applyDeflatedPrecond(Z, R, defl, nThreads);
-    }
-    deflateUnseen(Z, nullBasis, anyNull);
-  };
+  fastMKVarComp(fit, Y, d.X, d.planes, d.ploidy, d.nLoci, d.terms, VuIn,
+                VeIn, estVarComp, subset, nThreads, name);
+  FastMKSystem sys(d, fit.Vu, fit.Ve, nPrecond, maxRank, name);
+  fit.rank = sys.defl.W.n_cols;
+  const std::vector<arma::mat>& F = sys.w.F;
+  const std::vector<arma::uword>& off = sys.w.off;
 
   // Right hand side, F'*W'*S*Y* for the whitened responses Y* = Y*Le^-T,
   // from the responses with each level's offset taken off, with the fixed
   // effects absorbed before the result is whitened
-  arma::mat Yc;
-  const arma::mat levelOffset = levelOffsets(Y, x, Yc);
-  const arma::uword nLevel = levelOffset.n_rows;
-  Tt = w.Linv*(Yc-Q*(Q.t()*Yc)).t();
-  multTermsT(Wt, planes, ploidy, terms, offset, Tt, nThreads);
-  arma::mat Bt(nR,nLoci);
-  for(arma::uword t=0; t<nTerm; ++t){
-    if(off[t+1]>off[t]){
-      Bt.rows(off[t], off[t+1]-1) = F[t].t()*Wt[t];
-    }
-  }
-  deflateUnseen(Bt, nullBasis, anyNull);
+  arma::mat Tt = sys.w.Linv*(d.Yc-Q*(Q.t()*d.Yc)).t();
+  const arma::mat Bt = sys.rhs(Tt);
 
-  // The largest diagonal entry of the coefficient matrix, a lower bound on
-  // its norm, for judging when a residual is at rounding level. Rounding in
-  // a product with the coefficient matrix grows with the matrix times the
-  // effects, not with the product, which is far smaller when the effects
-  // cancel.
-  const double lamMax = P.lamMax;
   arma::mat At;
-  auto project = [&](arma::mat& R){
-    deflateUnseen(R, nullBasis, anyNull);
-  };
-  const PcgStatus status = restartedPCG(At, Bt, applyCoef, precondition,
-                                        project, lamMax, maxIter);
+  const PcgStatus status = sys.solve(At, Bt, maxIter);
   if(status.stalledAt>0.0){
     Rf_warning("%s: the iteration stalled without converging, with a "
                "residual of %.2g of the right hand sides", name.c_str(),
@@ -1860,17 +1953,18 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                name.c_str(), status.roundingBound);
   }
 
-  deflateUnseen(At, nullBasis, anyNull);
+  sys.project(At);
 
   // Back to the marker effects of the original traits. On the whitened
   // scale the effects are F_k*A_k, held with one row per trait, and
   // U_k = U*_k*Le' undoes the whitening.
+  std::vector<arma::mat> Ut(nTerm);
   fit.U.resize(nTerm);
   for(arma::uword t=0; t<nTerm; ++t){
     if(off[t+1]==off[t]){
-      Ut[t].zeros();
+      Ut[t].zeros(d.nT, d.nLoci);
     }else{
-      Ut[t] = w.Le*(F[t]*At.rows(off[t], off[t+1]-1));
+      Ut[t] = sys.w.Le*(F[t]*At.rows(off[t], off[t+1]-1));
     }
     fit.U[t] = Ut[t].t();
   }
@@ -1880,24 +1974,26 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
   // reduces to least squares trait by trait. They are found against the
   // centered codes, while the direct form, and the genetic values, use the
   // uncentered ones, so the intercept takes off the means times the effects.
-  multTerms(Tt, planes, ploidy, terms, offset, Ut, tabs, nThreads);
+  sys.fitted(Tt, Ut);
   // From the responses with each level's offset taken off, as for the right
   // hand side, and those offsets then added back. In the sum to zero design
   // of makeX the intercept is the mean of the levels and the first nLevel-1
   // contrasts are each level's departure from it, so the offsets add their
   // mean to the intercept and their departures from it to the contrasts.
-  arma::mat Bq = Q.t()*(Yc-Tt.t());
-  fit.beta = fixedEffectsFromBasis(fd, Bq, X.n_cols);
+  const arma::uword nLevel = d.levelOffset.n_rows;
+  arma::mat Bq = Q.t()*(d.Yc-Tt.t());
+  fit.beta = fixedEffectsFromBasis(d.fd, Bq, d.X.n_cols);
   if(nLevel>0){
-    arma::rowvec offsetMean = arma::mean(levelOffset, 0);
+    arma::rowvec offsetMean = arma::mean(d.levelOffset, 0);
     fit.beta.row(0) += offsetMean;
     for(arma::uword l=0; l+1<nLevel; ++l){
-      fit.beta.row(1+l) += levelOffset.row(l)-offsetMean;
+      fit.beta.row(1+l) += d.levelOffset.row(l)-offsetMean;
     }
   }
   for(arma::uword t=0; t<nTerm; ++t){
-    fit.beta.row(0) -= fit.stats.Mmean.col(t).t()*fit.U[t];
+    fit.beta.row(0) -= d.stats.Mmean.col(t).t()*fit.U[t];
   }
+  fit.stats = std::move(d.stats);
   return fit;
 }
 
