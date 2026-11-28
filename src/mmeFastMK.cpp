@@ -40,6 +40,7 @@
 // directionScale and mkDeflation.
 
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 #include "mme.h"
@@ -1902,16 +1903,28 @@ public:
   bool anyNull = false;
   std::vector<arma::mat> nullBasis;
   MKDeflation defl;
+  // Seconds the construction spent on the whitening and scaling, on the
+  // unseen directions and on the deflation, for the trace of the REML fit
+  double secScale = 0.0;
+  double secUnseen = 0.0;
+  double secDeflation = 0.0;
 
   FastMKSystem(const FastMKData& data, const std::vector<arma::mat>& Vu,
                const arma::mat& Ve, arma::uword nPrecond, arma::uword maxRank,
                const std::string& name) : d(data){
+    auto t0 = std::chrono::steady_clock::now();
     w = whitenTerms(Vu, Ve, name);
     P = directionScale(d.stats, w, d.nLoci);
+    auto t1 = std::chrono::steady_clock::now();
     nullBasis = unseenDirections(d.stats, w, d.nT, d.nInd, d.nLoci,
                                  d.nThreads, anyNull);
+    auto t2 = std::chrono::steady_clock::now();
     defl = mkDeflation(d.planes, d.ploidy, d.terms, w, P, d.nT, d.nInd,
                        d.nLoci, nPrecond, maxRank);
+    auto t3 = std::chrono::steady_clock::now();
+    secScale = std::chrono::duration<double>(t1-t0).count();
+    secUnseen = std::chrono::duration<double>(t2-t1).count();
+    secDeflation = std::chrono::duration<double>(t3-t2).count();
     Ut.resize(d.nTerm);
     Wt.resize(d.nTerm);
     sizeWork(d.nT);
@@ -2355,7 +2368,14 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
   arma::uword iter = 0;
   arma::uword passes = 0;
   arma::uword products = 0;
+  // Seconds spent on each part of the iterations, for the trace
+  typedef std::chrono::steady_clock Clock;
+  auto secSince = [](Clock::time_point t){
+    return std::chrono::duration<double>(Clock::now()-t).count();
+  };
+  arma::vec secs(8, arma::fill::zeros);
   for(iter=1; iter<=ctrl.maxIter; ++iter){
+    Clock::time_point tIter = Clock::now();
     std::vector<arma::mat> Vu(k);
     for(arma::uword t=0; t<k; ++t){
       Vu[t].set_size(1,1);
@@ -2364,6 +2384,10 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     arma::mat Ve(1,1);
     Ve(0,0) = theta(k);
     FastMKSystem sys(d, Vu, Ve, nPrecond, maxRank, name);
+    secs(0) += sys.secScale;
+    secs(1) += sys.secUnseen;
+    secs(2) += sys.secDeflation;
+    Clock::time_point tPart = Clock::now();
     const std::vector<arma::uword>& off = sys.w.off;
     const double Le = std::sqrt(theta(k));
     arma::vec Fk(k, arma::fill::zeros);
@@ -2388,6 +2412,8 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       Tt.rows(1, nMC) = Ts;
     }
     std::vector<arma::mat> B = sys.rhsBlocks(Tt);
+    secs(3) += secSince(tPart);
+    tPart = Clock::now();
 
     // The simulated records start loose and tighten as the fit settles
     double tolMC = std::max(pcgTol, std::min(mcTolMax,
@@ -2409,6 +2435,8 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       A.resize(nB);
     }
     PcgReport rep = sys.solveBlocks(A, B, tol, warm, maxIter);
+    secs(4) += secSince(tPart);
+    tPart = Clock::now();
     thetaA = theta;
     passes += rep.passes;
     products += rep.products;
@@ -2491,7 +2519,10 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     }else{
       Tsol.resize(nV);
     }
+    secs(5) += secSince(tPart);
+    tPart = Clock::now();
     PcgReport repT = sys.solveBlocks(Tsol, Bf, tolT, warmT, maxIter);
+    secs(6) += secSince(tPart);
     passes += repT.passes;
     products += repT.products;
     arma::mat AI(nV, nV);
@@ -2591,8 +2622,11 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
                   << rep.products << " in " << rep.passes
                   << " passes, records " << rep.status[0].iter
                   << " iterations, AI products " << repT.products
-                  << (ok ? "" : ", EM step") << std::endl;
+                  << (ok ? "" : ", EM step") << ", "
+                  << sys.secScale+sys.secUnseen+sys.secDeflation
+                  << " s setup of " << secSince(tIter) << " s" << std::endl;
     }
+    secs(7) += secSince(tIter);
     lastChange = change;
     theta = thetaNew;
     if(change<mcRemlTol){
@@ -2602,7 +2636,13 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
   }
   if(ctrl.verbose){
     Rcpp::Rcout << name << " REML: " << products << " products in "
-                << passes << " passes" << std::endl;
+                << passes << " passes" << std::endl
+                << name << " REML seconds: scaling " << secs(0)
+                << ", unseen directions " << secs(1) << ", deflation "
+                << secs(2) << ", samples and right hand sides " << secs(3)
+                << ", solve " << secs(4) << ", traces and working variates "
+                << secs(5) << ", average information solve " << secs(6)
+                << ", all iterations " << secs(7) << std::endl;
   }
   if(!converged){
     Rf_warning("%s: REML did not converge in %d iterations", name.c_str(),
