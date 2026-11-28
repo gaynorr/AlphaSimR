@@ -2358,6 +2358,11 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
   std::vector<arma::mat> A, Tsol;
   arma::vec thetaA; // the components A was solved at
   double lastChange = 1.0;
+  // The change before lastChange, the last step taken in each component's
+  // contribution to the variance of a record, and the damping of the step
+  double prevChange = arma::datum::inf;
+  arma::vec lastStep;
+  double damp = 1.0;
   bool converged = false;
   bool solveCapped = false;
   arma::uword iter = 0;
@@ -2582,6 +2587,37 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
         step(i) = floorV(i)-cur(i);
       }
     }
+    // Near the boundary the Newton step can cycle, as a term released from
+    // its floor overshoots and is held there again at the next step, with
+    // the change in the components the same every time. A step that reverses
+    // the last one in some component, by at least half as much, when the last
+    // change did not halve the one before, is damped by half, and the damping
+    // is relaxed again as the changes fall off. Ordinary convergence, whose
+    // steps shrink, is not damped.
+    if(stepOk){
+      arma::vec contribV(nV);
+      for(arma::uword i=0; i<nEst; ++i){
+        contribV(i) = contrib(est[i]);
+      }
+      contribV(nEst) = 1.0;
+      arma::vec stepC = step%contribV;
+      bool reversed = false;
+      if(lastStep.n_elem==nV){
+        for(arma::uword i=0; i<nV; ++i){
+          if((stepC(i)*lastStep(i)<0.0) &&
+             (std::abs(stepC(i))>=0.5*std::abs(lastStep(i)))){
+            reversed = true;
+          }
+        }
+      }
+      if(reversed && (lastChange>=0.5*prevChange)){
+        damp *= 0.5;
+      }else if(lastChange<0.5*prevChange){
+        damp = std::min(1.0, 2.0*damp);
+      }
+      step *= damp;
+      lastStep = damp*stepC;
+    }
     arma::vec thetaNew = theta;
     bool ok = false;
     if(stepOk){
@@ -2623,6 +2659,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
                   << " s setup of " << secSince(tIter) << " s" << std::endl;
     }
     secs(7) += secSince(tIter);
+    prevChange = lastChange;
     lastChange = change;
     theta = thetaNew;
     if(change<mcRemlTol){
