@@ -85,8 +85,8 @@ subset of records.
 \code{\link{RRBLUP}} decomposes a square matrix whose dimensions are the
 smaller of the number of records and the number of markers, because a
 matrix and its transpose share their nonzero eigenvalues. Fitted to several
-traits, it does the same with a thin singular value decomposition of the
-markers when they are fewer than the records.
+traits, it does the same, decomposing the cross product of the markers
+when they are fewer than the records.
 
 The numbered models estimate variance components with Henderson's mixed
 model equations, whose coefficient matrix is square with dimensions equal

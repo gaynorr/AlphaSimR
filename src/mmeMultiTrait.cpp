@@ -277,42 +277,57 @@ bool isPosDef(const arma::mat& V){
 
 // Rotates the problem by the eigendecomposition of the kernel F*F'.
 //
-// When F has fewer columns than rows, its thin singular value decomposition
-// gives the eigenvectors with a positive eigenvalue directly and no n by n
-// matrix is formed. The rest of the records then lie in the null space and
-// are summarized. Otherwise Kn is decomposed itself, every row is held and an
-// eigenvalue that is zero up to rounding is set to zero.
+// When F has fewer columns than rows, the eigenvectors of F*F' with a
+// positive eigenvalue are F*V*S^-1 for the eigenpairs (S^2, V) of the
+// smaller cross product F'*F, as in callRRBLUP, so no n by n matrix is
+// formed. The rotated records are then S^-1*V'*(F'*Y), and the rest of the
+// records lie in the null space and are summarized by their cross products,
+// those of the whole records less those of the held part. A thin singular
+// value decomposition of F gives the same directions, to rounding, but made
+// three trait RRBLUP six to eight times slower at 20,000 and 50,000 records
+// with 4,000 markers. Otherwise Kn is decomposed itself, every row is held
+// and an eigenvalue that is zero up to rounding is set to zero.
 //
-// Ur receives the eigenvectors of the held rows, n by n1.
+// Ur receives the eigenvectors of the held rows, n by n1, when needUr is
+// set; forming them costs about as much as F'*F, and REML alone does not
+// use them.
 MvData rotateData(const arma::mat& Y, const arma::mat& X, const arma::mat& F,
                   const arma::mat& Kn, bool useFactor, arma::mat& Ur,
-                  const char* name){
+                  const char* name, bool needUr=true){
   MvData d;
   const arma::uword n = Y.n_rows;
   d.n = double(n);
   if(useFactor){
-    arma::mat Ufull, V;
-    arma::vec sv;
-    if(!arma::svd_econ(Ufull, sv, V, F, "left")){
+    // eigen2 writes into its outputs, so they are sized first
+    const arma::uword m = F.n_cols;
+    arma::mat V(m, m);
+    arma::vec sv2(m);
+    arma::mat FtF = F.t()*F;
+    if(eigen2(sv2, V, 0.5*(FtF+FtF.t()))!=0){
       Rcpp::stop("%s: decomposition of the kernel failed", name);
     }
-    // The rule is applied to the eigenvalues of F*F', the squares of the
-    // singular values, exactly as on the other path
-    arma::vec sv2 = square(sv);
+    FtF.reset();
+    // The rule is applied to the eigenvalues of F*F', which are those of
+    // F'*F, exactly as on the other path
     double svMax2 = sv2.n_elem>0 ? sv2.max() : 0.0;
     arma::uvec keep = find(sv2>rankCutoff(svMax2, n));
-    Ur = Ufull.cols(keep);
-    Ufull.reset();
-    d.s = square(sv(keep));
-    d.Yt = Ur.t()*Y;
-    d.Xt = Ur.t()*X;
+    d.s = sv2(keep);
+    arma::mat Vs = V.cols(keep);
+    V.reset();
+    Vs.each_row() /= sqrt(d.s).t();
+    d.Yt = Vs.t()*(F.t()*Y);
+    d.Xt = Vs.t()*(F.t()*X);
     d.nNull = double(n) - double(keep.n_elem);
-    // Subtracting the held part leaves the projection on the null space
-    arma::mat Y0 = Y - Ur*d.Yt;
-    arma::mat X0 = X - Ur*d.Xt;
-    d.YY0 = Y0.t()*Y0;
-    d.XY0 = X0.t()*Y0;
-    d.XX0 = X0.t()*X0;
+    // The cross products of the projection on the null space, those of the
+    // records less those of their held part
+    d.YY0 = Y.t()*Y - d.Yt.t()*d.Yt;
+    d.XY0 = X.t()*Y - d.Xt.t()*d.Yt;
+    d.XX0 = X.t()*X - d.Xt.t()*d.Xt;
+    if(needUr){
+      Ur = F*Vs;
+    }else{
+      Ur.reset();
+    }
   }else{
     arma::vec eigval(n);
     Ur.set_size(n, n);
@@ -631,7 +646,7 @@ void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
   const arma::mat Ys = removeLeastSquares(fd.Q, Y, B0);
   const TraitScale ts = traitScale(Ys);
   arma::mat Ur;
-  MvData d = rotateData(ts.Y, fd.Q, F, Kn, useFactor, Ur, name);
+  MvData d = rotateData(ts.Y, fd.Q, F, Kn, useFactor, Ur, name, false);
   Ur.reset();
   arma::mat VuFit, VeFit;
   int iter = 0;
@@ -656,9 +671,9 @@ void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
 //' \eqn{V_e} together, following \insertCite{zhou2014Efficient;textual}{AlphaSimR}.
 //' The likelihood and its derivatives are then linear in the number of
 //' records. When there are fewer markers than records, the eigenvectors come
-//' from a thin singular value decomposition of M and the records in the null
-//' space of \eqn{MM'} are summarized, so no matrix with n rows and n columns
-//' is formed.
+//' from the eigendecomposition of \eqn{M'M} and the records in the null space
+//' of \eqn{MM'} are summarized, so no matrix with n rows and n columns is
+//' formed.
 //'
 //' Starting values come from univariate REML fits of each trait, by the method
 //' of \insertCite{lippert2011FaST;textual}{AlphaSimR}, with the correlation

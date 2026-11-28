@@ -47,9 +47,9 @@ traits by a second transformation that diagonalizes \eqn{V_u} and
 \eqn{V_e} together, following \insertCite{zhou2014Efficient;textual}{AlphaSimR}.
 The likelihood and its derivatives are then linear in the number of
 records. When there are fewer markers than records, the eigenvectors come
-from a thin singular value decomposition of M and the records in the null
-space of \eqn{MM'} are summarized, so no matrix with n rows and n columns
-is formed.
+from the eigendecomposition of \eqn{M'M} and the records in the null space
+of \eqn{MM'} are summarized, so no matrix with n rows and n columns is
+formed.
 
 Starting values come from univariate REML fits of each trait, by the method
 of \insertCite{lippert2011FaST;textual}{AlphaSimR}, with the correlation

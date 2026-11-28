@@ -2956,8 +2956,8 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' \code{\link{RRBLUP}} decomposes a square matrix whose dimensions are the
 #' smaller of the number of records and the number of markers, because a
 #' matrix and its transpose share their nonzero eigenvalues. Fitted to several
-#' traits, it does the same with a thin singular value decomposition of the
-#' markers when they are fewer than the records.
+#' traits, it does the same, decomposing the cross product of the markers
+#' when they are fewer than the records.
 #'
 #' The numbered models estimate variance components with Henderson's mixed
 #' model equations, whose coefficient matrix is square with dimensions equal
@@ -3079,7 +3079,9 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       optimDoubles = 8*(nT*(nT+1))^2
       fixDoubles = 2*nT*q^2+4*q^2+5*nSub*q
       if(m<nSub){
-        vcDoubles = 4*nSub*m+nT^2*nSub+optimDoubles+fixDoubles
+        # As for the direct fit, but REML alone does not form the eigenvectors
+        # of the record cross product
+        vcDoubles = nSub*m+4*m^2+nT^2*nSub+optimDoubles+fixDoubles
       }else{
         vcDoubles = 4*nSub^2+nT^2*nSub+optimDoubles+fixDoubles
       }
@@ -3157,10 +3159,10 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       # its orthonormal basis, its rotation and its part in the null space
       fixDoubles = 2*nT*q^2+4*q^2+5*n*q
       if(m<n){
-        # Rotation by a thin singular value decomposition of the dosages,
-        # which holds the left singular vectors twice while the ones that
-        # are kept are copied out, plus one small inverse per record
-        doubles = 4*n*m+nT^2*n+optimDoubles+fixDoubles
+        # Rotation by the eigenvectors of the marker cross product, which is
+        # held, symmetrized and decomposed, and the eigenvectors of the record
+        # cross product formed from them, plus one small inverse per record
+        doubles = 2*n*m+4*m^2+nT^2*n+optimDoubles+fixDoubles
       }else{
         # Rotation by the eigenvectors of the record cross product, which
         # is held, symmetrized and decomposed
