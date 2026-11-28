@@ -1312,8 +1312,9 @@ test_that("fast mode multikernel models agree with direct mode on every record",
   # fit the codes, and fewer gives it a factor of their cross product. One
   # trait is estimated on every record with Monte Carlo traces, which the
   # exact traces replace here, so it agrees with the direct REML to the
-  # tolerance of its own test of convergence.
-  old = options(AlphaSimR.mcRemlExact=TRUE)
+  # tolerance of its own test of convergence, which is tightened here from
+  # the default that suits Monte Carlo traces.
+  old = options(AlphaSimR.mcRemlExact=TRUE, AlphaSimR.mcRemlTol=1e-6)
   on.exit(options(old))
   for(size in list(c(nInd=80, nSnp=15), c(nInd=40, nSnp=30))){
     d = mvPop(nInd=size[["nInd"]], nSnp=size[["nSnp"]])
@@ -1682,7 +1683,7 @@ test_that("MCREML BOUNDARY exact traces hold a term at zero as the direct REML d
   # term held at its floor must not pull the others away from their REML
   # estimates, so the error variance has to match too.
   d = mvPop(nInd=600, nSnp=40)
-  old = options(AlphaSimR.mcRemlExact=TRUE)
+  old = options(AlphaSimR.mcRemlExact=TRUE, AlphaSimR.mcRemlTol=1e-6)
   on.exit(options(old))
   for(model in names(mkModels)){
     ans = mkModels[[model]](d$pop, direct=FALSE, simParam=d$SP)
@@ -1709,13 +1710,17 @@ test_that("MCREML BOUNDARY Monte Carlo REML converges with a term at zero", {
 test_that("MCREML options cap the iterations and check their values", {
   d = mvPop(nInd=60, nSnp=12)
   # Both options are saved, so that neither is left set for later tests
-  old = options(AlphaSimR.mcRemlMaxIter=1L, AlphaSimR.mcRemlSamples=NULL)
+  old = options(AlphaSimR.mcRemlMaxIter=1L, AlphaSimR.mcRemlSamples=NULL,
+                AlphaSimR.mcRemlTol=NULL)
   on.exit(options(old))
   expect_warning(RRBLUP_D(d$pop, direct=FALSE, simParam=d$SP),
                  "REML did not converge in 1 iterations")
   options(AlphaSimR.mcRemlMaxIter=NULL, AlphaSimR.mcRemlSamples=0L)
   expect_error(RRBLUP_D(d$pop, direct=FALSE, simParam=d$SP),
                "must be positive integers")
+  options(AlphaSimR.mcRemlSamples=NULL, AlphaSimR.mcRemlTol=0)
+  expect_error(RRBLUP_D(d$pop, direct=FALSE, simParam=d$SP),
+               "must be a positive number")
 })
 
 test_that("MCREML reports its iterations when asked and warns at maxIter", {

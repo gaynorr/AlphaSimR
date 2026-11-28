@@ -2219,10 +2219,14 @@ private:
 // The standard normal deviates behind the simulated records are drawn once
 // per fit and rescaled at every iteration, as common random numbers, so the
 // iteration is deterministic given the draws and settles on a fixed point
-// instead of wandering with fresh noise. Five samples are the default, as in
-// Gao et al. 2026 (doi:10.31274/wcgalp.24005) and Bermann et al. 2025
-// (Genet Sel Evol 57:63); a prototype found five as accurate as
-// ten. The deviates come from substreams of a generator seeded from R's
+// instead of wandering with fresh noise. Gao et al. 2026
+// (doi:10.31274/wcgalp.24005) and Bermann et al. 2025 (Genet Sel Evol 57:63)
+// use five samples, and a prototype found five as accurate as ten, so five
+// are the default. Four were enough on RRBLUP_D at 20,000 records, but on
+// 2,000 records the worst of five seeds fell from a correlation with the
+// predictions of the direct fit of 0.9996 to 0.997. Eight or more would take
+// the products past maxFixedTraits rows onto the general loops, which ten
+// samples made twice as slow. The deviates come from substreams of a generator seeded from R's
 // state, one for each block of markers of each term and each block of
 // records, with the blocks fixed by the size of the problem, so the draws
 // and the fit do not depend on the number of threads.
@@ -2246,11 +2250,13 @@ private:
 // leaves an error in the traces that changes from one iteration to the next,
 // and the iteration then never settles. The solve for the working variates
 // only gives the average information, which sets the step but not the point
-// the iteration settles on, so it is solved to a fixed loose tolerance. On
-// RRBLUP_D at 8,000 to 50,000 records these tolerances took 35 to 40
-// percent less work than solving everything to 1e-8, with the same
-// components to six figures and the same number of iterations; a scale of
-// 1e-2 on the simulated records stalled the iteration in a prototype.
+// the iteration settles on, so it is solved to a fixed loose tolerance,
+// 1e-2, which gave the same components to five figures as 1e-3 and 5 to 8
+// percent less time. On RRBLUP_D at 8,000 to 50,000 records the adaptive
+// tolerances took 35 to 40 percent less work than solving everything to
+// 1e-8, with the same components to six figures and the same number of
+// iterations; a scale of 1e-2 on the simulated records stalled the
+// iteration in a prototype.
 //
 // There is no likelihood under PCG, because log|C| is not available, so a
 // step cannot be tested for an increase. A random term heading to zero is
@@ -2260,9 +2266,15 @@ private:
 // EM step, which always is, is taken if that fails.
 //
 // The fit stops when the largest change in a component's contribution to
-// the variance of a record, relative to their total, is below 1e-4. A
-// relative change in the component itself never settles for one heading to
-// zero.
+// the variance of a record, relative to their total, is below a tolerance,
+// 1e-2 by default. A relative change in the component itself never settles
+// for one heading to zero. The tolerance is loose because the components
+// carry Monte Carlo error of a few percent, so iterating further only
+// polishes a fixed point no better than that: on RRBLUP_D, 1e-2 rather than
+// 1e-4 moved the variances by 0.1 percent or less, left the predictions'
+// correlation with those of the direct fit the same to six digits, and saved
+// 10 to 14 percent of the time. The tests of the exact traces set it far
+// tighter, to compare the fixed point with the direct REML.
 
 // The tolerance the simulated records are solved to is
 // max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change, and
@@ -2271,25 +2283,26 @@ private:
 const double mcTolMax = 1.0e-3;
 const double mcTolScale = 1.0e-3;
 const double recTolScale = 1.0e-4;
-const double aiTol = 1.0e-3;
+const double aiTol = 1.0e-2;
 const double pcgTol = 1.0e-8;
-const double mcRemlTol = 1.0e-4;
 
 // The settings of the REML fit on every record, which fastRemlControl in
 // R/GS.R builds from its defaults and hidden options, so that the tests can
 // check the Monte Carlo traces against exact ones and the iteration can be
 // followed: the number of samples, the most iterations, whether the traces
-// are exact, and whether the iteration is reported.
+// are exact, whether the iteration is reported, and the tolerance of the
+// test of convergence.
 struct McRemlControl{
   arma::uword nMC = 5;
   arma::uword maxIter = 20;
   bool exact = false;
   bool verbose = false;
+  double tol = 1.0e-2;
 };
 
 McRemlControl mcRemlControl(const arma::vec& control){
-  if(control.n_elem!=4){
-    Rcpp::stop("remlControl must have four elements");
+  if(control.n_elem!=5){
+    Rcpp::stop("remlControl must have five elements");
   }
   McRemlControl ctrl;
   if(!(control(0)>=1.0) || !(control(1)>=1.0)){
@@ -2299,6 +2312,10 @@ McRemlControl mcRemlControl(const arma::vec& control){
   ctrl.maxIter = arma::uword(control(1));
   ctrl.exact = control(2)!=0.0;
   ctrl.verbose = control(3)!=0.0;
+  if(!(control(4)>0.0)){
+    Rcpp::stop("the REML tolerance must be positive");
+  }
+  ctrl.tol = control(4);
   return ctrl;
 }
 
@@ -2749,7 +2766,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     prevChange = lastChange;
     lastChange = change;
     theta = thetaNew;
-    if(change<mcRemlTol){
+    if(change<ctrl.tol){
       converged = true;
       break;
     }

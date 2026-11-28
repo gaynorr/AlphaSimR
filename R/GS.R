@@ -324,17 +324,21 @@ fastDeflation = function(nRecords){
 #' \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
 #' \code{\link{RRBLUP_SCA}} passes to C++ for the REML fit of one trait on
 #' every record: the number of Monte Carlo samples, 5, the most REML
-#' iterations, 20, whether the traces are worked out exactly instead, and
-#' whether each iteration is reported. Hidden options change them, for
-#' testing and tuning: AlphaSimR.mcRemlSamples, AlphaSimR.mcRemlMaxIter,
-#' AlphaSimR.mcRemlExact, which forms and inverts a square matrix of the
-#' records and so is only for small populations, and
-#' AlphaSimR.mcRemlVerbose.
+#' iterations, 20, whether the traces are worked out exactly instead,
+#' whether each iteration is reported, and the tolerance of the test of
+#' convergence, 1e-2. Hidden options change them, for testing and tuning:
+#' AlphaSimR.mcRemlSamples, AlphaSimR.mcRemlMaxIter, AlphaSimR.mcRemlExact,
+#' which forms and inverts a square matrix of the records and so is only for
+#' small populations, AlphaSimR.mcRemlVerbose and AlphaSimR.mcRemlTol.
 #'
 #' @keywords internal
 fastRemlControl = function(){
   nMC = getOption("AlphaSimR.mcRemlSamples", 5L)
   maxIter = getOption("AlphaSimR.mcRemlMaxIter", 20L)
+  tol = getOption("AlphaSimR.mcRemlTol", 1e-2)
+  if((length(tol)!=1L) || !is.numeric(tol) || is.na(tol) || !(tol>0)){
+    stop("option AlphaSimR.mcRemlTol must be a positive number")
+  }
   for(v in list(nMC, maxIter)){
     if((length(v)!=1L) || !is.numeric(v) || is.na(v) || (v<1)){
       stop("options AlphaSimR.mcRemlSamples and AlphaSimR.mcRemlMaxIter ",
@@ -343,7 +347,8 @@ fastRemlControl = function(){
   }
   return(c(floor(nMC), floor(maxIter),
            as.numeric(isTRUE(getOption("AlphaSimR.mcRemlExact"))),
-           as.numeric(isTRUE(getOption("AlphaSimR.mcRemlVerbose")))))
+           as.numeric(isTRUE(getOption("AlphaSimR.mcRemlVerbose"))),
+           tol))
 }
 
 #' @title Variance components from an earlier fit
