@@ -310,22 +310,25 @@ void multTermsFixed(double* tPtr, const arma::Mat<unsigned char>& planes,
   }
 }
 
-// One record of multTermsT at one column, into each term's two sets of bins
-// of setLen = 32*NT values, the set of the record's parity
+// One record of multTermsT at one column, into each term's two sets of
+// 256*NT bins, one bin for each value of a byte, the set of the record's
+// parity. The general loop adds each byte into a bin for each half byte,
+// two additions to memory per byte; a bin for the whole byte takes one, and
+// the stores are what limit the transpose. multTermsT folds the 256 bins
+// into the 32 of the half bytes afterward, at a cost per column rather than
+// per record.
 template<std::size_t P, int M, std::size_t NT, std::size_t... L>
 inline void multTermsTRecord(double* binPtr, const unsigned char* row,
                              const double* ti, arma::uword parity,
                              std::index_sequence<L...>){
-  constexpr arma::uword setLen = 32*NT;
+  constexpr arma::uword setLen = 256*NT;
   auto one = [&](auto lc){
     constexpr std::size_t l = decltype(lc)::value;
     unsigned int b = fixedByte<P,M,l>(row);
-    double* bt = binPtr+(2*FixedLooks<P,M>::looks.v[l].term+parity)*setLen;
-    double* lo = bt+(b & 15u)*NT;
-    double* hi = bt+(16+(b>>4))*NT;
+    double* bt = binPtr+(2*FixedLooks<P,M>::looks.v[l].term+parity)*setLen+
+      b*NT;
     for(std::size_t k=0; k<NT; ++k){
-      lo[k] += ti[k];
-      hi[k] += ti[k];
+      bt[k] += ti[k];
     }
   };
   (one(std::integral_constant<std::size_t,L>()), ...);
@@ -533,7 +536,8 @@ void multTermsTGeneral(double* binPtr, const unsigned char* col,
 // in multMcTBlock, each term's values are added into bins chosen by the bit
 // pattern of each byte it reads, records alternating between two sets of
 // bins that are merged in a fixed order, and a marker's sum is then the sum
-// of the bins whose pattern has its bit set. Split over blocks of columns,
+// of the bins whose pattern has its bit set. The fixed loops bin each whole
+// byte, see multTermsTRecord, and the general loop each half byte. Split over blocks of columns,
 // each of which works out its own columns of every Wt_k, so nothing is
 // accumulated across threads.
 void multTermsT(std::vector<arma::mat>& Wt, const arma::Mat<unsigned char>& planes,
@@ -566,9 +570,12 @@ void multTermsT(std::vector<arma::mat>& Wt, const arma::Mat<unsigned char>& plan
     arma::uword colStart = blockStart(nCol, nBlocks, block);
     arma::uword colEnd = blockStart(nCol, nBlocks, block+1);
     // For each term two sets of 32 bins of nT values: in each, the low half
-    // byte's bins, then the high's
+    // byte's bins, then the high's. The fixed loops fill two sets of 256
+    // bins instead, one for each value of a byte, which are folded into the
+    // 32.
     const arma::uword setLen = 32*nT;
-    std::vector<double> bins(2*nTerm*setLen), merged(setLen);
+    const arma::uword binLen = fixed ? 256*nT : setLen;
+    std::vector<double> bins(2*nTerm*binLen), merged(setLen);
     for(arma::uword c=colStart; c<colEnd; ++c){
       const unsigned char* col = planes.colptr(c);
       std::fill(bins.begin(), bins.end(), 0.0);
@@ -587,10 +594,25 @@ void multTermsT(std::vector<arma::mat>& Wt, const arma::Mat<unsigned char>& plan
         multTermsTGeneral(bins.data(), col, Tt, ploidy, terms);
       }
       for(arma::uword t=0; t<nTerm; ++t){
-        const double* b0 = bins.data()+2*t*setLen;
-        const double* b1 = b0+setLen;
-        for(arma::uword e=0; e<setLen; ++e){
-          merged[e] = b0[e]+b1[e];
+        const double* b0 = bins.data()+2*t*binLen;
+        const double* b1 = b0+binLen;
+        if(fixed){
+          // Each byte value's sum goes to the bin of its low half byte and
+          // the bin of its high one, the bins the general loop adds it to
+          std::fill(merged.begin(), merged.end(), 0.0);
+          for(unsigned int v=0; v<256; ++v){
+            double* lo = merged.data()+(v & 15u)*nT;
+            double* hi = merged.data()+(16+(v>>4))*nT;
+            for(arma::uword k=0; k<nT; ++k){
+              double s = b0[v*nT+k]+b1[v*nT+k];
+              lo[k] += s;
+              hi[k] += s;
+            }
+          }
+        }else{
+          for(arma::uword e=0; e<setLen; ++e){
+            merged[e] = b0[e]+b1[e];
+          }
         }
         double scale = terms[t].scale;
         for(arma::uword b=0; b<8; ++b){
