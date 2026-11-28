@@ -1508,22 +1508,45 @@ arma::mat levelOffsets(const arma::mat& Y, const arma::uvec& x,
   return levelOffset;
 }
 
-// How restartedPCG stopped. stalledAt is the residual relative to the right
-// hand sides when the iteration stalled, and roundingBound the last
-// correction relative to the effects when rounding limits their accuracy;
-// each is zero otherwise.
+// How restartedPCG stopped for one right hand side. stalledAt is the
+// residual relative to the right hand sides when the iteration stalled, and
+// roundingBound the last correction relative to the effects when rounding
+// limits their accuracy; each is zero otherwise. iter counts the products
+// with the coefficient matrix this right hand side took.
 struct PcgStatus{
   bool converged;
   double stalledAt;
   double roundingBound;
+  arma::uword iter = 0;
+};
+
+// How restartedPCG stopped for every right hand side, and what it cost.
+// passes counts the batched products with the coefficient matrix, each one
+// pass over the genotypes, and products the right hand sides they carried,
+// which is the better measure of the work: the time of a pass grows with
+// the number of right hand sides in it.
+struct PcgReport{
+  std::vector<PcgStatus> status;
+  arma::uword passes = 0;
+  arma::uword products = 0;
 };
 
 // Preconditioned conjugate gradient on the stacked whitened effects, solving
-// for At from the right hand side Bt. applyCoef(out, in) is one product with
-// the coefficient matrix and precondition(Z, R) one with the inverse of the
-// preconditioner, and lamMax is the largest diagonal entry of the
-// coefficient matrix. The terms and traits share one recurrence, because the
-// terms are coupled through the records.
+// for each A[b] from its right hand side B[b]. Each right hand side is a
+// block with its own recurrence, step lengths and tolerance tol(b), as if
+// it were solved on its own, but the products with the coefficient matrix
+// of every block that needs one are taken together, in one pass over the
+// genotypes, because a pass costs far less than one per block.
+// applyCoef(out, in) is that batched product, for a list of pointers to the
+// blocks in, and precondition(Z, R) one block's product with the inverse of
+// the preconditioner. lamMax is the largest diagonal entry of the
+// coefficient matrix. Within a block the terms and traits share one
+// recurrence, because the terms are coupled through the records. With warm
+// set the iteration starts from A as given, which the caller has projected,
+// and otherwise from zero. A block stops on its own, when it converges or
+// reaches maxIter products, and the rest go on without it, so a loose
+// tolerance on some blocks saves their share of the passes that follow. The
+// tolerance of 1e-8 that every test below names is tol(b).
 //
 // project(R) removes from R the directions the records cannot see, which
 // applyCoef and precondition already leave out of their results. The
@@ -1593,118 +1616,202 @@ struct PcgStatus{
 // Further
 // restarts would only repeat it, so the iteration stops and says so in
 // stalledAt.
+//
+// Each block steps through the same states as the iteration for a single
+// right hand side would: a restart, which needs the true residual and so a
+// product with A[b] unless it is the first from zero, then the recurrence,
+// which needs a product with the search direction at every step, until the
+// recurrence claims convergence and the next restart follows. With one
+// block the arithmetic is that of the single iteration, step for step.
 template<class ApplyCoef, class Precondition, class Project>
-PcgStatus restartedPCG(arma::mat& At, const arma::mat& Bt,
-                       ApplyCoef applyCoef, Precondition precondition,
-                       Project project, double lamMax, arma::uword maxIter){
-  const arma::uword nR = Bt.n_rows;
-  const arma::uword nLoci = Bt.n_cols;
-  arma::mat Rt = Bt;
-  double rNorm0 = arma::norm(Bt, "fro");
-  arma::vec rowTol = sqrt(sum(square(Bt),1));
-  rowTol.elem(find(rowTol<arma::datum::eps*rNorm0)).fill(
-    arma::datum::eps*rNorm0);
-  rowTol *= 1.0e-8;
-  const double errTol = 1.0e-8;
-  At.zeros(nR,nLoci);
-  auto rowsConverged = [&](const arma::mat& R){
-    return arma::all(sqrt(sum(square(R),1))<=rowTol) &&
-      (arma::norm(R, "fro")<=errTol*arma::norm(At, "fro"));
-  };
+PcgReport restartedPCG(std::vector<arma::mat>& A,
+                       const std::vector<arma::mat>& B, const arma::vec& tol,
+                       bool warm, ApplyCoef applyCoef,
+                       Precondition precondition, Project project,
+                       double lamMax, arma::uword maxIter){
+  const arma::uword nB = B.size();
   const arma::uword maxRestart = 20;
-  arma::mat Zt(nR,nLoci), Apt(nR,nLoci), Pt;
-  PcgStatus status{(rNorm0<=0.0), 0.0, 0.0};
-  bool& converged = status.converged;
-  arma::uword iter = 0;
-  arma::vec prevNorm;
-  double prevErr = arma::datum::inf;
-  double lastMove = 0.0;
-  for(arma::uword restart=0; (restart<=maxRestart)&&(!converged); ++restart){
-    if(restart>0){
-      // The true residual
-      applyCoef(Apt, At);
-      ++iter;
-      Rt = Bt-Apt;
+  enum class State { restart, iterate, done };
+  struct Block{
+    arma::mat R, Z, Ap, P, Aprev;
+    arma::vec rowTol, prevNorm;
+    double errTol = 0.0;
+    double prevErr = arma::datum::inf;
+    double lastMove = 0.0;
+    double rz = 0.0;
+    arma::uword restart = 0;
+    State state = State::restart;
+  };
+  std::vector<Block> blk(nB);
+  PcgReport report;
+  report.status.assign(nB, PcgStatus{false, 0.0, 0.0});
+
+  auto rowsConverged = [&](arma::uword b){
+    const Block& k = blk[b];
+    return arma::all(sqrt(sum(square(k.R),1))<=k.rowTol) &&
+      (arma::norm(k.R, "fro")<=k.errTol*arma::norm(A[b], "fro"));
+  };
+  auto stop = [&](arma::uword b, bool converged){
+    report.status[b].converged = converged;
+    blk[b].state = State::done;
+  };
+
+  // A restart once the residual of block b is in hand: the tests for
+  // convergence, rounding and a stall, then the first search direction
+  auto restartFrom = [&](arma::uword b){
+    Block& k = blk[b];
+    PcgStatus& s = report.status[b];
+    if(rowsConverged(b)){
+      stop(b, true);
+      return;
     }
-    if(rowsConverged(Rt)){
-      converged = true;
-      break;
-    }
-    if(restart>0){
-      arma::vec rowNorm = sqrt(sum(square(Rt),1));
-      double rNorm = arma::norm(Rt, "fro");
-      bool errOpen = rNorm>errTol*arma::norm(At, "fro");
-      if(restart>1){
-        arma::uvec open = find(rowNorm>rowTol);
-        double scale = lamMax*arma::norm(At, "fro")+arma::norm(Bt, "fro");
+    if(k.restart>0){
+      arma::vec rowNorm = sqrt(sum(square(k.R),1));
+      double rNorm = arma::norm(k.R, "fro");
+      bool errOpen = rNorm>k.errTol*arma::norm(A[b], "fro");
+      if(k.restart>1){
+        arma::uvec open = find(rowNorm>k.rowTol);
+        double scale = lamMax*arma::norm(A[b], "fro")+arma::norm(B[b], "fro");
         bool atRounding = rNorm<=64.0*arma::datum::eps*scale;
         if( !atRounding &&
-            (lastMove<=arma::datum::eps*arma::norm(At, "fro")) ){
-          status.stalledAt = rNorm/scale;
-          break;
+            (k.lastMove<=arma::datum::eps*arma::norm(A[b], "fro")) ){
+          s.stalledAt = rNorm/scale;
+          stop(b, false);
+          return;
         }
-        if(atRounding && arma::all(rowNorm(open)>0.5*prevNorm(open)) &&
-           (!errOpen || (rNorm>0.5*prevErr))){
-          converged = true;
-          double move = lastMove/arma::norm(At, "fro");
+        if(atRounding && arma::all(rowNorm(open)>0.5*k.prevNorm(open)) &&
+           (!errOpen || (rNorm>0.5*k.prevErr))){
+          double move = k.lastMove/arma::norm(A[b], "fro");
           if(errOpen && (move>1.0e-6)){
-            status.roundingBound = move;
+            s.roundingBound = move;
           }
-          break;
+          stop(b, true);
+          return;
         }
       }
-      prevNorm = rowNorm;
-      prevErr = rNorm;
+      k.prevNorm = rowNorm;
+      k.prevErr = rNorm;
     }
-    if(iter>=maxIter){
-      break;
+    if(s.iter>=maxIter){
+      stop(b, false);
+      return;
     }
-    precondition(Zt, Rt);
-    Pt = Zt;
-    double rz = arma::accu(Rt%Zt);
-    if(!(rz>0.0)){
+    precondition(k.Z, k.R);
+    k.P = k.Z;
+    k.rz = arma::accu(k.R%k.Z);
+    if(!(k.rz>0.0)){
       // The residual is at rounding level in every direction the
       // preconditioner sees
-      converged = true;
+      stop(b, true);
+      return;
+    }
+    k.Aprev = A[b];
+    k.state = State::iterate;
+  };
+
+  // The recurrence has claimed convergence, so the next restart follows
+  auto claim = [&](arma::uword b){
+    Block& k = blk[b];
+    k.lastMove = arma::norm(A[b]-k.Aprev, "fro");
+    ++k.restart;
+    if(k.restart>maxRestart){
+      stop(b, false);
+    }else{
+      k.state = State::restart;
+    }
+  };
+
+  for(arma::uword b=0; b<nB; ++b){
+    Block& k = blk[b];
+    const arma::uword nR = B[b].n_rows;
+    const arma::uword nLoci = B[b].n_cols;
+    double rNorm0 = arma::norm(B[b], "fro");
+    k.rowTol = sqrt(sum(square(B[b]),1));
+    k.rowTol.elem(find(k.rowTol<arma::datum::eps*rNorm0)).fill(
+      arma::datum::eps*rNorm0);
+    k.rowTol *= tol(b);
+    k.errTol = tol(b);
+    if(!warm){
+      A[b].zeros(nR,nLoci);
+      if(rNorm0<=0.0){
+        stop(b, true);
+        continue;
+      }
+      // The first residual is the right hand side itself, without a product
+      k.R = B[b];
+      restartFrom(b);
+    }
+  }
+
+  std::vector<const arma::mat*> in;
+  std::vector<arma::uword> who;
+  std::vector<arma::mat> out;
+  while(true){
+    // Every block that needs a product: its effects for the true residual
+    // of a restart, or its search direction for a step of the recurrence.
+    // A recurrence that has reached maxIter ends, unconverged, without one.
+    in.clear();
+    who.clear();
+    for(arma::uword b=0; b<nB; ++b){
+      Block& k = blk[b];
+      if(k.state==State::iterate && report.status[b].iter>=maxIter){
+        k.lastMove = arma::norm(A[b]-k.Aprev, "fro");
+        stop(b, false);
+      }
+      if(k.state==State::restart){
+        in.push_back(&A[b]);
+        who.push_back(b);
+      }else if(k.state==State::iterate){
+        in.push_back(&k.P);
+        who.push_back(b);
+      }
+    }
+    if(in.empty()){
       break;
     }
-    bool claimed = false;
-    arma::mat Aprev = At;
-    while(iter<maxIter){
-      applyCoef(Apt, Pt);
-      ++iter;
-      double pAp = arma::accu(Pt%Apt);
+    out.resize(in.size());
+    applyCoef(out, in);
+    ++report.passes;
+    report.products += in.size();
+    for(arma::uword i=0; i<who.size(); ++i){
+      const arma::uword b = who[i];
+      Block& k = blk[b];
+      ++report.status[b].iter;
+      k.Ap = std::move(out[i]);
+      if(k.state==State::restart){
+        // The true residual
+        k.R = B[b]-k.Ap;
+        restartFrom(b);
+        continue;
+      }
+      double pAp = arma::accu(k.P%k.Ap);
       if(!(pAp>0.0)){
         // The matrix is positive definite, so this is rounding once there is
         // nothing left to solve for
-        claimed = true;
-        break;
+        claim(b);
+        continue;
       }
-      double step = rz/pAp;
-      At += step*Pt;
-      Rt -= step*Apt;
-      project(Rt);
-      if(rowsConverged(Rt)){
-        claimed = true;
-        break;
+      double step = k.rz/pAp;
+      A[b] += step*k.P;
+      k.R -= step*k.Ap;
+      project(k.R);
+      if(rowsConverged(b)){
+        claim(b);
+        continue;
       }
-      precondition(Zt, Rt);
-      double rzNew = arma::accu(Rt%Zt);
+      precondition(k.Z, k.R);
+      double rzNew = arma::accu(k.R%k.Z);
       if(!(rzNew>0.0)){
         // Nothing the preconditioner can see is left in the residual, so
         // there is no direction left to search in
-        claimed = true;
-        break;
+        claim(b);
+        continue;
       }
-      Pt = Zt+(rzNew/rz)*Pt;
-      rz = rzNew;
-    }
-    lastMove = arma::norm(At-Aprev, "fro");
-    if(!claimed){
-      break;
+      k.P = k.Z+(rzNew/k.rz)*k.P;
+      k.rz = rzNew;
     }
   }
-  return status;
+  return report;
 }
 
 // Everything a fast multikernel fit needs that does not depend on the
@@ -1804,14 +1911,9 @@ public:
                                  d.nThreads, anyNull);
     defl = mkDeflation(d.planes, d.ploidy, d.terms, w, P, d.nT, d.nInd,
                        d.nLoci, nPrecond, maxRank);
-    tabs.set_size(32*d.nT*d.nTerm, d.planes.n_cols);
     Ut.resize(d.nTerm);
     Wt.resize(d.nTerm);
-    for(arma::uword t=0; t<d.nTerm; ++t){
-      Ut[t].set_size(d.nT, d.nLoci);
-      Wt[t].set_size(d.nT, d.nLoci);
-    }
-    Tt.set_size(d.nT, d.nInd);
+    sizeWork(d.nT);
   }
 
   // The number of whitened directions, the rows of the stacked effects. With
@@ -1822,28 +1924,48 @@ public:
     return w.off[d.nTerm];
   }
 
-  // One product with the coefficient matrix, out = (I+F'*W'*S*W*F)*in, with
-  // the effects of every term stacked in the rows of in and out
-  void applyCoef(arma::mat& out, const arma::mat& in){
+  // Products with the coefficient matrix, out[b] = (I+F'*W'*S*W*F)*in[b],
+  // with the effects of every term stacked in the rows of each block. The
+  // blocks share one pass over the genotypes: multTerms and multTermsT treat
+  // each block's traits as further traits, nT rows of the workspace for
+  // each block, in the order of in.
+  void applyCoef(std::vector<arma::mat>& out,
+                 const std::vector<const arma::mat*>& in){
     const std::vector<arma::uword>& off = w.off;
+    const arma::uword nT = d.nT;
+    const arma::uword nB = in.size();
+    sizeWork(nT*nB);
     for(arma::uword t=0; t<d.nTerm; ++t){
       if(off[t+1]==off[t]){
         Ut[t].zeros();
+      }else if(nB==1){
+        Ut[t] = w.F[t]*in[0]->rows(off[t], off[t+1]-1);
       }else{
-        Ut[t] = w.F[t]*in.rows(off[t], off[t+1]-1);
+        for(arma::uword b=0; b<nB; ++b){
+          Ut[t].rows(b*nT, b*nT+nT-1) = w.F[t]*in[b]->rows(off[t],
+                                                           off[t+1]-1);
+        }
       }
     }
     multTerms(Tt, d.planes, d.ploidy, d.terms, d.offset, Ut, tabs,
               d.nThreads);
     Tt -= (Tt*d.fd.Q)*d.fd.Q.t(); // S applied to each trait
     multTermsT(Wt, d.planes, d.ploidy, d.terms, d.offset, Tt, d.nThreads);
-    out = in;
-    for(arma::uword t=0; t<d.nTerm; ++t){
-      if(off[t+1]>off[t]){
-        out.rows(off[t], off[t+1]-1) += w.F[t].t()*Wt[t];
+    for(arma::uword b=0; b<nB; ++b){
+      out[b] = *in[b];
+      for(arma::uword t=0; t<d.nTerm; ++t){
+        if(off[t+1]==off[t]){
+          continue;
+        }
+        if(nB==1){
+          out[b].rows(off[t], off[t+1]-1) += w.F[t].t()*Wt[t];
+        }else{
+          out[b].rows(off[t], off[t+1]-1) +=
+            w.F[t].t()*Wt[t].rows(b*nT, b*nT+nT-1);
+        }
       }
+      project(out[b]);
     }
-    project(out);
   }
 
   void precondition(arma::mat& Z, const arma::mat& R) const{
@@ -1860,31 +1982,55 @@ public:
     deflateUnseen(R, nullBasis, anyNull);
   }
 
-  // The right hand side F'*W'*Tt' for whitened records Tt, one row per trait,
-  // which the caller has already absorbed the fixed effects from
-  arma::mat rhs(const arma::mat& Tin){
+  // The right hand sides F'*W'*Tt' for whitened records Tt, which the
+  // caller has already absorbed the fixed effects from. Tt has nT rows for
+  // each block, one per trait, and the result one matrix per block.
+  std::vector<arma::mat> rhsBlocks(const arma::mat& Tin){
     const std::vector<arma::uword>& off = w.off;
+    const arma::uword nT = d.nT;
+    const arma::uword nB = (nT>0) ? Tin.n_rows/nT : 0;
+    sizeWork(Tin.n_rows);
     multTermsT(Wt, d.planes, d.ploidy, d.terms, d.offset, Tin, d.nThreads);
-    arma::mat Bt(nR(), d.nLoci);
-    for(arma::uword t=0; t<d.nTerm; ++t){
-      if(off[t+1]>off[t]){
-        Bt.rows(off[t], off[t+1]-1) = w.F[t].t()*Wt[t];
+    std::vector<arma::mat> Bt(nB);
+    for(arma::uword b=0; b<nB; ++b){
+      Bt[b].set_size(nR(), d.nLoci);
+      for(arma::uword t=0; t<d.nTerm; ++t){
+        if(off[t+1]==off[t]){
+          continue;
+        }
+        if(nB==1){
+          Bt[b].rows(off[t], off[t+1]-1) = w.F[t].t()*Wt[t];
+        }else{
+          Bt[b].rows(off[t], off[t+1]-1) =
+            w.F[t].t()*Wt[t].rows(b*nT, b*nT+nT-1);
+        }
       }
+      project(Bt[b]);
     }
-    project(Bt);
     return Bt;
   }
 
-  // The genetic values W*U of every term's effects Uin, one row per trait,
-  // into Tout
+  // The right hand side of a single block, Tt holding one row per trait
+  arma::mat rhs(const arma::mat& Tin){
+    std::vector<arma::mat> Bt = rhsBlocks(Tin);
+    return std::move(Bt[0]);
+  }
+
+  // The genetic values W*U of every term's effects Uin, into Tout, with one
+  // row of each for every trait of every block
   void fitted(arma::mat& Tout, const std::vector<arma::mat>& Uin){
+    sizeWork(Uin[0].n_rows);
     multTerms(Tout, d.planes, d.ploidy, d.terms, d.offset, Uin, tabs,
               d.nThreads);
   }
 
-  // Solves the equations for At from the right hand side Bt
-  PcgStatus solve(arma::mat& At, const arma::mat& Bt, arma::uword maxIter){
-    auto coef = [this](arma::mat& out, const arma::mat& in){
+  // Solves the equations for each A[b] from the right hand side B[b], with
+  // tolerance tol(b), from A as given when warm is set; see restartedPCG
+  PcgReport solveBlocks(std::vector<arma::mat>& A,
+                        const std::vector<arma::mat>& B, const arma::vec& tol,
+                        bool warm, arma::uword maxIter){
+    auto coef = [this](std::vector<arma::mat>& out,
+                       const std::vector<const arma::mat*>& in){
       applyCoef(out, in);
     };
     auto prec = [this](arma::mat& Z, const arma::mat& R){
@@ -1898,13 +2044,41 @@ public:
     // in a product with the coefficient matrix grows with the matrix times
     // the effects, not with the product, which is far smaller when the
     // effects cancel.
-    return restartedPCG(At, Bt, coef, prec, proj, P.lamMax, maxIter);
+    return restartedPCG(A, B, tol, warm, coef, prec, proj, P.lamMax,
+                        maxIter);
+  }
+
+  // Solves the equations for At from the single right hand side Bt, from
+  // zero, to the tolerance of the final solve
+  PcgStatus solve(arma::mat& At, const arma::mat& Bt, arma::uword maxIter){
+    std::vector<arma::mat> A(1), B(1, Bt);
+    arma::vec tol(1);
+    tol(0) = 1.0e-8;
+    PcgReport report = solveBlocks(A, B, tol, false, maxIter);
+    At = std::move(A[0]);
+    return report.status[0];
   }
 
 private:
   arma::mat tabs;
   std::vector<arma::mat> Ut, Wt;
   arma::mat Tt;
+
+  // Sizes the workspace for nRow rows of traits, nT for each block. Only a
+  // change of size reallocates it, and every product overwrites what it
+  // uses, so nothing needs clearing.
+  void sizeWork(arma::uword nRow){
+    if((Tt.n_rows==nRow) && (Tt.n_cols==d.nInd) &&
+       (tabs.n_rows==32*nRow*d.nTerm)){
+      return;
+    }
+    tabs.set_size(32*nRow*d.nTerm, d.planes.n_cols);
+    for(arma::uword t=0; t<d.nTerm; ++t){
+      Ut[t].set_size(nRow, d.nLoci);
+      Wt[t].set_size(nRow, d.nLoci);
+    }
+    Tt.set_size(nRow, d.nInd);
+  }
 };
 
 // Fits the multikernel model in fast mode. kinds and domCovariate are as
