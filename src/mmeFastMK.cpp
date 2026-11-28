@@ -43,6 +43,7 @@
 #include <utility>
 
 #include "mme.h"
+#include "rng.h"
 
 // Defined in mmeMultiKernel.cpp. Declared here without its default, which
 // Rcpp reads from the definition.
@@ -2048,13 +2049,19 @@ public:
                         maxIter);
   }
 
-  // Solves the equations for At from the single right hand side Bt, from
-  // zero, to the tolerance of the final solve
-  PcgStatus solve(arma::mat& At, const arma::mat& Bt, arma::uword maxIter){
+  // Solves the equations for At from the single right hand side Bt, to the
+  // tolerance of the final solve, from A0 if one is given and otherwise
+  // from zero
+  PcgStatus solve(arma::mat& At, const arma::mat& Bt, arma::uword maxIter,
+                  const arma::mat* A0=nullptr){
     std::vector<arma::mat> A(1), B(1, Bt);
     arma::vec tol(1);
     tol(0) = 1.0e-8;
-    PcgReport report = solveBlocks(A, B, tol, false, maxIter);
+    if(A0!=nullptr){
+      A[0] = *A0;
+      project(A[0]);
+    }
+    PcgReport report = solveBlocks(A, B, tol, A0!=nullptr, maxIter);
     At = std::move(A[0]);
     return report.status[0];
   }
@@ -2081,9 +2088,542 @@ private:
   }
 };
 
+// REML for one trait on every record, by average information with Monte
+// Carlo traces, every solve done by the PCG above. It replaces the REML fit
+// on a subset of records that fastMKVarComp does for several traits.
+//
+// The model is y = X*b + sum_k M_k*u_k + e, with u_k ~ N(0, I*theta_k) and
+// e ~ N(0, I*theta_e). On the whitened scale of FastMKSystem, with one trait,
+// Le = sqrt(theta_e), each term's F_k = sqrt(theta_k/theta_e), and the
+// whitened effects are A_k = u_k/sqrt(theta_k). With P the projection of
+// REML and K_k = M_k*M_k', twice the score for theta_k is
+//
+//   y'*P*K_k*P*y - tr(P*K_k) = ||u_k||^2/theta_k^2 - tau_k
+//                           = ||A_k||^2/theta_k - tau_k
+//
+// and for theta_e it is e'*e/theta_e^2 - tau_e, for the residuals e.
+//
+// Traces. tau_k = tr(P*K_k) = m_k/theta_k - tr(C^kk)/theta_k^2, where C^kk
+// is the prediction error variance of u_k. It is estimated by Monte Carlo
+// (Garcia-Cortes et al. 1995): records are simulated from the model at the
+// current components, the equations are solved for them, and with Henderson's
+// tr(C^kk) = m_k*theta_k - E||u*hat_k||^2, the "pred" form, tau_k is
+// E||A*hat_k||^2/theta_k, for the solved whitened effects A*hat_k of the
+// simulated records. The pred form is the better of the two at low
+// reliability (Hickey et al. 2009, Genet Sel Evol 41:23), and a
+// prototype found the other, the "pev" form, far worse there. The residual
+// trace comes from the identity sum_k theta_k*tau_k + theta_e*tau_e =
+// tr(P*V) = n - rank(X), which is exact and keeps the overall scale right
+// however noisy the Monte Carlo traces are.
+//
+// The standard normal deviates behind the simulated records are drawn once
+// per fit and rescaled at every iteration, as common random numbers, so the
+// iteration is deterministic given the draws and settles on a fixed point
+// instead of wandering with fresh noise. Five samples are the default, as in
+// Gao et al. 2026 (doi:10.31274/wcgalp.24005) and Bermann et al. 2025
+// (Genet Sel Evol 57:63); a prototype found five as accurate as
+// ten. The deviates come from substreams of a generator seeded from R's
+// state, one for each block of markers of each term and each block of
+// records, with the blocks fixed by the size of the problem, so the draws
+// and the fit do not depend on the number of threads.
+//
+// Average information. With the working variates f_k = M_k*u_k/theta_k and
+// f_e = e/theta_e, twice the average information is F'*P*F, which with the
+// fixed effects absorbed by S is
+//
+//   (f_i'*S*f_j - b_i'*C^-1*b_j)/theta_e,  b_i = F'*W'*S*f_i
+//
+// for the coefficient matrix C of FastMKSystem: one solve with a right hand
+// side for each component. The step is AI^-1 times the score, in the
+// standard form of AI-REML. The augmented form of Stranden et al. 2024
+// (Genet Sel Evol 56:73) saved few products in the prototype and
+// would need a preconditioner of its own.
+//
+// The simulated records only feed the traces, so they are solved to a
+// looser tolerance than the records, which tightens with the last change in
+// the components, as in an inexact Newton method. A fixed loose tolerance
+// leaves an error in the traces that changes from one iteration to the next,
+// and the iteration then never settles.
+//
+// There is no likelihood under PCG, because log|C| is not available, so a
+// step cannot be tested for an increase. A random term heading to zero is
+// held at a floor of 1e-8 of its starting value instead of halving the
+// whole step, which would slow the components still moving. The step is
+// then halved, up to ten times, until every component is positive, and an
+// EM step, which always is, is taken if that fails.
+//
+// The fit stops when the largest change in a component's contribution to
+// the variance of a record, relative to their total, is below 1e-4. A
+// relative change in the component itself never settles for one heading to
+// zero.
+
+// Iterations allowed to the REML fit on every record, and the Monte Carlo
+// samples it draws, unless options() say otherwise
+const arma::uword mcRemlMaxIterDefault = 20;
+const arma::uword mcRemlSamplesDefault = 5;
+// The tolerance the simulated records are solved to is
+// max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change
+const double mcTolMax = 1.0e-3;
+const double mcTolScale = 1.0e-4;
+const double pcgTol = 1.0e-8;
+const double mcRemlTol = 1.0e-4;
+
+// The settings of the REML fit on every record. They are read from hidden
+// options, so that the tests can check the Monte Carlo traces against exact
+// ones and the iteration can be followed while it is tuned:
+// AlphaSimR.mcRemlSamples, AlphaSimR.mcRemlMaxIter, AlphaSimR.mcRemlExact
+// and AlphaSimR.mcRemlVerbose.
+struct McRemlControl{
+  arma::uword nMC = mcRemlSamplesDefault;
+  arma::uword maxIter = mcRemlMaxIterDefault;
+  bool exact = false;
+  bool verbose = false;
+};
+
+McRemlControl mcRemlControl(){
+  McRemlControl ctrl;
+  Rcpp::Environment base = Rcpp::Environment::base_env();
+  Rcpp::Function getOption = base["getOption"];
+  SEXP v = getOption("AlphaSimR.mcRemlSamples");
+  if(!Rf_isNull(v)){
+    int n = Rcpp::as<int>(v);
+    if(n<1){
+      Rcpp::stop("option AlphaSimR.mcRemlSamples must be at least one");
+    }
+    ctrl.nMC = arma::uword(n);
+  }
+  v = getOption("AlphaSimR.mcRemlMaxIter");
+  if(!Rf_isNull(v)){
+    int n = Rcpp::as<int>(v);
+    if(n<1){
+      Rcpp::stop("option AlphaSimR.mcRemlMaxIter must be at least one");
+    }
+    ctrl.maxIter = arma::uword(n);
+  }
+  v = getOption("AlphaSimR.mcRemlExact");
+  ctrl.exact = !Rf_isNull(v) && Rcpp::as<bool>(v);
+  v = getOption("AlphaSimR.mcRemlVerbose");
+  ctrl.verbose = !Rf_isNull(v) && Rcpp::as<bool>(v);
+  return ctrl;
+}
+
+// The standard normal deviates of the simulated records: Zu[t] holds term
+// t's effects, one row per sample and one column per marker, and Ze the
+// errors, one row per sample and one column per record
+struct McDraws{
+  std::vector<arma::mat> Zu;
+  arma::mat Ze;
+};
+
+McDraws mcDraws(arma::uword nTerm, arma::uword nLoci, arma::uword nInd,
+                arma::uword nMC, int nThreads){
+  McDraws draws;
+  draws.Zu.resize(nTerm);
+  for(arma::uword t=0; t<nTerm; ++t){
+    draws.Zu[t].set_size(nMC, nLoci);
+  }
+  draws.Ze.set_size(nMC, nInd);
+  const arma::uword nBlockM = countBlocks(nLoci);
+  const arma::uword nBlockR = countBlocks(nInd);
+  const arma::uword nWork = nTerm*nBlockM+nBlockR;
+  // One substream for each work item, walked as clone(1) of the last, which
+  // reaches each stream with one jump, see cloneStream
+  dqrng::rng64_t baseRng = alphasimrRng::createRng();
+  std::vector<alphasimrRng::rngPtr> rngs;
+  rngs.reserve(nWork);
+  rngs.push_back(baseRng->clone(1));
+  for(arma::uword i=1; i<nWork; ++i){
+    rngs.push_back(rngs[i-1]->clone(1));
+  }
+  if(nWork<static_cast<arma::uword>(nThreads)){
+    nThreads = static_cast<int>(nWork);
+  }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword work=0; work<nWork; ++work){
+    alphasimrRng::rngEngine& rng = *rngs[work];
+    arma::mat* Z;
+    arma::uword start, stop;
+    if(work<nTerm*nBlockM){
+      arma::uword t = work/nBlockM;
+      arma::uword b = work%nBlockM;
+      Z = &draws.Zu[t];
+      start = blockStart(nLoci, nBlockM, b);
+      stop = blockStart(nLoci, nBlockM, b+1);
+    }else{
+      arma::uword b = work-nTerm*nBlockM;
+      Z = &draws.Ze;
+      start = blockStart(nInd, nBlockR, b);
+      stop = blockStart(nInd, nBlockR, b+1);
+    }
+    arma::vec z = alphasimrRng::rnormVec((stop-start)*nMC, 0.0, 1.0, rng);
+    for(arma::uword j=start; j<stop; ++j){
+      for(arma::uword s=0; s<nMC; ++s){
+        (*Z)(s,j) = z((j-start)*nMC+s);
+      }
+    }
+  }
+  return draws;
+}
+
+// What the REML fit on every record leaves for the final solve: the
+// components, and the whitened effects of the records from the last solve,
+// at the components thetaSolved it was done at, to start the final solve
+// from
+struct McRemlResult{
+  arma::vec theta;
+  arma::vec thetaSolved;
+  arma::mat A;
+};
+
+McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
+                        arma::uword maxRank, arma::uword maxIter,
+                        const std::string& name){
+  const McRemlControl ctrl = mcRemlControl();
+  const arma::uword k = d.nTerm;
+  const arma::uword n = d.nInd;
+  const arma::uword m = d.nLoci;
+  const arma::mat& Q = d.fd.Q;
+  const double dn = double(n);
+  const double dm = double(m);
+  const double rankX = double(Q.n_cols);
+  McRemlResult res;
+  res.theta.zeros(k+1);
+
+  // The responses with the fixed effects absorbed, S*y
+  arma::vec ya = d.Yc.col(0)-Q*(Q.t()*d.Yc.col(0));
+
+  // Each term's contribution to the variance of a record per unit of its
+  // variance: the mean over records of its absorbed squared codes, summed
+  // over the markers. A term with none explains nothing, or is absorbed by
+  // the fixed effects, and is held at zero, as solveRRBLUPMK holds it.
+  arma::vec contrib(k+1);
+  std::vector<arma::uword> est;
+  for(arma::uword t=0; t<k; ++t){
+    contrib(t) = arma::accu(d.stats.Dkl.row(t*k+t))/dn;
+    if((contrib(t)>0.0) && std::isfinite(contrib(t))){
+      est.push_back(t);
+    }
+  }
+  contrib(k) = 1.0;
+  const arma::uword nEst = est.size();
+
+  // Starting values as in solveRRBLUPMK: half the residual variance after
+  // the fixed effects to the error, and half shared equally among the terms
+  // on the scale of the records
+  double vy = arma::dot(ya, ya)/(dn-rankX);
+  if(!(vy>0.0) || !std::isfinite(vy)){
+    vy = 1.0;
+  }
+  arma::vec theta(k+1, arma::fill::zeros);
+  for(arma::uword t : est){
+    theta(t) = 0.5*vy/(double(nEst)*contrib(t));
+  }
+  theta(k) = (nEst>0) ? 0.5*vy : vy;
+  res.theta = theta;
+  res.thetaSolved = theta;
+  if(nEst==0){
+    return res;
+  }
+  const arma::vec theta0 = theta;
+
+  // With exact traces, each term's cross product over every record, for
+  // checking the Monte Carlo traces on small problems
+  const arma::uword nMC = ctrl.exact ? 0 : ctrl.nMC;
+  std::vector<arma::mat> K;
+  if(ctrl.exact){
+    arma::uvec all = arma::regspace<arma::uvec>(0, n-1);
+    K.resize(k);
+    for(arma::uword t : est){
+      arma::mat C = subsetCodes(d.planes, d.ploidy, m, d.terms[t], all,
+                                d.nThreads);
+      K[t] = (m<n) ? arma::mat(C*C.t()) : C;
+    }
+  }
+  McDraws draws;
+  if(nMC>0){
+    draws = mcDraws(k, m, n, nMC, d.nThreads);
+  }
+
+  const arma::uword nV = nEst+1; // components estimated
+  std::vector<arma::mat> A, Tsol;
+  arma::vec thetaA; // the components A was solved at
+  double lastChange = 1.0;
+  bool converged = false;
+  bool solveCapped = false;
+  arma::uword iter = 0;
+  arma::uword passes = 0;
+  arma::uword products = 0;
+  for(iter=1; iter<=ctrl.maxIter; ++iter){
+    std::vector<arma::mat> Vu(k);
+    for(arma::uword t=0; t<k; ++t){
+      Vu[t].set_size(1,1);
+      Vu[t](0,0) = theta(t);
+    }
+    arma::mat Ve(1,1);
+    Ve(0,0) = theta(k);
+    FastMKSystem sys(d, Vu, Ve, nPrecond, maxRank, name);
+    const std::vector<arma::uword>& off = sys.w.off;
+    const double Le = std::sqrt(theta(k));
+    arma::vec Fk(k, arma::fill::zeros);
+    for(arma::uword t : est){
+      Fk(t) = std::sqrt(theta(t)/theta(k));
+    }
+
+    // The whitened records, absorbed: the real ones, then the simulated
+    // ones, y* = sum_k M_k*F_k*z_k + z_e on the whitened scale
+    const arma::uword nB = 1+nMC;
+    arma::mat Tt(nB, n);
+    Tt.row(0) = ya.t()/Le;
+    if(nMC>0){
+      std::vector<arma::mat> Us(k);
+      for(arma::uword t=0; t<k; ++t){
+        Us[t] = Fk(t)*draws.Zu[t];
+      }
+      arma::mat Ts(nMC, n);
+      sys.fitted(Ts, Us);
+      Ts += draws.Ze;
+      Ts -= (Ts*Q)*Q.t();
+      Tt.rows(1, nMC) = Ts;
+    }
+    std::vector<arma::mat> B = sys.rhsBlocks(Tt);
+
+    // The simulated records start loose and tighten as the fit settles
+    double tolMC = std::max(pcgTol, std::min(mcTolMax,
+                                             mcTolScale*lastChange));
+    arma::vec tol(nB);
+    tol.fill(tolMC);
+    tol(0) = pcgTol;
+    // Start from the last solutions, the records' effects rescaled to the
+    // new components, which keeps their marker effects where they were
+    bool warm = !A.empty();
+    if(warm){
+      for(arma::uword t : est){
+        A[0].row(off[t]) *= std::sqrt(thetaA(t)/theta(t));
+      }
+      for(arma::uword b=0; b<nB; ++b){
+        sys.project(A[b]);
+      }
+    }else{
+      A.resize(nB);
+    }
+    PcgReport rep = sys.solveBlocks(A, B, tol, warm, maxIter);
+    thetaA = theta;
+    passes += rep.passes;
+    products += rep.products;
+    solveCapped = solveCapped || !rep.status[0].converged;
+
+    // Traces, from the simulated records or, to check them, exactly
+    arma::vec tau(k+1, arma::fill::zeros);
+    arma::vec normA(k, arma::fill::zeros);
+    for(arma::uword t : est){
+      normA(t) = arma::accu(arma::square(A[0].row(off[t])));
+    }
+    if(ctrl.exact){
+      arma::mat V(n, n, arma::fill::zeros);
+      for(arma::uword t : est){
+        V += theta(t)*K[t];
+      }
+      V.diag() += theta(k);
+      arma::mat Vi = arma::inv_sympd(V);
+      arma::mat ViQ = Vi*Q;
+      arma::mat P = Vi-ViQ*arma::inv_sympd(Q.t()*ViQ)*ViQ.t();
+      for(arma::uword t : est){
+        tau(t) = arma::accu(P%K[t]);
+      }
+    }else{
+      for(arma::uword t : est){
+        double s2 = 0.0;
+        for(arma::uword s=0; s<nMC; ++s){
+          s2 += arma::accu(arma::square(A[1+s].row(off[t])));
+        }
+        tau(t) = (s2/double(nMC))/theta(t);
+      }
+    }
+    double sumTau = 0.0;
+    for(arma::uword t : est){
+      sumTau += theta(t)*tau(t);
+    }
+    tau(k) = (dn-rankX-sumTau)/theta(k);
+
+    // Each term's genetic values on the whitened scale, M_k*A_k, absorbed,
+    // in one pass with a row for each term, and the whitened residuals
+    std::vector<arma::mat> Ui(k);
+    for(arma::uword t=0; t<k; ++t){
+      Ui[t].zeros(k, m);
+      if(Fk(t)>0.0){
+        Ui[t].row(t) = A[0].row(off[t]);
+      }
+    }
+    arma::mat G(k, n);
+    sys.fitted(G, Ui);
+    G -= (G*Q)*Q.t();
+    arma::rowvec et = Tt.row(0);
+    for(arma::uword t : est){
+      et -= Fk(t)*G.row(t);
+    }
+
+    // Twice the score, and the working variates S*f on the original scale:
+    // f_k = M_k*u_k/theta_k = M_k*A_k/sqrt(theta_k), and f_e = e/theta_e =
+    // et/sqrt(theta_e), for the whitened residuals et
+    arma::vec g(nV);
+    arma::mat Sf(nV, n);
+    for(arma::uword i=0; i<nEst; ++i){
+      arma::uword t = est[i];
+      g(i) = normA(t)/theta(t)-tau(t);
+      Sf.row(i) = G.row(t)/std::sqrt(theta(t));
+    }
+    double ee = arma::dot(et, et);
+    g(nEst) = ee/theta(k)-tau(k);
+    Sf.row(nEst) = et/Le;
+
+    // Twice the average information, from one solve for every component's
+    // working variate, started from the last
+    std::vector<arma::mat> Bf = sys.rhsBlocks(Sf);
+    arma::vec tolT(nV);
+    tolT.fill(pcgTol);
+    bool warmT = !Tsol.empty();
+    if(warmT){
+      for(arma::uword b=0; b<nV; ++b){
+        sys.project(Tsol[b]);
+      }
+    }else{
+      Tsol.resize(nV);
+    }
+    PcgReport repT = sys.solveBlocks(Tsol, Bf, tolT, warmT, maxIter);
+    passes += repT.passes;
+    products += repT.products;
+    arma::mat AI(nV, nV);
+    for(arma::uword i=0; i<nV; ++i){
+      for(arma::uword j=i; j<nV; ++j){
+        double v = (arma::dot(Sf.row(i), Sf.row(j))-
+                    0.5*(arma::accu(Bf[i]%Tsol[j])+
+                         arma::accu(Bf[j]%Tsol[i])))/theta(k);
+        AI(i,j) = v;
+        AI(j,i) = v;
+      }
+    }
+    // A ridge for a term at its floor, whose row can be all but zero
+    AI.diag() += 1.0e-10*AI.diag().max();
+
+    // The step on the estimated components. A term the step would take
+    // below its floor is held there, and the step of the others is solved
+    // again without it, as an active set method does, until no other term
+    // falls below. Keeping the rest of the full step instead would let the
+    // held term's score, which still pulls it down, push the others through
+    // the average information, and the iteration would then settle away
+    // from the REML estimates on the boundary. A held term is free again at
+    // the next iteration, when its score may have turned. The step is then
+    // halved until every component is positive.
+    arma::vec cur(nV), floorV(nV, arma::fill::zeros);
+    for(arma::uword i=0; i<nEst; ++i){
+      cur(i) = theta(est[i]);
+      floorV(i) = 1.0e-8*theta0(est[i]);
+    }
+    cur(nEst) = theta(k);
+    arma::vec step(nV, arma::fill::zeros);
+    std::vector<bool> held(nV, false);
+    bool stepOk = false;
+    for(arma::uword pass=0; pass<nV; ++pass){
+      std::vector<arma::uword> freeIdx;
+      for(arma::uword i=0; i<nV; ++i){
+        if(!held[i]) freeIdx.push_back(i);
+      }
+      arma::uvec fr = arma::conv_to<arma::uvec>::from(freeIdx);
+      arma::vec df;
+      stepOk = arma::solve(df, AI.submat(fr, fr), g(fr),
+                           arma::solve_opts::no_approx) && df.is_finite();
+      if(!stepOk){
+        break;
+      }
+      step.zeros();
+      step(fr) = df;
+      bool newHeld = false;
+      for(arma::uword i=0; i<nEst; ++i){
+        if(!held[i] && (cur(i)+step(i)<floorV(i))){
+          held[i] = true;
+          newHeld = true;
+        }
+      }
+      if(!newHeld){
+        break;
+      }
+    }
+    for(arma::uword i=0; i<nEst; ++i){
+      if(held[i]){
+        step(i) = floorV(i)-cur(i);
+      }
+    }
+    arma::vec thetaNew = theta;
+    bool ok = false;
+    if(stepOk){
+      for(arma::uword h=0; h<=10; ++h){
+        if(arma::all(cur+step>0.0)){
+          ok = true;
+          break;
+        }
+        step *= 0.5;
+      }
+      if(ok){
+        for(arma::uword i=0; i<nEst; ++i){
+          thetaNew(est[i]) = cur(i)+step(i);
+        }
+        thetaNew(k) = cur(nEst)+step(nEst);
+      }
+    }
+    if(!ok){
+      // An EM step: theta_k from ||u_k||^2+tr(C^kk) over m_k, where
+      // tr(C^kk) = theta_k*(m_k-theta_k*tau_k), and theta_e from e'*y
+      for(arma::uword t : est){
+        thetaNew(t) = theta(t)*(normA(t)+dm-theta(t)*tau(t))/dm;
+      }
+      thetaNew(k) = theta(k)*arma::dot(et, Tt.row(0))/(dn-rankX);
+    }
+    double change = arma::max(arma::abs(thetaNew-theta)%contrib)/
+      arma::accu(theta%contrib);
+    if(ctrl.verbose){
+      Rcpp::Rcout << name << " REML iteration " << iter << ": theta";
+      for(arma::uword i=0; i<=k; ++i){
+        Rcpp::Rcout << " " << thetaNew(i);
+      }
+      Rcpp::Rcout << ", change " << change << ", solve products "
+                  << rep.products << " in " << rep.passes
+                  << " passes, records " << rep.status[0].iter
+                  << " iterations, AI products " << repT.products
+                  << (ok ? "" : ", EM step") << std::endl;
+    }
+    lastChange = change;
+    theta = thetaNew;
+    if(change<mcRemlTol){
+      converged = true;
+      break;
+    }
+  }
+  if(ctrl.verbose){
+    Rcpp::Rcout << name << " REML: " << products << " products in "
+                << passes << " passes" << std::endl;
+  }
+  if(!converged){
+    Rf_warning("%s: REML did not converge in %d iterations", name.c_str(),
+               int(ctrl.maxIter));
+  }
+  if(solveCapped){
+    Rf_warning("%s: a solve for the records during REML reached maxIter "
+               "without converging", name.c_str());
+  }
+  res.theta = theta;
+  res.thetaSolved = thetaA;
+  res.A = std::move(A[0]);
+  return res;
+}
+
 // Fits the multikernel model in fast mode. kinds and domCovariate are as
 // for fastMKData, VuIn, VeIn, estVarComp and subset as for fastMKVarComp,
-// and nPrecond and maxRank as for FastMKSystem.
+// and nPrecond and maxRank as for FastMKSystem. For one trait the variance
+// components are estimated by REML on every record, see fastMKReml, and
+// subset is not used; for several traits they are still estimated on the
+// subset by fastMKVarComp.
 FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                           const PackedGeno& g, const LociPos& pos,
                           const std::vector<TermKind>& kinds,
@@ -2099,8 +2639,21 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
   const arma::mat& Q = d.fd.Q;
 
   FastMKFit fit;
-  fastMKVarComp(fit, Y, d.X, d.planes, d.ploidy, d.nLoci, d.terms, VuIn,
-                VeIn, estVarComp, subset, nThreads, name);
+  McRemlResult reml;
+  const bool fullReml = estVarComp && (d.nT==1);
+  if(fullReml){
+    reml = fastMKReml(d, nPrecond, maxRank, maxIter, name);
+    fit.Vu.resize(nTerm);
+    for(arma::uword t=0; t<nTerm; ++t){
+      fit.Vu[t].set_size(1,1);
+      fit.Vu[t](0,0) = reml.theta(t);
+    }
+    fit.Ve.set_size(1,1);
+    fit.Ve(0,0) = reml.theta(nTerm);
+  }else{
+    fastMKVarComp(fit, Y, d.X, d.planes, d.ploidy, d.nLoci, d.terms, VuIn,
+                  VeIn, estVarComp, subset, nThreads, name);
+  }
   FastMKSystem sys(d, fit.Vu, fit.Ve, nPrecond, maxRank, name);
   fit.rank = sys.defl.W.n_cols;
   const std::vector<arma::mat>& F = sys.w.F;
@@ -2112,8 +2665,23 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
   arma::mat Tt = sys.w.Linv*(d.Yc-Q*(Q.t()*d.Yc)).t();
   const arma::mat Bt = sys.rhs(Tt);
 
+  // After REML the solve starts from the last solve's effects, rescaled
+  // from the components it was done at to the final ones, which keeps the
+  // marker effects where they were
+  arma::mat A0;
+  const arma::mat* start = nullptr;
+  if(fullReml && (sys.nR()>0) && (reml.A.n_rows==sys.nR()) &&
+     (reml.A.n_cols==d.nLoci)){
+    A0 = reml.A;
+    for(arma::uword t=0; t<nTerm; ++t){
+      if(off[t+1]>off[t]){
+        A0.row(off[t]) *= std::sqrt(reml.thetaSolved(t)/reml.theta(t));
+      }
+    }
+    start = &A0;
+  }
   arma::mat At;
-  const PcgStatus status = sys.solve(At, Bt, maxIter);
+  const PcgStatus status = sys.solve(At, Bt, maxIter, start);
   if(status.stalledAt>0.0){
     Rf_warning("%s: the iteration stalled without converging, with a "
                "residual of %.2g of the right hand sides", name.c_str(),
