@@ -2800,15 +2800,21 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     // and so is every other.
     //
     // A free direction that the step would carry through its floor while its
-    // score points down is forced: it is moved onto the floor by dH, held
-    // there, and the rest of the step is solved given that move, with the
-    // score less AIs*dH, until the step carries no free direction through
-    // its floor. Without this, at an optimum where Vu of three traits has
-    // rank one, two directions end at the floor but only one was ever close
-    // enough to it to be held. Each step pushed the other through the floor,
-    // the floor took up the excess while the rest of the step had been
-    // solved as if it had not, and the next step undid it, so the iteration
-    // cycled 1 to 6 percent from the optimum on 40 to 70 records.
+    // score points down is forced: it is moved by dH to a tenth of its value,
+    // or to the floor if that is higher, held there, and the rest of the step
+    // is solved given that move, with the score less AIs*dH, until the step
+    // carries no free direction through its floor. Without this, at an
+    // optimum where Vu of three traits has rank one, two directions end at
+    // the floor but only one was ever close enough to it to be held. Each
+    // step pushed the other through the floor, the floor took up the excess
+    // while the rest of the step had been solved as if it had not, and the
+    // next step undid it, so the iteration cycled 1 to 6 percent from the
+    // optimum on 40 to 70 records. A direction that belongs at the floor
+    // still reaches it, a tenth at a time. Moving it all the way there at
+    // once threw a direction that had only overshot onto the floor and back:
+    // on 40 records of two traits with Monte Carlo traces, RRBLUP_D then took
+    // 19 iterations, and more than its cap of 20 with other BLAS libraries,
+    // where moving it a tenth of the way takes 14.
     const arma::uword nFM = freeMat.size();
     std::vector<arma::vec> valS(nFM);
     std::vector<arma::mat> UsS(nFM), GsS(nFM);
@@ -2872,7 +2878,8 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
           for(arma::uword f : forced[i]){
             arma::mat E = U.col(f)*U.col(f).t();
             for(arma::uword p=0; p<nPar; ++p){
-              dH(i*nPar+p) += (fl-val(f))*E(rowIdx(p), colIdx(p));
+              dH(i*nPar+p) += (std::max(fl, 0.1*val(f))-val(f))*
+                E(rowIdx(p), colIdx(p));
             }
           }
         }
@@ -2932,7 +2939,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     // come from the samples, as the working variates' inner products with
     // the residuals less twice the score.
     //
-    // Given a move dH onto the floor, the working variate of that move,
+    // Given a move dH toward the floor, the working variate of that move,
     // Sh = sum_i dH_i*w_i*Sf_i with right hand side Bh, is taken from both
     // right hand sides, b-Bh and Sfr'*S*y~ - tau2 - Sfr'*Sh. The Schur
     // complement's right hand side then falls by Sfr'*Sh-Bfr'*C^-1*Bh,
@@ -3110,7 +3117,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     if(haveStep){
       step = dH;
       if(Bred.n_cols>0) step += Bred*stepRed;
-      // The move onto the floor is taken whole, whatever the damping, or a
+      // The move toward the floor is taken whole, whatever the damping, or a
       // forced direction would only creep toward its floor by halves and the
       // test of convergence would pass with it still well above. It is
       // scaled with the rest only if seven halvings of the rest with it
