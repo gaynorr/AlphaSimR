@@ -155,8 +155,9 @@ records. Given the variance components, the result is the BLUP of the
 same model that is fitted when solver is "direct".
 
 The variance components are estimated by average information REML on
-every record, unless Vu and Ve are supplied, with every solve done by
-conjugate gradient. REML needs traces of the inverse of the mixed model
+every record, with every solve done by conjugate gradient, unless they
+are held fixed with estVarComp FALSE; supplied Vu and Ve otherwise only
+start the REML. REML needs traces of the inverse of the mixed model
 equations, which conjugate gradient does not give, so they are estimated
 by Monte Carlo: five sets of records of every trait are simulated from
 the model, drawn once per fit, and solved for along with the records at

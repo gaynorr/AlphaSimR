@@ -136,8 +136,9 @@ The model is $y = Xb + Zu + e$, where $b$ holds the fixed effects, $u$
 the breeding values with covariance $A\sigma^2_u$, and $e$ the errors.
 `pedBLUP` builds the mixed model equations from the inverse of $A$,
 which is sparse [@henderson1976Simple], and solves them with a sparse
-Cholesky factorization. Unless they are given, the variance components
-are estimated by restricted maximum likelihood (REML), using the
+Cholesky factorization. Unless they are held fixed with
+`estVarComp = FALSE`, the variance components are estimated by
+restricted maximum likelihood (REML), using the
 derivative-free approach of @graser1987Derivative and
 @meyer1989Restricted.
 
