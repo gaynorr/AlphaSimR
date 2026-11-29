@@ -1307,22 +1307,22 @@ test_that("FIXED fast mode multikernel models are the BLUP of the model for one 
 
 test_that("fast mode multikernel models agree with direct mode on every record", {
   skip_on_cran()
-  # Several traits are estimated on the subset, here every record, by the
-  # direct REML, so they agree with it. More records than markers gives that
-  # fit the codes, and fewer gives it a factor of their cross product. One
-  # trait is estimated on every record with Monte Carlo traces, which the
-  # exact traces replace here, so it agrees with the direct REML to the
+  # One trait is estimated on every record with Monte Carlo traces, which
+  # the exact traces replace here, so it agrees with the direct REML to the
   # tolerance of its own test of convergence, which is tightened here from
-  # the default that suits Monte Carlo traces.
+  # the default that suits Monte Carlo traces. More records than markers
+  # gives the direct fit the codes, and fewer a factor of their cross
+  # product. Several traits take many more iterations to reach that
+  # tolerance on populations this small, and are tested below.
   old = options(AlphaSimR.mcRemlExact=TRUE, AlphaSimR.mcRemlTol=1e-6)
   on.exit(options(old))
   for(size in list(c(nInd=80, nSnp=15), c(nInd=40, nSnp=30))){
     d = mvPop(nInd=size[["nInd"]], nSnp=size[["nSnp"]])
     for(model in names(mkModels)){
-      for(traits in list(1L, 1:2)){
+      for(traits in list(1L)){
         info = paste(model, "nInd", size[["nInd"]], "traits", length(traits))
-        tol = if(length(traits)==1) 1e-3 else 1e-6
-        gvTol = if(length(traits)==1) 1e-3 else 1e-5
+        tol = 1e-3
+        gvTol = 1e-3
         ans = mkModels[[model]](d$pop, traits=traits,
                                 direct=FALSE, nSubsample=0L,
                                 simParam=d$SP)
@@ -1356,94 +1356,11 @@ test_that("fast mode multikernel models take back their own variance components"
                                 Vu=fit@Vu, Ve=fit@Ve, simParam=d$SP)
       info = paste(model, length(traits))
       expect_equal(again@Vu, fit@Vu, info=info)
+      # The fit's final solve starts from the effects of its last REML
+      # iteration and the refit's from zero, and each stops at a residual of
+      # 1e-8, so the two can differ by about that much
       expect_equal(mkEffects(model, again), mkEffects(model, fit),
-                   tolerance=1e-8, info=info)
-    }
-  }
-})
-
-test_that("the REML fit on a subset is the same from cross products as from codes", {
-  # With at least as many markers as records in the subset, the REML fit of
-  # several traits is given each term's cross product in place of its codes.
-  # One trait is estimated on every record instead, and is not tested here.
-  d = mvPop(nInd=80, nSnp=30)
-  nSub = 50L
-  for(model in names(mkModels)){
-    nTerm = if(model=="RRBLUP_SCA") 3L else 2L
-    codes = mkCodes(model, d$pop, d$SP)
-    X = mkFixed(model, d$pop, codes)
-    for(traits in list(1:2)){
-      info = paste(model, length(traits))
-      set.seed(1)
-      ans = mkModels[[model]](d$pop, traits=traits, direct=FALSE,
-                              nSubsample=nSub, simParam=d$SP)
-      set.seed(1)
-      s = AlphaSimR:::fastSubset(nSub, d$pop@nInd)
-      ref = solveRRBLUPMK(pheno(d$pop)[s, traits, drop=FALSE],
-                          X[s, , drop=FALSE],
-                          lapply(codes, function(M) M[s, , drop=FALSE]))
-      got = AlphaSimR:::fastMKVarComp(ans@Vu, ans@Ve, nTerm, length(traits))
-      expect_equal(got$Vu, lapply(ref$Vu, function(v) unname(as.matrix(v))),
                    tolerance=1e-6, info=info)
-      expect_equal(got$Ve, unname(as.matrix(ref$Ve)), tolerance=1e-6,
-                   info=info)
-    }
-  }
-})
-
-test_that("the REML fit on a subset handles a low rank cross product", {
-  # Many copies of two doubled haploid genotypes give the female and male
-  # terms identical cross products of rank two. Their factors have two
-  # columns, so the fit belongs on the coefficient side, and its average
-  # information is singular, so it leans on EM, which divides each update by
-  # a bound for the rank. The fit has to match the one given a factor of each
-  # cross product with as many columns as its rank, as an eigendecomposition
-  # gives. With identical cross products only the sum of the two variances
-  # is identified, so that is what is compared. One trait is estimated on
-  # every record instead, so two traits are fitted.
-  set.seed(8601)
-  founderPop = quickHaplo(nInd=20, nChr=2, segSites=40)
-  SP = SimParam$new(founderPop)
-  SP$nThreads = 1L
-  SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=30, overlap=FALSE)
-  SP$addTraitA(nQtlPerChr=10, mean=c(0,0), var=c(1,1),
-               corA=matrix(c(1,0.5,0.5,1), nrow=2))
-  SP$addSnpChip(nSnpPerChr=30)
-  SP$setVarE(h2=c(0.5,0.5))
-  dh = makeDH(newPop(founderPop, simParam=SP)[1:2], nDH=1, simParam=SP)
-  pop = setPheno(dh[rep(1:2, 40)], simParam=SP)
-  nSub = 50L
-  for(model in c("RRBLUP_GCA", "RRBLUP_SCA")){
-    nTerm = if(model=="RRBLUP_SCA") 3L else 2L
-    set.seed(1)
-    s = AlphaSimR:::fastSubset(nSub, pop@nInd)
-    codes = mkCodes(model, pop, SP)
-    # One fixed effect level, so the intercept, and for RRBLUP_SCA the
-    # summed dominance codes, which mkFixed would add
-    X = matrix(1, nSub, 1)
-    if(model=="RRBLUP_SCA"){
-      X = cbind(X, rowSums(codes[[3]][s, , drop=FALSE]))
-    }
-    factors = lapply(codes, function(M){
-      e = eigen(tcrossprod(M[s, , drop=FALSE]), symmetric=TRUE)
-      keep = e$values > nSub*.Machine$double.eps*max(e$values)
-      e$vectors[, keep, drop=FALSE] %*% diag(sqrt(e$values[keep]), sum(keep))
-    })
-    for(traits in list(1:2)){
-      info = paste(model, length(traits))
-      set.seed(1)
-      ans = mkModels[[model]](pop, traits=traits, direct=FALSE,
-                              nSubsample=nSub, simParam=SP)
-      ref = solveRRBLUPMK(pheno(pop)[s, traits, drop=FALSE], X, factors,
-                          maxIter=100)
-      got = AlphaSimR:::fastMKVarComp(ans@Vu, ans@Ve, nTerm, length(traits))
-      # For one trait ref$Vu is a matrix with a row per term, which lapply
-      # takes element by element
-      refVu = lapply(ref$Vu, function(v) unname(as.matrix(v)))
-      expect_equal(got$Vu[[1]]+got$Vu[[2]], refVu[[1]]+refVu[[2]],
-                   tolerance=1e-6, info=info)
-      expect_equal(got$Ve, unname(as.matrix(ref$Ve)), tolerance=1e-6,
-                   info=info)
     }
   }
 })
@@ -1874,6 +1791,69 @@ test_that("RRBLUPMemUse counts the fast mode of the multikernel models", {
                            direct=FALSE), large)
   }
 })
+
+# Several traits are estimated on every record too, with Monte Carlo traces
+# for every covariance. The exact traces reach the direct multiple trait REML,
+# also on the boundary, where the genetic correlations are one on 40 records.
+mcPopMV = function(nInd=3000, nT=2, seed=8803){
+  set.seed(seed)
+  founderPop = runMacs(nInd=100, nChr=4, segSites=150)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$restrSegSites(minQtlPerChr=50, minSnpPerChr=100, overlap=FALSE)
+  R = matrix(0.5, nT, nT); diag(R) = 1
+  SP$addTraitAD(nQtlPerChr=50, mean=rep(0, nT), var=rep(1, nT), meanDD=0.2,
+                varDD=0.3, corA=R, corDD=R)
+  SP$setVarE(H2=seq(0.3, 0.5, length.out=nT))
+  SP$addSnpChip(nSnpPerChr=100)
+  pop = newPop(founderPop, simParam=SP)
+  pop = randCross(pop, nCrosses=nInd/10, nProgeny=10, simParam=SP)
+  pop = setPheno(pop, simParam=SP)
+  return(list(pop=pop, SP=SP))
+}
+
+test_that("MCREML MULTITRAIT exact traces reach the direct REML", {
+  skip_on_cran()
+  old = options(AlphaSimR.mcRemlExact=TRUE, AlphaSimR.mcRemlTol=1e-6,
+                AlphaSimR.mcRemlMaxIter=100L)
+  on.exit(options(old))
+  # 300 records, where the components are inside the parameter space, and
+  # 40, where the direct REML puts both genetic correlations of RRBLUP_D and
+  # RRBLUP_GCA at one
+  cases = list(list(300, 20, names(mkModels)),
+               list(40, 30, c("RRBLUP_D", "RRBLUP_GCA")))
+  for(cs in cases){
+    d = mvPop(nInd=cs[[1]], nSnp=cs[[2]])
+    for(model in cs[[3]]){
+      info = paste(model, cs[[1]])
+      ans = mkModels[[model]](d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
+      ref = mkModels[[model]](d$pop, traits=1:2, simParam=d$SP)
+      expect_equal(ans@Vu, ref@Vu, tolerance=1e-3, info=info)
+      expect_equal(ans@Ve, ref@Ve, tolerance=1e-3, info=info)
+      expect_equal(setEBV(d$pop, ans, onlyValues=TRUE, simParam=d$SP),
+                   setEBV(d$pop, ref, onlyValues=TRUE, simParam=d$SP),
+                   tolerance=1e-3, info=info)
+    }
+  }
+})
+
+test_that("MCREML MULTITRAIT predicts as the direct REML does and repeats from a seed", {
+  skip_on_cran()
+  d = mcPopMV()
+  for(model in names(mkModels)){
+    set.seed(1)
+    ans = mkModels[[model]](d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
+    ref = mkModels[[model]](d$pop, traits=1:2, simParam=d$SP)
+    r = diag(cor(setEBV(d$pop, ans, onlyValues=TRUE, simParam=d$SP),
+                 setEBV(d$pop, ref, onlyValues=TRUE, simParam=d$SP)))
+    expect_true(all(r>0.999), info=paste(model, paste(r, collapse=" ")))
+    set.seed(1)
+    again = mkModels[[model]](d$pop, traits=1:2, direct=FALSE,
+                              simParam=d$SP)
+    expect_identical(again, ans, info=model)
+  }
+})
+
 
 test_that("fast mode multikernel models fit the fixed effects alone when every variance is zero", {
   d = mvPop(nInd=60, nSnp=12)
