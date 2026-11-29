@@ -2100,95 +2100,112 @@ private:
   }
 };
 
-// REML for one trait on every record, by average information with Monte
-// Carlo traces, every solve done by the PCG above, in place of a direct REML
-// fit on a subset of records, which needed memory and time growing with the
-// square and cube of the subset.
+// REML on every record, for one trait or several, by average information
+// with Monte Carlo traces, every solve done by the PCG of FastMKSystem. It
+// takes the place of a direct REML fit on a subset of records, whose memory
+// and time grew with the square and the cube of the subset: on 20,000
+// records and 4,000 markers that fit took 236 seconds and 13.7 GB for two
+// traits of RRBLUP_D, and needed 32 GB for two of RRBLUP_SCA.
 //
-// The model is y = X*b + sum_k M_k*u_k + e, with u_k ~ N(0, I*theta_k) and
-// e ~ N(0, I*theta_e). On the whitened scale of FastMKSystem, with one trait,
-// Le = sqrt(theta_e), each term's F_k = sqrt(theta_k/theta_e), and the
-// whitened effects are A_k = u_k/sqrt(theta_k). With P the projection of
-// REML and K_k = M_k*M_k', twice the score for theta_k is
+// The model is vec(Y) with covariance V = sum_k Vu_k (x) K_k + Ve (x) I, for
+// t traits, K_k = M_k*M_k', and Vu_k and Ve unstructured t by t matrices.
+// With Py = P*vec(Y) laid out as an n by t matrix, the derivative of the
+// REML log-likelihood with respect to the element (a,b) of Vu_k, for a
+// symmetric unit matrix E_ab, is half of
 //
-//   y'*P*K_k*P*y - tr(P*K_k) = ||u_k||^2/theta_k^2 - tau_k
-//                           = ||A_k||^2/theta_k - tau_k
+//   vec(Py)'*(E_ab (x) K_k)*vec(Py) - tr(P*(E_ab (x) K_k))
 //
-// and for theta_e it is e'*e/theta_e^2 - tau_e, for the residuals e.
+// The quadratic is the (a,b) element of Z_k'*Z_k, Z_k = M_k'*Py, and for Ve of
+// Py'*Py.
 //
-// Traces. tau_k = tr(P*K_k) = m_k/theta_k - tr(C^kk)/theta_k^2, where C^kk
-// is the prediction error variance of u_k. It is estimated by Monte Carlo
-// (Garcia-Cortes et al. 1995): records are simulated from the model at the
-// current components, the equations are solved for them, and with Henderson's
-// tr(C^kk) = m_k*theta_k - E||u*hat_k||^2, the "pred" form, tau_k is
-// E||A*hat_k||^2/theta_k, for the solved whitened effects A*hat_k of the
-// simulated records. The pred form is the better of the two at low
-// reliability (Hickey et al. 2009, Genet Sel Evol 41:23), and a
-// prototype found the other, the "pev" form, far worse there. The residual
-// trace comes from the identity sum_k theta_k*tau_k + theta_e*tau_e =
-// tr(P*V) = n - rank(X), which is exact and keeps the overall scale right
-// however noisy the Monte Carlo traces are.
+// Traces. The trace equals the expected value of the same quadratic for
+// records y* simulated from the model, because E[y*'*P*D*P*y*] =
+// tr(P*D*P*V) = tr(P*D) for any D. So every trace is the mean over the
+// simulated records of the quadratic the score uses. For one trait this is
+// the "pred" form of the Monte Carlo trace (Garcia-Cortes et al. 1995), in
+// which tr(C^kk) = m_k*theta_k - E||u*hat_k||^2 for the prediction error
+// variance C^kk: the better of the two forms at low reliability (Hickey et
+// al. 2009, Genet Sel Evol 41:23), and a prototype found the other, the
+// "pev" form, far worse there. The identity sum_g tr(V_g*T_g) = tr(P*V) =
+// t*(n-rank(X)) for the trace matrices T_g holds exactly. For one trait it
+// gives the residual trace, which keeps the overall scale right however
+// noisy the other traces are, and on the boundary kept the error variance
+// where the samples' own estimate let it stray by up to 2 percent. For
+// several traits it pins down only one combination of the residual
+// parameters, and the samples give them all.
 //
-// The standard normal deviates behind the simulated records are drawn once
-// per fit and rescaled at every iteration, as common random numbers, so the
-// iteration is deterministic given the draws and settles on a fixed point
-// instead of wandering with fresh noise. Gao et al. 2026
+// On the whitened scale of FastMKSystem the effects of term k are
+// U_k' = Le*F_k*A_k and the residuals E = Et'*Le' for the whitened
+// residuals Et. With the BLUP identity U_k = Z_k*Vu_k, Z_k' = Le^-T*F_k^+'*A_k,
+// where F_k^+' = F_k*(F_k'*F_k)^-1, so Z_k comes from the solution without a
+// pass over the genotypes, and Py = E*Ve^-1 = Et'*Le^-1.
+//
+// Simulation. The records are simulated on the whitened scale as
+// sum_k H_k*z_k*M_k' + z_e, with H_k the symmetric square root of F_k*F_k',
+// the covariance of term k on that scale, and z_k and z_e standard normal
+// deviates with t rows for each sample. They are drawn once per fit and
+// rescaled at every iteration, as common random numbers, so the iteration
+// is deterministic given the draws and settles on a fixed point instead of
+// wandering with fresh noise; the symmetric square root changes smoothly
+// with the components, so that fixed point is smooth too. Gao et al. 2026
 // (doi:10.31274/wcgalp.24005) and Bermann et al. 2025 (Genet Sel Evol 57:63)
 // use five samples, and a prototype found five as accurate as ten, so five
 // are the default. Four were enough on RRBLUP_D at 20,000 records, but on
 // 2,000 records the worst of five seeds fell from a correlation with the
-// predictions of the direct fit of 0.9996 to 0.997. With eight or more the
-// products are taken in passes of maxFixedTraits rows, see rowsTerms, which
-// cost about as much per row as one pass. The deviates come from substreams
-// of a generator seeded from R's state, one for each block of markers of
-// each term and each block of records, with the blocks fixed by the size of
-// the problem, so the draws and the fit do not depend on the number of
-// threads.
+// predictions of the direct fit of 0.9996 to 0.997. Products wider than
+// maxFixedTraits rows are taken in passes of that many, see rowsTerms. The
+// deviates come from substreams of a generator seeded from R's state, one
+// for each block of markers of each term and each block of records, with
+// the blocks fixed by the size of the problem, so the draws and the fit do
+// not depend on the number of threads.
 //
-// Average information. With the working variates f_k = M_k*u_k/theta_k and
-// f_e = e/theta_e, twice the average information is F'*P*F, which with the
-// fixed effects absorbed by S is
+// Average information. With the working variates f_ab = (E_ab (x) K_k)*Py
+// and (E_ab (x) I)*Py, as n by t matrices, the average information is half of
+// f'*P*f. On the whitened scale, P = (Le^-T (x) I)*(S - S*W*F*C^-1*F'*W'*S)*
+// (Le^-1 (x) I), so f_i'*P*f_j = <S*f_i~, S*f_j~> - b_i'*C^-1*b_j with
+// f~ = f*Le^-T and b = F'*W'*S*f~. The standard step needs one solve with a
+// block of t rows for each free parameter; the augmented step of Stranden
+// et al. 2024 (Genet Sel Evol 56:73), the default, needs one solve whose
+// products take one pass of t rows, see below.
 //
-//   (f_i'*S*f_j - b_i'*C^-1*b_j)/theta_e,  b_i = F'*W'*S*f_i
+// Tolerances. No solve during the iterations needs the accuracy of the
+// final one. The simulated records only feed the traces and the records
+// only the score, so each is solved to a tolerance that tightens with the
+// last change in the components, as in an inexact Newton method. A fixed
+// loose tolerance there leaves an error in the traces that changes from one
+// iteration to the next, and the iteration then never settles. The
+// average information sets the step but not the point the iteration settles
+// on, so it is solved to a fixed loose tolerance, 1e-2, which gave the same
+// components to five figures as 1e-3 and 5 to 8 percent less time. On
+// RRBLUP_D at 8,000 to 50,000 records the adaptive tolerances took 35 to 40
+// percent less work than solving everything to 1e-8, with the same
+// components to six figures and the same number of iterations; a scale of
+// 1e-2 on the simulated records stalled the iteration in a prototype.
 //
-// for the coefficient matrix C of FastMKSystem: one solve with a right hand
-// side for each component. The step is AI^-1 times the score, in the
-// standard form of AI-REML. The augmented form of Stranden et al. 2024
-// (Genet Sel Evol 56:73) saved few products in the prototype and
-// would need a preconditioner of its own.
+// Steps. There is no likelihood under PCG, because log|C| is not available,
+// so a step cannot be tested for an increase. The components are moved by
+// Fisher scoring on the elements of the matrices, on the traits standardized
+// by their residual standard deviations, whose average information is
+// positive definite, so the step points uphill however far it is from the
+// optimum. Each matrix is kept positive semidefinite by an eigenvalue floor
+// with an active set over the eigenvectors at it, and the size of a step is
+// capped and damped when steps reverse; see the iteration below. For one
+// trait the eigenvectors are the components themselves, and this is the
+// floor and active set of each variance. An EM step is taken if the step
+// cannot be formed.
 //
-// No solve during the iterations needs the accuracy of the final one. The
-// simulated records only feed the traces and the records only the score, so
-// each is solved to a tolerance that tightens with the last change in the
-// components, as in an inexact Newton method. A fixed loose tolerance there
-// leaves an error in the traces that changes from one iteration to the next,
-// and the iteration then never settles. The solve for the working variates
-// only gives the average information, which sets the step but not the point
-// the iteration settles on, so it is solved to a fixed loose tolerance,
-// 1e-2, which gave the same components to five figures as 1e-3 and 5 to 8
-// percent less time. On RRBLUP_D at 8,000 to 50,000 records the adaptive
-// tolerances took 35 to 40 percent less work than solving everything to
-// 1e-8, with the same components to six figures and the same number of
-// iterations; a scale of 1e-2 on the simulated records stalled the
-// iteration in a prototype.
-//
-// There is no likelihood under PCG, because log|C| is not available, so a
-// step cannot be tested for an increase. A random term heading to zero is
-// held at a floor of 1e-8 of its starting value instead of halving the
-// whole step, which would slow the components still moving. The step is
-// then halved, up to ten times, until every component is positive, and an
-// EM step, which always is, is taken if that fails.
-//
-// The fit stops when the largest change in a component's contribution to
-// the variance of a record, relative to their total, is below a tolerance,
-// 1e-2 by default. A relative change in the component itself never settles
-// for one heading to zero. The tolerance is loose because the components
-// carry Monte Carlo error of a few percent, so iterating further only
-// polishes a fixed point no better than that: on RRBLUP_D, 1e-2 rather than
-// 1e-4 moved the variances by 0.1 percent or less, left the predictions'
-// correlation with those of the direct fit the same to six digits, and saved
-// 10 to 14 percent of the time. The tests of the exact traces set it far
-// tighter, to compare the fixed point with the direct REML.
+// Convergence. The fit stops when the largest change in an element of a
+// component's contribution to the covariance of a record, relative to the
+// geometric mean of the two traits' variances there, falls below a
+// tolerance, 1e-2 by default. A relative change in the component itself
+// never settles for one heading to zero. The tolerance is loose because the
+// components carry Monte Carlo error of a few percent, so iterating further
+// only polishes a fixed point no better than that: on RRBLUP_D, 1e-2 rather
+// than 1e-4 moved the variances by 0.1 percent or less, left the
+// predictions' correlation with those of the direct fit the same to six
+// digits, and saved 10 to 14 percent of the time. The tests of the exact
+// traces set it far tighter, to compare the fixed point with the direct
+// REML.
 
 // The tolerance the simulated records are solved to is
 // max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change, and
@@ -2198,7 +2215,7 @@ const double mcTolMax = 1.0e-3;
 const double mcTolScale = 1.0e-3;
 const double recTolScale = 1.0e-4;
 const double aiTol = 1.0e-2;
-// The largest step of the REML of several traits, see fastMKRemlMV
+// The largest step of the REML, see fastMKReml
 const double maxRemlStep = 0.3;
 const double pcgTol = 1.0e-8;
 
@@ -2298,485 +2315,9 @@ McDraws mcDraws(arma::uword nTerm, arma::uword nLoci, arma::uword nInd,
 }
 
 // What the REML fit on every record leaves for the final solve: the
-// components, and the whitened effects of the records from the last solve,
-// at the components thetaSolved it was done at, to start the final solve
-// from
-struct McRemlResult{
-  arma::vec theta;
-  arma::vec thetaSolved;
-  arma::mat A;
-};
-
-McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
-                        arma::uword maxRank, arma::uword maxIter,
-                        const McRemlControl& ctrl,
-                        const std::string& name){
-  const arma::uword k = d.nTerm;
-  const arma::uword n = d.nInd;
-  const arma::uword m = d.nLoci;
-  const arma::mat& Q = d.fd.Q;
-  const double dn = double(n);
-  const double dm = double(m);
-  const double rankX = double(Q.n_cols);
-  McRemlResult res;
-  res.theta.zeros(k+1);
-
-  // The responses with the fixed effects absorbed, S*y
-  arma::vec ya = d.Yc.col(0)-Q*(Q.t()*d.Yc.col(0));
-
-  // Each term's contribution to the variance of a record per unit of its
-  // variance: the mean over records of its absorbed squared codes, summed
-  // over the markers. A term with none explains nothing, or is absorbed by
-  // the fixed effects, and is held at zero, as solveRRBLUPMK holds it.
-  arma::vec contrib(k+1);
-  std::vector<arma::uword> est;
-  for(arma::uword t=0; t<k; ++t){
-    contrib(t) = arma::accu(d.stats.Dkl.row(t*k+t))/dn;
-    if((contrib(t)>0.0) && std::isfinite(contrib(t))){
-      est.push_back(t);
-    }
-  }
-  contrib(k) = 1.0;
-  const arma::uword nEst = est.size();
-
-  // Starting values as in solveRRBLUPMK: half the residual variance after
-  // the fixed effects to the error, and half shared equally among the terms
-  // on the scale of the records
-  double vy = arma::dot(ya, ya)/(dn-rankX);
-  if(!(vy>0.0) || !std::isfinite(vy)){
-    vy = 1.0;
-  }
-  arma::vec theta(k+1, arma::fill::zeros);
-  for(arma::uword t : est){
-    theta(t) = 0.5*vy/(double(nEst)*contrib(t));
-  }
-  theta(k) = (nEst>0) ? 0.5*vy : vy;
-  res.theta = theta;
-  res.thetaSolved = theta;
-  if(nEst==0){
-    return res;
-  }
-  const arma::vec theta0 = theta;
-
-  // With exact traces, each term's cross product over every record, for
-  // checking the Monte Carlo traces on small problems
-  const arma::uword nMC = ctrl.exact ? 0 : ctrl.nMC;
-  std::vector<arma::mat> K;
-  if(ctrl.exact){
-    arma::uvec all = arma::regspace<arma::uvec>(0, n-1);
-    K.resize(k);
-    for(arma::uword t : est){
-      arma::mat C = subsetCodes(d.planes, d.ploidy, m, d.terms[t], all,
-                                d.nThreads);
-      K[t] = (m<n) ? arma::mat(C*C.t()) : C;
-    }
-  }
-  McDraws draws;
-  if(nMC>0){
-    draws = mcDraws(k, m, n, nMC, d.nThreads);
-  }
-
-  const arma::uword nV = nEst+1; // components estimated
-  std::vector<arma::mat> A, Tsol;
-  arma::vec thetaA; // the components A was solved at
-  double lastChange = 1.0;
-  // The change before lastChange, the last step taken in each component's
-  // contribution to the variance of a record, and the damping of the step
-  double prevChange = arma::datum::inf;
-  arma::vec lastStep;
-  double damp = 1.0;
-  bool converged = false;
-  bool solveCapped = false;
-  arma::uword iter = 0;
-  arma::uword passes = 0;
-  arma::uword products = 0;
-  // Seconds spent on each part of the iterations, for the trace
-  typedef std::chrono::steady_clock Clock;
-  auto secSince = [](Clock::time_point t){
-    return std::chrono::duration<double>(Clock::now()-t).count();
-  };
-  arma::vec secs(8, arma::fill::zeros);
-  for(iter=1; iter<=ctrl.maxIter; ++iter){
-    Clock::time_point tIter = Clock::now();
-    std::vector<arma::mat> Vu(k);
-    for(arma::uword t=0; t<k; ++t){
-      Vu[t].set_size(1,1);
-      Vu[t](0,0) = theta(t);
-    }
-    arma::mat Ve(1,1);
-    Ve(0,0) = theta(k);
-    FastMKSystem sys(d, Vu, Ve, nPrecond, maxRank, name);
-    secs(0) += sys.secScale;
-    secs(1) += sys.secUnseen;
-    secs(2) += sys.secDeflation;
-    Clock::time_point tPart = Clock::now();
-    const std::vector<arma::uword>& off = sys.w.off;
-    const double Le = std::sqrt(theta(k));
-    arma::vec Fk(k, arma::fill::zeros);
-    for(arma::uword t : est){
-      Fk(t) = std::sqrt(theta(t)/theta(k));
-    }
-
-    // The whitened records, absorbed: the real ones, then the simulated
-    // ones, y* = sum_k M_k*F_k*z_k + z_e on the whitened scale
-    const arma::uword nB = 1+nMC;
-    arma::mat Tt(nB, n);
-    Tt.row(0) = ya.t()/Le;
-    if(nMC>0){
-      std::vector<arma::mat> Us(k);
-      for(arma::uword t=0; t<k; ++t){
-        Us[t] = Fk(t)*draws.Zu[t];
-      }
-      arma::mat Ts(nMC, n);
-      sys.fitted(Ts, Us);
-      Ts += draws.Ze;
-      Ts -= (Ts*Q)*Q.t();
-      Tt.rows(1, nMC) = Ts;
-    }
-    std::vector<arma::mat> B = sys.rhsBlocks(Tt);
-    secs(3) += secSince(tPart);
-    tPart = Clock::now();
-
-    // The solves start loose and tighten as the fit settles
-    auto adaptiveTol = [&](double scale){
-      return std::max(pcgTol, std::min(mcTolMax, scale*lastChange));
-    };
-    arma::vec tol(nB);
-    tol.fill(adaptiveTol(mcTolScale));
-    tol(0) = adaptiveTol(recTolScale);
-    // Start from the last solutions, the records' effects rescaled to the
-    // new components, which keeps their marker effects where they were
-    bool warm = !A.empty();
-    if(warm){
-      for(arma::uword t : est){
-        A[0].row(off[t]) *= std::sqrt(thetaA(t)/theta(t));
-      }
-      for(arma::uword b=0; b<nB; ++b){
-        sys.project(A[b]);
-      }
-    }else{
-      A.resize(nB);
-    }
-    PcgReport rep = sys.solveBlocks(A, B, tol, warm, maxIter);
-    secs(4) += secSince(tPart);
-    tPart = Clock::now();
-    thetaA = theta;
-    passes += rep.passes;
-    products += rep.products;
-    solveCapped = solveCapped || !rep.status[0].converged;
-
-    // Traces, from the simulated records or, to check them, exactly
-    arma::vec tau(k+1, arma::fill::zeros);
-    arma::vec normA(k, arma::fill::zeros);
-    for(arma::uword t : est){
-      normA(t) = arma::accu(arma::square(A[0].row(off[t])));
-    }
-    if(ctrl.exact){
-      arma::mat V(n, n, arma::fill::zeros);
-      for(arma::uword t : est){
-        V += theta(t)*K[t];
-      }
-      V.diag() += theta(k);
-      arma::mat Vi = arma::inv_sympd(V);
-      arma::mat ViQ = Vi*Q;
-      arma::mat P = Vi-ViQ*arma::inv_sympd(Q.t()*ViQ)*ViQ.t();
-      for(arma::uword t : est){
-        tau(t) = arma::accu(P%K[t]);
-      }
-    }else{
-      for(arma::uword t : est){
-        double s2 = 0.0;
-        for(arma::uword s=0; s<nMC; ++s){
-          s2 += arma::accu(arma::square(A[1+s].row(off[t])));
-        }
-        tau(t) = (s2/double(nMC))/theta(t);
-      }
-    }
-    double sumTau = 0.0;
-    for(arma::uword t : est){
-      sumTau += theta(t)*tau(t);
-    }
-    tau(k) = (dn-rankX-sumTau)/theta(k);
-
-    // Each term's genetic values on the whitened scale, M_k*A_k, absorbed,
-    // in one pass with a row for each term, and the whitened residuals
-    std::vector<arma::mat> Ui(k);
-    for(arma::uword t=0; t<k; ++t){
-      Ui[t].zeros(k, m);
-      if(Fk(t)>0.0){
-        Ui[t].row(t) = A[0].row(off[t]);
-      }
-    }
-    arma::mat G(k, n);
-    sys.fitted(G, Ui);
-    G -= (G*Q)*Q.t();
-    arma::rowvec et = Tt.row(0);
-    for(arma::uword t : est){
-      et -= Fk(t)*G.row(t);
-    }
-
-    // Twice the score, and the working variates S*f on the original scale:
-    // f_k = M_k*u_k/theta_k = M_k*A_k/sqrt(theta_k), and f_e = e/theta_e =
-    // et/sqrt(theta_e), for the whitened residuals et
-    arma::vec g(nV);
-    arma::mat Sf(nV, n);
-    for(arma::uword i=0; i<nEst; ++i){
-      arma::uword t = est[i];
-      g(i) = normA(t)/theta(t)-tau(t);
-      Sf.row(i) = G.row(t)/std::sqrt(theta(t));
-    }
-    double ee = arma::dot(et, et);
-    g(nEst) = ee/theta(k)-tau(k);
-    Sf.row(nEst) = et/Le;
-
-    // Twice the average information, from one solve for every component's
-    // working variate, started from the last
-    std::vector<arma::mat> Bf = sys.rhsBlocks(Sf);
-    arma::vec tolT(nV);
-    tolT.fill(aiTol);
-    bool warmT = !Tsol.empty();
-    if(warmT){
-      for(arma::uword b=0; b<nV; ++b){
-        sys.project(Tsol[b]);
-      }
-    }else{
-      Tsol.resize(nV);
-    }
-    secs(5) += secSince(tPart);
-    tPart = Clock::now();
-    PcgReport repT = sys.solveBlocks(Tsol, Bf, tolT, warmT, maxIter);
-    secs(6) += secSince(tPart);
-    passes += repT.passes;
-    products += repT.products;
-    arma::mat AI(nV, nV);
-    for(arma::uword i=0; i<nV; ++i){
-      for(arma::uword j=i; j<nV; ++j){
-        double v = (arma::dot(Sf.row(i), Sf.row(j))-
-                    0.5*(arma::accu(Bf[i]%Tsol[j])+
-                         arma::accu(Bf[j]%Tsol[i])))/theta(k);
-        AI(i,j) = v;
-        AI(j,i) = v;
-      }
-    }
-    // A ridge for a term at its floor, whose row can be all but zero
-    AI.diag() += 1.0e-10*AI.diag().max();
-
-    // The step on the estimated components. A term the step would take
-    // below its floor is held there, and the step of the others is solved
-    // again without it, as an active set method does, until no other term
-    // falls below. Keeping the rest of the full step instead would let the
-    // held term's score, which still pulls it down, push the others through
-    // the average information, and the iteration would then settle away
-    // from the REML estimates on the boundary. A held term is free again at
-    // the next iteration, when its score may have turned. The step is then
-    // halved until every component is positive.
-    arma::vec cur(nV), floorV(nV, arma::fill::zeros);
-    for(arma::uword i=0; i<nEst; ++i){
-      cur(i) = theta(est[i]);
-      floorV(i) = 1.0e-8*theta0(est[i]);
-    }
-    cur(nEst) = theta(k);
-    arma::vec step(nV, arma::fill::zeros);
-    std::vector<bool> held(nV, false);
-    bool stepOk = false;
-    for(arma::uword pass=0; pass<nV; ++pass){
-      std::vector<arma::uword> freeIdx;
-      for(arma::uword i=0; i<nV; ++i){
-        if(!held[i]) freeIdx.push_back(i);
-      }
-      arma::uvec fr = arma::conv_to<arma::uvec>::from(freeIdx);
-      arma::vec df;
-      stepOk = arma::solve(df, AI.submat(fr, fr), g(fr),
-                           arma::solve_opts::no_approx) && df.is_finite();
-      if(!stepOk){
-        break;
-      }
-      step.zeros();
-      step(fr) = df;
-      bool newHeld = false;
-      for(arma::uword i=0; i<nEst; ++i){
-        if(!held[i] && (cur(i)+step(i)<floorV(i))){
-          held[i] = true;
-          newHeld = true;
-        }
-      }
-      if(!newHeld){
-        break;
-      }
-    }
-    for(arma::uword i=0; i<nEst; ++i){
-      if(held[i]){
-        step(i) = floorV(i)-cur(i);
-      }
-    }
-    // Near the boundary the Newton step can cycle, as a term released from
-    // its floor overshoots and is held there again at the next step, with
-    // the change in the components the same every time. A step that reverses
-    // the last one in some component, by at least half as much, when the last
-    // change did not halve the one before, is damped by half, and the damping
-    // is relaxed again as the changes fall off. Ordinary convergence, whose
-    // steps shrink, is not damped.
-    if(stepOk){
-      arma::vec contribV(nV);
-      for(arma::uword i=0; i<nEst; ++i){
-        contribV(i) = contrib(est[i]);
-      }
-      contribV(nEst) = 1.0;
-      arma::vec stepC = step%contribV;
-      bool reversed = false;
-      if(lastStep.n_elem==nV){
-        for(arma::uword i=0; i<nV; ++i){
-          if((stepC(i)*lastStep(i)<0.0) &&
-             (std::abs(stepC(i))>=0.5*std::abs(lastStep(i)))){
-            reversed = true;
-          }
-        }
-      }
-      if(reversed && (lastChange>=0.5*prevChange)){
-        damp *= 0.5;
-      }else if(lastChange<0.5*prevChange){
-        damp = std::min(1.0, 2.0*damp);
-      }
-      step *= damp;
-      lastStep = damp*stepC;
-    }
-    arma::vec thetaNew = theta;
-    bool ok = false;
-    if(stepOk){
-      for(arma::uword h=0; h<=10; ++h){
-        if(arma::all(cur+step>0.0)){
-          ok = true;
-          break;
-        }
-        step *= 0.5;
-      }
-      if(ok){
-        for(arma::uword i=0; i<nEst; ++i){
-          thetaNew(est[i]) = cur(i)+step(i);
-        }
-        thetaNew(k) = cur(nEst)+step(nEst);
-      }
-    }
-    if(!ok){
-      // An EM step: theta_k from ||u_k||^2+tr(C^kk) over m_k, where
-      // tr(C^kk) = theta_k*(m_k-theta_k*tau_k), and theta_e from e'*y
-      for(arma::uword t : est){
-        thetaNew(t) = theta(t)*(normA(t)+dm-theta(t)*tau(t))/dm;
-      }
-      thetaNew(k) = theta(k)*arma::dot(et, Tt.row(0))/(dn-rankX);
-    }
-    double change = arma::max(arma::abs(thetaNew-theta)%contrib)/
-      arma::accu(theta%contrib);
-    if(ctrl.verbose){
-      Rcpp::Rcout << name << " REML iteration " << iter << ": theta";
-      for(arma::uword i=0; i<=k; ++i){
-        Rcpp::Rcout << " " << thetaNew(i);
-      }
-      Rcpp::Rcout << ", change " << change << ", solve products "
-                  << rep.products << " in " << rep.passes
-                  << " passes, records " << rep.status[0].iter
-                  << " iterations, AI products " << repT.products
-                  << (ok ? "" : ", EM step") << ", "
-                  << sys.secScale+sys.secUnseen+sys.secDeflation
-                  << " s setup of " << secSince(tIter) << " s" << std::endl;
-    }
-    secs(7) += secSince(tIter);
-    prevChange = lastChange;
-    lastChange = change;
-    theta = thetaNew;
-    if(change<ctrl.tol){
-      converged = true;
-      break;
-    }
-  }
-  if(ctrl.verbose){
-    Rcpp::Rcout << name << " REML: " << products << " products in "
-                << passes << " passes" << std::endl
-                << name << " REML seconds: scaling " << secs(0)
-                << ", unseen directions " << secs(1) << ", deflation "
-                << secs(2) << ", samples and right hand sides " << secs(3)
-                << ", solve " << secs(4) << ", traces and working variates "
-                << secs(5) << ", average information solve " << secs(6)
-                << ", all iterations " << secs(7) << std::endl;
-  }
-  if(!converged){
-    Rf_warning("%s: REML did not converge in %d iterations", name.c_str(),
-               int(ctrl.maxIter));
-  }
-  if(solveCapped){
-    Rf_warning("%s: a solve for the records during REML reached maxIter "
-               "without converging", name.c_str());
-  }
-  res.theta = theta;
-  res.thetaSolved = thetaA;
-  res.A = std::move(A[0]);
-  return res;
-}
-
-// REML for several traits on every record, by average information with
-// Monte Carlo traces, every solve done by the PCG of FastMKSystem, in place
-// of a direct REML fit on a subset of records, as for one trait. On 20,000
-// records and 4,000 markers that fit took 236 seconds and 13.7 GB for two
-// traits of RRBLUP_D, and needed 32 GB for two of RRBLUP_SCA.
-//
-// The model is vec(Y) with covariance V = sum_k Vu_k (x) K_k + Ve (x) I, for
-// t traits, K_k = M_k*M_k', and Vu_k and Ve unstructured t by t matrices.
-// With Py = P*vec(Y) laid out as an n by t matrix, the derivative of the
-// REML log-likelihood with respect to the element (a,b) of Vu_k, for a
-// symmetric unit matrix E_ab, is half of
-//
-//   vec(Py)'*(E_ab (x) K_k)*vec(Py) - tr(P*(E_ab (x) K_k))
-//
-// The quadratic is the (a,b) element of Z_k'*Z_k, Z_k = M_k'*Py, and for Ve of
-// Py'*Py. The trace equals the expected value of the same quadratic for
-// records y* simulated from the model, because E[y*'*P*D*P*y*] =
-// tr(P*D*P*V) = tr(P*D) for any D. So every trace, of the genetic and the
-// residual matrices alike, is the mean over the simulated records of the
-// quadratic the score uses, as the pred form is for one trait. For one
-// trait the residual trace came from the identity
-// sum_g theta_g*tau_g = n-rank(X), which pins down only one combination of
-// the t*(t+1)/2 residual parameters here, so the samples give all of them.
-//
-// On the whitened scale of FastMKSystem the effects of term k are
-// U_k' = Le*F_k*A_k and the residuals E = Et'*Le' for the whitened
-// residuals Et. With the BLUP identity U_k = Z_k*Vu_k, Z_k' = Le^-T*F_k^+'*A_k,
-// where F_k^+' = F_k*(F_k'*F_k)^-1, so Z_k comes from the solution without a
-// pass over the genotypes, and Py = E*Ve^-1 = Et'*Le^-1.
-//
-// The records are simulated on the whitened scale as sum_k H_k*z_k*M_k' + z_e,
-// with H_k the symmetric square root of F_k*F_k', the covariance of term k on
-// that scale, and z_k and z_e standard normal deviates with t rows for each
-// sample, drawn once per fit as for one trait. The symmetric square root
-// changes smoothly with the components, so the common random numbers keep the
-// iteration deterministic and its fixed point smooth.
-//
-// Average information. With the working variates f_ab = (E_ab (x) K_k)*Py
-// and (E_ab (x) I)*Py, as n by t matrices, the average information is half of
-// f'*P*f. On the whitened scale, P = (Le^-T (x) I)*(S - S*W*F*C^-1*F'*W'*S)*
-// (Le^-1 (x) I), so f_i'*P*f_j = <S*f_i~, S*f_j~> - b_i'*C^-1*b_j with
-// f~ = f*Le^-T and b = F'*W'*S*f~: one solve with a block of t rows for each
-// free parameter, to a loose tolerance, as for one trait.
-//
-// Steps. The components are moved by Newton steps in their lower Cholesky
-// factors, as the direct multiple trait REML in mmeMultiKernel.cpp moves
-// them, with its Jacobian and curvature term from mmeChol.h. Working with the
-// factors keeps every matrix positive semidefinite, so a genetic correlation
-// of one or a term with no variance is reached without leaving the parameter
-// space. The steps are taken on the traits standardized by their residual
-// standard deviations, as there, so a floor on the Hessian treats every
-// trait alike. With no likelihood to test a step against, the step is
-// damped by half when it reverses the last one in some component without the
-// change halving, as for one trait, and halved until Ve stays above its
-// floor. An EM step is taken if the Newton step cannot be formed.
-//
-// The fit stops when the largest change in an element of a component's
-// contribution to the covariance of a record, relative to the geometric mean
-// of the two traits' variances, falls below the tolerance of ctrl.
-
-// What the REML fit of several traits leaves for the final solve: the
 // components, and each term's effects from the last solve, t by m, to start
 // the final solve from
-struct McRemlResultMV{
+struct McRemlResult{
   std::vector<arma::mat> Vu;
   arma::mat Ve;
   std::vector<arma::mat> U;
@@ -2794,10 +2335,10 @@ arma::mat sqrtPsd(const arma::mat& A){
   return 0.5*(out+out.t());
 }
 
-McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
-                            arma::uword maxRank, arma::uword maxIter,
-                            const McRemlControl& ctrl,
-                            const std::string& name){
+McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
+                        arma::uword maxRank, arma::uword maxIter,
+                        const McRemlControl& ctrl,
+                        const std::string& name){
   const arma::uword k = d.nTerm;
   const arma::uword t = d.nT;
   const arma::uword n = d.nInd;
@@ -2814,7 +2355,7 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
   arma::mat Ya = d.Yc-Q*(Q.t()*d.Yc);
 
   // Each term's contribution to the covariance of a record per unit of its
-  // covariance, as for one trait, and the terms that can be estimated
+  // covariance, and the terms that can be estimated
   arma::vec contrib(nMat);
   std::vector<bool> est(nMat, true);
   arma::uword nEst = 0;
@@ -2850,7 +2391,7 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
     }
     V[k] = (nEst>0) ? arma::mat(0.5*Pr) : Pr;
   }
-  McRemlResultMV res;
+  McRemlResult res;
   res.Vu.assign(V.begin(), V.begin()+k);
   res.Ve = V[k];
   if(nEst==0){
@@ -3097,9 +2638,9 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
       for(arma::uword g=0; g<nMat; ++g) Dt[g] /= double(nMC);
       // The identity sum_g tr(V_g*T_g) = tr(P*V) = t*(n-rank(X)), for the
       // trace matrices T_g, holds exactly. For one trait the residual trace
-      // is taken from it, as fastMKReml takes it, which on the boundary kept
-      // the error variance where the samples' estimate let it stray by up to
-      // 2 percent. For several traits it pins down only one combination of
+      // is taken from it, which on the boundary kept the error variance
+      // where the samples' estimate let it stray by up to 2 percent. For
+      // several traits it pins down only one combination of
       // the residual parameters, and scaling the samples' residual traces to
       // meet it moved the genetic traces' Monte Carlo error into them: the
       // samples' residual traces average over every record and are the more
@@ -3539,9 +3080,8 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
 // Fits the multikernel model in fast mode. kinds and domCovariate are as
 // for fastMKData, and nPrecond and maxRank as for FastMKSystem. With
 // estVarComp the variance components are estimated by REML on every record,
-// see fastMKReml for one trait and fastMKRemlMV for several, with
-// remlControl as for mcRemlControl; otherwise VuIn and VeIn are used, see
-// fastMKGivenVarComp. subset is not used.
+// see fastMKReml, with remlControl as for mcRemlControl; otherwise VuIn
+// and VeIn are used, see fastMKGivenVarComp. subset is not used.
 FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                           const PackedGeno& g, const LociPos& pos,
                           const std::vector<TermKind>& kinds,
@@ -3559,24 +3099,11 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
 
   FastMKFit fit;
   McRemlResult reml;
-  McRemlResultMV remlMV;
-  const bool fullReml = estVarComp && (d.nT==1);
-  const bool fullRemlMV = estVarComp && (d.nT>1);
-  if(fullRemlMV){
-    remlMV = fastMKRemlMV(d, nPrecond, maxRank, maxIter,
-                          mcRemlControl(remlControl), name);
-    fit.Vu = remlMV.Vu;
-    fit.Ve = remlMV.Ve;
-  }else if(fullReml){
+  if(estVarComp){
     reml = fastMKReml(d, nPrecond, maxRank, maxIter,
                       mcRemlControl(remlControl), name);
-    fit.Vu.resize(nTerm);
-    for(arma::uword t=0; t<nTerm; ++t){
-      fit.Vu[t].set_size(1,1);
-      fit.Vu[t](0,0) = reml.theta(t);
-    }
-    fit.Ve.set_size(1,1);
-    fit.Ve(0,0) = reml.theta(nTerm);
+    fit.Vu = reml.Vu;
+    fit.Ve = reml.Ve;
   }else{
     fastMKGivenVarComp(fit, VuIn, VeIn, d.nT, nTerm, name);
   }
@@ -3591,27 +3118,15 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
   arma::mat Tt = sys.w.Linv*(d.Yc-Q*(Q.t()*d.Yc)).t();
   const arma::mat Bt = sys.rhs(Tt);
 
-  // After REML the solve starts from the last solve's effects, rescaled
-  // from the components it was done at to the final ones, which keeps the
-  // marker effects where they were
+  // After REML the solve starts from the marker effects of the last
+  // solve, taken to the whitened scale of the final components
   arma::mat A0;
   const arma::mat* start = nullptr;
-  if(fullReml && (sys.nR()>0) && (reml.A.n_rows==sys.nR()) &&
-     (reml.A.n_cols==d.nLoci)){
-    A0 = reml.A;
-    for(arma::uword t=0; t<nTerm; ++t){
-      if(off[t+1]>off[t]){
-        A0.row(off[t]) *= std::sqrt(reml.thetaSolved(t)/reml.theta(t));
-      }
-    }
-    start = &A0;
-  }
-  if(fullRemlMV && (sys.nR()>0) && (remlMV.U.size()==nTerm)){
-    // The marker effects of the last solve, on the final whitened scale
+  if(estVarComp && (sys.nR()>0) && (reml.U.size()==nTerm)){
     A0.zeros(sys.nR(), d.nLoci);
     for(arma::uword t=0; t<nTerm; ++t){
-      if((off[t+1]>off[t]) && (remlMV.U[t].n_cols==d.nLoci)){
-        A0.rows(off[t], off[t+1]-1) = sys.w.Finv[t]*sys.w.Linv*remlMV.U[t];
+      if((off[t+1]>off[t]) && (reml.U[t].n_cols==d.nLoci)){
+        A0.rows(off[t], off[t+1]-1) = sys.w.Finv[t]*sys.w.Linv*reml.U[t];
       }
     }
     start = &A0;
