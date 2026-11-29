@@ -1519,7 +1519,7 @@ test_that("fast mode multikernel models are not affected by the number of thread
   d = mvPop(nInd=80, nSnp=15)
   for(model in names(mkModels)){
     for(traits in list(1L, 1:3)){
-      # The same seed, for the draws of the REML fit of one trait
+      # The same seed, for the draws of the REML fit
       set.seed(5)
       one = mkModels[[model]](d$pop, traits=traits,
                               direct=FALSE, nThreads=1L,
@@ -1536,8 +1536,9 @@ test_that("fast mode multikernel models are not affected by the number of thread
   }
 })
 
-# One trait of the multikernel models with direct FALSE is estimated by REML
-# on every record, with Monte Carlo traces from samples drawn once per fit.
+# The multikernel models with direct FALSE estimate the variance components
+# of one trait or several by REML on every record, with Monte Carlo traces
+# from samples drawn once per fit.
 # Its estimates carry Monte Carlo error, so the tests that compare them with
 # the direct REML check the predictions, on a population whose markers are in
 # linkage with the QTL, and are skipped on CRAN. The exact traces of the
@@ -1551,6 +1552,26 @@ mcPop = function(nInd=2000, seed=8801){
   SP$restrSegSites(minQtlPerChr=50, minSnpPerChr=100, overlap=FALSE)
   SP$addTraitAD(nQtlPerChr=50, meanDD=0.2, varDD=0.3)
   SP$setVarE(H2=0.4)
+  SP$addSnpChip(nSnpPerChr=100)
+  pop = newPop(founderPop, simParam=SP)
+  pop = randCross(pop, nCrosses=nInd/10, nProgeny=10, simParam=SP)
+  pop = setPheno(pop, simParam=SP)
+  return(list(pop=pop, SP=SP))
+}
+
+# Several traits are estimated on every record too, with Monte Carlo traces
+# for every covariance. The exact traces reach the direct multiple trait REML,
+# also on the boundary, where the genetic correlations are one on 40 records.
+mcPopMV = function(nInd=3000, nT=2, seed=8803){
+  set.seed(seed)
+  founderPop = runMacs(nInd=100, nChr=4, segSites=150)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$restrSegSites(minQtlPerChr=50, minSnpPerChr=100, overlap=FALSE)
+  R = matrix(0.5, nT, nT); diag(R) = 1
+  SP$addTraitAD(nQtlPerChr=50, mean=rep(0, nT), var=rep(1, nT), meanDD=0.2,
+                varDD=0.3, corA=R, corDD=R)
+  SP$setVarE(H2=seq(0.3, 0.5, length.out=nT))
   SP$addSnpChip(nSnpPerChr=100)
   pop = newPop(founderPop, simParam=SP)
   pop = randCross(pop, nCrosses=nInd/10, nProgeny=10, simParam=SP)
@@ -1586,15 +1607,19 @@ test_that("MCREML a fit is repeated exactly from the same seed", {
 test_that("MCREML is not affected by the number of threads", {
   skip_on_cran()
   skip_if(getNumThreads() < 2L)
-  d = mcPop(nInd=1000)
+  # 1000 records puts more than one block of records and of markers in
+  # every product, for one trait and for two
+  d = mcPopMV(nInd=1000)
   for(model in names(mkModels)){
-    set.seed(5)
-    one = mkModels[[model]](d$pop, direct=FALSE, nThreads=1L,
-                            simParam=d$SP)
-    set.seed(5)
-    two = mkModels[[model]](d$pop, direct=FALSE, nThreads=2L,
-                            simParam=d$SP)
-    expect_identical(one, two, info=model)
+    for(traits in list(1L, 1:2)){
+      set.seed(5)
+      one = mkModels[[model]](d$pop, traits=traits, direct=FALSE,
+                              nThreads=1L, simParam=d$SP)
+      set.seed(5)
+      two = mkModels[[model]](d$pop, traits=traits, direct=FALSE,
+                              nThreads=2L, simParam=d$SP)
+      expect_identical(one, two, info=paste(model, length(traits)))
+    }
   }
 })
 
@@ -1606,6 +1631,14 @@ test_that("MCREML estimating draws random numbers and given components do not", 
   set.seed(3)
   expect_false(identical(after, .Random.seed))
   RRBLUP_D(d$pop, direct=FALSE, Vu=c(0.01, 0.01), Ve=1, simParam=d$SP)
+  expect_identical(.Random.seed, {set.seed(3); .Random.seed})
+  # And for several traits
+  set.seed(3)
+  RRBLUP_D(d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
+  expect_false(identical(.Random.seed, {set.seed(3); .Random.seed}))
+  set.seed(3)
+  RRBLUP_D(d$pop, traits=1:2, direct=FALSE,
+           Vu=list(diag(0.01, 2), diag(0.01, 2)), Ve=diag(2), simParam=d$SP)
   expect_identical(.Random.seed, {set.seed(3); .Random.seed})
 })
 
@@ -1695,7 +1728,7 @@ mkFastSolveD = function(d, traits, Vu, Ve, nPrecond, maxRank){
   return(AlphaSimR:::callFastRRBLUP_D(d$pop@pheno[, traits, drop=FALSE],
                                       d$pop@fixEff, d$pop, snp@lociPerChr,
                                       snp@lociLoc, vc$Vu, vc$Ve, 10000L,
-                                      FALSE, 1L, nPrecond, maxRank,
+                                      FALSE, nPrecond, maxRank,
                                       AlphaSimR:::fastRemlControl(), 1L))
 }
 
@@ -1806,26 +1839,6 @@ test_that("RRBLUPMemUse counts the fast mode of the multikernel models", {
   }
 })
 
-# Several traits are estimated on every record too, with Monte Carlo traces
-# for every covariance. The exact traces reach the direct multiple trait REML,
-# also on the boundary, where the genetic correlations are one on 40 records.
-mcPopMV = function(nInd=3000, nT=2, seed=8803){
-  set.seed(seed)
-  founderPop = runMacs(nInd=100, nChr=4, segSites=150)
-  SP = SimParam$new(founderPop)
-  SP$nThreads = 1L
-  SP$restrSegSites(minQtlPerChr=50, minSnpPerChr=100, overlap=FALSE)
-  R = matrix(0.5, nT, nT); diag(R) = 1
-  SP$addTraitAD(nQtlPerChr=50, mean=rep(0, nT), var=rep(1, nT), meanDD=0.2,
-                varDD=0.3, corA=R, corDD=R)
-  SP$setVarE(H2=seq(0.3, 0.5, length.out=nT))
-  SP$addSnpChip(nSnpPerChr=100)
-  pop = newPop(founderPop, simParam=SP)
-  pop = randCross(pop, nCrosses=nInd/10, nProgeny=10, simParam=SP)
-  pop = setPheno(pop, simParam=SP)
-  return(list(pop=pop, SP=SP))
-}
-
 test_that("MCREML MULTITRAIT exact traces reach the direct REML", {
   skip_on_cran()
   old = options(AlphaSimR.mcRemlExact=TRUE, AlphaSimR.mcRemlTol=1e-6,
@@ -1858,12 +1871,55 @@ test_that("MCREML MULTITRAIT the augmented and standard steps reach the same est
                 AlphaSimR.mcRemlMaxIter=100L)
   on.exit(options(old))
   for(model in names(mkModels)){
-    options(AlphaSimR.mcRemlAugmented=TRUE)
-    aug = mkModels[[model]](d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
-    options(AlphaSimR.mcRemlAugmented=FALSE)
-    std = mkModels[[model]](d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
-    expect_equal(aug@Vu, std@Vu, tolerance=1e-4, info=model)
-    expect_equal(aug@Ve, std@Ve, tolerance=1e-4, info=model)
+    for(traits in list(1L, 1:2)){
+      info = paste(model, length(traits))
+      options(AlphaSimR.mcRemlAugmented=TRUE)
+      aug = mkModels[[model]](d$pop, traits=traits, direct=FALSE,
+                              simParam=d$SP)
+      options(AlphaSimR.mcRemlAugmented=FALSE)
+      std = mkModels[[model]](d$pop, traits=traits, direct=FALSE,
+                              simParam=d$SP)
+      expect_equal(aug@Vu, std@Vu, tolerance=1e-4, info=info)
+      expect_equal(aug@Ve, std@Ve, tolerance=1e-4, info=info)
+    }
+  }
+})
+
+test_that("MCREML MULTITRAIT BOUNDARY Monte Carlo REML converges with the genetic correlations at one", {
+  skip_on_cran()
+  # On 40 records the direct REML puts the genetic correlations at one, so
+  # each genetic covariance matrix of the fit has to stay positive
+  # semidefinite at the edge of the parameter space, from any seed, without
+  # the iteration failing to settle
+  d = mvPop(nInd=40, nSnp=30)
+  for(model in names(mkModels)){
+    for(seed in 1:3){
+      info = paste(model, seed)
+      set.seed(seed)
+      expect_warning(ans <- mkModels[[model]](d$pop, traits=1:2,
+                                              direct=FALSE, simParam=d$SP),
+                     NA)
+      for(i in seq(1, nrow(ans@Vu), 2)){
+        V = ans@Vu[i:(i+1), i:(i+1)]
+        expect_gte(min(eigen(V, symmetric=TRUE)$values),
+                   -1e-12*max(abs(V), 1), label=info)
+      }
+      expect_gt(min(eigen(ans@Ve, symmetric=TRUE)$values), 0, label=info)
+    }
+  }
+})
+
+test_that("MCREML MULTITRAIT BOUNDARY with no term to estimate gives least squares", {
+  # As for one trait, with the error covariance matrix the covariance of the
+  # records after the intercept
+  d = mvPop(nInd=60, nSnp=12)
+  pop = d$pop[rep(1, 60)]
+  pop@pheno[, 1:2] = matrix(rnorm(120), 60)
+  for(model in names(mkModels)){
+    ans = mkModels[[model]](pop, traits=1:2, direct=FALSE, simParam=d$SP)
+    expect_equal(c(ans@Vu), rep(0, length(ans@Vu)), info=model)
+    expect_equal(unname(ans@Ve), unname(cov(pop@pheno[, 1:2])),
+                 tolerance=1e-10, info=model)
   }
 })
 
