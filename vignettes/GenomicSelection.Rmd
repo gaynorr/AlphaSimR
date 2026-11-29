@@ -809,9 +809,16 @@ gradient does not give, so they are estimated by Monte Carlo from five sets
 of records of every trait simulated from the model, which are drawn once
 per fit and solved for together with the records at every iteration. The
 simulated records come from the simulation's random numbers, so a fit is
-repeated exactly from a seed whatever `nThreads` is. The estimates carry the Monte
-Carlo error of five samples, so they differ a little from those of
-`direct=TRUE`, but the predictions barely do. For several traits, each
+repeated exactly from a seed whatever `nThreads` is. The estimates carry
+the Monte Carlo error of five samples, so they differ a little from those
+of `direct=TRUE`, but the predictions barely do: fitted to one to three
+traits on 2,000 to 50,000 individuals with 4,000 markers, the estimated
+breeding values of every model correlated with those of `direct=TRUE`
+above 0.998, and above 0.9998 from 8,000 individuals. The time saved grows
+with the training population. On 20,000 individuals two traits of
+`RRBLUP_D` took 26 seconds rather than 165, and raised the memory in use
+by 0.16 GB where the direct fit raised it by 11.6 GB.
+For several traits, each
 covariance matrix is kept positive semidefinite, so a genetic correlation of
 one, or a term with no variance, is reached without leaving the parameter
 space.

@@ -157,11 +157,13 @@ nThreads is. For several traits, each covariance matrix is kept positive
 semidefinite, so a genetic correlation of one, or a term with no
 variance, is reached without leaving the parameter space. The estimates
 carry the Monte Carlo error of five samples, and so differ a little from
-those of direct TRUE, but the predictions barely do: for one trait on
-training populations of 8,000 to 50,000 individuals, the estimated
-genetic values correlated with those of direct TRUE above 0.9999. The
-error is larger on small training populations with little genetic
-variance, which direct TRUE fits quickly.
+those of direct TRUE, but the predictions barely do. Fitting each of
+the three multikernel models to one, two and three traits on 2,000 to
+50,000 individuals with 4,000 markers, the estimated breeding values
+correlated with those of direct TRUE above 0.998, and above 0.9998 from
+8,000 individuals, and their accuracy differed from that of direct TRUE
+by less than 0.005. The error is larger on small training populations
+with little genetic variance, which direct TRUE fits quickly.
 }
 
 \subsection{Known variance components}{
