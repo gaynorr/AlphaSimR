@@ -10,6 +10,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 * `addTrait` functions with `gamma=TRUE` now sample effects at the requested correlation.
 * Genetic values, `genParam` output and new traits' effects can differ in the last few digits (around 1e-13), which can change results that depend on exact ties.
 * The fast mode of `RRBLUP`, which replaces `fastRRBLUP`, estimates the variance components by REML unless they are supplied. With them supplied, it agrees with `fastRRBLUP` to about one part in a million.
+* `editGenomeTopQtl` edits different QTL with `increase=FALSE`, in polyploids, and when the trait has QTL with no effect (see Bug fixes).
 * The reimplemented mixed model solvers (see below) give estimates that differ from earlier versions, so `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` can too.
 
 ## Breaking changes
@@ -108,6 +109,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 * Fixed `SimParam$genMap` dropping chromosome names when sex-specific maps are in use.
 * Fixed epistatic genic variances, which were wrong for unequal effects or allele frequencies, and the HWE substitution effect of a fixed locus in an epistatic pair.
 * Fixed `getGvE` with multiple traits.
+* Fixed `editGenomeTopQtl` with `increase=FALSE`, which skipped the QTL it should have edited and so often left genetic values unchanged, and for polyploids, where QTL with a dosage of 2 or more could not be edited toward the increasing allele. QTL with no effect are no longer edited.
 * Fixed several cases where invalid input could read or write memory outside a population's genotypes, including bad `haplo` values in the `pull*Haplo` functions and out-of-range indices in `self`, `hybridCross` and `runMacs`. These now give an error.
 * Epistatic trait validity checks now reject malformed locus pairs.
 * MaCS messages are now passed to R safely, once, and a MaCS failure reports what MaCS said.
