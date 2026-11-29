@@ -38,8 +38,11 @@ Returns an object of \code{\link{Pop-class}}
 }
 \description{
 Edits the top QTL (with the largest additive effect) to a homozygous
-state for the allele increasing. Only nonfixed QTL are edited. The gv slot is
-recalculated to reflect any changes due to editing, but other slots remain the same.
+state for the allele that increases the trait, or decreases it when
+\code{increase} is \code{FALSE}. QTL already homozygous for that allele
+and QTL with no additive effect are not edited, so fewer than \code{nQtl}
+QTL may be edited. The gv slot is recalculated to reflect any changes due
+to editing, but other slots remain the same.
 }
 \examples{
 #Create founder haplotypes
