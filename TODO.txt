@@ -15,3 +15,27 @@ code chunk use an R comment instead, # REVIEW: ..., which does show in the
 rendered code.
 List them all with grep -rn REVIEW vignettes, and remove each one once it has
 been dealt with, so that the grep comes back empty before the pull request.
+
+Monte Carlo REML and warm start, branch feature/mc-reml (2026-11-29):
+- Preview the pkgdown site for the changed help pages (RRBLUP, RRBLUP_D,
+  RRBLUP_GCA, RRBLUP_SCA, the numbered models, pedBLUP), the genomic
+  selection vignette and the pedigree BLUP article.
+- Add a seeded scenario to tests/testthat/helper-seededResults.R for a
+  genomic selection model fitted by conjugate gradient (the default, which
+  draws random numbers), e.g. RRBLUP_D estimating its variance components.
+  test-seededResults.R does not cover the prediction models. Regenerate the
+  stored values on x86-64.
+- Run the Monte Carlo REML on arm64 (CI or rhub) before release.
+- Say in the help pages that on small training populations, a few thousand
+  records or fewer, direct=TRUE is more accurate as well as quick: the
+  conjugate gradient fit's worst correlation with direct was 0.997 at 2,000
+  records.
+- Conjugate gradient REML at a tight tolerance (AlphaSimR.mcRemlTol=1e-6)
+  started with Ve ten times too large crawls past 100 iterations, because
+  the steps are capped. Not seen at the default tolerance or from an earlier
+  fit; look at the step cap if it matters.
+- RRBLUPMemUse reports about 15 percent less memory than RRBLUP by
+  conjugate gradient uses for one trait.
+- Rewrap the lines over 80 characters that the scripted edits left in
+  tests/testthat/test-GS.R (direct=TRUE and estVarComp=FALSE added to calls).
+- Open the pull request of feature/mc-reml into devel.
