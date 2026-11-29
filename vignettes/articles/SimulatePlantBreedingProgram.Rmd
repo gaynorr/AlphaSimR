@@ -31,9 +31,9 @@ in-between demonstrate the process used to write this code. Note that
 some intermediate steps provide invalid code, so you shouldn't run code
 for the intermediate steps. Only run the final, complete code.
 
-Step 7 then extends the simulation into the form most simulation
-studies take: a burn-in period, alternative scenarios run from the same
-burn-in, and replicates, with the results collected for comparison.
+Step 7 then extends the simulation into the form most simulation studies
+take: a burn-in period, alternative scenarios run from the same burn-in,
+and replicates, with the results collected for comparison.
 
 ## 1. Translate program description to code
 
@@ -168,8 +168,8 @@ you need to advance material as it would be advanced in a real breeding
 program. This means you need to be careful not to delete or overwrite a
 population you need later. The most efficient way of doing this is
 usually to start at the final stage of the breeding program and work
-your way toward earlier stages, because this often lets you avoid
-making copies of populations.
+your way toward earlier stages, because this often lets you avoid making
+copies of populations.
 
 ```{r eval=FALSE}
 for(year in 1:20){
@@ -200,8 +200,9 @@ itself often needs to occur within code you've already written. This is
 the case in this simulation, because we are overwriting populations in
 each new year. Thus, we must save summary data in each year.
 
-First, we need to create a couple of vectors for storing the summary data.
-This code needs to occur before simulating the 20 years of breeding.
+First, we need to create a couple of vectors for storing the summary
+data. This code needs to occur before simulating the 20 years of
+breeding.
 
 ```{r eval=FALSE}
 meanStage1 = numeric(20)
@@ -315,29 +316,29 @@ usual purpose of a simulation is to compare alternative versions of a
 program, and that comparison needs three things the code above does not
 have.
 
--   A **burn-in**: a period of breeding under the current program before
-    the alternatives begin. The founders produced by `runMacs` have
-    never been selected, so the first years of any program are atypical.
-    The burn-in puts the program into a realistic state, and starting
-    every scenario from the same burn-in means the scenarios differ only
-    in what happens afterward.
--   **Scenarios**: the alternative programs being compared, each run
-    forward from the end of the burn-in.
--   **Replicates**: independent repeats of the whole process, each with
-    new founders and a new burn-in. A simulation is a random draw, so a
-    difference between scenarios means nothing until you know how much
-    it varies between replicates.
+- A **burn-in**: a period of breeding under the current program before
+  the alternatives begin. The founders produced by `runMacs` have never
+  been selected, so the first years of any program are atypical. The
+  burn-in puts the program into a realistic state, and starting every
+  scenario from the same burn-in means the scenarios differ only in what
+  happens afterward.
+- **Scenarios**: the alternative programs being compared, each run
+  forward from the end of the burn-in.
+- **Replicates**: independent repeats of the whole process, each with
+  new founders and a new burn-in. A simulation is a random draw, so a
+  difference between scenarios means nothing until you know how much it
+  varies between replicates.
 
 As an example, we will compare the program above with an alternative
-that uses the same number of plots each year. The current program
-tests 1000 Stage 1 clones in one plot each, 50 Stage 2 clones in four
-plots each and 10 Stage 3 clones in eight plots each, for 1280 plots.
-The alternative makes 80 crosses instead of 100, giving 800 Stage 1
-clones, and spends the 200 plots this saves on testing Stage 2 clones in
-eight plots each instead of four. It trades selection intensity in Stage
-1 for accuracy in Stage 2. Keeping the number of plots equal is what
-makes this a fair comparison: an alternative that simply tested more
-material would win by spending more.
+that uses the same number of plots each year. The current program tests
+1000 Stage 1 clones in one plot each, 50 Stage 2 clones in four plots
+each and 10 Stage 3 clones in eight plots each, for 1280 plots. The
+alternative makes 80 crosses instead of 100, giving 800 Stage 1 clones,
+and spends the 200 plots this saves on testing Stage 2 clones in eight
+plots each instead of four. It trades selection intensity in Stage 1 for
+accuracy in Stage 2. Keeping the number of plots equal is what makes
+this a fair comparison: an alternative that simply tested more material
+would win by spending more.
 
 ### A function for one year
 
@@ -345,8 +346,8 @@ When the same program is run under several settings, it is easier to
 keep the populations in a list and write the year as a function. The
 function below advances every stage by one year, exactly as the loop
 above does, with the number of crosses and the number of Stage 2 plots
-as arguments. It also returns the number of plots used, so that the
-cost of each scenario is recorded rather than assumed.
+as arguments. It also returns the number of plots used, so that the cost
+of each scenario is recorded rather than assumed.
 
 ```{r}
 library(AlphaSimR)
@@ -490,9 +491,9 @@ SP = burnin$SP
 
 ### Summarize the results
 
-First, check that the scenarios really did cost the same. The years
-just after the burn-in are a transition, because the pipeline still
-holds material from the old program, so look at the last year.
+First, check that the scenarios really did cost the same. The years just
+after the burn-in are a transition, because the pipeline still holds
+material from the old program, so look at the last year.
 
 ```{r}
 aggregate(nPlots ~ scenario, data=results[results$year == nFuture, ],
