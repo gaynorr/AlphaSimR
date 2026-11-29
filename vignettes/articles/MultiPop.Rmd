@@ -28,37 +28,58 @@ library(AlphaSimR)
 
 ## Introduction
 
-`AlphaSimR` treats a `Pop`-class object as the basic unit of simulation. In many breeding programs, however, individuals are managed, evaluated, and selected as members of a larger unit such as a family, sward, tank, cage, or colony. The `MultiPop` class represents these structured populations while preserving relationships among their component populations.
+`AlphaSimR` treats a `Pop`-class object as the basic unit of simulation.
+In many breeding programs, however, individuals are managed, evaluated,
+and selected as members of a larger unit such as a family, sward, tank,
+cage, or colony. The `MultiPop` class represents these structured
+populations while preserving relationships among their component
+populations.
 
-A `MultiPop` can contain `Pop` objects, other `MultiPop` objects, or a combination of both. This makes it possible to represent nested breeding structures and to apply existing AlphaSimR operations recursively within those structures.
+A `MultiPop` can contain `Pop` objects, other `MultiPop` objects, or a
+combination of both. This makes it possible to represent nested breeding
+structures and to apply existing AlphaSimR operations recursively within
+those structures.
 
-This vignette introduces `MultiPop` through two practical examples: pedigree selection in wheat and recurrent selection followed by half-sib family evaluation in forage breeding. It assumes familiarity with the basic AlphaSimR workflow. For more information, see the following:
+This vignette introduces `MultiPop` through two practical examples:
+pedigree selection in wheat and recurrent selection followed by half-sib
+family evaluation in forage breeding. It assumes familiarity with the
+basic AlphaSimR workflow. For more information, see the following:
 
-- `vignette("AlphaSimR")` for founder populations, simulation parameters, crossing, and selection
+- `vignette("AlphaSimR")` for founder populations, simulation
+  parameters, crossing, and selection
 
-- `vignette("Genome")` for an overview of genomes, genes, alleles, loci, genotypes, and haplotypes
+- `vignette("Genome")` for an overview of genomes, genes, alleles, loci,
+  genotypes, and haplotypes
 
 - `vignette("traits")` for trait specification
 
-The examples focus on workflows that are especially useful in population breeding: constructing and splitting structured populations, applying operations recursively, summarizing values within and across population levels, selecting population units, and simplifying or merging nested structures. The code is intended to be read and run in order.
+The examples focus on workflows that are especially useful in population
+breeding: constructing and splitting structured populations, applying
+operations recursively, summarizing values within and across population
+levels, selecting population units, and simplifying or merging nested
+structures. The code is intended to be read and run in order.
 
 ## Quick start
 
-* [Creating a `MultiPop`](#creating-multipop)
-* [Splitting a population](#splitting-a-pop)
-* [Flattening and merging](#flattening-and-merging)
+- [Creating a `MultiPop`](#creating-multipop)
+- [Splitting a population](#splitting-a-pop)
+- [Flattening and merging](#flattening-and-merging)
 
 ### Creating a `MultiPop` {#creating-multipop}
 
 A `MultiPop` can be created in two main ways:
 
-1. `newMultiPop()` combines existing `Pop` or `MultiPop` objects.
-2. `splitPop()` partitions one `Pop` according to one or more grouping
-   variables or functions.
+1.  `newMultiPop()` combines existing `Pop` or `MultiPop` objects.
+2.  `splitPop()` partitions one `Pop` according to one or more grouping
+    variables or functions.
 
-The structure can later be simplified with `flattenMultiPop()` or `mergeMultiPops()`. Flattening changes the nesting depth while retaining the component `Pop` objects. Merging combines component populations; the `level` argument controls how much of the hierarchy is retained.
+The structure can later be simplified with `flattenMultiPop()` or
+`mergeMultiPops()`. Flattening changes the nesting depth while retaining
+the component `Pop` objects. Merging combines component populations; the
+`level` argument controls how much of the hierarchy is retained.
 
-We begin by creating founder haplotypes, a trait, and a population of individuals.
+We begin by creating founder haplotypes, a trait, and a population of
+individuals.
 
 ```{r quick-start}
 set.seed(1234)
@@ -72,7 +93,8 @@ SP$setVarE(h2 = 0.5)
 pop = newPop(founderPop, simParam = SP)
 ```
 
-`newMultiPop()` combines existing populations. Names can be supplied when the object is constructed, and `MultiPop` objects can be nested.
+`newMultiPop()` combines existing populations. Names can be supplied
+when the object is constructed, and `MultiPop` objects can be nested.
 
 ```{r new-multipop-quick-start}
 # Combine existing populations into a MultiPop
@@ -106,7 +128,9 @@ mp_nested = newMultiPop(
 mp_nested
 ```
 
-The list-like interface can inspect or replace components by position or name. Single brackets (`[]`) retain a `MultiPop`, whereas double brackets (`[[]]`) extract one child object.
+The list-like interface can inspect or replace components by position or
+name. Single brackets (`[]`) retain a `MultiPop`, whereas double
+brackets (`[[]]`) extract one child object.
 
 ```{r access-components-quick-start}
 mp_named[1:2]
@@ -128,7 +152,8 @@ unnameMultiPop(mp_nested, level = 2)
 
 ### Splitting a population {#splitting-a-pop}
 
-`splitPop()` is useful when grouping information is stored as a vector, data frame, or user-defined function.
+`splitPop()` is useful when grouping information is stored as a vector,
+data frame, or user-defined function.
 
 ```{r split-pop-quick-start}
 # Using a vector to split a population
@@ -158,11 +183,14 @@ mp_split4 = splitPop(pop, by = list(family, grouping_fun))
 mp_split4
 ```
 
-For a data frame, each column defines one nesting level. Row names can be used to align grouping records with individual IDs. A list applies grouping specifications sequentially.
+For a data frame, each column defines one nesting level. Row names can
+be used to align grouping records with individual IDs. A list applies
+grouping specifications sequentially.
 
 ### Flattening and merging {#flattening-and-merging}
 
-`flattenMultiPop()` removes intermediate levels while retaining the component `Pop` objects.
+`flattenMultiPop()` removes intermediate levels while retaining the
+component `Pop` objects.
 
 ```{r flatten-quick-start}
 # Flatten the whole structure
@@ -178,7 +206,9 @@ flattenMultiPop(mp_split2)
 flattenMultiPop(mp_split2, preserveNames = "concatenate")
 ```
 
-`mergeMultiPops()` combines component populations. With the default `level = 0`, all populations are merged into one `Pop`. Larger values retain progressively more of the hierarchy.
+`mergeMultiPops()` combines component populations. With the default
+`level = 0`, all populations are merged into one `Pop`. Larger values
+retain progressively more of the hierarchy.
 
 ```{r merge-quick-start}
 # All population are merged into one Pop
@@ -191,22 +221,35 @@ mergeMultiPops(mp_split4, level = 1)
 mergeMultiPops(mp_nested, mp_split4, level = 3)
 ```
 
-_Note:_ See more examples of flattening and merging in [Simplifying a MultiPop hierarchy](#simplifying).
+*Note:* See more examples of flattening and merging in [Simplifying a
+MultiPop hierarchy](#simplifying).
 
 ## Why use a `MultiPop`?
 
-Many breeding programs have a hierarchy between an individual and the complete breeding population. Selection may act on families in plant breeding, tanks in aquaculture, or colonies in insect breeding. A `MultiPop` preserves this hierarchy, making it possible to apply operations within groups, compare groups, and retain the origin of each component.
+Many breeding programs have a hierarchy between an individual and the
+complete breeding population. Selection may act on families in plant
+breeding, tanks in aquaculture, or colonies in insect breeding. A
+`MultiPop` preserves this hierarchy, making it possible to apply
+operations within groups, compare groups, and retain the origin of each
+component.
 
-The examples below show how this representation can replace explicit list manipulation while keeping the biological structure of the breeding program visible.
+The examples below show how this representation can replace explicit
+list manipulation while keeping the biological structure of the breeding
+program visible.
 
 ## Revisiting pedigree breeding in wheat
 
-We previously showed how to implement a hypothetical wheat line-breeding program using the pedigree method [@bancic2025Plant]. This method involves specific parental crosses followed by repeated family and within-family selection until lines are sufficiently inbred for multi-environment trials. Parent-progeny information is retained to help preserve variation among lines and produce new crosses.
+We previously showed how to implement a hypothetical wheat line-breeding
+program using the pedigree method [@bancic2025Plant]. This method
+involves specific parental crosses followed by repeated family and
+within-family selection until lines are sufficiently inbred for
+multi-environment trials. Parent-progeny information is retained to help
+preserve variation among lines and produce new crosses.
 
-* [Stages 1 and 2](#stages-one-and-two)
-* [Stages 3 to 5: selecting rows within families](#stages-three-to-five)
-* [Stage 6: selecting inbred lines](#stage-six)
-* [Stages 7 to 9: yield trials](#stages-seven-to-nine)
+- [Stages 1 and 2](#stages-one-and-two)
+- [Stages 3 to 5: selecting rows within families](#stages-three-to-five)
+- [Stage 6: selecting inbred lines](#stage-six)
+- [Stages 7 to 9: yield trials](#stages-seven-to-nine)
 
 ```{r wheat-scheme, echo=FALSE, out.width="100%", fig.cap="A simplified wheat breeding scheme implementing the pedigree breeding method."}
 knitr::include_graphics("./images/wheat_scheme.svg")
@@ -214,7 +257,9 @@ knitr::include_graphics("./images/wheat_scheme.svg")
 
 ### Stages 1 and 2 {#stages-one-and-two}
 
-We create founder haplotypes and a trait representing grain yield. The trait includes additive and genotype-by-environment effects. Founder parents are crossed to produce 40 F1 individuals.
+We create founder haplotypes and a trait representing grain yield. The
+trait includes additive and genotype-by-environment effects. Founder
+parents are crossed to produce 40 F1 individuals.
 
 ```{r wheat-stage-1, eval=FALSE}
 # Stage 1
@@ -247,7 +292,9 @@ Parents = newPop(founderPop, simParam = SP)
 F1 = randCross(Parents, nCrosses = 40)
 ```
 
-In Stage 2, each F1 individual is self-pollinated to produce a family of 250 F2 individuals. We phenotype each family and select 25 individuals from each family.
+In Stage 2, each F1 individual is self-pollinated to produce a family of
+250 F2 individuals. We phenotype each family and select 25 individuals
+from each family.
 
 Without `MultiPop`, this requires an explicit list and loop:
 
@@ -266,7 +313,8 @@ for(i in 1:40){
 }
 ```
 
-With `MultiPop`, each F1 individual becomes a population unit and the operations are applied recursively to every terminal `Pop`.
+With `MultiPop`, each F1 individual becomes a population unit and the
+operations are applied recursively to every terminal `Pop`.
 
 ```{r wheat-stage-2-multipop, eval = FALSE}
 # Stage 2
@@ -280,7 +328,10 @@ F2 = setPheno(F2, varE = 4, reps = 4/19, p = p)
 F2 = selectInd(F2, nInd = 25)
 ```
 
-Because `self()`, `setPheno()` and `selectInd()` each take a `MultiPop` as their first argument and return a `MultiPop`, the same steps can be chained with R's pipe operator, `|>`, starting from the `F1` population before it is split:
+Because `self()`, `setPheno()` and `selectInd()` each take a `MultiPop`
+as their first argument and return a `MultiPop`, the same steps can be
+chained with R's pipe operator, `|>`, starting from the `F1` population
+before it is split:
 
 ```{r wheat-stage-2-pipe, eval = FALSE}
 F2 = F1 |>
@@ -292,15 +343,18 @@ F2 = F1 |>
 
 ### Stages 3 to 5: selecting rows within families {#stages-three-to-five}
 
-In each subsequent stage, every selected individual is self-pollinated to produce 20 progeny. The progeny are planted in **rows**, and the row is the evaluation unit. We simulate individual phenotypes and use their mean as the row phenotype. We then select the best 10 rows per family and the best 4 individuals within each selected row.
+In each subsequent stage, every selected individual is self-pollinated
+to produce 20 progeny. The progeny are planted in **rows**, and the row
+is the evaluation unit. We simulate individual phenotypes and use their
+mean as the row phenotype. We then select the best 10 rows per family
+and the best 4 individuals within each selected row.
 
 Stage 3 is written as follows:
 
-<div style="display: flex; gap: 10px;">
-
-<div style="flex: 50%;">
-
+::::: {style="display: flex; gap: 10px;"}
+::: {style="flex: 50%;"}
 **Without MultiPop**
+
 ```{r, wheat-stage-3-non-multipop, eval = FALSE}
 # Stage 3
 # Create an empty list to keep families separate
@@ -334,11 +388,9 @@ for(i in 1:40){
   F3[[i]] = mergePops(F3rows)
 }
 ```
+:::
 
-</div>
-
-<div style="flex: 50%;">
-
+::: {style="flex: 50%;"}
 **With MultiPop**
 
 ```{r, wheat-stage-3-multipop, eval = FALSE}
@@ -356,19 +408,18 @@ F3 = selectInd(F3, nInd = 4)
 # Merge all 4×10 selected plants into a single Pop
 F3 = mergeMultiPops(F3, level = 1)
 ```
+:::
+:::::
 
-</div>
-
-</div>
-
-Here, `selectPop(level = 2)` selects rows within each family, while `selectInd()` selects individuals within each selected row. The hierarchy therefore corresponds directly to the breeding program: families contain rows, and rows contain individuals.
+Here, `selectPop(level = 2)` selects rows within each family, while
+`selectInd()` selects individuals within each selected row. The
+hierarchy therefore corresponds directly to the breeding program:
+families contain rows, and rows contain individuals.
 
 The same pattern can be repeated for stages 4 and 5:
 
-<div style="display: flex; gap: 10px;">
-
-<div style="flex: 50%;">
-
+::::: {style="display: flex; gap: 10px;"}
+::: {style="flex: 50%;"}
 **Without MultiPop**
 
 ```{r, wheat-stage-4-non-multipop, eval = FALSE}
@@ -404,11 +455,9 @@ for(i in 1:40){
   F4[[i]] = mergePops(F4rows)
 }
 ```
+:::
 
-</div>
-
-<div style="flex: 50%;">
-
+::: {style="flex: 50%;"}
 **With MultiPop**
 
 ```{r, wheat-stage-4-multipop, eval = FALSE}
@@ -426,15 +475,11 @@ F4 = selectInd(F4, nInd=4)
 # Merge all 4×10 selected plants into a single Pop
 F4 = mergeMultiPops(F4, level=1)
 ```
+:::
+:::::
 
-</div>
-
-</div>
-
-<div style="display: flex; gap: 10px;">
-
-<div style="flex: 50%;">
-
+::::: {style="display: flex; gap: 10px;"}
+::: {style="flex: 50%;"}
 **Without MultiPop**
 
 ```{r, wheat-stage-5-non-multipop, eval = FALSE}
@@ -470,11 +515,9 @@ for(i in 1:40){
   F5[[i]] = mergePops(F5rows)
 }
 ```
+:::
 
-</div>
-
-<div style="flex: 50%;">
-
+::: {style="flex: 50%;"}
 **With MultiPop**
 
 ```{r, wheat-stage-5-multipop, eval = FALSE}
@@ -492,19 +535,17 @@ F5 = selectInd(F5, nInd=4)
 # Merge all 4×10 selected plants into a single Pop
 F5 = mergeMultiPops(F5, level=1)
 ```
-
-</div>
-
-</div>
+:::
+:::::
 
 ### Stage 6: selecting inbred lines {#stage-six}
 
-At Stage 6, repeated self-pollination has made the plants within a row approximately homogeneous. We select the best four rows per family and randomly retain one plant from each row as the simulated line.
+At Stage 6, repeated self-pollination has made the plants within a row
+approximately homogeneous. We select the best four rows per family and
+randomly retain one plant from each row as the simulated line.
 
-<div style="display: flex; gap: 10px;">
-
-<div style="flex: 50%;">
-
+::::: {style="display: flex; gap: 10px;"}
+::: {style="flex: 50%;"}
 **Without MultiPop**
 
 ```{r, wheat-stage-6-non-multipop, eval = FALSE}
@@ -542,11 +583,9 @@ for(i in 1:40){
 # Merge all 4×40 selected plants into a single Pop
 F6 = mergePops(F6)
 ```
+:::
 
-</div>
-
-<div style="flex: 50%;">
-
+::: {style="flex: 50%;"}
 **With MultiPop**
 
 ```{r, wheat-stage-6-multipop, eval = FALSE}
@@ -564,16 +603,16 @@ F6 = selectInd(F6, nInd=1, use='rand')
 # Merge all 4×40 selected plants into a single Pop
 F6 = mergeMultiPops(F6)
 ```
+:::
+:::::
 
-</div>
-
-</div>
-
-The `MultiPop` structure can now be removed because each selected line is treated as an individual in the yield trials.
+The `MultiPop` structure can now be removed because each selected line
+is treated as an individual in the yield trials.
 
 ### Stages 7 to 9: yield trials {#stages-seven-to-nine}
 
-The selected lines are finally evaluated and selected in preliminary, advanced, and elite yield trials (PYT, AYT, and EYT).
+The selected lines are finally evaluated and selected in preliminary,
+advanced, and elite yield trials (PYT, AYT, and EYT).
 
 ```{r wheat-yield-trials, eval = FALSE}
 # Stage 7
@@ -591,12 +630,15 @@ EYT = setPheno(EYT, varE = 4, reps = 8)
 
 ## A forage-breeding example
 
-This example represents a forage-breeding program in which individual plants are selected during recurrent selection, whereas half-sib families and field replicates become the evaluation units later in the program.
+This example represents a forage-breeding program in which individual
+plants are selected during recurrent selection, whereas half-sib
+families and field replicates become the evaluation units later in the
+program.
 
-* [Founder population and traits](#founder-pop-and-traits)
-* [Recurrent selection on individual plants](#recurrent-selection)
-* [Evaluating half-sib families as populations](#evaluating-half-sibs)
-* [Nested `MultiPop` objects](#nested-multipops)
+- [Founder population and traits](#founder-pop-and-traits)
+- [Recurrent selection on individual plants](#recurrent-selection)
+- [Evaluating half-sib families as populations](#evaluating-half-sibs)
+- [Nested `MultiPop` objects](#nested-multipops)
 
 ```{r forage-scheme, echo=FALSE, out.width="100%", fig.cap="A simplified forage-breeding scheme used in this example."}
 knitr::include_graphics("./images/forages_scheme.svg")
@@ -604,7 +646,10 @@ knitr::include_graphics("./images/forages_scheme.svg")
 
 ### Founder population and traits {#founder-pop-and-traits}
 
-`Vigor` is evaluated on individual plants during recurrent selection, whereas `Biomass` is evaluated later on **swards** (plots containing a population of related plants). The two traits are genetically correlated and include additive and dominance effects.
+`Vigor` is evaluated on individual plants during recurrent selection,
+whereas `Biomass` is evaluated later on **swards** (plots containing a
+population of related plants). The two traits are genetically correlated
+and include additive and dominance effects.
 
 ```{r forage-founders}
 set.seed(1234)
@@ -643,7 +688,8 @@ SP$addTraitAD(
 
 ### Recurrent selection on individual plants {#recurrent-selection}
 
-Founder parents are open-pollinated to create the first nursery. Each seed is treated as an individual evaluation unit.
+Founder parents are open-pollinated to create the first nursery. Each
+seed is treated as an individual evaluation unit.
 
 ```{r forage-cycle-1}
 # Create founder individuals
@@ -662,7 +708,8 @@ ny1 = selectOP(
 ny1 = setPheno(ny1, h2 = h2["Vigor"], traits = "Vigor", reps = 4/19)
 ```
 
-We select one individual from each maternal half-sib family and open-pollinate those plants to form the next nursery.
+We select one individual from each maternal half-sib family and
+open-pollinate those plants to form the next nursery.
 
 ```{r forage-cycle-2}
 # Select one individual from each half-sib family
@@ -710,7 +757,11 @@ ny3 = selectOP(
 ny3 = setPheno(ny3, h2 = h2["Vigor"], traits = "Vigor", reps = 4/19)
 ```
 
-After one final round of individual selection, the selected mothers are cloned and open-pollinated to produce the first synthetic generation (Syn-1). This process is also known as a _polycross_ in forage breeding. Increasing `nSeeds` approximates cloning the selected mothers to increase seed production.
+After one final round of individual selection, the selected mothers are
+cloned and open-pollinated to produce the first synthetic generation
+(Syn-1). This process is also known as a *polycross* in forage breeding.
+Increasing `nSeeds` approximates cloning the selected mothers to
+increase seed production.
 
 ```{r forage-syn1}
 # Final round of individual selection
@@ -735,7 +786,9 @@ syn1 = selectOP(
 
 ### Evaluating half-sib families as populations {#evaluating-half-sibs}
 
-Seed from each mother is sown in a **sward**, and each maternal half-sib family is treated as one evaluation unit. `splitPop()` creates one terminal `Pop` per maternal family.
+Seed from each mother is sown in a **sward**, and each maternal half-sib
+family is treated as one evaluation unit. `splitPop()` creates one
+terminal `Pop` per maternal family.
 
 ```{r forage-half-sibs}
 # Split `syn1` by maternal half-sib family
@@ -746,13 +799,17 @@ syn1_HS = setPheno(syn1_HS, h2 = h2["Biomass"], traits = "Biomass", reps = 4/19)
 syn1_HS
 ```
 
-When a `MultiPop` is passed to `meanP()`, the function calculates mean phenotypic values for each terminal `Pop`. With `simplify = TRUE`, the results are returned as a matrix with a `source` attribute identifying the population from which each row originated.
+When a `MultiPop` is passed to `meanP()`, the function calculates mean
+phenotypic values for each terminal `Pop`. With `simplify = TRUE`, the
+results are returned as a matrix with a `source` attribute identifying
+the population from which each row originated.
 
 ```{r forage-population-means}
 meanP(syn1_HS, simplify = TRUE)
 ```
 
-The more general `calcPopValue()` function applies a user-supplied operation to every terminal `Pop`.
+The more general `calcPopValue()` function applies a user-supplied
+operation to every terminal `Pop`.
 
 ```{r forage-calc-pop-value}
 calcPopValue(
@@ -763,9 +820,12 @@ calcPopValue(
 )
 ```
 
-> **Tip:**  You can collect and/or calculate other population-level values from a MultiPop object passing your own function `FUN` to `calcPopValue()`.
+> **Tip:** You can collect and/or calculate other population-level
+> values from a MultiPop object passing your own function `FUN` to
+> `calcPopValue()`.
 
-We can select the five best half-sib families using their mean biomass. `selectPop()` ranks the terminal populations using `FUN = mean`.
+We can select the five best half-sib families using their mean biomass.
+`selectPop()` ranks the terminal populations using `FUN = mean`.
 
 ```{r forage-select-families}
 syn1_HS_candidates = selectPop(
@@ -779,7 +839,9 @@ syn1_HS_candidates = selectPop(
 syn1_HS_candidates
 ```
 
-The selected families are merged and intermated. The example uses 2,000 random crosses and one progeny per cross as a manageable approximation of bulk seed production.
+The selected families are merged and intermated. The example uses 2,000
+random crosses and one progeny per cross as a manageable approximation
+of bulk seed production.
 
 ```{r forage-syn2}
 syn1_candidates = mergeMultiPops(syn1_HS_candidates)
@@ -791,7 +853,9 @@ syn2 = randCross(
 )
 ```
 
-In addition, the names of `syn1_HS_candidates` correspond to the IDs of the selected mothers. They can therefore be used to start a new recurrent-selection cycle.
+In addition, the names of `syn1_HS_candidates` correspond to the IDs of
+the selected mothers. They can therefore be used to start a new
+recurrent-selection cycle.
 
 ```{r forage-new-cycle}
 names(syn1_HS_candidates)
@@ -806,7 +870,10 @@ ny1 = selectOP(
 
 ### Nested `MultiPop` objects {#nested-multipops}
 
-Field testing may add another level to the hierarchy. Seed from each half-sib family can be divided among several field replicates. Each replicate is sown in a sward and contains genetically related but distinct individuals.
+Field testing may add another level to the hierarchy. Seed from each
+half-sib family can be divided among several field replicates. Each
+replicate is sown in a sward and contains genetically related but
+distinct individuals.
 
 ```{r forage-replicates}
 # Split the population, first by half-sib family,
@@ -832,7 +899,8 @@ syn1_HS_reps = setPheno(
 syn1_HS_reps
 ```
 
-At `level = 1`, the direct children are family-level `MultiPop` objects, so `selectPop()` cannot select them:
+At `level = 1`, the direct children are family-level `MultiPop` objects,
+so `selectPop()` cannot select them:
 
 ```{r select-pop-error, error = TRUE}
 selectPop(
@@ -845,7 +913,10 @@ selectPop(
 )
 ```
 
-At `level = 2`, `selectPop()` reaches replicate `Pop` objects. Selection is performed separately within each family. Because each family contains only three replicates, requesting five produces a warning and returns three replicates per family.
+At `level = 2`, `selectPop()` reaches replicate `Pop` objects. Selection
+is performed separately within each family. Because each family contains
+only three replicates, requesting five produces a warning and returns
+three replicates per family.
 
 ```{r select-replicates}
 selectPop(
@@ -858,13 +929,17 @@ selectPop(
 )
 ```
 
-To select families, first aggregate replicate summaries within each family. `meanPPop()` performs an unweighted mean of means, giving each replicate equal weight regardless of its number of individuals.
+To select families, first aggregate replicate summaries within each
+family. `meanPPop()` performs an unweighted mean of means, giving each
+replicate equal weight regardless of its number of individuals.
 
 ```{r family-means}
 meanPPop(syn1_HS_reps, level = 1)
 ```
 
-`calcPopSummary()` separates the two operations: `withinPopFUN` summarizes individuals within each terminal `Pop`, and `acrossPopFUN` aggregates those summaries through the hierarchy.
+`calcPopSummary()` separates the two operations: `withinPopFUN`
+summarizes individuals within each terminal `Pop`, and `acrossPopFUN`
+aggregates those summaries through the hierarchy.
 
 ```{r family-response}
 calcPopSummary(
@@ -877,9 +952,12 @@ calcPopSummary(
 )
 ```
 
-> **Tip:**  You can _summarize_ and _aggregate_ other population-level values from a MultiPop object passing your own functions to `calcPopSummary()`.
+> **Tip:** You can *summarize* and *aggregate* other population-level
+> values from a MultiPop object passing your own functions to
+> `calcPopSummary()`.
 
-`selectMultiPop()` uses these within- and across-population functions to select structured units directly.
+`selectMultiPop()` uses these within- and across-population functions to
+select structured units directly.
 
 ```{r select-families-nested}
 syn1_HS_reps_candidates = selectMultiPop(
@@ -896,7 +974,8 @@ syn1_HS_reps_candidates = selectMultiPop(
 syn1_HS_reps_candidates
 ```
 
-The selected families can be merged and intermated as before. Use the names of the selected top-level units when selecting their mothers.
+The selected families can be merged and intermated as before. Use the
+names of the selected top-level units when selecting their mothers.
 
 ```{r nested-syn2}
 # Bulk seed production
@@ -920,7 +999,12 @@ ny1 = selectOP(
 
 ## Summarizing structured populations
 
-The choice between individual-level and population-level summaries should reflect the breeding question. `meanG()` and `meanP()` average over individuals in each terminal `Pop`. `meanGPop()` and `meanPPop()` first calculate terminal summaries and then aggregate them across child populations, giving each child population equal weight unless a custom function is supplied.
+The choice between individual-level and population-level summaries
+should reflect the breeding question. `meanG()` and `meanP()` average
+over individuals in each terminal `Pop`. `meanGPop()` and `meanPPop()`
+first calculate terminal summaries and then aggregate them across child
+populations, giving each child population equal weight unless a custom
+function is supplied.
 
 ```{r summaries-setup}
 meanG(syn1_HS, simplify = TRUE)
@@ -929,7 +1013,9 @@ meanGPop(syn1_HS_reps, level = 1)
 meanPPop(syn1_HS_reps, level = 1)
 ```
 
-For these population-level functions, `level = 0` means aggregation over the complete `MultiPop` object (it does not mean the first visible nested level).
+For these population-level functions, `level = 0` means aggregation over
+the complete `MultiPop` object (it does not mean the first visible
+nested level).
 
 ```{r overall-summary}
 meanGPop(syn1_HS_reps, level = 0)
@@ -943,9 +1029,12 @@ varGPop(syn1_HS_reps, level = 2)
 varGPop(syn1_HS_reps, level = 1)
 ```
 
-The two calls above describe different levels of variation: the first uses replicate-level means, whereas the second uses half-sib-family means.
+The two calls above describe different levels of variation: the first
+uses replicate-level means, whereas the second uses half-sib-family
+means.
 
-Selection accuracy can likewise be calculated at the level relevant to selection.
+Selection accuracy can likewise be calculated at the level relevant to
+selection.
 
 ```{r accuracy-summary}
 cor(
@@ -956,12 +1045,14 @@ cor(
 
 ## Simplifying a `MultiPop` hierarchy {#simplifying}
 
-* [Flattening](#flattening)
-* [Merging](#merging)
+- [Flattening](#flattening)
+- [Merging](#merging)
 
 ### Flattening {#flattening}
 
-`flattenMultiPop()` is useful when units from different branches should be compared together. It removes intermediate grouping while retaining the terminal `Pop` objects.
+`flattenMultiPop()` is useful when units from different branches should
+be compared together. It removes intermediate grouping while retaining
+the terminal `Pop` objects.
 
 ```{r flatten-gif, echo = FALSE, out.width = '100%', fig.cap="Flattening a nested MultiPop structure with different `level` arguments in `flattenMultiPop()`"}
 knitr::include_graphics("./images/flatten.gif")
@@ -972,7 +1063,9 @@ syn1_reps = flattenMultiPop(syn1_HS_reps)
 syn1_reps
 ```
 
-By default, duplicate population names are dropped. Use `preserveNames = "concatenate"` to combine names from nested levels, or `"force"` when unique names are required even after concatenation.
+By default, duplicate population names are dropped. Use
+`preserveNames = "concatenate"` to combine names from nested levels, or
+`"force"` when unique names are required even after concatenation.
 
 ```{r flatten-preserve-names}
 syn1_HSreps = flattenMultiPop(
@@ -984,7 +1077,9 @@ syn1_HSreps
 
 ### Merging {#merging}
 
-`mergeMultiPops()` is useful when the component populations should become one population, while optionally retaining selected levels of the hierarchy.
+`mergeMultiPops()` is useful when the component populations should
+become one population, while optionally retaining selected levels of the
+hierarchy.
 
 ```{r merge1-gif, echo = FALSE, out.width = '100%', fig.cap="Merging one MultiPop structure with different `level` arguments in `mergeMultiPops()`"}
 knitr::include_graphics("./images/merge1.gif")
@@ -1009,7 +1104,9 @@ mergeMultiPops(syn1_HS, syn1_HS_reps, level = 2)
 
 ## Collecting genotype, haplotype, and allele-frequency data
 
-The `pullGeno` and `pullHaplo` families of functions can collect marker data from each terminal `Pop` in a `MultiPop`. Their `simplify` and `level` arguments help inspect results at a chosen nesting level.
+The `pullGeno` and `pullHaplo` families of functions can collect marker
+data from each terminal `Pop` in a `MultiPop`. Their `simplify` and
+`level` arguments help inspect results at a chosen nesting level.
 
 ```{r pull-geno-haplo}
 head(pullMarkerGeno(
@@ -1026,7 +1123,11 @@ head(pullMarkerHaplo(
 ))
 ```
 
-In population breeding, it may be impractical to genotype every individual in a large sward, tank, cage or colony. Instead, individuals can be sampled and pooled, and their allele frequencies can be estimated for the genotyped markers. The `pullAf` family of functions supports this workflow.
+In population breeding, it may be impractical to genotype every
+individual in a large sward, tank, cage or colony. Instead, individuals
+can be sampled and pooled, and their allele frequencies can be estimated
+for the genotyped markers. The `pullAf` family of functions supports
+this workflow.
 
 ```{r pull-allele-frequencies}
 pullMarkerAf(
@@ -1039,18 +1140,41 @@ pullMarkerAf(
 
 ## Summary
 
-`MultiPop` represents breeding populations whose management and evaluation units are larger than individual plants or animals. Existing operations such as `self()`, `setPheno()`, and `selectInd()` can be applied recursively, while `selectPop()` and `selectMultiPop()` support selection among population units at specified levels of a hierarchy.
+`MultiPop` represents breeding populations whose management and
+evaluation units are larger than individual plants or animals. Existing
+operations such as `self()`, `setPheno()`, and `selectInd()` can be
+applied recursively, while `selectPop()` and `selectMultiPop()` support
+selection among population units at specified levels of a hierarchy.
 
-Use `meanG()` and `meanP()` when the average individual is the quantity of interest. Use `meanGPop()` and `meanPPop()` when population units should contribute equally to an aggregated result. Use `calcPopSummary()` when the within-population and across-population operations need to be specified separately.
+Use `meanG()` and `meanP()` when the average individual is the quantity
+of interest. Use `meanGPop()` and `meanPPop()` when population units
+should contribute equally to an aggregated result. Use
+`calcPopSummary()` when the within-population and across-population
+operations need to be specified separately.
 
-Use `flattenMultiPop()` when units from different branches should be compared together without merging their individuals. Use `mergeMultiPops()` when component populations should be combined for crossing or subsequent individual-level operations. Together, these tools allow structured breeding programs to be written in terms of their biological and management units while retaining control over the population hierarchy.
+Use `flattenMultiPop()` when units from different branches should be
+compared together without merging their individuals. Use
+`mergeMultiPops()` when component populations should be combined for
+crossing or subsequent individual-level operations. Together, these
+tools allow structured breeding programs to be written in terms of their
+biological and management units while retaining control over the
+population hierarchy.
 
 ## Troubleshooting
 
-* If `selectPop()` reports that a child is not a `Pop`, check `level`. Increase it when selection must descend into nested `MultiPop` objects.
-* If selection returns fewer units than requested, the requested number exceeds the number of eligible units at that level. Selection is performed separately within each relevant branch.
-* If summaries are unexpectedly weighted by individuals, use `meanGPop()`, `meanPPop()`, or `calcPopSummary()` to aggregate population-level summaries explicitly.
-* If names are missing after flattening, inspect for duplicated names and use `preserveNames = "concatenate"` or `"force"`.
-* If a phenotype-based operation fails because of missing values, set phenotypes before calling the operation and check the requested trait name.
+- If `selectPop()` reports that a child is not a `Pop`, check `level`.
+  Increase it when selection must descend into nested `MultiPop`
+  objects.
+- If selection returns fewer units than requested, the requested number
+  exceeds the number of eligible units at that level. Selection is
+  performed separately within each relevant branch.
+- If summaries are unexpectedly weighted by individuals, use
+  `meanGPop()`, `meanPPop()`, or `calcPopSummary()` to aggregate
+  population-level summaries explicitly.
+- If names are missing after flattening, inspect for duplicated names
+  and use `preserveNames = "concatenate"` or `"force"`.
+- If a phenotype-based operation fails because of missing values, set
+  phenotypes before calling the operation and check the requested trait
+  name.
 
 ## References

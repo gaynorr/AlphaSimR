@@ -10,8 +10,11 @@ output:
 bibliography: '`r gsub("\x27", "\x27\x27", gsub("([[:punct:]])", "\\\\\\1", normalizePath(if (file.exists("../../inst/REFERENCES.bib")) "../../inst/REFERENCES.bib" else system.file("REFERENCES.bib", package = "AlphaSimR", mustWork = TRUE), winslash = "/", mustWork = TRUE)))`'
 vignette: >
   %\VignetteIndexEntry{Optimal Contribution Selection in AlphaSimR}
-  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  markdown: 
+    wrap: 72
 ---
 
 ```{r setup, include = FALSE}
@@ -29,21 +32,22 @@ Truncation selection takes the best individuals and nothing else into
 account. Relatives tend to be among the best together, so a population
 under truncation selection is soon descended from a few families, and
 the genetic variance that future gain depends on is lost quickly
-[@robertson1961Inbreeding]. The
-[Selection](Selection.html) article shows this happening.
+[@robertson1961Inbreeding]. The [Selection](Selection.html) article
+shows this happening.
 
 Optimal contribution selection [@meuwissen1997Maximizing] makes the
 trade-off explicit: it maximizes the merit of the selected individuals
 subject to a limit on the rate at which inbreeding, or equivalently
 fixation, increases. @woolliams2015Genetic review the theory. Full
-optimal contribution selection chooses how many offspring each
-candidate should have.
+optimal contribution selection chooses how many offspring each candidate
+should have.
 
 `selectOC` implements an approximation in which every selected
 individual contributes equally. It answers a narrower but common
-question, *which* individuals to keep, while leaving the crossing plan to
-you. This article explains what it restricts, shows it in a simulation,
-and covers measuring the restriction with markers or with the pedigree.
+question, *which* individuals to keep, while leaving the crossing plan
+to you. This article explains what it restricts, shows it in a
+simulation, and covers measuring the restriction with markers or with
+the pedigree.
 
 ## What is restricted
 
@@ -53,8 +57,8 @@ expected fixation of a set of individuals is
 $$F = \frac{1}{m}\sum_j (2\bar{p}_j - 1)^2 = 1 - \frac{H}{H_{max}},$$
 where $\bar{p}_j$ is the frequency of an allele at locus $j$ among their
 gametes, $H$ the mean expected heterozygosity and $H_{max} = 0.5$ its
-largest possible value. For diploids $F$ equals the average coancestry of
-the selected individuals, measured relative to a base population with
+largest possible value. For diploids $F$ equals the average coancestry
+of the selected individuals, measured relative to a base population with
 allele frequencies of 0.5.
 
 The target is set by `inbrTarget` and `inbrType`. The default,
@@ -80,9 +84,11 @@ founderPop = runMacs(nInd = 200, nChr = 10, segSites = 300)
 
 SP = SimParam$new(founderPop)
 ```
+
 ```{r include=FALSE}
 SP$nThreads = 1L
 ```
+
 ```{r}
 SP$setTrackPed(TRUE)
 SP$restrSegSites(minQtlPerChr = 50, minSnpPerChr = 200)
@@ -106,12 +112,11 @@ restricted = selectOC(pop, nInd = nParents, simParam = SP)
 ```
 
 `selectOC` reports the value of the Lagrange multiplier $\kappa$ it
-settled on, the expected fixation achieved, the target, and the
-expected fixation of the whole population. Here $\kappa$ is zero: the
-40 best phenotypes already come from enough families to meet the
-default target, and when that happens the result is ordinary truncation
-selection. A tighter target, half the default, makes the restriction
-bind:
+settled on, the expected fixation achieved, the target, and the expected
+fixation of the whole population. Here $\kappa$ is zero: the 40 best
+phenotypes already come from enough families to meet the default target,
+and when that happens the result is ordinary truncation selection. A
+tighter target, half the default, makes the restriction bind:
 
 ```{r}
 tighter = selectOC(pop, nInd = nParents, inbrTarget = 0.005,
@@ -140,9 +145,9 @@ At the default target the two sets are the same. With the tighter
 target, `selectOC` gives up a little merit to draw its parents from more
 families and bring the expected fixation under the target. The fixation
 values are large, around 0.45, because they are measured relative to
-allele frequencies of 0.5, and few loci in a real or `runMacs` population
-are at 0.5. What the restriction controls is the change from one
-generation to the next.
+allele frequencies of 0.5, and few loci in a real or `runMacs`
+population are at 0.5. What the restriction controls is the change from
+one generation to the next.
 
 ## Using the selected individuals
 
@@ -250,10 +255,10 @@ Each version of `selectOC` holds the rate it measures close to the
 target of 0.01: the marker version for fixation at the SNP chip, and the
 pedigree version for pedigree inbreeding. Truncation exceeds the target
 on both measures. Neither restriction controls the other's measure
-exactly, as @sonesson2012Genomic also found. The pedigree version let fixation at the SNP chip rise faster
-than truncation did, because the pedigree cannot see which alleles
-individuals carry, and the marker version let pedigree inbreeding rise
-somewhat above the target.
+exactly, as @sonesson2012Genomic also found. The pedigree version let
+fixation at the SNP chip rise faster than truncation did, because the
+pedigree cannot see which alleles individuals carry, and the marker
+version let pedigree inbreeding rise somewhat above the target.
 
 Both restricted strategies also made more gain than truncation over 20
 generations in this run. That is not guaranteed: restricting inbreeding
@@ -263,8 +268,8 @@ little between the strategies, so the ranking of gains is not a robust
 result of this single run.
 
 A single run is one realization of a random process, and these
-strategies differ by amounts comparable to the variation between runs.
-A real comparison repeats each strategy many times.
+strategies differ by amounts comparable to the variation between runs. A
+real comparison repeats each strategy many times.
 
 ## Markers or pedigree
 
@@ -276,8 +281,8 @@ frequencies, keeping candidates whose alleles are rare among the others
 selected, and it sees the Mendelian sampling that makes one sib differ
 from another [@daetwyler2007Inbreeding].
 
-With the **pedigree**, kinship is taken from `pedigreeA`, relative to the
-founders of the simulation, and the pedigree knows only who descends
+With the **pedigree**, kinship is taken from `pedigreeA`, relative to
+the founders of the simulation, and the pedigree knows only who descends
 from whom. Full sibs are related alike to everyone else, so the
 restriction works by spreading selection across families, and sibs are
 chosen between on merit. Because of this, the individuals are chosen one
@@ -295,18 +300,18 @@ A few consequences:
   frequencies of 0.5, which is not. The two targets are not
   interchangeable, although both express a rate.
 - Markers usually allow more gain at the same target, because they
-  separate sibs. The run above is not a counterexample to that, since the
-  two versions met targets on different measures.
+  separate sibs. The run above is not a counterexample to that, since
+  the two versions met targets on different measures.
 - With markers, the target can sometimes be met with fewer selected
-  individuals than $1/(k\Delta F)$, by choosing individuals whose alleles
-  balance each other, but most of the restriction is then spent on that
-  balancing rather than on merit.
+  individuals than $1/(k\Delta F)$, by choosing individuals whose
+  alleles balance each other, but most of the restriction is then spent
+  on that balancing rather than on merit.
 
 ## Separate sexes
 
 When the simulation has separate sexes, select females and males with
-`nFemale` and `nMale`. Each sex then supplies half of the gametes, and the
-two are ranked separately against a shared measure of fixation. The
+`nFemale` and `nMale`. Each sex then supplies half of the gametes, and
+the two are ranked separately against a shared measure of fixation. The
 selected females come before the males in the returned population, so a
 balanced crossing plan can be built from their positions. `selectCross`
 accepts the same arguments together with `restrInbr = TRUE`; setting
@@ -326,8 +331,8 @@ progeny = selectCross(pop, nFemale = 50, nMale = 10, nCrosses = 200,
 A target is easiest to choose as an effective population size,
 $\Delta F = 1/(kN_e)$. An $N_e$ of 50 to 100 is often quoted as the
 minimum for maintaining a population's fitness in the long term
-[@toro2011Assessing], which
-corresponds to $\Delta F$ between 0.01 and 0.005 for a diploid.
+[@toro2011Assessing], which corresponds to $\Delta F$ between 0.01 and
+0.005 for a diploid.
 
 The target interacts with the number selected. A random set of $N$
 diploids contributing equally raises the expected fixation by about
@@ -335,15 +340,15 @@ $1/(2N)$ of the remaining heterozygosity, so selecting 40 individuals at
 random gives about 0.0125 on average, above the default target. A
 particular set can do better or worse than that average, as the first
 example showed, where the 40 best phenotypes met the default target. A
-target
-well below $1/(kN)$ forces the method to spend most of its effort
+target well below $1/(kN)$ forces the method to spend most of its effort
 balancing allele frequencies, and a target the candidates cannot meet
 gives a warning and returns the set found with the strongest restriction
 tried. When that happens, select more individuals or relax the target.
 
-`selectOC` selects on whatever `trait` and `use` name, so the restriction
-combines with an index (see the [Selection](Selection.html) article) or
-with estimated breeding values from `vignette("GenomicSelection")` or the
-[Pedigree BLUP](PedigreeBLUP.html) article.
+`selectOC` selects on whatever `trait` and `use` name, so the
+restriction combines with an index (see the [Selection](Selection.html)
+article) or with estimated breeding values from
+`vignette("GenomicSelection")` or the [Pedigree BLUP](PedigreeBLUP.html)
+article.
 
 ## References
