@@ -3095,6 +3095,20 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
         }
       }
       for(arma::uword g=0; g<nMat; ++g) Dt[g] /= double(nMC);
+      // The identity sum_g tr(V_g*T_g) = tr(P*V) = t*(n-rank(X)), for the
+      // trace matrices T_g, holds exactly, and the residual traces are
+      // scaled to meet it, which for one trait gives the residual trace of
+      // fastMKReml. It pins down only one combination of the residual
+      // parameters, so the samples still give the rest.
+      double held = 0.0;
+      for(arma::uword g=0; g<k; ++g){
+        if(est[g]) held += arma::trace(V[g]*Dt[g]);
+      }
+      double target = double(t)*(dn-rankX)-held;
+      double have = arma::trace(V[k]*Dt[k]);
+      if((target>0.0) && (have>0.0) && std::isfinite(target/have)){
+        Dt[k] *= target/have;
+      }
     }
 
     // The score with respect to the elements on and below the diagonal of
