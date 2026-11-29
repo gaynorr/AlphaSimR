@@ -17,7 +17,6 @@ RRBLUP_GCA(
   direct = TRUE,
   Vu = NULL,
   Ve = NULL,
-  nSubsample = 10000L,
   varComp = NULL
 )
 }
@@ -57,7 +56,7 @@ traits}
 of the records or Henderson's mixed model equations? FALSE solves it by
 preconditioned conjugate gradient instead, which needs far less memory and
 is faster for large training populations, and estimates the variance
-components of one trait by REML with Monte Carlo traces. See details.}
+components by REML with Monte Carlo traces. See details.}
 
 \item{Vu}{the variances of the marker effects, one per random term. For
 one trait, a vector, and for several traits, a list of covariance
@@ -70,16 +69,6 @@ for one trait only, and by conjugate gradient otherwise. See details.}
 \item{Ve}{the error variance, or for several traits the covariance matrix
 of the errors among traits, which must be positive definite. If value is
 NULL, this and Vu are estimated by REML. See Vu and details.}
-
-\item{nSubsample}{the number of records used to estimate the variance
-components of several traits when direct is FALSE. One trait is estimated
-on every record, and nSubsample is not used. Ignored when Vu and Ve are
-supplied, and when direct is TRUE. A value of zero uses every record,
-which is only advisable for small training populations. The default of 10000 is larger
-than for \code{\link{RRBLUP}}, because a smaller subset can estimate one
-of the GCA variances as zero at low heritability, which leaves that term
-out of the model. This is most likely for the parents with the fewest
-records each, such as the lines of a testcross.}
 
 \item{varComp}{an earlier fit of this model, from which Vu and Ve are
 taken in place of supplying them, so that only the marker effects are
@@ -156,25 +145,23 @@ eigenvectors estimated from the codes of every term on a subset of the
 records. Given the variance components, the result is the BLUP of the
 same model that is fitted when direct is TRUE.
 
-For one trait, the variance components are estimated by average
-information REML on every record, unless Vu and Ve are supplied, with
-every solve done by conjugate gradient. REML needs traces of the inverse
-of the mixed model equations, which conjugate gradient does not give, so
-they are estimated by Monte Carlo: five sets of records are simulated from
+The variance components are estimated by average information REML on
+every record, unless Vu and Ve are supplied, with every solve done by
+conjugate gradient. REML needs traces of the inverse of the mixed model
+equations, which conjugate gradient does not give, so they are estimated
+by Monte Carlo: five sets of records of every trait are simulated from
 the model, drawn once per fit, and solved for along with the records at
 every iteration. The simulated records are drawn from the simulation's
 random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
-nThreads is. The estimates carry the Monte Carlo error of five samples,
-and so differ a little from those of direct TRUE, but the predictions
-barely do: on training populations of 8,000 to 50,000 individuals, the
-estimated genetic values correlated with those of direct TRUE above
-0.9999. The error is larger on small training populations with little
-genetic variance, which direct TRUE fits quickly.
-
-For several traits, the variance components are estimated by REML on a
-random subset of the records, set by nSubsample, with the same method as
-direct TRUE, unless Vu and Ve are supplied, and the marker effects are
-then solved for using every record.
+nThreads is. For several traits, each covariance matrix is kept positive
+semidefinite, so a genetic correlation of one, or a term with no
+variance, is reached without leaving the parameter space. The estimates
+carry the Monte Carlo error of five samples, and so differ a little from
+those of direct TRUE, but the predictions barely do: for one trait on
+training populations of 8,000 to 50,000 individuals, the estimated
+genetic values correlated with those of direct TRUE above 0.9999. The
+error is larger on small training populations with little genetic
+variance, which direct TRUE fits quickly.
 }
 
 \subsection{Known variance components}{

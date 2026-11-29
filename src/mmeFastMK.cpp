@@ -3081,14 +3081,14 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
 // for fastMKData, and nPrecond and maxRank as for FastMKSystem. With
 // estVarComp the variance components are estimated by REML on every record,
 // see fastMKReml, with remlControl as for mcRemlControl; otherwise VuIn
-// and VeIn are used, see fastMKGivenVarComp. subset is not used.
+// and VeIn are used, see fastMKGivenVarComp.
 FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                           const PackedGeno& g, const LociPos& pos,
                           const std::vector<TermKind>& kinds,
                           bool domCovariate,
                           const arma::field<arma::mat>& VuIn,
                           const arma::mat& VeIn, arma::uword maxIter,
-                          bool estVarComp, arma::uvec subset,
+                          bool estVarComp,
                           arma::uword nPrecond, arma::uword maxRank,
                           const arma::vec& remlControl, int nThreads,
                           const std::string& name){
@@ -3228,14 +3228,14 @@ Rcpp::List callFastRRBLUP_D(const arma::mat& Y, arma::uvec x,
                             arma::Col<int>& lociPerChr, arma::uvec lociLoc,
                             const arma::field<arma::mat>& Vu,
                             const arma::mat& Ve, arma::uword maxIter,
-                            bool estVarComp, arma::uvec subset,
+                            bool estVarComp,
                             arma::uword nPrecond, arma::uword maxRank,
                             const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
   LociPos pos = findLoci(g, lociPerChr, lociLoc);
   std::vector<TermKind> kinds = {TermKind::additive, TermKind::dominance};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, true, Vu, Ve,
-                                  maxIter, estVarComp, subset, nPrecond,
+                                  maxIter, estVarComp, nPrecond,
                                   maxRank, remlControl, nThreads,
                                   "RRBLUP_D (direct FALSE)");
   // Average effects from the genotype frequencies, as in callRRBLUP_D
@@ -3266,14 +3266,14 @@ Rcpp::List callFastRRBLUP_GCA(const arma::mat& Y, arma::uvec x,
                               arma::Col<int>& lociPerChr, arma::uvec lociLoc,
                               const arma::field<arma::mat>& Vu,
                               const arma::mat& Ve, arma::uword maxIter,
-                              bool estVarComp, arma::uvec subset,
+                              bool estVarComp,
                               arma::uword nPrecond, arma::uword maxRank,
                               const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
   LociPos pos = findLoci(g, lociPerChr, lociLoc);
   std::vector<TermKind> kinds = {TermKind::maternal, TermKind::paternal};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, false, Vu, Ve,
-                                  maxIter, estVarComp, subset, nPrecond,
+                                  maxIter, estVarComp, nPrecond,
                                   maxRank, remlControl, nThreads,
                                   "RRBLUP_GCA (direct FALSE)");
   arma::rowvec Mmean1 = fit.stats.Mmean.col(0).t();
@@ -3296,7 +3296,7 @@ Rcpp::List callFastRRBLUP_SCA(const arma::mat& Y, arma::uvec x,
                               arma::Col<int>& lociPerChr, arma::uvec lociLoc,
                               const arma::field<arma::mat>& Vu,
                               const arma::mat& Ve, arma::uword maxIter,
-                              bool estVarComp, arma::uvec subset,
+                              bool estVarComp,
                               arma::uword nPrecond, arma::uword maxRank,
                               const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
@@ -3307,7 +3307,7 @@ Rcpp::List callFastRRBLUP_SCA(const arma::mat& Y, arma::uvec x,
   std::vector<TermKind> kinds = {TermKind::maternal, TermKind::paternal,
                                  TermKind::dominance};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, true, Vu, Ve,
-                                  maxIter, estVarComp, subset, nPrecond,
+                                  maxIter, estVarComp, nPrecond,
                                   maxRank, remlControl, nThreads,
                                   "RRBLUP_SCA (direct FALSE)");
   // Average effects of each parent, as in callRRBLUP_SCA

@@ -549,6 +549,23 @@ test_that("RRBLUPMemUse counts the multiple trait multikernel models", {
   }
 })
 
+test_that("RRBLUPMemUse counts the multikernel REML of several traits on every record", {
+  # With direct FALSE every trait is estimated on every record, so nSubsample
+  # plays no part, and between the solves the step holds a vector of markers
+  # by terms and traits for each of the 4*6 covariance parameters of three
+  # traits of RRBLUP_SCA
+  args = list(nInd=10000, nMarker=20000, model="RRBLUP_SCA", direct=FALSE)
+  three = do.call(RRBLUPMemUse, c(args, nTraits=3))
+  expect_equal(do.call(RRBLUPMemUse, c(args, nTraits=3, nSubsample=100)),
+               three)
+  expect_gt(three, 2*24*9*20000*8/1e9)
+  for(m in c("RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA")){
+    args$model = m
+    expect_gt(do.call(RRBLUPMemUse, c(args, nTraits=3)),
+              do.call(RRBLUPMemUse, c(args, nTraits=1)), label=m)
+  }
+})
+
 test_that("RRBLUPMemUse counts the multiple trait working variates", {
   # The derivatives hold a vector of records per parameter twice over. For
   # the SCA model with 10 traits on 10,000 records that is two matrices of
@@ -1324,8 +1341,7 @@ test_that("fast mode multikernel models agree with direct mode on every record",
         tol = 1e-3
         gvTol = 1e-3
         ans = mkModels[[model]](d$pop, traits=traits,
-                                direct=FALSE, nSubsample=0L,
-                                simParam=d$SP)
+                                direct=FALSE, simParam=d$SP)
         ref = mkModels[[model]](d$pop, traits=traits, simParam=d$SP)
         expect_equal(ans@Vu, ref@Vu, tolerance=tol, info=info)
         expect_equal(ans@Ve, ref@Ve, tolerance=tol, info=info)
@@ -1752,7 +1768,7 @@ test_that("RRBLUPMemUse counts the basis and its workspace together", {
   # a panel of markers: with 200 records, 50,000 markers and two terms, 199
   # eigenvectors take 159 MB and a panel 67 MB
   mem = function() RRBLUPMemUse(nInd=1e5, nMarker=5e4, model="RRBLUP_D",
-                                direct=FALSE, nSubsample=200)
+                                direct=FALSE)
   on = mem()
   old = options(AlphaSimR.fastModeDeflation=FALSE)
   on.exit(options(old))
@@ -1764,13 +1780,11 @@ test_that("RRBLUPMemUse counts the basis and its workspace together", {
 })
 
 test_that("RRBLUPMemUse counts the deflation of the multikernel models", {
-  # The deflation is built after the variance components, so it adds to the
-  # peak only when the iteration, not their REML fit, sets it, as with a
-  # subset of 200 records. Its eigenvectors then hold a value for each of
-  # two terms at 50,000 markers, and with 200 records there are at most 199
-  # of them.
+  # The deflation is held throughout the iteration, so it adds to the peak.
+  # Its eigenvectors hold a value for each of two terms at 50,000 markers,
+  # and with 200 records there are at most 199 of them.
   mem = function() RRBLUPMemUse(nInd=1e5, nMarker=5e4, model="RRBLUP_D",
-                                direct=FALSE, nSubsample=200)
+                                direct=FALSE)
   on = mem()
   old = options(AlphaSimR.fastModeDeflation=FALSE)
   on.exit(options(old))

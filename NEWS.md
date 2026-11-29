@@ -39,7 +39,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 
 ## Genomic selection
 
-* Added `direct` to `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`. `direct=FALSE` solves the model by conjugate gradient on the genotypes, with much less memory and, on large training populations, in less time. For one trait, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` then estimate the variance components by REML on every record with Monte Carlo traces, repeatable from a seed whatever the number of threads. Several traits, and `RRBLUP`, are estimated on `nSubsample` records.
+* Added `direct` to `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`. `direct=FALSE` solves the model by conjugate gradient on the genotypes, with much less memory and, on large training populations, in less time. `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` then estimate the variance components of one trait or several by REML on every record with Monte Carlo traces, repeatable from a seed whatever the number of threads. `RRBLUP` estimates them on `nSubsample` records.
 * Added multiple trait models to `RRBLUP` with `direct=FALSE` and to `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA` and `solveRRBLUPMK`.
 * Added `varComp` to the `RRBLUP` models, which reuses the variance components of an earlier fit. Fits now record their model in a new `model` slot of `RRsol`.
 * `RRBLUPMemUse` takes `direct` and `nTraits`, and estimates the memory of the reimplemented solvers.

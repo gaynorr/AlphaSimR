@@ -247,10 +247,9 @@ but solves it by conjugate gradient on the genotypes and never forms a
 square matrix to do so, so its memory cost stays close to the cost of the
 genotypes themselves. Use it when the training population has grown large
 enough that the default, direct, fit is slow or will not fit in memory.
-`RRBLUP`, and the other models fitted to several traits, estimate the
-variance components on a subset of the records; `RRBLUP_D`, `RRBLUP_GCA`
-and `RRBLUP_SCA` estimate those of one trait on every record, as described
-below.
+`RRBLUP` estimates the variance components on a subset of the records;
+`RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` estimate them on every record, as
+described below.
 
 ### Fitting several traits
 
@@ -310,14 +309,15 @@ as fitting the traits one at a time. The dominance and hybrid models
 cannot use that rotation. Every record and every marker effect is counted
 once per trait, so a fit to three traits can take several times as long
 as three single trait fits; `RRBLUPMemUse` takes the number of traits into
-account. With `direct=FALSE`, the solve for the marker effects keeps its
-memory close to the size of the genotypes however many traits are fitted, but
-the variance components of several traits are still estimated by the direct
-REML on the `nSubsample` records, and that fit grows with the number of
-traits just as the direct fit does. For several traits on a large training population it
-dominates both the time and the memory. Passing an earlier fit as `varComp`,
-supplying `Vu` and `Ve`, or a smaller `nSubsample` avoids it, as described
-next.
+account. With `direct=FALSE`, the dominance and hybrid models keep their
+memory close to the size of the genotypes however many traits are fitted,
+and estimate the covariance matrices on every record. Their time still grows
+with the number of traits, because each covariance matrix has a parameter
+for every pair of traits. `RRBLUP` with `direct=FALSE` estimates the
+covariance matrices of several traits by the direct REML on the
+`nSubsample` records, which grows with the number of traits just as the
+direct fit does. Passing an earlier fit as `varComp`, or supplying `Vu` and
+`Ve`, avoids estimating them at all, as described next.
 
 ### Fitting the same model more cheaply
 
@@ -802,18 +802,19 @@ one product with the genotypes for each term and trait, so the time taken
 grows with the number of terms times the number of traits, while the memory
 stays close to the size of the genotypes.
 
-The variance components of one trait are estimated by average information
-REML on every record, with every solve done by conjugate gradient. REML
+The variance components are estimated by average information REML on
+every record, with every solve done by conjugate gradient. REML
 needs traces of the inverse of the mixed model equations, which conjugate
 gradient does not give, so they are estimated by Monte Carlo from five sets
-of records simulated from the model, which are drawn once per fit and
-solved for together with the records at every iteration. The simulated
-records come from the simulation's random numbers, so a fit is repeated
-exactly from a seed whatever `nThreads` is. The estimates carry the Monte
+of records of every trait simulated from the model, which are drawn once
+per fit and solved for together with the records at every iteration. The
+simulated records come from the simulation's random numbers, so a fit is
+repeated exactly from a seed whatever `nThreads` is. The estimates carry the Monte
 Carlo error of five samples, so they differ a little from those of
-`direct=TRUE`, but the predictions barely do. For several traits, the
-covariance matrices are estimated by the direct REML on a subset of
-`nSubsample` records, as for `RRBLUP`.
+`direct=TRUE`, but the predictions barely do. For several traits, each
+covariance matrix is kept positive semidefinite, so a genetic correlation of
+one, or a term with no variance, is reached without leaving the parameter
+space.
 
 Some combinations of effects cannot be told apart by the records at all.
 For inbred lines, whose two haplotypes are the same, the maternal and

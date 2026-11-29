@@ -41,12 +41,9 @@ and \code{\link{RRBLUP_SCA}}, or by conjugate gradient. Ignored by every
 other model.}
 
 \item{nSubsample}{the number of records used to estimate variance
-components with direct FALSE by \code{\link{RRBLUP}}, and by the other
-models for several traits. Ignored otherwise, and when useEM is FALSE.
-NULL,
-the default, uses the model's own default: 5000 for \code{\link{RRBLUP}},
-10000 for \code{\link{RRBLUP_D}} and \code{\link{RRBLUP_GCA}}, and
-15000 for \code{\link{RRBLUP_SCA}}.}
+components with direct FALSE by \code{\link{RRBLUP}}. Ignored otherwise,
+and when useEM is FALSE. NULL, the default, uses the default of
+\code{\link{RRBLUP}}, 5000.}
 
 \item{useEM}{whether the variance components will be estimated. FALSE is
 for a numbered model with useEM FALSE, or for an unnumbered model given Vu
@@ -112,14 +109,13 @@ iteration holds a few matrices of markers by terms and traits. It also
 holds the eigenvectors
 its preconditioner deflates, each with one value per marker, term and
 trait, in as much memory as the 1,000 of \code{\link{RRBLUP}} for one
-trait. The variance components of one trait are estimated on every
-record, which solves the records together with five sets of simulated
-records, so the iteration holds six times as much, along with the random
-deviates the simulated records are made from. For several traits they are
-estimated first, by the same model on the subset of records, given each
-term's markers or, with more markers than records in the subset, a factor
-of their cross product, which holds a square matrix of the subset for
-each term.
+trait. The variance components are estimated on every record, which
+solves the records together with five sets of simulated records, so the
+iteration holds six times as much, along with the random deviates the
+simulated records are made from. Between the solves, the step for
+several traits holds a vector of markers by terms and traits and a vector
+of records by traits for each covariance parameter, whose number grows
+with the square of the number of traits.
 
 The GCA, SCA and dominance models fit more than one random effect. They
 work with whichever of two forms is cheaper: a square matrix of the

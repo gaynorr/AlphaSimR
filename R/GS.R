@@ -262,9 +262,8 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
 
 #' @title Records for variance components by conjugate gradient
 #'
-#' @description The records the RR-BLUP models with direct FALSE estimate
-#' variance components on, for \code{\link{RRBLUP}} and for several traits
-#' in the other models: a random subset of nSubsample records, or every
+#' @description The records \code{\link{RRBLUP}} with direct FALSE estimates
+#' variance components on: a random subset of nSubsample records, or every
 #' record when nSubsample is zero or at least the number of records.
 #'
 #' @param nSubsample the number of records to use
@@ -1063,7 +1062,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' of the records or Henderson's mixed model equations? FALSE solves it by
 #' preconditioned conjugate gradient instead, which needs far less memory and
 #' is faster for large training populations, and estimates the variance
-#' components of one trait by REML with Monte Carlo traces. See details.
+#' components by REML with Monte Carlo traces. See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -1074,15 +1073,6 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param Ve the error variance, or for several traits the covariance matrix
 #' of the errors among traits, which must be positive definite. If value is
 #' NULL, this and Vu are estimated by REML. See Vu and details.
-#' @param nSubsample the number of records used to estimate the variance
-#' components of several traits when direct is FALSE. One trait is estimated
-#' on every record, and nSubsample is not used. Ignored when Vu and Ve are
-#' supplied, and when direct is TRUE. A value of zero uses every record,
-#' which is only advisable for small training populations. The default of 10000 is larger
-#' than for \code{\link{RRBLUP}}, because a smaller subset can estimate the
-#' additive variance as zero at low heritability, which leaves the term out
-#' of the model. The dominance variance is often estimated as zero whatever
-#' the size of the subset, because it is small.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
 #' taken in place of supplying them, so that only the marker effects are
 #' solved for. Not used together with Vu and Ve. The fit must be of this
@@ -1156,25 +1146,23 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' records. Given the variance components, the result is the BLUP of the
 #' same model that is fitted when direct is TRUE.
 #'
-#' For one trait, the variance components are estimated by average
-#' information REML on every record, unless Vu and Ve are supplied, with
-#' every solve done by conjugate gradient. REML needs traces of the inverse
-#' of the mixed model equations, which conjugate gradient does not give, so
-#' they are estimated by Monte Carlo: five sets of records are simulated from
+#' The variance components are estimated by average information REML on
+#' every record, unless Vu and Ve are supplied, with every solve done by
+#' conjugate gradient. REML needs traces of the inverse of the mixed model
+#' equations, which conjugate gradient does not give, so they are estimated
+#' by Monte Carlo: five sets of records of every trait are simulated from
 #' the model, drawn once per fit, and solved for along with the records at
 #' every iteration. The simulated records are drawn from the simulation's
 #' random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
-#' nThreads is. The estimates carry the Monte Carlo error of five samples,
-#' and so differ a little from those of direct TRUE, but the predictions
-#' barely do: on training populations of 8,000 to 50,000 individuals, the
-#' estimated genetic values correlated with those of direct TRUE above
-#' 0.9999. The error is larger on small training populations with little
-#' genetic variance, which direct TRUE fits quickly.
-#'
-#' For several traits, the variance components are estimated by REML on a
-#' random subset of the records, set by nSubsample, with the same method as
-#' direct TRUE, unless Vu and Ve are supplied, and the marker effects are
-#' then solved for using every record.
+#' nThreads is. For several traits, each covariance matrix is kept positive
+#' semidefinite, so a genetic correlation of one, or a term with no
+#' variance, is reached without leaving the parameter space. The estimates
+#' carry the Monte Carlo error of five samples, and so differ a little from
+#' those of direct TRUE, but the predictions barely do: for one trait on
+#' training populations of 8,000 to 50,000 individuals, the estimated
+#' genetic values correlated with those of direct TRUE above 0.9999. The
+#' error is larger on small training populations with little genetic
+#' variance, which direct TRUE fits quickly.
 #' }
 #'
 #' \subsection{Known variance components}{
@@ -1221,8 +1209,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                     useQtl=FALSE, maxIter=NULL,
                     simParam=NULL, nThreads=NULL, ...,
-                    direct=TRUE, Vu=NULL, Ve=NULL, nSubsample=10000L,
-                    varComp=NULL){
+                    direct=TRUE, Vu=NULL, Ve=NULL, varComp=NULL){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -1274,17 +1261,10 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   }
   if(!direct){
     vc = fastMKVarComp(Vu, Ve, 2L, nTraits)
-    # One trait is estimated on every record, and several on a subset
-    subset = 1L
-    if(vc$est & (nTraits>1)){
-      subset = fastSubset(nSubsample, nrow(y))
-    }
     precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_D(y, fixEff, pop, lociPerChr, lociLoc,
-                           vc$Vu, vc$Ve, maxIter, vc$est,
-                           as.integer(subset), precond$nRecords,
-                           precond$maxRank, fastRemlControl(),
-                           nThreads)
+                           vc$Vu, vc$Ve, maxIter, vc$est, precond$nRecords,
+                           precond$maxRank, fastRemlControl(), nThreads)
   }else{
     ans = callRRBLUP_D(y, fixEff, pop, lociPerChr,
                        lociLoc, maxIter, nThreads, fixedVc)
@@ -1558,7 +1538,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' of the records or Henderson's mixed model equations? FALSE solves it by
 #' preconditioned conjugate gradient instead, which needs far less memory and
 #' is faster for large training populations, and estimates the variance
-#' components of one trait by REML with Monte Carlo traces. See details.
+#' components by REML with Monte Carlo traces. See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -1569,15 +1549,6 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param Ve the error variance, or for several traits the covariance matrix
 #' of the errors among traits, which must be positive definite. If value is
 #' NULL, this and Vu are estimated by REML. See Vu and details.
-#' @param nSubsample the number of records used to estimate the variance
-#' components of several traits when direct is FALSE. One trait is estimated
-#' on every record, and nSubsample is not used. Ignored when Vu and Ve are
-#' supplied, and when direct is TRUE. A value of zero uses every record,
-#' which is only advisable for small training populations. The default of 10000 is larger
-#' than for \code{\link{RRBLUP}}, because a smaller subset can estimate one
-#' of the GCA variances as zero at low heritability, which leaves that term
-#' out of the model. This is most likely for the parents with the fewest
-#' records each, such as the lines of a testcross.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
 #' taken in place of supplying them, so that only the marker effects are
 #' solved for. Not used together with Vu and Ve. The fit must be of this
@@ -1654,25 +1625,23 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' records. Given the variance components, the result is the BLUP of the
 #' same model that is fitted when direct is TRUE.
 #'
-#' For one trait, the variance components are estimated by average
-#' information REML on every record, unless Vu and Ve are supplied, with
-#' every solve done by conjugate gradient. REML needs traces of the inverse
-#' of the mixed model equations, which conjugate gradient does not give, so
-#' they are estimated by Monte Carlo: five sets of records are simulated from
+#' The variance components are estimated by average information REML on
+#' every record, unless Vu and Ve are supplied, with every solve done by
+#' conjugate gradient. REML needs traces of the inverse of the mixed model
+#' equations, which conjugate gradient does not give, so they are estimated
+#' by Monte Carlo: five sets of records of every trait are simulated from
 #' the model, drawn once per fit, and solved for along with the records at
 #' every iteration. The simulated records are drawn from the simulation's
 #' random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
-#' nThreads is. The estimates carry the Monte Carlo error of five samples,
-#' and so differ a little from those of direct TRUE, but the predictions
-#' barely do: on training populations of 8,000 to 50,000 individuals, the
-#' estimated genetic values correlated with those of direct TRUE above
-#' 0.9999. The error is larger on small training populations with little
-#' genetic variance, which direct TRUE fits quickly.
-#'
-#' For several traits, the variance components are estimated by REML on a
-#' random subset of the records, set by nSubsample, with the same method as
-#' direct TRUE, unless Vu and Ve are supplied, and the marker effects are
-#' then solved for using every record.
+#' nThreads is. For several traits, each covariance matrix is kept positive
+#' semidefinite, so a genetic correlation of one, or a term with no
+#' variance, is reached without leaving the parameter space. The estimates
+#' carry the Monte Carlo error of five samples, and so differ a little from
+#' those of direct TRUE, but the predictions barely do: for one trait on
+#' training populations of 8,000 to 50,000 individuals, the estimated
+#' genetic values correlated with those of direct TRUE above 0.9999. The
+#' error is larger on small training populations with little genetic
+#' variance, which direct TRUE fits quickly.
 #' }
 #'
 #' \subsection{Known variance components}{
@@ -1719,8 +1688,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      direct=TRUE, Vu=NULL, Ve=NULL, nSubsample=10000L,
-                      varComp=NULL){
+                      direct=TRUE, Vu=NULL, Ve=NULL, varComp=NULL){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -1772,17 +1740,11 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   }
   if(!direct){
     vc = fastMKVarComp(Vu, Ve, 2L, nTraits)
-    # One trait is estimated on every record, and several on a subset
-    subset = 1L
-    if(vc$est & (nTraits>1)){
-      subset = fastSubset(nSubsample, nrow(y))
-    }
     precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_GCA(y, fixEff, pop, lociPerChr, lociLoc,
                              vc$Vu, vc$Ve, maxIter, vc$est,
-                             as.integer(subset), precond$nRecords,
-                             precond$maxRank, fastRemlControl(),
-                             nThreads)
+                             precond$nRecords, precond$maxRank,
+                             fastRemlControl(), nThreads)
   }else{
     ans = callRRBLUP_GCA(y, fixEff, pop,
                          lociPerChr, lociLoc, maxIter,
@@ -2081,7 +2043,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' of the records or Henderson's mixed model equations? FALSE solves it by
 #' preconditioned conjugate gradient instead, which needs far less memory and
 #' is faster for large training populations, and estimates the variance
-#' components of one trait by REML with Monte Carlo traces. See details.
+#' components by REML with Monte Carlo traces. See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -2092,16 +2054,6 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param Ve the error variance, or for several traits the covariance matrix
 #' of the errors among traits, which must be positive definite. If value is
 #' NULL, this and Vu are estimated by REML. See Vu and details.
-#' @param nSubsample the number of records used to estimate the variance
-#' components of several traits when direct is FALSE. One trait is estimated
-#' on every record, and nSubsample is not used. Ignored when Vu and Ve are
-#' supplied, and when direct is TRUE. A value of zero uses every record,
-#' which is only advisable for small training populations. The default of 15000 is larger
-#' than for \code{\link{RRBLUP}}, because a smaller subset can estimate one
-#' of the GCA variances as zero at low heritability, which leaves that term
-#' out of the model. This is most likely for the parents with the fewest
-#' records each, such as the lines of a testcross. The SCA variance is often
-#' estimated as zero whatever the size of the subset, because it is small.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
 #' taken in place of supplying them, so that only the marker effects are
 #' solved for. Not used together with Vu and Ve. The fit must be of this
@@ -2180,25 +2132,23 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' records. Given the variance components, the result is the BLUP of the
 #' same model that is fitted when direct is TRUE.
 #'
-#' For one trait, the variance components are estimated by average
-#' information REML on every record, unless Vu and Ve are supplied, with
-#' every solve done by conjugate gradient. REML needs traces of the inverse
-#' of the mixed model equations, which conjugate gradient does not give, so
-#' they are estimated by Monte Carlo: five sets of records are simulated from
+#' The variance components are estimated by average information REML on
+#' every record, unless Vu and Ve are supplied, with every solve done by
+#' conjugate gradient. REML needs traces of the inverse of the mixed model
+#' equations, which conjugate gradient does not give, so they are estimated
+#' by Monte Carlo: five sets of records of every trait are simulated from
 #' the model, drawn once per fit, and solved for along with the records at
 #' every iteration. The simulated records are drawn from the simulation's
 #' random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
-#' nThreads is. The estimates carry the Monte Carlo error of five samples,
-#' and so differ a little from those of direct TRUE, but the predictions
-#' barely do: on training populations of 8,000 to 50,000 individuals, the
-#' estimated genetic values correlated with those of direct TRUE above
-#' 0.9999. The error is larger on small training populations with little
-#' genetic variance, which direct TRUE fits quickly.
-#'
-#' For several traits, the variance components are estimated by REML on a
-#' random subset of the records, set by nSubsample, with the same method as
-#' direct TRUE, unless Vu and Ve are supplied, and the marker effects are
-#' then solved for using every record.
+#' nThreads is. For several traits, each covariance matrix is kept positive
+#' semidefinite, so a genetic correlation of one, or a term with no
+#' variance, is reached without leaving the parameter space. The estimates
+#' carry the Monte Carlo error of five samples, and so differ a little from
+#' those of direct TRUE, but the predictions barely do: for one trait on
+#' training populations of 8,000 to 50,000 individuals, the estimated
+#' genetic values correlated with those of direct TRUE above 0.9999. The
+#' error is larger on small training populations with little genetic
+#' variance, which direct TRUE fits quickly.
 #' }
 #'
 #' \subsection{Known variance components}{
@@ -2245,8 +2195,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      direct=TRUE, Vu=NULL, Ve=NULL, nSubsample=15000L,
-                      varComp=NULL){
+                      direct=TRUE, Vu=NULL, Ve=NULL, varComp=NULL){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -2303,17 +2252,11 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   }
   if(!direct){
     vc = fastMKVarComp(Vu, Ve, 3L, nTraits)
-    # One trait is estimated on every record, and several on a subset
-    subset = 1L
-    if(vc$est & (nTraits>1)){
-      subset = fastSubset(nSubsample, nrow(y))
-    }
     precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_SCA(y, fixEff, pop, lociPerChr, lociLoc,
                              vc$Vu, vc$Ve, maxIter, vc$est,
-                             as.integer(subset), precond$nRecords,
-                             precond$maxRank, fastRemlControl(),
-                             nThreads)
+                             precond$nRecords, precond$maxRank,
+                             fastRemlControl(), nThreads)
   }else{
     ans = callRRBLUP_SCA(y, fixEff, pop,
                          lociPerChr, lociLoc, maxIter,
@@ -2929,12 +2872,9 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' and \code{\link{RRBLUP_SCA}}, or by conjugate gradient. Ignored by every
 #' other model.
 #' @param nSubsample the number of records used to estimate variance
-#' components with direct FALSE by \code{\link{RRBLUP}}, and by the other
-#' models for several traits. Ignored otherwise, and when useEM is FALSE.
-#' NULL,
-#' the default, uses the model's own default: 5000 for \code{\link{RRBLUP}},
-#' 10000 for \code{\link{RRBLUP_D}} and \code{\link{RRBLUP_GCA}}, and
-#' 15000 for \code{\link{RRBLUP_SCA}}.
+#' components with direct FALSE by \code{\link{RRBLUP}}. Ignored otherwise,
+#' and when useEM is FALSE. NULL, the default, uses the default of
+#' \code{\link{RRBLUP}}, 5000.
 #' @param useEM whether the variance components will be estimated. FALSE is
 #' for a numbered model with useEM FALSE, or for an unnumbered model given Vu
 #' and Ve, or varComp, which solves without estimating them. With direct
@@ -2986,14 +2926,13 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' holds the eigenvectors
 #' its preconditioner deflates, each with one value per marker, term and
 #' trait, in as much memory as the 1,000 of \code{\link{RRBLUP}} for one
-#' trait. The variance components of one trait are estimated on every
-#' record, which solves the records together with five sets of simulated
-#' records, so the iteration holds six times as much, along with the random
-#' deviates the simulated records are made from. For several traits they are
-#' estimated first, by the same model on the subset of records, given each
-#' term's markers or, with more markers than records in the subset, a factor
-#' of their cross product, which holds a square matrix of the subset for
-#' each term.
+#' trait. The variance components are estimated on every record, which
+#' solves the records together with five sets of simulated records, so the
+#' iteration holds six times as much, along with the random deviates the
+#' simulated records are made from. Between the solves, the step for
+#' several traits holds a vector of markers by terms and traits and a vector
+#' of records by traits for each covariance parameter, whose number grows
+#' with the square of the number of traits.
 #'
 #' The GCA, SCA and dominance models fit more than one random effect. They
 #' work with whichever of two forms is cheaper: a square matrix of the
@@ -3043,13 +2982,10 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     model = "RRBLUP"
     direct = FALSE
   }
-  # The models' own defaults, so that the estimate matches a fit that does
-  # not set nSubsample
+  # The default of RRBLUP, so that the estimate matches a fit that does not
+  # set nSubsample
   if(is.null(nSubsample)){
-    nSubsample = switch(model,
-                        "RRBLUP" = 5000L,
-                        "RRBLUP_SCA" = 15000L,
-                        10000L)
+    nSubsample = 5000L
   }
   # With direct TRUE, a model given its variance components solves one trait
   # with the solver of its REML fit, which for RRBLUP is the multikernel
@@ -3200,10 +3136,6 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     }
   }else if(model %in% c("RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA") & !direct){
     nKernel = if(model=="RRBLUP_SCA") 3 else 2
-    nSub = as.double(nSubsample)
-    if((nSub<=0) | (nSub>n)){
-      nSub = n
-    }
     # No dosages are decoded. The markers are packed to one bit per allele,
     # a quarter of a byte per marker for a diploid
     genoBytes = n*m/4
@@ -3215,27 +3147,29 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     # their orthonormal basis
     nR = nKernel*nT
     iterDoubles = 5*nR*m+6*nKernel*nT*m+nKernel^2*m+3*nT*n+2*(q+1)*n
-    vcDoubles = 0
-    if(useEM & (nT==1)){
+    if(useEM){
       # REML on every record solves the records together with five sets of
-      # simulated records, each with its own copy of the iteration's
-      # matrices, which also keeps each block's right hand side and last
-      # effects, and holds the deviates the simulated records are made from
-      nB = 6
-      iterDoubles = 7*nR*m*nB+6*nKernel*nB*m+nKernel^2*m+3*nB*n+
-        2*(q+1)*n+5*(nKernel*m+n)
-    }else if(useEM){
-      # The variance components, by the direct form of the model on the
-      # subset, given each term's codes or their cross product, which is no
-      # larger than the codes of as many markers as records. Building a cross
-      # product holds a copy of it while it is made symmetric.
-      mSub = min(m, nSub)
-      vcGB = RRBLUPMemUse(nInd=nSub, nMarker=mSub, model=model,
-                          nTraits=nTraits, nFixEff=nFixEff)
-      vcDoubles = (vcGB*10^9-nSub*mSub)/8
-      if(m>=nSub){
-        vcDoubles = vcDoubles+nSub^2
-      }
+      # simulated records of every trait, each with its own copy of the
+      # iteration's matrices, which also keeps each block's right hand side
+      # and last effects, and holds the deviates the simulated records are
+      # made from
+      nMC = 5
+      nB = 1+nMC
+      drawDoubles = nMC*nT*(nKernel*m+n)
+      solveDoubles = 7*nR*m*nB+6*nKernel*nT*nB*m+nKernel^2*m+3*nT*nB*n+
+        2*(q+1)*n
+      # Between the solves the blocks' effects and right hand sides are kept,
+      # with one pass forward of every term's effects for the records and the
+      # samples and its result on the records. The augmented step adds a
+      # vector of records per trait and one of the iteration's matrices for
+      # each covariance parameter, with a reduced copy of both, and solves
+      # one system of the iteration's size.
+      nFwd = (2*nKernel+nMC)*nT
+      nFree = (nKernel+1)*nT*(nT+1)/2
+      stepDoubles = 2*nB*nR*m+nKernel*nFwd*m+nFwd*n+nB*nT*n+
+        2*nFree*(nT*n+nR*m)+5*nR*m+6*nKernel*nT*m+nKernel^2*m+3*nT*n+
+        2*(q+1)*n
+      iterDoubles = drawDoubles+max(solveDoubles, stepDoubles)
     }
     # The deflation of the preconditioner, built once the variance components
     # are known. It holds eigenvectors with a value for every term, trait and
@@ -3264,7 +3198,7 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       buildDoubles = max(nRow^2+panel, 2*nRow^2, nDir*k+nRow*k+panel)
       deflDoubles = max(nDir*(k+1), buildDoubles)
     }
-    doubles = max(iterDoubles+deflDoubles, vcDoubles)
+    doubles = iterDoubles+deflDoubles
   }else if(model %in% c("RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA") & (nT>1)){
     nKernel = if(model=="RRBLUP_SCA") 3 else 2
     # The multiple trait form chooses between the same two sides, on the
