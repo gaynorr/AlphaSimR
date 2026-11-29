@@ -370,8 +370,11 @@ editGenome = function (pop, ind, chr, segSites, allele, simParam = NULL,
 #'
 #' @description
 #' Edits the top QTL (with the largest additive effect) to a homozygous
-#' state for the allele increasing. Only nonfixed QTL are edited. The gv slot is
-#' recalculated to reflect any changes due to editing, but other slots remain the same.
+#' state for the allele that increases the trait, or decreases it when
+#' \code{increase} is \code{FALSE}. QTL already homozygous for that allele
+#' and QTL with no additive effect are not edited, so fewer than \code{nQtl}
+#' QTL may be edited. The gv slot is recalculated to reflect any changes due
+#' to editing, but other slots remain the same.
 #'
 #' @param pop an object of \code{\link{Pop-class}}
 #' @param ind a vector of individuals to edit
@@ -447,7 +450,10 @@ editGenomeTopQtl = function(pop, ind, nQtl, trait = 1, increase = TRUE,
 
     while (nQtlInd < nQtl) {
       Qtl = Qtl + 1
-      if(Qtl>ncol(QtlGeno)){
+      # QTL are ranked by the size of their effect, so the first one with
+      # no effect means that none of the rest can change the trait either.
+      # Editing them would spend edits without changing the genetic value.
+      if(Qtl>ncol(QtlGeno) || QtlEff[QtlEffRank[Qtl]] == 0){
         ret[[1]] = ret[[1]][seq_len(nQtlInd)]
         ret[[2]] = ret[[2]][seq_len(nQtlInd)]
         ret[[3]] = ret[[3]][seq_len(nQtlInd)]

@@ -90,3 +90,24 @@ test_that("editGenomeTopQtl handles polyploid dosages up to ploidy",{
   expect_equal(unname(pullQtlGeno(dec, simParam=SP)[1, ]), c(0L, 3L, 4L))
   expect_lt(gv(dec)[1, 1], gv(pop)[1, 1])
 })
+
+test_that("editGenomeTopQtl leaves QTL with no effect unedited",{
+  # One diploid with dosages 0, 1, 2, where only the first QTL has an effect.
+  haplo = rbind(
+    c(0, 1, 1),
+    c(0, 0, 1)
+  )
+  founderPop = newMapPop(list(c(0, 0.5, 1)), list(haplo))
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$manAddTrait(new("TraitA", nLoci=3L, lociPerChr=3L, lociLoc=1:3,
+                     addEff=c(3, 0, 0), intercept=0))
+  pop = newPop(founderPop, simParam=SP)
+
+  # Asking for every QTL must edit only the first, in either direction,
+  # because editing the other two cannot change the genetic value.
+  inc = editGenomeTopQtl(pop, ind=1, nQtl=3, increase=TRUE, simParam=SP)
+  expect_equal(unname(pullQtlGeno(inc, simParam=SP)[1, ]), c(2L, 1L, 2L))
+  dec = editGenomeTopQtl(inc, ind=1, nQtl=3, increase=FALSE, simParam=SP)
+  expect_equal(unname(pullQtlGeno(dec, simParam=SP)[1, ]), c(0L, 1L, 2L))
+})
