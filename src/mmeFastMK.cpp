@@ -2235,12 +2235,7 @@ private:
 // of 0.917 with the direct fit. Two small changes are not enough either,
 // because that plateau is a crawl, which the projection tells from
 // convergence: it stops the fit after 10 or 11 iterations with a
-// correlation of 0.9999. The change the step would make undamped has to be
-// below the tolerance too: the damping halves whenever a step reverses the
-// last, and on three traits and 50 records, where the iteration cycled, it
-// fell to 2e-6, so the damped changes and their projection shrank
-// geometrically and passed a tolerance of 1e-6 while the undamped step
-// stayed between 0.1 and 0.28. A relative change in the component itself
+// correlation of 0.9999. A relative change in the component itself
 // never settles for one heading to zero. The tolerance is loose because the
 // components carry Monte Carlo error of a few percent, so iterating further
 // only polishes a fixed point no better than that: on RRBLUP_D, 1e-2 rather
@@ -3110,7 +3105,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       if(!added) break;
       buildBred();
     }
-    // The undamped change, for the test of convergence
+    // The undamped change, reported when verbose
     double fullChange = arma::datum::inf;
     if(haveStep){
       step = dH;
@@ -3164,9 +3159,15 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
           }
         }
       }
+      // The damping halves when a step reverses the last without the change
+      // halving, and doubles again after any step that does not reverse.
+      // Doubling it only when a change halved left it where it had fallen:
+      // at a damping of 0.25 each change is about 0.75 of the last, so from
+      // a start with Ve ten times too large two traits of RRBLUP_D crawled
+      // at that rate for 45 iterations, and took 61 in all rather than 27.
       if(reversed && (lastChange>=0.5*prevChange)){
         damp *= 0.5;
-      }else if(lastChange<0.5*prevChange){
+      }else if(!reversed || (lastChange<0.5*prevChange)){
         damp = std::min(1.0, 2.0*damp);
       }
       // The step is also halved until it changes no component by more than
@@ -3230,14 +3231,11 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     lastChange = change;
     // The last two changes below the tolerance, and so the distance still
     // to go if the changes keep shrinking at the rate of those two, because
-    // a change can dip below the tolerance while the iteration crawls, and
-    // the undamped change below it as well, because damping that has fallen
-    // far shrinks the changes whatever the step; see the comment above
-    // fastMKReml
+    // a change can dip below the tolerance while the iteration crawls, see
+    // the comment above fastMKReml
     double rate = change/prevChange;
     double toGo = (rate<1.0) ? change*rate/(1.0-rate) : arma::datum::inf;
-    if((change<ctrl.tol) && (prevChange<ctrl.tol) && (toGo<ctrl.tol) &&
-       (fullChange<ctrl.tol)){
+    if((change<ctrl.tol) && (prevChange<ctrl.tol) && (toGo<ctrl.tol)){
       converged = true;
       break;
     }

@@ -21,9 +21,4 @@ Monte Carlo REML and warm start, branch feature/mc-reml (2026-11-29):
   RRBLUP_GCA, RRBLUP_SCA, the numbered models, pedBLUP), the genomic
   selection vignette and the pedigree BLUP article.
 - Run the Monte Carlo REML on arm64 (CI or rhub) before release.
-- Conjugate gradient REML at a tight tolerance (fastRemlControl(tol=1e-6))
-  started with Ve ten times too large crawls past 100 iterations, because
-  the steps are capped. Not seen at the default tolerance or from an earlier
-  fit; look at the step cap, or at the damping, which only doubles again
-  when a change halves, if it matters.
 - Open the pull request of feature/mc-reml into devel.

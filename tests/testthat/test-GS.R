@@ -2107,11 +2107,12 @@ test_that("WARMSTART exact traces reach the same fixed point from any start", {
       info = paste(model, length(traits))
       cold = mkModels[[model]](d$pop, traits=traits, direct=FALSE,
                                simParam=d$SP)
-      # Every genetic term at zero, and every term twice its estimate with
-      # the error half of it. A start with the error variance ten times too
-      # large crawls back at this tolerance, as in the direct REML it does
-      # not: the steps are capped, and there is no likelihood to test them.
-      for(start in list(list(0, 1), list(2, 0.5))){
+      # Every genetic term at zero, every term twice its estimate with the
+      # error half of it, and every genetic term at zero with the error ten
+      # times too large. The last crawled at this tolerance, for 60 to 115
+      # iterations with two traits, while the damping stayed where two early
+      # reversals had left it.
+      for(start in list(list(0, 1), list(2, 0.5), list(0, 10))){
         far = mkModels[[model]](d$pop, traits=traits, direct=FALSE,
                                 Vu=start[[1]]*cold@Vu, Ve=start[[2]]*cold@Ve,
                                 simParam=d$SP)
