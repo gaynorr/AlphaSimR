@@ -1,22 +1,22 @@
-// Fast mode of the multikernel RR-BLUP models: RRBLUP_D, RRBLUP_GCA and
-// RRBLUP_SCA with direct FALSE.
+// The conjugate gradient route of the RR-BLUP models: RRBLUP, RRBLUP_D,
+// RRBLUP_GCA and RRBLUP_SCA with direct FALSE.
 //
-// These models have several random terms, each a matrix of marker codes with
+// Each model has one or more random terms, each a matrix of marker codes with
 // its own variance, or for several traits its own covariance matrix among the
 // traits:
 //
+//   RRBLUP      additive dosage
 //   RRBLUP_D    additive dosage and dominance
 //   RRBLUP_GCA  maternal and paternal haplotype dosage
 //   RRBLUP_SCA  maternal and paternal haplotype dosage and dominance
 //
-// The fast mode of RRBLUP solves a single term, and for several traits it
-// separates them by a canonical transformation of Ve and Vu. Neither carries
-// over: every term has its own variance ratio, and two or three covariance
-// matrices cannot be diagonalized together with Ve. The model is therefore
-// solved here as one system over the effects of every term and trait, by
+// Every term has its own variance ratio, and two or three covariance matrices
+// cannot be diagonalized together with Ve, so the traits cannot be separated
+// by a canonical transformation as one term's could. The model is therefore
+// solved as one system over the effects of every term and trait, by
 // preconditioned conjugate gradient, iterating on the genotypes rather than
-// on a stored coefficient matrix as the fast mode of RRBLUP does (Stranden
-// and Lidauer, 1999, doi:10.3168/jds.S0022-0302(99)75535-9).
+// on a stored coefficient matrix (Stranden and Lidauer, 1999,
+// doi:10.3168/jds.S0022-0302(99)75535-9). RRBLUP is the case of one term.
 //
 // The system is written in whitened effects. The responses are multiplied by
 // Le^-T, for Ve = Le*Le', which leaves errors with identity covariance, and
@@ -27,8 +27,8 @@
 // is. A term or direction with no variance has no columns in F_k and drops
 // out, with no special case, and a single trait is one column.
 //
-// The genotypes are read from the copy packed to one bit per allele that the
-// fast mode of RRBLUP iterates on, and every term is read from it through
+// The genotypes are read from a copy packed to one bit per allele, see
+// packChipPlanes in MME.cpp, and every term is read from it through
 // lookup tables over four markers at a time. A dominance code, x*(P-x)
 // scaled, counts the unordered pairs of haplotypes carrying different
 // alleles, so it is a sum over pairs of haplotypes of the exclusive or of
@@ -36,8 +36,7 @@
 //
 // The preconditioner scales each whitened direction of each term, and
 // deflates the largest eigenvalues that the relationships between
-// individuals give the equations, as the fast mode of RRBLUP does; see
-// directionScale and mkDeflation.
+// individuals give the equations; see directionScale and mkDeflation.
 
 #include <algorithm>
 #include <chrono>
@@ -47,7 +46,7 @@
 #include "mmeChol.h"
 #include "rng.h"
 
-// Defined in MME.cpp, with the deflation of the fast mode of RRBLUP
+// Defined in MME.cpp
 arma::uvec deflationSubset(arma::uword nInd, arma::uword nSub);
 void applyDeflation(arma::vec& v, const arma::mat& W, const arma::vec& shrink,
                     int nThreads);
@@ -138,7 +137,7 @@ inline double termValue(const FastTerm& t, const unsigned int* b,
 }
 
 // Builds the lookup tables of one term for the products below, for every
-// column of the packed genotypes and every trait, as multMcBlock does. Entry
+// column of the packed genotypes and every trait. Entry
 // q of the low half byte's table starts at q*nT and of the high one's at
 // (16+q)*nT, from tab.
 void buildTables(double* tabBase, arma::uword tabStride,
@@ -196,8 +195,10 @@ inline void addLookup(double* ti, const double* tab, unsigned int b,
 // general loop. Nothing here depends on the compiler unrolling a loop.
 //
 // The models are 0 for RRBLUP_D (additive and dominance), 1 for RRBLUP_GCA
-// (maternal and paternal) and 2 for RRBLUP_SCA (maternal, paternal and
-// dominance). Their lookups are made in the order the general loops make
+// (maternal and paternal), 2 for RRBLUP_SCA (maternal, paternal and
+// dominance) and 3 for RRBLUP (additive). The general loops cost about twice
+// as much per product, which is why a model of one term needs fixed loops of
+// its own as much as the others do. Their lookups are made in the order the general loops make
 // them: for each term in turn, an additive term looks up each of its
 // haplotypes and a dominance term each pair of haplotypes, a before b. The
 // additions are therefore the same, in the same order, and give the same
@@ -215,14 +216,14 @@ struct FixedLook{
 template<std::size_t P, int M>
 struct FixedLooks{
   static constexpr std::size_t nPair = P*(P-1)/2;
-  static constexpr std::size_t N = (M==1) ? P : P+nPair;
+  static constexpr std::size_t N = ((M==1) || (M==3)) ? P : P+nPair;
   struct Arr{
     FixedLook v[N];
   };
   static constexpr Arr make(){
     Arr r{};
     std::size_t n = 0;
-    if(M==0){
+    if((M==0) || (M==3)){
       for(std::size_t h=0; h<P; ++h){
         r.v[n++] = {0, h, h, false};
       }
@@ -234,7 +235,7 @@ struct FixedLooks{
         r.v[n++] = {1, h, h, false};
       }
     }
-    if(M!=1){
+    if((M==0) || (M==2)){
       std::size_t t = (M==0) ? 1 : 2;
       for(std::size_t h=0; h+1<P; ++h){
         for(std::size_t h2=h+1; h2<P; ++h2){
@@ -333,6 +334,9 @@ void multTermsTFixed(double* binPtr, const unsigned char* col,
 
 // The model of a list of terms, or -1 for one with no fixed loops
 inline int fixedModel(const std::vector<FastTerm>& terms){
+  if( (terms.size()==1) && (terms[0].kind==TermKind::additive) ){
+    return 3;
+  }
   if( (terms.size()==2) && (terms[0].kind==TermKind::additive) &&
       (terms[1].kind==TermKind::dominance) ){
     return 0;
@@ -350,7 +354,7 @@ inline int fixedModel(const std::vector<FastTerm>& terms){
 }
 
 // Whether the products take the fixed loops: a diploid or tetraploid, with
-// up to maxFixedTraits traits, fitting one of the three models
+// up to maxFixedTraits traits, fitting one of the four models
 inline bool fixedTemplated(arma::uword ploidy, arma::uword nT,
                            const std::vector<FastTerm>& terms){
   return fixedPloidy(ploidy) && (nT>=1) && (nT<=maxFixedTraits) &&
@@ -365,15 +369,16 @@ void withFixedModel(int model, F&& f){
     f(std::integral_constant<int,0>());
   }else if(model==1){
     f(std::integral_constant<int,1>());
-  }else{
+  }else if(model==2){
     f(std::integral_constant<int,2>());
+  }else{
+    f(std::integral_constant<int,3>());
   }
 }
 
 // The general record loops of multTerms and multTermsT, for any ploidy and
-// number of traits, in functions of their own, as multMcBlockGeneral and
-// multMcTBlockGeneral are in MME.cpp, so that they do not share registers
-// with the fixed ones in the parallel region.
+// number of traits, in functions of their own, so that they do not share
+// registers with the fixed ones in the parallel region.
 
 // Records [indStart,indEnd) of multTerms
 void multTermsGeneral(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
@@ -413,10 +418,10 @@ void multTermsGeneral(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
 //   Tt = (sum_k Mc_k*Ut_k')'
 // with one row of Tt per trait and one column per record. offset holds, for
 // each marker and term, the constant of the code plus the mean of the code,
-// which centering takes off. This is multMcBlock with a table for each term,
-// and as there the work is split over blocks of records, each of which owns
-// its columns of Tt and sums the columns of the genotypes in order, so the
-// result does not depend on the number of threads.
+// which centering takes off. Each term is read through its own tables, and
+// the work is split over blocks of records, each of which owns its columns
+// of Tt and sums the columns of the genotypes in order, so the result does
+// not depend on the number of threads.
 void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
                arma::uword ploidy, const std::vector<FastTerm>& terms,
                const arma::mat& offset, const std::vector<arma::mat>& Ut,
@@ -441,7 +446,7 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
   if(nBlocks < static_cast<arma::uword>(nThreads)){
     nThreads = static_cast<int>(nBlocks);
   }
-  // A diploid or tetraploid fitting one of the three models, with at most
+  // A diploid or tetraploid fitting one of the four models, with at most
   // maxFixedTraits traits, takes multTermsFixed
   const bool fixed = fixedTemplated(ploidy, nT, terms);
   const int model = fixedModel(terms);
@@ -519,8 +524,8 @@ void multTermsTGeneral(double* binPtr, const unsigned char* col,
 
 // Applies the transpose of every term's centered code matrix,
 //   Wt_k = (Mc_k'*Tt')'
-// one matrix per term, with one row per trait and one column per marker. As
-// in multMcTBlock, each term's values are added into bins chosen by the bit
+// one matrix per term, with one row per trait and one column per marker.
+// Each term's values are added into bins chosen by the bit
 // pattern of each byte it reads, records alternating between two sets of
 // bins that are merged in a fixed order, and a marker's sum is then the sum
 // of the bins whose pattern has its bit set. The fixed loops bin each whole
@@ -546,7 +551,7 @@ void multTermsT(std::vector<arma::mat>& Wt, const arma::Mat<unsigned char>& plan
   if(nBlocks < static_cast<arma::uword>(nThreads)){
     nThreads = static_cast<int>(nBlocks);
   }
-  // A diploid or tetraploid fitting one of the three models, with at most
+  // A diploid or tetraploid fitting one of the four models, with at most
   // maxFixedTraits traits, takes multTermsTFixed
   const bool fixed = fixedTemplated(ploidy, nT, terms);
   const int model = fixedModel(terms);
@@ -864,8 +869,8 @@ void fastMKGivenVarComp(FastMKFit& fit, const arma::field<arma::mat>& VuIn,
     Rcpp::stop("%s: Vu and Ve must be square with one row per trait",
                name.c_str());
   }
-  // Each Vu is checked on its own scale, as in the fast mode of RRBLUP,
-  // because after whitening its eigenvalues are measured against those of
+  // Each Vu is checked on its own scale, because after whitening its
+  // eigenvalues are measured against those of
   // Ve^-1. A negative eigenvalue at rounding level is set to zero, and the
   // Vu returned is the one fitted.
   std::string psdMsg = name+": Vu must be positive semidefinite";
@@ -900,7 +905,9 @@ Whitened whitenTerms(const std::vector<arma::mat>& Vu, const arma::mat& Ve,
   }
   // These are eigenvalues of a covariance matrix among traits, so rankCutoff
   // does not apply, and a positive eigenvalue is kept however small it is
-  // next to the others, for the reason given in callFastRRBLUP_MV. A tiny one
+  // next to the others. The ratios of different directions need not be
+  // comparable: an error variance close to zero for one trait makes one
+  // direction's variance huge without making any other negligible. A tiny one
   // only adds a direction that barely moves.
   w.F.resize(nTerm);
   w.Finv.resize(nTerm);
@@ -979,21 +986,30 @@ void applyScale(arma::mat& Z, const arma::mat& R, const DirScale& D){
   Z.each_col() %= D.s;
 }
 
-// A deflation of the preconditioner, as the fast mode of RRBLUP deflates
-// its own; see deflationBasis in MME.cpp.
+// A deflation of the preconditioner.
 //
 // The coefficient matrix is A = I+G'*G, where G takes the stacked whitened
 // effects to the whitened fitted values of every record and trait, and the
 // preconditioner's inverse is L*L', with L = diag(sqrt(s)) the same at every
 // marker. The iteration then works, in effect, on L'*A*L, which has a mean
-// eigenvalue near one but, as for one trait, a few hundred to a few
-// thousand eigenvalues far above it from the relationships between
-// individuals, and those set the number of iterations. If W holds
-// orthonormal approximations to their eigenvectors and theta their values,
+// eigenvalue near one but a few hundred to a few thousand eigenvalues far
+// above it from the relationships between individuals, above all the family
+// structure of a breeding program, and those set the number of iterations,
+// as Vandenplas et al. (2018), doi:10.1186/s12711-018-0429-3, found for
+// single-step SNP-BLUP. If W holds orthonormal approximations to their
+// eigenvectors and theta their values,
 //   P^-1 = L*(I+W*diag(sigma/theta-1)*W')*L'
 // moves them down to about sigma and leaves the rest alone, and is positive
-// definite for any orthonormal W, so a rough W costs iterations, never the
-// solution.
+// definite for any orthonormal W and positive theta and sigma, so a rough W
+// costs iterations, never the solution. This is the preconditioner of
+// Frangella, Tropp and Udell (2023), doi:10.1137/21M1466244, with the
+// eigenvectors estimated from a subset of the records rather than from a
+// random sketch. A sketch estimates them better for the same rank, but takes
+// one product with A per column, and with the genotypes packed those
+// products cost more than the iterations they save. The equations are not
+// scaled by their diagonal first: for one additive term, Jacobi scaling,
+// which gives a marker of low frequency as much weight as a common one, took
+// more iterations than no scaling at all on breeding populations.
 //
 // W is estimated from the rows of G*L for nSub records evenly spaced through
 // the population, with their codes centered on the subset, and every trait,
@@ -1002,16 +1018,20 @@ void applyScale(arma::mat& Z, const arma::mat& R, const DirScale& D){
 // are (Gs*L)'*U*diag(1/sqrt(g)) for the eigenpairs (g,U) of the cross
 // product of the rows, (Gs*L)*(Gs*L)', which is formed a panel of markers at
 // a time. When there are fewer directions than rows, the cross product of
-// the directions, (Gs*L)'*(Gs*L), is decomposed instead, as in
-// deflationBasis, and its leading eigenvectors are W. As for one trait, the
-// fixed effects other than the mean are left out of the approximation.
+// the directions, (Gs*L)'*(Gs*L), is decomposed instead, and its leading
+// eigenvectors are W. The fixed effects other than the mean are left out of
+// the approximation, which only has to be close. The records are evenly
+// spaced rather than sampled, so that building the deflation draws no
+// random numbers.
 //
 // The records are chosen so that nSub*nT is about nPrecond, which keeps the
-// decomposition the size the fast mode of RRBLUP uses for one trait. W has a
-// row for every whitened direction of every marker, nR of them, so at most
-// maxRank/nR eigenvalues are deflated, which holds W to the memory the fast
-// mode of RRBLUP gives it. Eigenvalues above two are deflated and sigma is
-// the largest one left, never less than one, as there.
+// decomposition the size fastDeflation in R/GS.R sets for one term and
+// trait. W has a row for every whitened direction of every marker, nR of
+// them, so at most maxRank/nR eigenvalues are deflated, which holds W to the
+// memory of maxRank eigenvectors of one term and trait. Eigenvalues above
+// two are deflated and sigma is the largest one left, never less than one,
+// so that sigma/theta stays near or above the reciprocal of the number of
+// markers rather than rounding to zero and leaving P^-1 singular.
 //
 // The directions the records cannot see are left to deflateUnseen: they are
 // in the null space of G*L, so W, built from the rows of Gs*L, is close to
@@ -1100,8 +1120,8 @@ MKDeflation mkDeflation(const arma::Mat<unsigned char>& planes,
   double scale = double(nInd)/double(nSub);
   arma::mat panel;
   if(nR*nLoci<nRow){
-    // Fewer directions than rows: as in deflationBasis, the cross product of
-    // the directions is the smaller matrix, and its leading eigenvectors are
+    // Fewer directions than rows: the cross product of the directions is
+    // the smaller matrix, and its leading eigenvectors are
     // W itself. The whole of Gs*L is then no larger than the cross product of
     // the rows would have been, so it is formed in one panel.
     arma::mat B;
@@ -2215,7 +2235,12 @@ private:
 // of 0.917 with the direct fit. Two small changes are not enough either,
 // because that plateau is a crawl, which the projection tells from
 // convergence: it stops the fit after 10 or 11 iterations with a
-// correlation of 0.9999. A relative change in the component itself
+// correlation of 0.9999. The change the step would make undamped has to be
+// below the tolerance too: the damping halves whenever a step reverses the
+// last, and on three traits and 50 records, where the iteration cycled, it
+// fell to 2e-6, so the damped changes and their projection shrank
+// geometrically and passed a tolerance of 1e-6 while the undamped step
+// stayed between 0.1 and 0.28. A relative change in the component itself
 // never settles for one heading to zero. The tolerance is loose because the
 // components carry Monte Carlo error of a few percent, so iterating further
 // only polishes a fixed point no better than that: on RRBLUP_D, 1e-2 rather
@@ -2778,42 +2803,83 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     // genetic correlations of one; this is the counterpart of the active set
     // of one trait. A direction at the floor whose score points up is free,
     // and so is every other.
+    //
+    // A free direction that the step would carry through its floor while its
+    // score points down is forced: it is moved onto the floor by dH, held
+    // there, and the rest of the step is solved given that move, with the
+    // score less AIs*dH, until the step carries no free direction through
+    // its floor. Without this, at an optimum where Vu of three traits has
+    // rank one, two directions end at the floor but only one was ever close
+    // enough to it to be held. Each step pushed the other through the floor,
+    // the floor took up the excess while the rest of the step had been
+    // solved as if it had not, and the next step undid it, so the iteration
+    // cycled 1 to 6 percent from the optimum on 40 to 70 records.
+    const arma::uword nFM = freeMat.size();
+    std::vector<arma::vec> valS(nFM);
+    std::vector<arma::mat> UsS(nFM), GsS(nFM);
+    std::vector<std::vector<arma::uword>> forced(nFM);
+    for(arma::uword i=0; i<nFM; ++i){
+      arma::uword g = freeMat[i];
+      arma::eig_sym(valS[i], UsS[i], 0.5*(Vs0[g]+Vs0[g].t()));
+      // The score as a symmetric matrix, whose inner product with a change
+      // in the matrix is the change in the log-likelihood
+      arma::mat Gs(t, t);
+      for(arma::uword p=0; p<nPar; ++p){
+        arma::uword a = rowIdx(p), b = colIdx(p);
+        double v = gS(i*nPar+p);
+        if(a==b){
+          Gs(a,a) = v;
+        }else{
+          Gs(a,b) = 0.5*v;
+          Gs(b,a) = 0.5*v;
+        }
+      }
+      GsS[i] = Gs;
+    }
     arma::mat Bred(nFree, 0);
-    {
+    arma::vec dH(nFree, arma::fill::zeros);
+    auto buildBred = [&](){
       std::vector<arma::vec> cols;
-      for(arma::uword i=0; i<freeMat.size(); ++i){
+      dH.zeros();
+      for(arma::uword i=0; i<nFM; ++i){
         arma::uword g = freeMat[i];
         double fl = (g==k) ? veFloor : uFloor(g);
-        arma::vec val;
-        arma::mat U;
-        arma::eig_sym(val, U, 0.5*(Vs0[g]+Vs0[g].t()));
-        // The score as a symmetric matrix, whose inner product with a change
-        // in the matrix is the change in the log-likelihood
-        arma::mat Gs(t, t);
-        for(arma::uword p=0; p<nPar; ++p){
-          arma::uword a = rowIdx(p), b = colIdx(p);
-          double v = gS(i*nPar+p);
-          if(a==b){
-            Gs(a,a) = v;
+        const arma::vec& val = valS[i];
+        const arma::mat& U = UsS[i];
+        std::vector<bool> isForced(t, false);
+        for(arma::uword f : forced[i]) isForced[f] = true;
+        std::vector<arma::uword> lowV, highV;
+        for(arma::uword j=0; j<t; ++j){
+          if(isForced[j]) continue;
+          if(val(j)<=10.0*fl){
+            lowV.push_back(j);
           }else{
-            Gs(a,b) = 0.5*v;
-            Gs(b,a) = 0.5*v;
+            highV.push_back(j);
           }
         }
-        arma::uvec low = find(val<=10.0*fl);
-        arma::mat R = U;
+        arma::uvec low(lowV), high(highV), frc(forced[i]);
+        arma::mat R = U.cols(high);
         arma::uword nHeld = 0;
         if(low.n_elem>0){
-          arma::uvec high = find(val>10.0*fl);
           arma::mat N = U.cols(low);
           arma::vec hv;
           arma::mat hq;
-          arma::eig_sym(hv, hq, N.t()*Gs*N);
+          arma::eig_sym(hv, hq, N.t()*GsS[i]*N);
           arma::uvec down = find(hv<=0.0);
           arma::uvec up = find(hv>0.0);
-          nHeld = down.n_elem;
-          R = arma::join_rows(arma::join_rows(U.cols(high), N*hq.cols(up)),
+          nHeld += down.n_elem;
+          R = arma::join_rows(arma::join_rows(R, N*hq.cols(up)),
                               N*hq.cols(down));
+        }
+        if(frc.n_elem>0){
+          R = arma::join_rows(R, U.cols(frc));
+          nHeld += frc.n_elem;
+          for(arma::uword f : forced[i]){
+            arma::mat E = U.col(f)*U.col(f).t();
+            for(arma::uword p=0; p<nPar; ++p){
+              dH(i*nPar+p) += (fl-val(f))*E(rowIdx(p), colIdx(p));
+            }
+          }
         }
         const arma::uword nFreeDir = t-nHeld;
         for(arma::uword c=0; c<t; ++c){
@@ -2831,170 +2897,242 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       }
       Bred.set_size(nFree, cols.size());
       for(arma::uword q=0; q<cols.size(); ++q) Bred.col(q) = cols[q];
-    }
+    };
+    buildBred();
     arma::vec step;
     arma::vec stepRed;
     bool haveStep = false;
-    if(!aug){
+    // The Fisher scoring step over the columns of Bred, given dH
+    auto solveStd = [&](){
+      if(!(AIs.is_finite() && gS.is_finite())) return false;
+      if(Bred.n_cols==0){
+        stepRed.reset();
+        return true;
+      }
       arma::mat AIr = Bred.t()*AIs*Bred;
       AIr = 0.5*(AIr+AIr.t());
-      haveStep = AIs.is_finite() && gS.is_finite() &&
-        arma::solve(stepRed, AIr, arma::vec(Bred.t()*gS),
-                    arma::solve_opts::no_approx) && stepRed.is_finite();
-    }else{
-      // The augmented step (Stranden et al. 2024, Genet Sel Evol 56:73). The
-      // working variates, from the records' solution s^ at the current
-      // components, are reduced to the coordinates of the active set and
-      // scaled to the standardized traits, Sfr_j = sum_i Bred(i,j)*w_i*Sf_i,
-      // with their right hand sides Bfr_j. The system
-      //
-      //   [ C      Bfr       ] [ s ]   [ b                  ]
-      //   [ Bfr'   Sfr'*Sfr  ] [ d ] = [ Sfr'*S*y~ - tau2   ]
-      //
-      // has twice the average information as the Schur complement of C, and
-      // its second right hand side less Bfr'*C^-1*b is twice the score, so
-      // d is the Fisher scoring step, from one solve whose products take one
-      // pass of t rows rather than one block of t rows for each parameter.
-      // It starts from (s^, 0), where its residual is (0, twice the score).
-      // The paper also takes s from it as the records' solution for the next
-      // iteration, which is a first order prediction of the solution at the
-      // new components; on the whitened scale here, whose whitening changes
-      // with the components, that prediction did not hold and the iteration
-      // diverged, so the records are solved in the main solve, where they
-      // add t rows to passes that carry the samples anyway. The traces tau2
-      // come from the samples, as the working variates' inner products with
-      // the residuals less twice the score.
+      return arma::solve(stepRed, AIr, arma::vec(Bred.t()*(gS-AIs*dH)),
+                         arma::solve_opts::no_approx) && stepRed.is_finite();
+    };
+    // The augmented step (Stranden et al. 2024, Genet Sel Evol 56:73). The
+    // working variates, from the records' solution s^ at the current
+    // components, are reduced to the coordinates of the active set and
+    // scaled to the standardized traits, Sfr_j = sum_i Bred(i,j)*w_i*Sf_i,
+    // with their right hand sides Bfr_j. The system
+    //
+    //   [ C      Bfr       ] [ s ]   [ b                  ]
+    //   [ Bfr'   Sfr'*Sfr  ] [ d ] = [ Sfr'*S*y~ - tau2   ]
+    //
+    // has twice the average information as the Schur complement of C, and
+    // its second right hand side less Bfr'*C^-1*b is twice the score, so
+    // d is the Fisher scoring step, from one solve whose products take one
+    // pass of t rows rather than one block of t rows for each parameter.
+    // It starts from (s^, 0), where its residual is (0, twice the score).
+    // The paper also takes s from it as the records' solution for the next
+    // iteration, which is a first order prediction of the solution at the
+    // new components; on the whitened scale here, whose whitening changes
+    // with the components, that prediction did not hold and the iteration
+    // diverged, so the records are solved in the main solve, where they
+    // add t rows to passes that carry the samples anyway. The traces tau2
+    // come from the samples, as the working variates' inner products with
+    // the residuals less twice the score.
+    //
+    // Given a move dH onto the floor, the working variate of that move,
+    // Sh = sum_i dH_i*w_i*Sf_i with right hand side Bh, is taken from both
+    // right hand sides, b-Bh and Sfr'*S*y~ - tau2 - Sfr'*Sh. The Schur
+    // complement's right hand side then falls by Sfr'*Sh-Bfr'*C^-1*Bh,
+    // which is twice Bred'*AIs*dH, so d is the step given the move, from the
+    // same one solve, and s no longer the records' solution, which it is not
+    // used as.
+    auto solveAug = [&](){
       const arma::uword nRed = Bred.n_cols;
-      haveStep = (nRed>0);
-      if(haveStep){
-        arma::mat Sfr(nRed*t, n, arma::fill::zeros);
-        std::vector<arma::mat> Bfr(nRed);
-        arma::vec rBot(nRed);
-        for(arma::uword j=0; j<nRed; ++j){
-          Bfr[j].zeros(sys.nR(), m);
-          for(arma::uword i=0; i<nFree; ++i){
-            double c = Bred(i,j)*wFree(i);
-            if(c==0.0) continue;
-            Sfr.rows(j*t, j*t+t-1) += c*Sf.rows(i*t, i*t+t-1);
-            Bfr[j] += c*Bf[i];
-          }
-        }
-        const arma::mat Ya0 = Tt.rows(0, t-1);
-        for(arma::uword j=0; j<nRed; ++j){
-          const arma::mat Fj = Sfr.rows(j*t, j*t+t-1);
-          // tau2 on the lagged point: <f, e> less twice the score
-          double fe = arma::accu(Fj%Et);
-          double twoG = 2.0*arma::dot(Bred.col(j), gS);
-          rBot(j) = arma::accu(Fj%Ya0)-(fe-twoG);
-        }
-        arma::mat FFr(nRed, nRed);
-        for(arma::uword i=0; i<nRed; ++i){
-          for(arma::uword j=i; j<nRed; ++j){
-            double v = arma::accu(Sfr.rows(i*t, i*t+t-1)%
-                                  Sfr.rows(j*t, j*t+t-1));
-            FFr(i,j) = v;
-            FFr(j,i) = v;
-          }
-        }
-        FFr.diag() += 1.0e-12*std::max(FFr.diag().max(), 1.0e-300);
-        arma::mat FFinv;
-        haveStep = arma::inv_sympd(FFinv, FFr);
-        if(haveStep){
-          // Preconditioned conjugate gradient on (s, d), preconditioned by
-          // the preconditioner of C and FFr^-1, from the last solution of
-          // the records and d = 0
-          const arma::mat& rTop = B[0];
-          arma::mat s = A[0];
-          arma::vec dl(nRed, arma::fill::zeros);
-          auto opAug = [&](const arma::mat& xs, const arma::vec& xd,
-                           arma::mat& ys, arma::vec& yd){
-            std::vector<arma::mat> out(1);
-            std::vector<const arma::mat*> in(1, &xs);
-            sys.applyCoef(out, in);
-            ys = std::move(out[0]);
-            for(arma::uword j=0; j<nRed; ++j){
-              if(xd(j)!=0.0) ys += xd(j)*Bfr[j];
-            }
-            sys.project(ys);
-            yd = FFr*xd;
-            for(arma::uword j=0; j<nRed; ++j){
-              yd(j) += arma::accu(Bfr[j]%xs);
-            }
-            passes += 1;
-            products += 1;
-          };
-          auto precAug = [&](const arma::mat& rs, const arma::vec& rd,
-                             arma::mat& zs, arma::vec& zd){
-            std::vector<arma::mat*> zo(1, &zs);
-            std::vector<const arma::mat*> ri(1, &rs);
-            sys.precondition(zo, ri);
-            zd = FFinv*rd;
-          };
-          arma::mat ys;
-          arma::vec yd;
-          opAug(s, dl, ys, yd);
-          arma::mat rs = rTop-ys;
-          sys.project(rs);
-          arma::vec rd = rBot-yd;
-          // The two parts are tested apart: the records' effects against
-          // their right hand side, at the records' tolerance, and the step
-          // against its first residual, at the tolerance of the average
-          // information. A test on the whole residual is decided by the
-          // records, which start close to their solution, and stopped with
-          // the step still unresolved.
-          const double topNorm = std::sqrt(arma::accu(arma::square(rTop)));
-          const double botNorm0 = arma::norm(rd);
-          double tolA = adaptiveTol(recTolScale);
-          arma::mat zs;
-          arma::vec zd;
-          precAug(rs, rd, zs, zd);
-          arma::mat ps = zs;
-          arma::vec pd = zd;
-          double rz = arma::accu(rs%zs)+arma::dot(rd, zd);
-          arma::uword its = 1;
-          bool conv = false;
-          while(its<maxIter){
-            if((std::sqrt(arma::accu(arma::square(rs)))<=tolA*topNorm) &&
-               (arma::norm(rd)<=aiTol*botNorm0)){
-              conv = true;
-              break;
-            }
-            opAug(ps, pd, ys, yd);
-            ++its;
-            double pAp = arma::accu(ps%ys)+arma::dot(pd, yd);
-            if(!(pAp>0.0)) break;
-            double alpha = rz/pAp;
-            s += alpha*ps;
-            dl += alpha*pd;
-            rs -= alpha*ys;
-            rd -= alpha*yd;
-            sys.project(rs);
-            precAug(rs, rd, zs, zd);
-            double rzNew = arma::accu(rs%zs)+arma::dot(rd, zd);
-            if(!(rzNew>0.0)){
-              conv = true;
-              break;
-            }
-            ps = zs+(rzNew/rz)*ps;
-            pd = zd+(rzNew/rz)*pd;
-            rz = rzNew;
-          }
-          augIters = its;
-          stepRed = dl;
-          haveStep = conv && stepRed.is_finite();
+      if(nRed==0){
+        stepRed.reset();
+        return true;
+      }
+      arma::mat Sfr(nRed*t, n, arma::fill::zeros);
+      std::vector<arma::mat> Bfr(nRed);
+      arma::vec rBot(nRed);
+      for(arma::uword j=0; j<nRed; ++j){
+        Bfr[j].zeros(sys.nR(), m);
+        for(arma::uword i=0; i<nFree; ++i){
+          double c = Bred(i,j)*wFree(i);
+          if(c==0.0) continue;
+          Sfr.rows(j*t, j*t+t-1) += c*Sf.rows(i*t, i*t+t-1);
+          Bfr[j] += c*Bf[i];
         }
       }
+      arma::mat rTop = B[0];
+      arma::mat Sh;
+      const bool moved = arma::any(dH!=0.0);
+      if(moved){
+        Sh.zeros(t, n);
+        for(arma::uword i=0; i<nFree; ++i){
+          double c = dH(i)*wFree(i);
+          if(c==0.0) continue;
+          Sh += c*Sf.rows(i*t, i*t+t-1);
+          rTop -= c*Bf[i];
+        }
+      }
+      const arma::mat Ya0 = Tt.rows(0, t-1);
+      for(arma::uword j=0; j<nRed; ++j){
+        const arma::mat Fj = Sfr.rows(j*t, j*t+t-1);
+        // tau2 on the lagged point: <f, e> less twice the score
+        double fe = arma::accu(Fj%Et);
+        double twoG = 2.0*arma::dot(Bred.col(j), gS);
+        rBot(j) = arma::accu(Fj%Ya0)-(fe-twoG);
+        if(moved) rBot(j) -= arma::accu(Fj%Sh);
+      }
+      arma::mat FFr(nRed, nRed);
+      for(arma::uword i=0; i<nRed; ++i){
+        for(arma::uword j=i; j<nRed; ++j){
+          double v = arma::accu(Sfr.rows(i*t, i*t+t-1)%
+                                Sfr.rows(j*t, j*t+t-1));
+          FFr(i,j) = v;
+          FFr(j,i) = v;
+        }
+      }
+      FFr.diag() += 1.0e-12*std::max(FFr.diag().max(), 1.0e-300);
+      arma::mat FFinv;
+      if(!arma::inv_sympd(FFinv, FFr)) return false;
+      // Preconditioned conjugate gradient on (s, d), preconditioned by
+      // the preconditioner of C and FFr^-1, from the last solution of
+      // the records and d = 0
+      arma::mat s = A[0];
+      arma::vec dl(nRed, arma::fill::zeros);
+      auto opAug = [&](const arma::mat& xs, const arma::vec& xd,
+                       arma::mat& ys, arma::vec& yd){
+        std::vector<arma::mat> out(1);
+        std::vector<const arma::mat*> in(1, &xs);
+        sys.applyCoef(out, in);
+        ys = std::move(out[0]);
+        for(arma::uword j=0; j<nRed; ++j){
+          if(xd(j)!=0.0) ys += xd(j)*Bfr[j];
+        }
+        sys.project(ys);
+        yd = FFr*xd;
+        for(arma::uword j=0; j<nRed; ++j){
+          yd(j) += arma::accu(Bfr[j]%xs);
+        }
+        passes += 1;
+        products += 1;
+      };
+      auto precAug = [&](const arma::mat& rs, const arma::vec& rd,
+                         arma::mat& zs, arma::vec& zd){
+        std::vector<arma::mat*> zo(1, &zs);
+        std::vector<const arma::mat*> ri(1, &rs);
+        sys.precondition(zo, ri);
+        zd = FFinv*rd;
+      };
+      arma::mat ys;
+      arma::vec yd;
+      opAug(s, dl, ys, yd);
+      arma::mat rs = rTop-ys;
+      sys.project(rs);
+      arma::vec rd = rBot-yd;
+      // The two parts are tested apart: the records' effects against
+      // their right hand side, at the records' tolerance, and the step
+      // against its first residual, at the tolerance of the average
+      // information. A test on the whole residual is decided by the
+      // records, which start close to their solution, and stopped with
+      // the step still unresolved.
+      const double topNorm = std::sqrt(arma::accu(arma::square(rTop)));
+      const double botNorm0 = arma::norm(rd);
+      double tolA = adaptiveTol(recTolScale);
+      arma::mat zs;
+      arma::vec zd;
+      precAug(rs, rd, zs, zd);
+      arma::mat ps = zs;
+      arma::vec pd = zd;
+      double rz = arma::accu(rs%zs)+arma::dot(rd, zd);
+      arma::uword its = 1;
+      bool conv = false;
+      while(its<maxIter){
+        if((std::sqrt(arma::accu(arma::square(rs)))<=tolA*topNorm) &&
+           (arma::norm(rd)<=aiTol*botNorm0)){
+          conv = true;
+          break;
+        }
+        opAug(ps, pd, ys, yd);
+        ++its;
+        double pAp = arma::accu(ps%ys)+arma::dot(pd, yd);
+        if(!(pAp>0.0)) break;
+        double alpha = rz/pAp;
+        s += alpha*ps;
+        dl += alpha*pd;
+        rs -= alpha*ys;
+        rd -= alpha*yd;
+        sys.project(rs);
+        precAug(rs, rd, zs, zd);
+        double rzNew = arma::accu(rs%zs)+arma::dot(rd, zd);
+        if(!(rzNew>0.0)){
+          conv = true;
+          break;
+        }
+        ps = zs+(rzNew/rz)*ps;
+        pd = zd+(rzNew/rz)*pd;
+        rz = rzNew;
+      }
+      augIters += its;
+      stepRed = dl;
+      return conv && stepRed.is_finite();
+    };
+    // Solves for the step, forcing the directions it carries through their
+    // floors, and solves again given them, until it forces none
+    for(arma::uword pass=0; ; ++pass){
+      haveStep = aug ? solveAug() : solveStd();
+      if(!haveStep || (pass>=t*nFM)) break;
+      arma::vec full = dH;
+      if(Bred.n_cols>0) full += Bred*stepRed;
+      bool added = false;
+      for(arma::uword i=0; i<nFM; ++i){
+        arma::uword g = freeMat[i];
+        double fl = (g==k) ? veFloor : uFloor(g);
+        arma::mat D(t, t);
+        for(arma::uword p=0; p<nPar; ++p){
+          arma::uword a = rowIdx(p), b = colIdx(p);
+          D(a,b) = full(i*nPar+p);
+          D(b,a) = full(i*nPar+p);
+        }
+        for(arma::uword j=0; j<t; ++j){
+          if(valS[i](j)<=10.0*fl) continue;
+          if(std::find(forced[i].begin(), forced[i].end(), j)!=
+             forced[i].end()) continue;
+          const arma::vec u = UsS[i].col(j);
+          double q = valS[i](j)+arma::as_scalar(u.t()*D*u);
+          double sc = arma::as_scalar(u.t()*GsS[i]*u);
+          if((q<fl) && (sc<0.0)){
+            forced[i].push_back(j);
+            added = true;
+          }
+        }
+      }
+      if(!added) break;
+      buildBred();
     }
+    // The undamped change, for the test of convergence
+    double fullChange = arma::datum::inf;
     if(haveStep){
-      step = Bred*stepRed;
+      step = dH;
+      if(Bred.n_cols>0) step += Bred*stepRed;
+      // The move onto the floor is taken whole, whatever the damping, or a
+      // forced direction would only creep toward its floor by halves and the
+      // test of convergence would pass with it still well above. It is
+      // scaled with the rest only if seven halvings of the rest with it
+      // whole do not bring the step within maxRemlStep.
+      const bool moved = arma::any(dH!=0.0);
+      bool scaleH = false;
       auto applyStep = [&](double alpha){
+        const double aH = scaleH ? alpha : 1.0;
         for(arma::uword i=0; i<freeMat.size(); ++i){
           arma::uword g = freeMat[i];
           arma::mat Vs = Vs0[g];
           for(arma::uword p=0; p<nPar; ++p){
             arma::uword a = rowIdx(p), b = colIdx(p);
-            Vs(a,b) += alpha*step(i*nPar+p);
-            if(a!=b) Vs(b,a) += alpha*step(i*nPar+p);
+            double sp = alpha*(step(i*nPar+p)-dH(i*nPar+p))+
+              aH*dH(i*nPar+p);
+            Vs(a,b) += sp;
+            if(a!=b) Vs(b,a) += sp;
           }
           arma::vec val;
           arma::mat vec;
@@ -3007,6 +3145,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
         }
       };
       applyStep(1.0);
+      fullChange = changeOf(V, Vold);
       arma::vec stepC(nFree);
       for(arma::uword i=0; i<freeMat.size(); ++i){
         arma::uword g = freeMat[i];
@@ -3044,6 +3183,10 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
           break;
         }
         alpha *= 0.5;
+        if((h==6) && moved && !scaleH){
+          scaleH = true;
+          alpha = damp;
+        }
       }
       if(ok){
         lastStep = alpha*stepC;
@@ -3070,6 +3213,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       }
     }
     double change = changeOf(V, Vold);
+    if(!ok) fullChange = change;
     if(ctrl.verbose){
       Rcpp::Rcout << name << " REML iteration " << iter << ": change "
                   << change << ", solve products " << rep.products << " in "
@@ -3079,17 +3223,21 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       if(aug){
         Rcpp::Rcout << ", augmented solve " << augIters << " iterations";
       }
-      Rcpp::Rcout << (ok ? "" : ", EM step") << std::endl;
+      Rcpp::Rcout << ", undamped change " << fullChange << ", damping "
+                  << damp << (ok ? "" : ", EM step") << std::endl;
     }
     prevChange = lastChange;
     lastChange = change;
     // The last two changes below the tolerance, and so the distance still
     // to go if the changes keep shrinking at the rate of those two, because
-    // a change can dip below the tolerance while the iteration crawls, see
-    // the comment above fastMKReml
+    // a change can dip below the tolerance while the iteration crawls, and
+    // the undamped change below it as well, because damping that has fallen
+    // far shrinks the changes whatever the step; see the comment above
+    // fastMKReml
     double rate = change/prevChange;
     double toGo = (rate<1.0) ? change*rate/(1.0-rate) : arma::datum::inf;
-    if((change<ctrl.tol) && (prevChange<ctrl.tol) && (toGo<ctrl.tol)){
+    if((change<ctrl.tol) && (prevChange<ctrl.tol) && (toGo<ctrl.tol) &&
+       (fullChange<ctrl.tol)){
       converged = true;
       break;
     }
@@ -3261,6 +3409,37 @@ arma::uvec fixedMarkers(const arma::mat& genoCount, double nInd){
 }
 
 } // namespace
+
+// Called by RRBLUP with direct FALSE, the model of one additive term
+// x is an indicator vector for the fixed effect levels, as in callRRBLUP
+// [[Rcpp::export]]
+Rcpp::List callFastRRBLUP(const arma::mat& Y, arma::uvec x,
+                          const Rcpp::S4& pop,
+                          arma::Col<int>& lociPerChr, arma::uvec lociLoc,
+                          const arma::field<arma::mat>& Vu,
+                          const arma::mat& Ve, arma::uword maxIter,
+                          bool estVarComp, bool startGiven,
+                          arma::uword nPrecond, arma::uword maxRank,
+                          const arma::vec& remlControl, int nThreads){
+  PackedGeno g(pop);
+  LociPos pos = findLoci(g, lociPerChr, lociLoc);
+  std::vector<TermKind> kinds = {TermKind::additive};
+  FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, false, Vu, Ve,
+                                  maxIter, estVarComp, startGiven, nPrecond,
+                                  maxRank, remlControl, nThreads,
+                                  "RRBLUP (direct FALSE)");
+  // The breeding values are centered on the training population, and the
+  // genetic values keep the fitted intercept, as for the direct fit
+  arma::rowvec Mmean = fit.stats.Mmean.col(0).t();
+  return Rcpp::List::create(
+    Rcpp::Named("alpha")=fit.U[0],
+    Rcpp::Named("beta")=negMeanProduct(Mmean,fit.U[0]),
+    Rcpp::Named("mu")=fit.beta.row(0),
+    Rcpp::Named("Vu")=fit.Vu[0],
+    Rcpp::Named("Ve")=fit.Ve,
+    Rcpp::Named("rank")=int(fit.rank)
+  );
+}
 
 // Called by RRBLUP_D with direct FALSE
 // x is an indicator vector for the fixed effect levels, as in callRRBLUP

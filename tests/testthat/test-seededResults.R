@@ -58,11 +58,15 @@ seededExpected = list(
   pedigree = list(mapDrop = 937686, popDrop = 945771),
   tracking = list(ibd = 12528626, mutated = 650284,
                   addEff = 1.767693000817629, domEff = 1.083219799295067),
-  polyploid = list(cross = 9981662, reduced = 168515, doubled = 673660)
+  polyploid = list(cross = 9981662, reduced = 168515, doubled = 673660),
+  prediction = list(
+    varComp = c(0.010876358324147826, 0.0063920533017258786,
+                0.67543180228229416),
+    addEff = 1.0228657755076318, domEff = 0.82221126277945045)
 )
 
 # Observations that are real numbers rather than exact
-seededReal = c("addEff", "domEff", "gv", "pheno")
+seededReal = c("addEff", "domEff", "gv", "pheno", "varComp")
 
 for (scenario in names(seededExpected)) {
   test_that(paste("SEEDED", scenario, "results match the stored values"), {

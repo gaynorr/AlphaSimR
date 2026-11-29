@@ -660,39 +660,6 @@ FixedDesign fixedEffectDesign(const arma::mat& X, const char* name){
 
 } // namespace
 
-// Variance components of the multiple trait model on a kernel among the
-// records, for callers that need only those and not the effects, such as
-// RRBLUP's fast mode, which estimates them on a subset of its records and
-// solves for the marker effects on all of them afterward. The kernel is F*F'
-// when useFactor is true and Kn otherwise, as in rotateData. Vu is returned on
-// the scale of the kernel and Ve and Vu in the units of the traits. VuStart
-// and VeStart, when given, are values in those units to start from.
-void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
-                    const arma::mat& F, const arma::mat& Kn, bool useFactor,
-                    int maxIter, double tol, arma::mat& Vu, arma::mat& Ve,
-                    const char* name, const arma::mat* VuStart,
-                    const arma::mat* VeStart){
-  checkInput(Y, X, name);
-  const FixedDesign fd = fixedEffectDesign(X, name);
-  arma::mat B0;
-  const arma::mat Ys = removeLeastSquares(fd.Q, Y, B0);
-  const TraitScale ts = traitScale(Ys);
-  arma::mat Ur;
-  MvData d = rotateData(ts.Y, fd.Q, F, Kn, useFactor, Ur, name, false);
-  Ur.reset();
-  arma::mat VuFit, VeFit, Vu0, Ve0;
-  const bool warm = (VuStart!=nullptr) && (VeStart!=nullptr);
-  if(warm){
-    startScale(d, ts, *VuStart, *VeStart, Vu0, Ve0, name);
-  }
-  int iter = 0;
-  fitMv(d, VuFit, VeFit, maxIter, tol, iter, name, warm ? &Vu0 : nullptr,
-        warm ? &Ve0 : nullptr);
-  const arma::mat D = arma::diagmat(ts.sd);
-  Vu = D*(VuFit/d.scale)*D;
-  Ve = D*VeFit*D;
-}
-
 //' @title Solve Multivariate RR-BLUP
 //'
 //' @description

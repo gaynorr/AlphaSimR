@@ -16,7 +16,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 ## Breaking changes
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA` and `RRBLUPMemUse` now default to `direct=FALSE`, the conjugate gradient fit. Use `direct=TRUE` for the direct fit of earlier versions.
-* Removed `fastRRBLUP`. Use `RRBLUP(..., direct=FALSE)` in its place, which is faster and holds `Vu` and `Ve` fixed, as `fastRRBLUP` did, when given them with `estVarComp=FALSE`. Otherwise it estimates them by REML on `nSubsample` records, 5000 by default, where `fastRRBLUP` took them from the simulation's settings.
+* Removed `fastRRBLUP`. Use `RRBLUP(..., direct=FALSE)` in its place, which is faster and holds `Vu` and `Ve` fixed, as `fastRRBLUP` did, when given them with `estVarComp=FALSE`. Otherwise it estimates them by REML on every record, where `fastRRBLUP` took them from the simulation's settings.
 * Deprecated `RRBLUP2`, `RRBLUP_D2`, `RRBLUP_GCA2` and `RRBLUP_SCA2`. Their unnumbered counterparts now accept `Vu` and `Ve`, or an earlier fit as `varComp`, so `RRBLUP_D2(pop, Va=a, Vd=d, Ve=e, useEM=FALSE)` becomes `RRBLUP_D(pop, Vu=c(a, d), Ve=e, estVarComp=FALSE, direct=TRUE)`.
 * `RRBLUP_SCA` and `RRBLUP_SCA2` give an error for a population that is not diploid.
 * The default `maxIter` of `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `direct=TRUE` is now 100 REML iterations, up from 40.
@@ -41,7 +41,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 
 ## Genomic selection
 
-* Added `direct` to `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`. `direct=FALSE`, the default, solves the model by conjugate gradient on the genotypes, with much less memory and, on all but small training populations or few markers, in less time. `direct=TRUE` fits it directly, with the exact REML estimates. `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` then estimate the variance components of one trait or several by REML on every record with Monte Carlo traces, repeatable from a seed whatever the number of threads. `RRBLUP` estimates them on `nSubsample` records.
+* Added `direct` to `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`. `direct=FALSE`, the default, solves the model by conjugate gradient on the genotypes, with much less memory and, on all but small training populations or few markers, in less time. `direct=TRUE` fits it directly, with the exact REML estimates. With `direct=FALSE`, the variance components of one trait or several are estimated by REML on every record with Monte Carlo traces, repeatable from a seed whatever the number of threads. To estimate them on a subset of the records instead, fit the model to the subset and pass that fit to a fit on every record as `varComp`, with `estVarComp=FALSE`.
 * Added multiple trait models to `RRBLUP` with `direct=FALSE` and to `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA` and `solveRRBLUPMK`.
 * Added `varComp` and `estVarComp` to the `RRBLUP` models. An earlier fit passed as `varComp`, or supplied `Vu` and `Ve`, is where REML starts, which saves iterations when a model is refitted to a population much like the last, as in the next cycle of a breeding program. With `estVarComp=FALSE` they are held fixed instead, and only the marker effects are solved for. Fits now record their model in a new `model` slot of `RRsol`.
 * `RRBLUPMemUse` takes `direct` and `nTraits`, and estimates the memory of the reimplemented solvers.
@@ -86,7 +86,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 
 * Simulations, including `runMacs` and `runMacs2`, can now be reproduced with `set.seed()` regardless of the number of threads.
 * Added `nThreads` arguments to the functions that use OpenMP. `SimParam$nThreads` now validates assignments, and `NULL` resets it to `getNumThreads()`.
-* AlphaSimR reports OpenMP support and the default thread count when attached in interactive sessions; `options(AlphaSimR.quiet = TRUE)` silences this.
+* AlphaSimR reports OpenMP support and the default thread count when attached in interactive sessions; `suppressPackageStartupMessages()` silences this.
 
 ## Performance
 

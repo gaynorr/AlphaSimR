@@ -124,14 +124,6 @@ solveRRBLUP_EM3 <- function(Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, u
     .Call(`_AlphaSimR_solveRRBLUP_EM3`, Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, useEM)
 }
 
-callFastRRBLUP <- function(y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads) {
-    .Call(`_AlphaSimR_callFastRRBLUP`, y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads)
-}
-
-callFastRRBLUP_MV <- function(Y, x, pop, lociPerChr, lociLoc, VuIn, VeIn, maxIter, estVarComp, startGiven, subset, nPrecond, maxRank, nThreads) {
-    .Call(`_AlphaSimR_callFastRRBLUP_MV`, Y, x, pop, lociPerChr, lociLoc, VuIn, VeIn, maxIter, estVarComp, startGiven, subset, nPrecond, maxRank, nThreads)
-}
-
 callRRBLUP <- function(y, x, pop, lociPerChr, lociLoc, nThreads, theta) {
     .Call(`_AlphaSimR_callRRBLUP`, y, x, pop, lociPerChr, lociLoc, nThreads, theta)
 }
@@ -353,6 +345,10 @@ isOpenMPAvailable <- function() {
 #' @export
 getNumThreads <- function() {
     .Call(`_AlphaSimR_getNumThreads`)
+}
+
+callFastRRBLUP <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads) {
+    .Call(`_AlphaSimR_callFastRRBLUP`, Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads)
 }
 
 callFastRRBLUP_D <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads) {

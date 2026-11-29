@@ -145,8 +145,11 @@ values as the helper describes, never loosen the comparison, and list the
 change under "Changes to results from a seed" in `NEWS.md`. The scenarios
 cover `quickHaplo` founders, trait sampling, phenotypes, crossing,
 selection, doubled haploids, selfing, pedigree drops, mutation,
-recombination tracking and polyploid meiosis. They do not cover `runMacs`,
-whose output can differ in the last bits between platforms, or the
+recombination tracking, polyploid meiosis, and a one-trait `RRBLUP_D` fit
+by conjugate gradient, whose REML draws from the C++ generator. They do
+not cover `runMacs`, whose output can differ in the last bits between
+platforms, the fits of several traits by conjugate gradient, whose
+estimates differ by about 1e-6 between BLAS libraries, or the other
 genomic and pedigree prediction models, so a change there still needs
 review. The stored values hold only on x86-64, where Windows and Linux
 agree exactly: on Apple Silicon, meiosis gives different results, most
@@ -299,6 +302,14 @@ map first; otherwise the genetic map comes out wrong without any error.
   occasionally. `skip_if(getNumThreads() < 2)` or `skip_if_not` guards
   anything that compares thread counts.
 - Internal functions are tested through `AlphaSimR:::`.
+- The package reads no `options()`. Settings that only tests change, such
+  as the exact traces and tolerances of the conjugate gradient REML, are
+  arguments of internal functions, `fastRemlControl` and `fastDeflation`,
+  that the models call with their defaults. A test reaches other values by
+  replacing the function with testthat's mocking, through the helpers at
+  the top of `tests/testthat/test-GS.R`, which undo it when the test or
+  expression ends. Do not add an option for this: one a test forgets to
+  restore changes every test after it.
 - Larger test files divide blocks into sections with numbered banner
   comments, and most block names carry an uppercase tag naming the
   behavior under test, as in `test_that("EXTEND a parent used once ...")`.

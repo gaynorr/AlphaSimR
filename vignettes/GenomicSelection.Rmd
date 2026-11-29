@@ -246,15 +246,16 @@ simulation rather than assuming the more complex model wins.
 either way. By default, with `direct=FALSE`, the model is solved by
 conjugate gradient on the genotypes, which never forms a square matrix,
 so its memory cost stays close to the cost of the genotypes themselves and
-large training populations fit quickly. `RRBLUP` then estimates the
-variance components on a subset of the records; `RRBLUP_D`, `RRBLUP_GCA`
-and `RRBLUP_SCA` estimate them on every record, as described below.
-Estimating them draws random numbers, so a fit is repeated exactly by
+large training populations fit in little memory. The variance components
+are then estimated on every record, as described below. Estimating them
+draws random numbers, so a fit is repeated exactly by
 setting the seed first. `direct=TRUE` fits the model directly and gives
 the exact REML estimates. It is quick on small training populations, and
 the faster of the two when the records far outnumber the marker effects,
 but its memory grows with the square of the records or of the marker
-effects.
+effects. On a few thousand records or fewer it is also the more accurate
+choice for `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`, whose estimates by
+conjugate gradient carry a Monte Carlo error that is largest there.
 
 ### Fitting several traits
 
@@ -315,14 +316,11 @@ as fitting the traits one at a time. The dominance and hybrid models
 cannot use that rotation. Every record and every marker effect is counted
 once per trait, so a fit to three traits can take several times as long
 as three single trait fits; `RRBLUPMemUse` takes the number of traits into
-account. With `direct=FALSE`, the default, the dominance and hybrid models keep their
-memory close to the size of the genotypes however many traits are fitted,
-and estimate the covariance matrices on every record. Their time still grows
+account. With `direct=FALSE`, the default, every model keeps its memory
+close to the size of the genotypes however many traits are fitted, and
+estimates the covariance matrices on every record. Its time still grows
 with the number of traits, because each covariance matrix has a parameter
-for every pair of traits. `RRBLUP` with `direct=FALSE` estimates the
-covariance matrices of several traits by the direct REML on the
-`nSubsample` records, which grows with the number of traits just as the
-direct fit does. Passing an earlier fit as `varComp`, or supplying `Vu` and
+for every pair of traits. Passing an earlier fit as `varComp`, or supplying `Vu` and
 `Ve`, gives REML a place to start, and with `estVarComp=FALSE` avoids
 estimating them at all, as described next.
 
@@ -812,31 +810,27 @@ the genotypes is ever formed, so its memory cost stays close to the cost
 of the genotypes themselves, and both halves of each iteration are
 shared across `nThreads`.
 
-It also differs in how it gets its variance components. REML needs a
-matrix decomposition costing the square of the number of records in
-memory and their cube in time, which is exactly what conjugate gradient
-is used to avoid, so it estimates the variance components from a random
-subset of the records. `nSubsample` sets the size of that subset and
-defaults to 5000. Variance components are nuisance parameters here, estimated far
-more precisely than a breeding program needs, so a few thousand records
-give values good enough to shrink with - and the marker effects
-themselves are always solved for using every record. Passing an earlier
-fit as `varComp`, or supplying `Vu` and `Ve`, with `estVarComp=FALSE` skips
-the estimation entirely. Fitted to several traits, it estimates
-covariance matrices by the multiple trait REML of `RRBLUP` with `direct=TRUE` on the same
-subset, separates the traits with a canonical transformation, and solves
-them together by conjugate gradient, which takes about as long as solving
-each trait on its own.
+It is fitted as the dominance and hybrid models are below, as the case of
+a single random term, and so estimates its variance components the same
+way, on every record. On a large training population that takes longer
+than the direct fit when the records far outnumber the markers: with
+4,000 markers and 50,000 records it took 14 seconds where `direct=TRUE`
+took 9, while raising the memory in use by 0.26 GB where the direct fit
+raised it by 2.25 GB. To estimate the variance
+components on a subset of the records instead, fit `RRBLUP` to the subset
+and pass that fit to a fit on every record as `varComp`, with
+`estVarComp=FALSE`, so that only the marker effects are solved for on
+every record.
 
-**`RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `direct=FALSE`** work the
-same way, but have two or three random terms, each with its own variance,
-or for several traits its own covariance matrix. The canonical
-transformation cannot separate them, so the effects of every term and trait
-are solved together as one system by conjugate gradient. The responses are
+**`RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `direct=FALSE`** have two
+or three random terms, each with its own variance, or for several traits
+its own covariance matrix, so the effects of every term and trait are
+solved together as one system by conjugate gradient, as are those of
+several traits in `RRBLUP`. The responses are
 first whitened by `Ve`, which makes the coefficient matrix the identity plus
 a positive semidefinite matrix whatever the variance components are, and the
 iteration is preconditioned by scaling each term and trait and deflating the
-largest eigenvalues, as for `RRBLUP`. An iteration costs about as much as
+largest eigenvalues. An iteration costs about as much as
 one product with the genotypes for each term and trait, so the time taken
 grows with the number of terms times the number of traits, while the memory
 stays close to the size of the genotypes.
