@@ -14,7 +14,7 @@ RRBLUP_SCA(
   simParam = NULL,
   nThreads = NULL,
   ...,
-  direct = TRUE,
+  direct = FALSE,
   Vu = NULL,
   Ve = NULL,
   varComp = NULL
@@ -53,10 +53,12 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 traits}
 
 \item{direct}{should the model be fitted directly, on the variance matrix
-of the records or Henderson's mixed model equations? FALSE solves it by
-preconditioned conjugate gradient instead, which needs far less memory and
-is faster for large training populations, and estimates the variance
-components by REML with Monte Carlo traces. See details.}
+of the records or Henderson's mixed model equations? The default, FALSE,
+solves it by preconditioned conjugate gradient instead, which needs far
+less memory and is faster for most training populations, and estimates
+the variance components by REML with Monte Carlo traces. TRUE gives the
+exact REML estimates, and is the faster with few markers and many
+records. See details.}
 
 \item{Vu}{the variances of the marker effects, one per random term. For
 one trait, a vector, and for several traits, a list of covariance
@@ -136,8 +138,9 @@ the predicted genetic value, but SCA's are not returned.
 }
 
 \subsection{Conjugate gradient}{
-Setting direct to FALSE gives a fast and low memory alternative for
-training populations too large to fit directly. The mixed model equations
+With direct FALSE, the default, the model is fitted fast and in little
+memory, also on training populations too large to fit directly. The mixed
+model equations
 of every random term and trait are solved together by preconditioned
 conjugate gradient, iterating over the genotypes rather than over a stored
 coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
@@ -206,8 +209,8 @@ pop = setEBV(pop, ans, simParam=SP)
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 
-#Run GS model by conjugate gradient
-ans = RRBLUP_SCA(pop, direct=FALSE, simParam=SP)
+#Run GS model directly
+ans = RRBLUP_SCA(pop, direct=TRUE, simParam=SP)
 
 }
 \references{

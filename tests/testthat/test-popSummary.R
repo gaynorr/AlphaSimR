@@ -153,7 +153,7 @@ test_that("slots_means_and_variances", {
 
   pop = newPop(founderPop, simParam=SP)
   expect_equal(nPop(pop), 1L)
-  ans = RRBLUP(pop, simParam=SP)
+  ans = RRBLUP(pop, simParam=SP, direct=TRUE)
   pop = setEBV(pop, ans, simParam=SP)
 
   # Check @gv @pheno and @ebv slots

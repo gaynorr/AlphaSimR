@@ -585,8 +585,9 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' }
 #'
 #' \subsection{Conjugate gradient}{
-#' Setting direct to FALSE gives a fast and low memory alternative for
-#' training populations too large to fit directly. It fits the same model.
+#' With direct FALSE, the default, the model is fitted fast and in little
+#' memory, also on training populations too large to fit directly. It fits
+#' the same model as direct TRUE.
 #' The mixed model equations are then solved by preconditioned conjugate gradient,
 #' iterating over the genotypes rather than over a stored coefficient matrix
 #' \insertCite{stranden1999Solving}{AlphaSimR}. Neither the coefficient
@@ -660,9 +661,11 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' when the number of traits is greater than 1, and limits the iterations of
 #' the REML fit of the multiple trait model.
 #' @param direct should the model be fitted directly, from an
-#' eigendecomposition of the markers or the records? FALSE solves it by
-#' preconditioned conjugate gradient instead, which needs far less memory and
-#' is faster for large training populations. See details.
+#' eigendecomposition of the markers or the records? The default, FALSE,
+#' solves it by preconditioned conjugate gradient instead, which needs far
+#' less memory and is faster for large training populations, and estimates
+#' the variance components on a subset of the records. TRUE gives the exact
+#' REML estimates from every record. See details.
 #' @param Vu marker effect variance, or for several traits the covariance
 #' matrix of the marker effects among traits. If value is NULL, this and Ve
 #' are estimated by REML. When supplied with Ve, the marker effects are
@@ -716,20 +719,20 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' #Evaluate accuracy
 #' cor(gv(pop), ebv(pop))
 #'
-#' #Run GS model by conjugate gradient
-#' ans = RRBLUP(pop, direct=FALSE, simParam=SP)
+#' #Run GS model directly
+#' ans = RRBLUP(pop, direct=TRUE, simParam=SP)
 #'
 #' #Refit by conjugate gradient, taking the variance components from that fit
-#' ans = RRBLUP(pop, direct=FALSE, varComp=ans, simParam=SP)
+#' ans = RRBLUP(pop, varComp=ans, simParam=SP)
 #'
 #' #Refit directly with the same variance components held fixed
-#' ans = RRBLUP(pop, varComp=ans, simParam=SP)
+#' ans = RRBLUP(pop, direct=TRUE, varComp=ans, simParam=SP)
 #'
 #' @export
 RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
                   useQtl=FALSE, maxIter=1000L,
                   simParam=NULL, nThreads=NULL, ...,
-                  direct=TRUE, Vu=NULL, Ve=NULL, nSubsample=5000L,
+                  direct=FALSE, Vu=NULL, Ve=NULL, nSubsample=5000L,
                   varComp=NULL){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
@@ -1059,10 +1062,12 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
 #' @param direct should the model be fitted directly, on the variance matrix
-#' of the records or Henderson's mixed model equations? FALSE solves it by
-#' preconditioned conjugate gradient instead, which needs far less memory and
-#' is faster for large training populations, and estimates the variance
-#' components by REML with Monte Carlo traces. See details.
+#' of the records or Henderson's mixed model equations? The default, FALSE,
+#' solves it by preconditioned conjugate gradient instead, which needs far
+#' less memory and is faster for most training populations, and estimates
+#' the variance components by REML with Monte Carlo traces. TRUE gives the
+#' exact REML estimates, and is the faster with few markers and many
+#' records. See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -1134,8 +1139,9 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' }
 #'
 #' \subsection{Conjugate gradient}{
-#' Setting direct to FALSE gives a fast and low memory alternative for
-#' training populations too large to fit directly. The mixed model equations
+#' With direct FALSE, the default, the model is fitted fast and in little
+#' memory, also on training populations too large to fit directly. The mixed
+#' model equations
 #' of every random term and trait are solved together by preconditioned
 #' conjugate gradient, iterating over the genotypes rather than over a stored
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
@@ -1207,14 +1213,14 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Evaluate accuracy
 #' cor(gv(pop), ebv(pop))
 #'
-#' #Run GS model by conjugate gradient
-#' ans = RRBLUP_D(pop, direct=FALSE, simParam=SP)
+#' #Run GS model directly
+#' ans = RRBLUP_D(pop, direct=TRUE, simParam=SP)
 #'
 #' @export
 RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                     useQtl=FALSE, maxIter=NULL,
                     simParam=NULL, nThreads=NULL, ...,
-                    direct=TRUE, Vu=NULL, Ve=NULL, varComp=NULL){
+                    direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -1540,10 +1546,12 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
 #' @param direct should the model be fitted directly, on the variance matrix
-#' of the records or Henderson's mixed model equations? FALSE solves it by
-#' preconditioned conjugate gradient instead, which needs far less memory and
-#' is faster for large training populations, and estimates the variance
-#' components by REML with Monte Carlo traces. See details.
+#' of the records or Henderson's mixed model equations? The default, FALSE,
+#' solves it by preconditioned conjugate gradient instead, which needs far
+#' less memory and is faster for most training populations, and estimates
+#' the variance components by REML with Monte Carlo traces. TRUE gives the
+#' exact REML estimates, and is the faster with few markers and many
+#' records. See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -1618,8 +1626,9 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' }
 #'
 #' \subsection{Conjugate gradient}{
-#' Setting direct to FALSE gives a fast and low memory alternative for
-#' training populations too large to fit directly. The mixed model equations
+#' With direct FALSE, the default, the model is fitted fast and in little
+#' memory, also on training populations too large to fit directly. The mixed
+#' model equations
 #' of every random term and trait are solved together by preconditioned
 #' conjugate gradient, iterating over the genotypes rather than over a stored
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
@@ -1691,14 +1700,14 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Evaluate accuracy
 #' cor(gv(pop), ebv(pop))
 #'
-#' #Run GS model by conjugate gradient
-#' ans = RRBLUP_GCA(pop, direct=FALSE, simParam=SP)
+#' #Run GS model directly
+#' ans = RRBLUP_GCA(pop, direct=TRUE, simParam=SP)
 #'
 #' @export
 RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      direct=TRUE, Vu=NULL, Ve=NULL, varComp=NULL){
+                      direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -2050,10 +2059,12 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
 #' @param direct should the model be fitted directly, on the variance matrix
-#' of the records or Henderson's mixed model equations? FALSE solves it by
-#' preconditioned conjugate gradient instead, which needs far less memory and
-#' is faster for large training populations, and estimates the variance
-#' components by REML with Monte Carlo traces. See details.
+#' of the records or Henderson's mixed model equations? The default, FALSE,
+#' solves it by preconditioned conjugate gradient instead, which needs far
+#' less memory and is faster for most training populations, and estimates
+#' the variance components by REML with Monte Carlo traces. TRUE gives the
+#' exact REML estimates, and is the faster with few markers and many
+#' records. See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -2130,8 +2141,9 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' }
 #'
 #' \subsection{Conjugate gradient}{
-#' Setting direct to FALSE gives a fast and low memory alternative for
-#' training populations too large to fit directly. The mixed model equations
+#' With direct FALSE, the default, the model is fitted fast and in little
+#' memory, also on training populations too large to fit directly. The mixed
+#' model equations
 #' of every random term and trait are solved together by preconditioned
 #' conjugate gradient, iterating over the genotypes rather than over a stored
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
@@ -2203,14 +2215,14 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Evaluate accuracy
 #' cor(gv(pop), ebv(pop))
 #'
-#' #Run GS model by conjugate gradient
-#' ans = RRBLUP_SCA(pop, direct=FALSE, simParam=SP)
+#' #Run GS model directly
+#' ans = RRBLUP_SCA(pop, direct=TRUE, simParam=SP)
 #'
 #' @export
 RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      direct=TRUE, Vu=NULL, Ve=NULL, varComp=NULL){
+                      direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -2884,8 +2896,8 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' distinct values in the population's fixEff slot.
 #' @param direct whether the model is fitted directly, as with direct TRUE
 #' in \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}}
-#' and \code{\link{RRBLUP_SCA}}, or by conjugate gradient. Ignored by every
-#' other model.
+#' and \code{\link{RRBLUP_SCA}}, or by conjugate gradient, their default and
+#' this one's. Ignored by every other model.
 #' @param nSubsample the number of records used to estimate variance
 #' components with direct FALSE by \code{\link{RRBLUP}}. Ignored otherwise,
 #' and when useEM is FALSE. NULL, the default, uses the default of
@@ -2966,19 +2978,20 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' RRBLUPMemUse(nInd=1000, nMarker=5000)
 #'
 #' # The same training data, fitted several ways
-#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", direct=FALSE)
 #' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP")
+#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", direct=TRUE)
+#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", direct=TRUE)
 #' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA")
-#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", direct=FALSE)
 #'
-#' # RRBLUP with more markers than records, estimating the variance
-#' # components and given them
-#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP")
-#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", useEM=FALSE)
+#' # RRBLUP fitted directly with more markers than records, estimating the
+#' # variance components and given them
+#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", direct=TRUE)
+#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", direct=TRUE,
+#'              useEM=FALSE)
 #'
 #' @export
 RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
-                        nFixEff=1L, direct=TRUE, nSubsample=NULL,
+                        nFixEff=1L, direct=FALSE, nSubsample=NULL,
                         useEM=TRUE){
   n = as.double(nInd)
   m = as.double(nMarker)

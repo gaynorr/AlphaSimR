@@ -10,7 +10,7 @@ RRBLUPMemUse(
   model = "RRBLUP",
   nTraits = 1L,
   nFixEff = 1L,
-  direct = TRUE,
+  direct = FALSE,
   nSubsample = NULL,
   useEM = TRUE
 )
@@ -37,8 +37,8 @@ distinct values in the population's fixEff slot.}
 
 \item{direct}{whether the model is fitted directly, as with direct TRUE
 in \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}}
-and \code{\link{RRBLUP_SCA}}, or by conjugate gradient. Ignored by every
-other model.}
+and \code{\link{RRBLUP_SCA}}, or by conjugate gradient, their default and
+this one's. Ignored by every other model.}
 
 \item{nSubsample}{the number of records used to estimate variance
 components with direct FALSE by \code{\link{RRBLUP}}. Ignored otherwise,
@@ -132,14 +132,15 @@ needed grows with the square of the number of traits.
 RRBLUPMemUse(nInd=1000, nMarker=5000)
 
 # The same training data, fitted several ways
-RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", direct=FALSE)
 RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP")
+RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", direct=TRUE)
+RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", direct=TRUE)
 RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA")
-RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", direct=FALSE)
 
-# RRBLUP with more markers than records, estimating the variance
-# components and given them
-RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP")
-RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", useEM=FALSE)
+# RRBLUP fitted directly with more markers than records, estimating the
+# variance components and given them
+RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", direct=TRUE)
+RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", direct=TRUE,
+             useEM=FALSE)
 
 }

@@ -50,9 +50,9 @@ test_that("RRBLUP given its variance components agrees with REML when it works w
   d = gsPop(nInd=40, nQtl=5, nSnp=5)
   expect_lt(d$nMarker, nInd(d$pop))
 
-  ref = RRBLUP(d$pop, simParam=d$SP)
+  ref = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
   ans = RRBLUP(d$pop, Vu=ref@Vu[1,1], Ve=ref@Ve[1,1],
-               simParam=d$SP)
+               simParam=d$SP, direct=TRUE)
 
   expect_equal(addEff(ans), addEff(ref), tolerance=1e-6)
   expect_equal(ans@gv[[1]]@intercept, ref@gv[[1]]@intercept, tolerance=1e-6)
@@ -65,9 +65,9 @@ test_that("RRBLUP given its variance components agrees with REML when it works w
   d = gsPop(nInd=15, nQtl=5, nSnp=20)
   expect_gt(d$nMarker, nInd(d$pop))
 
-  ref = RRBLUP(d$pop, simParam=d$SP)
+  ref = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
   ans = RRBLUP(d$pop, Vu=ref@Vu[1,1], Ve=ref@Ve[1,1],
-               simParam=d$SP)
+               simParam=d$SP, direct=TRUE)
 
   expect_equal(addEff(ans), addEff(ref), tolerance=1e-6)
   expect_equal(ans@gv[[1]]@intercept, ref@gv[[1]]@intercept, tolerance=1e-6)
@@ -83,9 +83,9 @@ test_that("both sides of the fixed variance solve handle more than one fixed eff
               nFixEff=3L)
     expect_equal(length(unique(d$pop@fixEff)), 3L)
 
-    ref = RRBLUP(d$pop, simParam=d$SP)
+    ref = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
     ans = RRBLUP(d$pop, Vu=ref@Vu[1,1], Ve=ref@Ve[1,1],
-                 simParam=d$SP)
+                 simParam=d$SP, direct=TRUE)
 
     expect_equal(addEff(ans), addEff(ref), tolerance=1e-6,
                  info=paste("nInd", size[["nInd"]]))
@@ -118,16 +118,16 @@ test_that("RRBLUP given its variance components holds them fixed", {
   # the same components must agree exactly and a third with different
   # components must not
   d = gsPop(nInd=30, nQtl=5, nSnp=5)
-  ref = RRBLUP(d$pop, simParam=d$SP)
+  ref = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
 
   a = RRBLUP(d$pop, Vu=ref@Vu[1,1], Ve=ref@Ve[1,1],
-             simParam=d$SP)
+             simParam=d$SP, direct=TRUE)
   b = RRBLUP(d$pop, Vu=ref@Vu[1,1], Ve=ref@Ve[1,1],
-             simParam=d$SP)
+             simParam=d$SP, direct=TRUE)
   expect_identical(addEff(a), addEff(b))
 
   c2 = RRBLUP(d$pop, Vu=ref@Vu[1,1]*10, Ve=ref@Ve[1,1],
-              simParam=d$SP)
+              simParam=d$SP, direct=TRUE)
   expect_false(isTRUE(all.equal(addEff(a), addEff(c2))))
 
   # A larger marker variance shrinks the effects less
@@ -138,7 +138,7 @@ test_that("fast mode RRBLUP agrees with RRBLUP given the same variance component
   # Iterates to convergence rather than solving, so it is the slowest fit here
   skip_on_cran()
   d = gsPop(nInd=40, nQtl=5, nSnp=5)
-  ref = RRBLUP(d$pop, simParam=d$SP)
+  ref = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
   ans = RRBLUP(d$pop, direct=FALSE, Vu=ref@Vu[1,1], Ve=ref@Ve[1,1],
                maxIter=10000, simParam=d$SP)
 
@@ -177,7 +177,7 @@ test_that("fast mode RRBLUP converges to the same solution with deflation", {
   d = famPop()
   Vu = 0.1
   Ve = 1
-  ref = RRBLUP(d$pop, Vu=Vu, Ve=Ve, simParam=d$SP)
+  ref = RRBLUP(d$pop, Vu=Vu, Ve=Ve, simParam=d$SP, direct=TRUE)
 
   jacobi = fastSolve(d, Vu, Ve, 0L, 0L)
   expect_equal(jacobi$rank, 0L)
@@ -285,17 +285,17 @@ test_that("fast mode RRBLUP with deflation is not affected by the number of thre
 test_that("RRBLUP outside fast mode takes both variance components or neither", {
   # Estimating the other one would ignore the one supplied without notice
   d = gsPop(nInd=30, nQtl=5, nSnp=5)
-  expect_error(RRBLUP(d$pop, Vu=0.01, simParam=d$SP), "both Vu and Ve")
-  expect_error(RRBLUP(d$pop, Ve=1, simParam=d$SP), "both Vu and Ve")
-  expect_error(RRBLUP(d$pop, Vu=-0.01, Ve=1, simParam=d$SP),
+  expect_error(RRBLUP(d$pop, Vu=0.01, simParam=d$SP, direct=TRUE), "both Vu and Ve")
+  expect_error(RRBLUP(d$pop, Ve=1, simParam=d$SP, direct=TRUE), "both Vu and Ve")
+  expect_error(RRBLUP(d$pop, Vu=-0.01, Ve=1, simParam=d$SP, direct=TRUE),
                "must not be negative")
-  expect_error(RRBLUP(d$pop, Vu=0.01, Ve=0, simParam=d$SP),
+  expect_error(RRBLUP(d$pop, Vu=0.01, Ve=0, simParam=d$SP, direct=TRUE),
                "Ve must be positive")
 })
 
 test_that("setEBV reproduces the model's own predictions", {
   d = gsPop(nInd=30, nQtl=5, nSnp=5)
-  ans = RRBLUP(d$pop, simParam=d$SP)
+  ans = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
   pred = setEBV(d$pop, ans, simParam=d$SP)
 
   expect_equal(nrow(ebv(pred)), nInd(d$pop))
@@ -318,7 +318,7 @@ test_that("setEBV reproduces the model's own predictions", {
 
 test_that("setEBV appends rather than replaces when asked", {
   d = gsPop(nInd=20, nQtl=5, nSnp=5)
-  ans = RRBLUP(d$pop, simParam=d$SP)
+  ans = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
 
   once = setEBV(d$pop, ans, simParam=d$SP)
   twice = setEBV(once, ans, append=TRUE, simParam=d$SP)
@@ -334,7 +334,7 @@ test_that("setEBV appends rather than replaces when asked", {
 
 test_that("setEBV returns only the estimates when onlyValues is TRUE", {
   d = gsPop(nInd=20, nQtl=5, nSnp=5)
-  ans = RRBLUP(d$pop, simParam=d$SP)
+  ans = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
 
   pred = setEBV(d$pop, ans, simParam=d$SP)
   est = setEBV(d$pop, ans, onlyValues=TRUE, simParam=d$SP)
@@ -361,7 +361,7 @@ test_that("a model fitted on genetic values recovers the QTL effects", {
   SP$setVarE(h2=0.999)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
 
-  ans = RRBLUP(pop, useQtl=TRUE, simParam=SP)
+  ans = RRBLUP(pop, useQtl=TRUE, simParam=SP, direct=TRUE)
   trueEff = SP$traits[[1]]@addEff
 
   expect_equal(length(addEff(ans)), length(trueEff))
@@ -388,7 +388,7 @@ test_that("the dominance and hybrid models run and predict", {
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
 
   for(fit in list(RRBLUP_D, RRBLUP_GCA, RRBLUP_SCA)){
-    ans = fit(pop, simParam=SP)
+    ans = fit(pop, direct=TRUE, simParam=SP)
     expect_true(is(ans, "RRsol"))
     expect_true(all(is.finite(addEff(ans))))
     pred = setEBV(pop, ans, simParam=SP)
@@ -415,15 +415,15 @@ test_that("the dominance and hybrid models run with fixed components", {
   vg = varG(pop)[1,1]
   ve = varP(pop)[1,1] - vg
 
-  dom = RRBLUP_D(pop, Vu=c(vg/20, vg/20), Ve=ve, simParam=SP)
+  dom = RRBLUP_D(pop, Vu=c(vg/20, vg/20), Ve=ve, simParam=SP, direct=TRUE)
   expect_true(all(is.finite(addEff(dom))))
 
   gca = RRBLUP_GCA(pop, Vu=c(vg/20, vg/20), Ve=ve,
-                   simParam=SP)
+                   simParam=SP, direct=TRUE)
   expect_true(all(is.finite(addEff(gca))))
 
   sca = RRBLUP_SCA(pop, Vu=c(vg/20, vg/20, vg/20), Ve=ve,
-                   simParam=SP)
+                   simParam=SP, direct=TRUE)
   expect_true(all(is.finite(addEff(sca))))
 })
 
@@ -441,7 +441,7 @@ test_that("a model can be fitted to more than one trait at once", {
   SP$setVarE(h2=c(0.5,0.5))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
 
-  ans = RRBLUP(pop, traits=1:2, simParam=SP)
+  ans = RRBLUP(pop, traits=1:2, simParam=SP, direct=TRUE)
   expect_equal(length(ans@gv), 2L)
 
   pred = setEBV(pop, ans, simParam=SP)
@@ -457,33 +457,33 @@ test_that("RRBLUPMemUse answers for every model it accepts", {
   models = c("fastRRBLUP","RRBLUP","RRBLUP2","RRBLUP_D","RRBLUP_D2",
              "RRBLUP_GCA","RRBLUP_GCA2","RRBLUP_SCA","RRBLUP_SCA2")
   for(m in models){
-    v = RRBLUPMemUse(nInd=1000, nMarker=500, model=m)
+    v = RRBLUPMemUse(nInd=1000, nMarker=500, model=m, direct=TRUE)
     expect_true(is.finite(v), info=m)
     expect_gt(v, 0)
   }
 
   # The names used before the models were named after their functions
-  expect_equal(RRBLUPMemUse(nInd=100, nMarker=50, model="REG"),
-               RRBLUPMemUse(nInd=100, nMarker=50, model="RRBLUP"))
-  expect_equal(RRBLUPMemUse(nInd=100, nMarker=50, model="GCA"),
-               RRBLUPMemUse(nInd=100, nMarker=50, model="RRBLUP_GCA"))
-  expect_equal(RRBLUPMemUse(nInd=100, nMarker=50, model="SCA"),
-               RRBLUPMemUse(nInd=100, nMarker=50, model="RRBLUP_SCA"))
+  expect_equal(RRBLUPMemUse(nInd=100, nMarker=50, model="REG", direct=TRUE),
+               RRBLUPMemUse(nInd=100, nMarker=50, model="RRBLUP", direct=TRUE))
+  expect_equal(RRBLUPMemUse(nInd=100, nMarker=50, model="GCA", direct=TRUE),
+               RRBLUPMemUse(nInd=100, nMarker=50, model="RRBLUP_GCA", direct=TRUE))
+  expect_equal(RRBLUPMemUse(nInd=100, nMarker=50, model="SCA", direct=TRUE),
+               RRBLUPMemUse(nInd=100, nMarker=50, model="RRBLUP_SCA", direct=TRUE))
   # fastRRBLUP became RRBLUP's fast mode
-  expect_equal(RRBLUPMemUse(nInd=100, nMarker=50, model="fastRRBLUP"),
+  expect_equal(RRBLUPMemUse(nInd=100, nMarker=50, model="fastRRBLUP", direct=TRUE),
                RRBLUPMemUse(nInd=100, nMarker=50, model="RRBLUP",
                             direct=FALSE))
   expect_false(isTRUE(all.equal(
-    RRBLUPMemUse(nInd=1000, nMarker=500, model="RRBLUP"),
+    RRBLUPMemUse(nInd=1000, nMarker=500, model="RRBLUP", direct=TRUE),
     RRBLUPMemUse(nInd=1000, nMarker=500, model="RRBLUP", direct=FALSE))))
 
-  expect_error(RRBLUPMemUse(nInd=100, nMarker=50, model="notAModel"),
+  expect_error(RRBLUPMemUse(nInd=100, nMarker=50, model="notAModel", direct=TRUE),
                "not recognized")
 
   # Every estimate grows with the size of the problem
   for(m in models){
-    small = RRBLUPMemUse(nInd=500, nMarker=500, model=m)
-    large = RRBLUPMemUse(nInd=2000, nMarker=2000, model=m)
+    small = RRBLUPMemUse(nInd=500, nMarker=500, model=m, direct=TRUE)
+    large = RRBLUPMemUse(nInd=2000, nMarker=2000, model=m, direct=TRUE)
     expect_gt(large, small)
   }
 })
@@ -516,7 +516,7 @@ test_that("RRBLUPMemUse counts the multiple trait optimizer", {
   nPar = 50*51
   floorGB = 4*8*nPar^2/10^9
   for(m in c(50, 500)){
-    expect_gt(RRBLUPMemUse(nInd=200, nMarker=m, nTraits=50), floorGB)
+    expect_gt(RRBLUPMemUse(nInd=200, nMarker=m, nTraits=50, direct=TRUE), floorGB)
   }
 })
 
@@ -526,8 +526,8 @@ test_that("RRBLUPMemUse counts the multiple trait fixed effects", {
   # need at least 8 MB on either decomposition
   floorGB = 2*2*8*500^2/10^9
   for(m in c(10, 2000)){
-    few = RRBLUPMemUse(nInd=1000, nMarker=m, nTraits=2, nFixEff=1)
-    many = RRBLUPMemUse(nInd=1000, nMarker=m, nTraits=2, nFixEff=500)
+    few = RRBLUPMemUse(nInd=1000, nMarker=m, nTraits=2, nFixEff=1, direct=TRUE)
+    many = RRBLUPMemUse(nInd=1000, nMarker=m, nTraits=2, nFixEff=500, direct=TRUE)
     expect_gt(many - few, floorGB)
   }
 })
@@ -538,13 +538,13 @@ test_that("RRBLUPMemUse counts the multiple trait multikernel models", {
   # coefficient matrix and its factors are held five times over
   nCoef = 3*(1+3*200)
   floorGB = 5*8*nCoef^2/10^9
-  three = RRBLUPMemUse(nInd=1000, nMarker=200, model="RRBLUP_SCA", nTraits=3)
-  one = RRBLUPMemUse(nInd=1000, nMarker=200, model="RRBLUP_SCA", nTraits=1)
+  three = RRBLUPMemUse(nInd=1000, nMarker=200, model="RRBLUP_SCA", nTraits=3, direct=TRUE)
+  one = RRBLUPMemUse(nInd=1000, nMarker=200, model="RRBLUP_SCA", nTraits=1, direct=TRUE)
   expect_gt(three, floorGB)
   expect_gt(three, one)
   for(m in c("RRBLUP_D","RRBLUP_GCA","fastRRBLUP")){
-    expect_gt(RRBLUPMemUse(nInd=1000, nMarker=200, model=m, nTraits=3),
-              RRBLUPMemUse(nInd=1000, nMarker=200, model=m, nTraits=1),
+    expect_gt(RRBLUPMemUse(nInd=1000, nMarker=200, model=m, nTraits=3, direct=TRUE),
+              RRBLUPMemUse(nInd=1000, nMarker=200, model=m, nTraits=1, direct=TRUE),
               label=m)
   }
 })
@@ -572,7 +572,7 @@ test_that("RRBLUPMemUse counts the multiple trait working variates", {
   # 100,000 rows by 4*55 parameters.
   floorGB = 2*8*(10000*10)*(4*55)/10^9
   expect_gt(RRBLUPMemUse(nInd=10000, nMarker=10, model="RRBLUP_SCA",
-                         nTraits=10), floorGB)
+                         nTraits=10, direct=TRUE), floorGB)
 })
 
 test_that("RRBLUPMemUse follows the multiple trait models to the record side", {
@@ -580,10 +580,10 @@ test_that("RRBLUPMemUse follows the multiple trait models to the record side", {
   # one, and its square matrix has a row per record and trait
   nRec = 2*200
   floorGB = 5*8*nRec^2/10^9
-  v = RRBLUPMemUse(nInd=200, nMarker=5000, model="RRBLUP_D", nTraits=2)
+  v = RRBLUPMemUse(nInd=200, nMarker=5000, model="RRBLUP_D", nTraits=2, direct=TRUE)
   expect_gt(v, floorGB)
   expect_lt(v, RRBLUPMemUse(nInd=200, nMarker=5000, model="RRBLUP_D2",
-                            nTraits=1))
+                            nTraits=1, direct=TRUE))
   # And fast mode RRBLUP's variance components from a record cross product
   expect_gt(RRBLUPMemUse(nInd=10000, nMarker=10000, model="RRBLUP",
                          direct=FALSE, nTraits=3, nSubsample=2000),
@@ -592,23 +592,23 @@ test_that("RRBLUPMemUse follows the multiple trait models to the record side", {
 
 test_that("RRBLUPMemUse follows RRBLUP2 between its two methods", {
   # Estimating variance components holds one more square matrix
-  withEM = RRBLUPMemUse(nInd=1000, nMarker=500, model="RRBLUP2", useEM=TRUE)
-  noEM = RRBLUPMemUse(nInd=1000, nMarker=500, model="RRBLUP2", useEM=FALSE)
+  withEM = RRBLUPMemUse(nInd=1000, nMarker=500, model="RRBLUP2", useEM=TRUE, direct=TRUE)
+  noEM = RRBLUPMemUse(nInd=1000, nMarker=500, model="RRBLUP2", useEM=FALSE, direct=TRUE)
   expect_gt(withEM, noEM)
 
   # With more markers than records and the components fixed, the estimate is
   # for the record side and so does not grow with the markers the way the
   # marker side does
   recordSide = RRBLUPMemUse(nInd=500, nMarker=5000, model="RRBLUP2",
-                            useEM=FALSE)
+                            useEM=FALSE, direct=TRUE)
   markerSide = RRBLUPMemUse(nInd=500, nMarker=5000, model="RRBLUP2",
-                            useEM=TRUE)
+                            useEM=TRUE, direct=TRUE)
   expect_lt(recordSide, markerSide)
 
   # RRBLUP decomposes whichever cross product is smaller, so its estimate is
   # near the smaller of the two dimensions
-  expect_lt(RRBLUPMemUse(nInd=500, nMarker=5000, model="RRBLUP"),
-            RRBLUPMemUse(nInd=5000, nMarker=5000, model="RRBLUP"))
+  expect_lt(RRBLUPMemUse(nInd=500, nMarker=5000, model="RRBLUP", direct=TRUE),
+            RRBLUPMemUse(nInd=5000, nMarker=5000, model="RRBLUP", direct=TRUE))
 })
 
 test_that("RRBLUPMemUse follows the multikernel models to Henderson's equations", {
@@ -616,21 +616,21 @@ test_that("RRBLUPMemUse follows the multikernel models to Henderson's equations"
   # models hold no square matrix of the records, so doubling the records
   # roughly doubles the estimate rather than quadrupling it
   for(m in c("RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA")){
-    small = RRBLUPMemUse(nInd=20000, nMarker=500, model=m)
-    large = RRBLUPMemUse(nInd=40000, nMarker=500, model=m)
+    small = RRBLUPMemUse(nInd=20000, nMarker=500, model=m, direct=TRUE)
+    large = RRBLUPMemUse(nInd=40000, nMarker=500, model=m, direct=TRUE)
     expect_lt(large/small, 2.5, label=m)
   }
   # With more marker effects than records they hold square matrices of the
   # records, which grow with the square of the records
-  small = RRBLUPMemUse(nInd=1000, nMarker=5000, model="RRBLUP_SCA")
-  large = RRBLUPMemUse(nInd=2000, nMarker=5000, model="RRBLUP_SCA")
+  small = RRBLUPMemUse(nInd=1000, nMarker=5000, model="RRBLUP_SCA", direct=TRUE)
+  large = RRBLUPMemUse(nInd=2000, nMarker=5000, model="RRBLUP_SCA", direct=TRUE)
   expect_gt(large/small, 2.5)
 })
 
 test_that("models can be fitted on values other than phenotypes", {
   d = gsPop(nInd=40, nQtl=5, nSnp=5)
   for(use in c("pheno","gv","rand")){
-    ans = RRBLUP(d$pop, use=use, simParam=d$SP)
+    ans = RRBLUP(d$pop, use=use, simParam=d$SP, direct=TRUE)
     expect_true(all(is.finite(addEff(ans))), info=use)
   }
 
@@ -645,8 +645,8 @@ test_that("models can be fitted on values other than phenotypes", {
 
   # A model fitted on genetic values predicts them better than one fitted on
   # phenotypes, because there is no noise in the response
-  onGv = setEBV(d$pop, RRBLUP(d$pop, use="gv", simParam=d$SP), simParam=d$SP)
-  onPheno = setEBV(d$pop, RRBLUP(d$pop, use="pheno", simParam=d$SP),
+  onGv = setEBV(d$pop, RRBLUP(d$pop, use="gv", simParam=d$SP, direct=TRUE), simParam=d$SP)
+  onPheno = setEBV(d$pop, RRBLUP(d$pop, use="pheno", simParam=d$SP, direct=TRUE),
                    simParam=d$SP)
   expect_gt(cor(c(ebv(onGv)), c(gv(d$pop))),
             cor(c(ebv(onPheno)), c(gv(d$pop))))
@@ -658,15 +658,15 @@ test_that("fitting is not affected by the number of threads", {
   skip_if_not(nThreads > 1L, "only one thread available")
 
   d = gsPop(nInd=40, nQtl=5, nSnp=5)
-  one = RRBLUP(d$pop, nThreads=1L, simParam=d$SP)
-  many = RRBLUP(d$pop, nThreads=nThreads, simParam=d$SP)
+  one = RRBLUP(d$pop, nThreads=1L, simParam=d$SP, direct=TRUE)
+  many = RRBLUP(d$pop, nThreads=nThreads, simParam=d$SP, direct=TRUE)
   expect_equal(addEff(one), addEff(many), tolerance=1e-8)
 
   ref = one
   oneB = RRBLUP(d$pop, Vu=ref@Vu[1,1], Ve=ref@Ve[1,1],
-                nThreads=1L, simParam=d$SP)
+                nThreads=1L, simParam=d$SP, direct=TRUE)
   manyB = RRBLUP(d$pop, Vu=ref@Vu[1,1], Ve=ref@Ve[1,1],
-                 nThreads=nThreads, simParam=d$SP)
+                 nThreads=nThreads, simParam=d$SP, direct=TRUE)
   expect_equal(addEff(oneB), addEff(manyB), tolerance=1e-8)
 })
 
@@ -687,12 +687,12 @@ test_that("RRBLUP reads the same markers that pullSnpGeno returns", {
   y = d$pop@pheno[, 1L, drop=FALSE]
   M = pullSnpGeno(d$pop, simParam=d$SP) - 1
   ref = solveRRBLUP(y, matrix(1, nrow(y), 1L), M)
-  ans = RRBLUP(d$pop, simParam=d$SP)
+  ans = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
   expect_identical(addEff(ans), c(ref$u))
 
   ref2 = solveRRBLUP_EM(y, matrix(1, nrow(y), 1L), M, Vu=0.1, Ve=1,
                         tol=1e-6, maxIter=10L, useEM=FALSE)
-  ans2 = RRBLUP(d$pop, Vu=0.1, Ve=1, simParam=d$SP)
+  ans2 = RRBLUP(d$pop, Vu=0.1, Ve=1, simParam=d$SP, direct=TRUE)
   expect_equal(addEff(ans2), c(ref2$u), tolerance=1e-8)
 })
 
@@ -705,7 +705,7 @@ test_that("RRBLUP_D with fixed components reads the same markers that pullSnpGen
   X = cbind(1, rowSums(Md))
   ref = solveRRBLUP_EM2(y, X, Ma, Md, Vu1=0.1, Vu2=0.05, Ve=1, tol=1e-6,
                         maxIter=10L, useEM=FALSE)
-  ans = RRBLUP_D(d$pop, Vu=c(0.1, 0.05), Ve=1, simParam=d$SP)
+  ans = RRBLUP_D(d$pop, Vu=c(0.1, 0.05), Ve=1, simParam=d$SP, direct=TRUE)
   expect_equal(addEff(ans), c(ref$u[, 1L]), tolerance=1e-8)
 })
 
@@ -718,7 +718,7 @@ test_that("RRBLUP_GCA and RRBLUP_SCA with fixed components read the parental hap
   ref = solveRRBLUP_EM2(y, X1, M1, M2, Vu1=0.1, Vu2=0.2, Ve=1, tol=1e-6,
                         maxIter=10L, useEM=FALSE)
   gca = RRBLUP_GCA(d$pop, Vu=c(0.1, 0.2), Ve=1,
-                   simParam=d$SP)
+                   simParam=d$SP, direct=TRUE)
   expect_equal(c(gca@gv[[1L]]@addEff), c(ref$u[, 1L]), tolerance=1e-8)
   expect_equal(c(gca@gv[[1L]]@addEffMale), c(ref$u[, 2L]), tolerance=1e-8)
 
@@ -727,7 +727,7 @@ test_that("RRBLUP_GCA and RRBLUP_SCA with fixed components read the parental hap
                          Vu2=0.2, Vu3=0.05, Ve=1, tol=1e-6, maxIter=10L,
                          useEM=FALSE)
   sca = RRBLUP_SCA(d$pop, Vu=c(0.1, 0.2, 0.05), Ve=1,
-                   simParam=d$SP)
+                   simParam=d$SP, direct=TRUE)
   expect_equal(c(sca@gv[[1L]]@addEff), c(ref3$u[, 1L]), tolerance=1e-8)
   expect_equal(c(sca@gv[[1L]]@addEffMale), c(ref3$u[, 2L]), tolerance=1e-8)
 })
@@ -749,7 +749,7 @@ test_that("RRBLUP_GCA with fixed components splits a tetraploid's haplotypes in 
   M2 = H(3) + H(4) - 1
   ref = solveRRBLUP_EM2(y, matrix(1, nrow(y), 1L), M1, M2, Vu1=0.1,
                         Vu2=0.2, Ve=1, tol=1e-6, maxIter=10L, useEM=FALSE)
-  gca = RRBLUP_GCA(pop, Vu=c(0.1, 0.2), Ve=1, simParam=SP)
+  gca = RRBLUP_GCA(pop, Vu=c(0.1, 0.2), Ve=1, simParam=SP, direct=TRUE)
   expect_equal(c(gca@gv[[1L]]@addEff), c(ref$u[, 1L]), tolerance=1e-8)
   expect_equal(c(gca@gv[[1L]]@addEffMale), c(ref$u[, 2L]), tolerance=1e-8)
 })
@@ -761,13 +761,13 @@ test_that("setEBV reads the parental haplotypes of GCA and SCA solutions", {
   H2 = pullSnpHaplo(d$pop, haplo=2, simParam=d$SP)
   het = domCode(H1 + H2, 2)
   gcaSol = RRBLUP_GCA(d$pop, Vu=c(0.1, 0.2), Ve=1,
-                      simParam=d$SP)
+                      simParam=d$SP, direct=TRUE)
   gca = gcaSol@gv[[1L]]
   expected = gca@intercept + (2*H1 - 1)%*%gca@addEff +
     (2*H2 - 1)%*%gca@addEffMale
   expect_equal(c(ebv(setEBV(d$pop, gcaSol, simParam=d$SP))), c(expected),
                tolerance=1e-10)
-  scaSol = RRBLUP_SCA(d$pop, Vu=c(0.1, 0.2, 0.05), Ve=1, simParam=d$SP)
+  scaSol = RRBLUP_SCA(d$pop, Vu=c(0.1, 0.2, 0.05), Ve=1, simParam=d$SP, direct=TRUE)
   sca = scaSol@gv[[1L]]
   expected = sca@intercept + (2*H1 - 1)%*%sca@addEff +
     (2*H2 - 1)%*%sca@addEffMale + het%*%sca@domEff
@@ -778,7 +778,7 @@ test_that("setEBV reads the parental haplotypes of GCA and SCA solutions", {
 test_that("setEBV with a targetPop uses the target's allele frequencies", {
   d = gsPop(nInd=60, nQtl=8, nSnp=12, nChr=3)
   target = d$pop[1:25]
-  ans = RRBLUP(d$pop, simParam=d$SP)
+  ans = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
   p = colMeans(pullSnpGeno(target, simParam=d$SP))/2
   a = addEff(ans)
   # With no dominance the breeding value is the additive effect centered
@@ -801,8 +801,8 @@ test_that("the dominance and hybrid models are not affected by the number of thr
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
   for(fit in list(RRBLUP_D, RRBLUP_GCA, RRBLUP_SCA)){
-    one = fit(pop, nThreads=1L, simParam=SP)
-    two = fit(pop, nThreads=2L, simParam=SP)
+    one = fit(pop, direct=TRUE, nThreads=1L, simParam=SP)
+    two = fit(pop, direct=TRUE, nThreads=2L, simParam=SP)
     expect_equal(addEff(one), addEff(two), tolerance=1e-8)
   }
 })
@@ -885,7 +885,7 @@ test_that("multiple trait fast mode RRBLUP agrees with RRBLUP on every record", 
     d = mvPop(nInd=size[["nInd"]], nSnp=size[["nSnp"]])
     ans = RRBLUP(d$pop, direct=FALSE, traits=1:3, nSubsample=0L,
                  simParam=d$SP)
-    ref = RRBLUP(d$pop, traits=1:3, simParam=d$SP)
+    ref = RRBLUP(d$pop, traits=1:3, simParam=d$SP, direct=TRUE)
     info = paste("nInd", size[["nInd"]])
     expect_equal(unname(ans@Vu), unname(ref@Vu), tolerance=1e-8, info=info)
     expect_equal(unname(ans@Ve), unname(ref@Ve), tolerance=1e-8, info=info)
@@ -905,7 +905,7 @@ test_that("fast mode RRBLUP predicts the same genetic values as RRBLUP", {
   d = mvPop(nInd=80, nSnp=15)
   ans = RRBLUP(d$pop, direct=FALSE, traits=1, nSubsample=0L,
                simParam=d$SP)
-  ref = RRBLUP(d$pop, traits=1, simParam=d$SP)
+  ref = RRBLUP(d$pop, traits=1, simParam=d$SP, direct=TRUE)
   expect_gt(abs(ref@bv[[1]]@intercept), 1e-8)
   expect_equal(ans@gv[[1]]@intercept, ref@gv[[1]]@intercept, tolerance=1e-6)
   expect_equal(c(ebv(setEBV(d$pop, ans, simParam=d$SP))),
@@ -978,7 +978,7 @@ test_that("models name a response that is not one column per trait", {
   d = mvPop(nInd=60, nSnp=12)
   # Random values are a single column whatever traits are asked for
   for(fit in list(RRBLUP_D, RRBLUP_GCA, RRBLUP_SCA)){
-    ans = fit(d$pop, traits=1:2, use="rand", simParam=d$SP)
+    ans = fit(d$pop, traits=1:2, use="rand", direct=TRUE, simParam=d$SP)
     expect_equal(length(ans@gv), 1L)
     expect_equal(dim(ans@Ve), c(1L, 1L))
   }
@@ -989,7 +989,7 @@ test_that("models name a response that is not one column per trait", {
   expect_equal(dimnames(ans@Vu), list(c("Response1","Response2"),
                                       c("Response1","Response2")))
   expect_equal(ans@gv[[2]]@name, "est_GV_Response2")
-  ans = RRBLUP_D(d$pop, traits=pair, simParam=d$SP)
+  ans = RRBLUP_D(d$pop, traits=pair, simParam=d$SP, direct=TRUE)
   expect_equal(rownames(ans@Vu)[1:2], c("a:Response1", "a:Response2"))
 })
 
@@ -1002,7 +1002,7 @@ test_that("models accept a function of the traits that returns a vector", {
   ans = RRBLUP(d$pop, direct=FALSE, traits=index, simParam=d$SP)
   expect_true(all(is.finite(addEff(ans))))
   for(fit in list(RRBLUP_D, RRBLUP_GCA, RRBLUP_SCA)){
-    ans = fit(d$pop, traits=index, simParam=d$SP)
+    ans = fit(d$pop, traits=index, direct=TRUE, simParam=d$SP)
     expect_equal(length(ans@gv), 1L)
     expect_equal(dim(ans@Ve), c(1L, 1L))
   }
@@ -1342,7 +1342,7 @@ test_that("fast mode multikernel models agree with direct mode on every record",
         gvTol = 1e-3
         ans = mkModels[[model]](d$pop, traits=traits,
                                 direct=FALSE, simParam=d$SP)
-        ref = mkModels[[model]](d$pop, traits=traits, simParam=d$SP)
+        ref = mkModels[[model]](d$pop, traits=traits, simParam=d$SP, direct=TRUE)
         expect_equal(ans@Vu, ref@Vu, tolerance=tol, info=info)
         expect_equal(ans@Ve, ref@Ve, tolerance=tol, info=info)
         if(model=="RRBLUP_D"){
@@ -1383,7 +1383,7 @@ test_that("fast mode multikernel models take back their own variance components"
 
 test_that("each model records its name in the fit", {
   d = mvPop(nInd=40, nSnp=10)
-  expect_identical(RRBLUP(d$pop, simParam=d$SP)@model, "RRBLUP")
+  expect_identical(RRBLUP(d$pop, simParam=d$SP, direct=TRUE)@model, "RRBLUP")
   expect_identical(RRBLUP(d$pop, direct=FALSE,
                           simParam=d$SP)@model, "RRBLUP")
   # The numbered models fit the same models, so they record the same names.
@@ -1398,7 +1398,7 @@ test_that("each model records its name in the fit", {
     RRBLUP_SCA=RRBLUP_SCA2(d$pop, VuF=0.01, VuM=0.01, VuD=0.01, Ve=1,
                            useEM=FALSE, simParam=d$SP)))
   for(model in names(mkModels)){
-    expect_identical(mkModels[[model]](d$pop, simParam=d$SP)@model, model)
+    expect_identical(mkModels[[model]](d$pop, simParam=d$SP, direct=TRUE)@model, model)
     expect_identical(mkModels[[model]](d$pop, direct=FALSE,
                                        simParam=d$SP)@model,
                      model)
@@ -1410,7 +1410,7 @@ test_that("each model records its name in the fit", {
 test_that("fast mode takes the variance components of an earlier fit", {
   d = mvPop(nInd=60, nSnp=12)
   for(traits in list(1L, 1:2)){
-    fit = RRBLUP(d$pop, traits=traits, simParam=d$SP)
+    fit = RRBLUP(d$pop, traits=traits, simParam=d$SP, direct=TRUE)
     expect_identical(RRBLUP(d$pop, traits=traits, direct=FALSE,
                             varComp=fit, simParam=d$SP),
                      RRBLUP(d$pop, traits=traits, direct=FALSE,
@@ -1425,7 +1425,7 @@ test_that("fast mode takes the variance components of an earlier fit", {
                           simParam=d$SP))
   for(model in names(mkModels)){
     for(traits in list(1L, 1:2)){
-      fit = mkModels[[model]](d$pop, traits=traits, simParam=d$SP)
+      fit = mkModels[[model]](d$pop, traits=traits, simParam=d$SP, direct=TRUE)
       expect_identical(mkModels[[model]](d$pop, traits=traits,
                                          direct=FALSE, varComp=fit,
                                          simParam=d$SP),
@@ -1439,13 +1439,13 @@ test_that("fast mode takes the variance components of an earlier fit", {
 
 test_that("an earlier fit is refused when it does not match the model", {
   d = mvPop(nInd=40, nSnp=10)
-  fitA = RRBLUP(d$pop, simParam=d$SP)
-  fitD = RRBLUP_D(d$pop, simParam=d$SP)
+  fitA = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
+  fitD = RRBLUP_D(d$pop, simParam=d$SP, direct=TRUE)
   expect_error(RRBLUP(d$pop, direct=FALSE, varComp=fitA, Vu=0.01,
                       simParam=d$SP), "not both")
-  expect_error(RRBLUP(d$pop, varComp=fitA, Vu=0.01, simParam=d$SP),
+  expect_error(RRBLUP(d$pop, varComp=fitA, Vu=0.01, simParam=d$SP, direct=TRUE),
                "not both")
-  expect_error(RRBLUP_D(d$pop, varComp=fitA, simParam=d$SP),
+  expect_error(RRBLUP_D(d$pop, varComp=fitA, simParam=d$SP, direct=TRUE),
                "fitted with RRBLUP, not RRBLUP_D")
   expect_error(RRBLUP(d$pop, direct=FALSE, varComp=fitD, simParam=d$SP),
                "fitted with RRBLUP_D, not RRBLUP")
@@ -1487,7 +1487,7 @@ test_that("fast mode multikernel models check their arguments", {
     fit = mkModels[[model]]
     nTerm = if(model=="RRBLUP_SCA") 3 else 2
     # Outside fast mode, estimating Ve alone would ignore Vu without notice
-    expect_error(fit(d$pop, Vu=rep(0.01, nTerm), simParam=d$SP),
+    expect_error(fit(d$pop, direct=TRUE, Vu=rep(0.01, nTerm), simParam=d$SP),
                  "both Vu and Ve", info=model)
     expect_error(fit(d$pop, direct=FALSE, Vu=0.01, Ve=1, simParam=d$SP),
                  "one value per random term", info=model)
@@ -1585,7 +1585,7 @@ test_that("MCREML one trait predicts as the direct REML does", {
   for(model in names(mkModels)){
     set.seed(1)
     ans = mkModels[[model]](d$pop, direct=FALSE, simParam=d$SP)
-    ref = mkModels[[model]](d$pop, simParam=d$SP)
+    ref = mkModels[[model]](d$pop, simParam=d$SP, direct=TRUE)
     r = cor(setEBV(d$pop, ans, onlyValues=TRUE, simParam=d$SP),
             setEBV(d$pop, ref, onlyValues=TRUE, simParam=d$SP))
     expect_gt(r, 0.999, label=model)
@@ -1653,7 +1653,7 @@ test_that("MCREML BOUNDARY exact traces hold a term at zero as the direct REML d
   on.exit(options(old))
   for(model in names(mkModels)){
     ans = mkModels[[model]](d$pop, direct=FALSE, simParam=d$SP)
-    ref = mkModels[[model]](d$pop, simParam=d$SP)
+    ref = mkModels[[model]](d$pop, simParam=d$SP, direct=TRUE)
     expect_true(any(ref@Vu==0), info=model)
     expect_equal(c(ans@Vu), c(ref@Vu), tolerance=1e-4, info=model)
     expect_equal(ans@Ve, ref@Ve, tolerance=1e-4, info=model)
@@ -1832,7 +1832,7 @@ test_that("RRBLUPMemUse counts the fast mode of the multikernel models", {
     expect_true(is.finite(small), info=m)
     expect_gt(large, small)
     # Far less than the direct form once the records are many
-    expect_lt(large, RRBLUPMemUse(nInd=20000, nMarker=5000, model=m),
+    expect_lt(large, RRBLUPMemUse(nInd=20000, nMarker=5000, model=m, direct=TRUE),
               label=m)
     expect_gt(RRBLUPMemUse(nInd=20000, nMarker=5000, model=m, nTraits=3,
                            direct=FALSE), large)
@@ -1854,7 +1854,7 @@ test_that("MCREML MULTITRAIT exact traces reach the direct REML", {
     for(model in cs[[3]]){
       info = paste(model, cs[[1]])
       ans = mkModels[[model]](d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
-      ref = mkModels[[model]](d$pop, traits=1:2, simParam=d$SP)
+      ref = mkModels[[model]](d$pop, traits=1:2, simParam=d$SP, direct=TRUE)
       expect_equal(ans@Vu, ref@Vu, tolerance=1e-3, info=info)
       expect_equal(ans@Ve, ref@Ve, tolerance=1e-3, info=info)
       expect_equal(setEBV(d$pop, ans, onlyValues=TRUE, simParam=d$SP),
@@ -1929,7 +1929,7 @@ test_that("MCREML MULTITRAIT predicts as the direct REML does and repeats from a
   for(model in names(mkModels)){
     set.seed(1)
     ans = mkModels[[model]](d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
-    ref = mkModels[[model]](d$pop, traits=1:2, simParam=d$SP)
+    ref = mkModels[[model]](d$pop, traits=1:2, simParam=d$SP, direct=TRUE)
     r = diag(cor(setEBV(d$pop, ans, onlyValues=TRUE, simParam=d$SP),
                  setEBV(d$pop, ref, onlyValues=TRUE, simParam=d$SP)))
     expect_true(all(r>0.999), info=paste(model, paste(r, collapse=" ")))
@@ -2019,12 +2019,14 @@ test_that("the RR-BLUP models keep the positions of their arguments", {
   # The fast mode arguments come after the dots, so calls that give simParam
   # and nThreads by position are unchanged
   d = mvPop(nInd=60, nSnp=12)
-  expect_identical(RRBLUP(d$pop, 1, "pheno", 1, FALSE, 1000L, d$SP, 1L),
-                   RRBLUP(d$pop, simParam=d$SP, nThreads=1L))
+  expect_identical(RRBLUP(d$pop, 1, "pheno", 1, FALSE, 1000L, d$SP, 1L, direct=TRUE),
+                   RRBLUP(d$pop, simParam=d$SP, nThreads=1L, direct=TRUE))
   for(model in names(mkModels)){
     fit = mkModels[[model]]
-    expect_identical(fit(d$pop, 1, "pheno", 1, FALSE, 100L, d$SP, 1L),
-                     fit(d$pop, simParam=d$SP, nThreads=1L), info=model)
+    expect_identical(fit(d$pop, 1, "pheno", 1, FALSE, 100L, d$SP, 1L,
+                         direct=TRUE),
+                     fit(d$pop, simParam=d$SP, nThreads=1L, direct=TRUE),
+                     info=model)
   }
 })
 
@@ -2311,45 +2313,45 @@ test_that("DEPRECATED numbered models warn and match their replacements", {
   expect_warning(old <- RRBLUP2(d$pop, Vu=0.01, Ve=1, useEM=FALSE,
                                 simParam=d$SP),
                  "RRBLUP2 is deprecated", class="deprecatedWarning")
-  expect_equal(old, RRBLUP(d$pop, Vu=0.01, Ve=1, simParam=d$SP),
+  expect_equal(old, RRBLUP(d$pop, Vu=0.01, Ve=1, simParam=d$SP, direct=TRUE),
                tolerance=1e-8)
   expect_warning(old <- RRBLUP_D2(d$pop, Va=0.01, Vd=0.02, Ve=1,
                                   useEM=FALSE, simParam=d$SP),
                  "RRBLUP_D2 is deprecated", class="deprecatedWarning")
   expect_equal(old, RRBLUP_D(d$pop, Vu=c(0.01, 0.02), Ve=1,
-                             simParam=d$SP), tolerance=1e-8)
+                             simParam=d$SP, direct=TRUE), tolerance=1e-8)
   expect_warning(old <- RRBLUP_GCA2(d$pop, VuF=0.01, VuM=0.02, Ve=1,
                                     useEM=FALSE, simParam=d$SP),
                  "RRBLUP_GCA2 is deprecated", class="deprecatedWarning")
   expect_equal(old, RRBLUP_GCA(d$pop, Vu=c(0.01, 0.02), Ve=1,
-                               simParam=d$SP), tolerance=1e-8)
+                               simParam=d$SP, direct=TRUE), tolerance=1e-8)
   expect_warning(old <- RRBLUP_SCA2(d$pop, VuF=0.01, VuM=0.02, VuD=0.03,
                                     Ve=1, useEM=FALSE, simParam=d$SP),
                  "RRBLUP_SCA2 is deprecated", class="deprecatedWarning")
   expect_equal(old, RRBLUP_SCA(d$pop, Vu=c(0.01, 0.02, 0.03), Ve=1,
-                               simParam=d$SP), tolerance=1e-8)
+                               simParam=d$SP, direct=TRUE), tolerance=1e-8)
 })
 
 test_that("FIXED variance components from an earlier fit outside fast mode", {
   d = mvPop(nInd=40, nSnp=10)
-  fit = RRBLUP(d$pop, simParam=d$SP)
-  expect_identical(RRBLUP(d$pop, varComp=fit, simParam=d$SP),
-                   RRBLUP(d$pop, Vu=fit@Vu, Ve=fit@Ve, simParam=d$SP))
+  fit = RRBLUP(d$pop, simParam=d$SP, direct=TRUE)
+  expect_identical(RRBLUP(d$pop, varComp=fit, simParam=d$SP, direct=TRUE),
+                   RRBLUP(d$pop, Vu=fit@Vu, Ve=fit@Ve, simParam=d$SP, direct=TRUE))
   # Refitting with the REML estimates gives the REML fit back
-  expect_equal(addEff(RRBLUP(d$pop, varComp=fit, simParam=d$SP)),
+  expect_equal(addEff(RRBLUP(d$pop, varComp=fit, simParam=d$SP, direct=TRUE)),
                addEff(fit), tolerance=1e-6)
   for(model in names(mkModels)){
     nTerm = if(model=="RRBLUP_SCA") 3L else 2L
     Vu = seq_len(nTerm)/100
-    fit = mkModels[[model]](d$pop, Vu=Vu, Ve=1, simParam=d$SP)
+    fit = mkModels[[model]](d$pop, Vu=Vu, Ve=1, simParam=d$SP, direct=TRUE)
     expect_equal(c(fit@Vu), Vu, info=model)
     # A fit's own Vu slot is passed back as it is
-    expect_identical(mkModels[[model]](d$pop, varComp=fit, simParam=d$SP),
+    expect_identical(mkModels[[model]](d$pop, varComp=fit, simParam=d$SP, direct=TRUE),
                      fit, info=model)
     expect_identical(mkModels[[model]](d$pop, Vu=fit@Vu, Ve=fit@Ve,
-                                       simParam=d$SP),
+                                       simParam=d$SP, direct=TRUE),
                      fit, info=model)
-    expect_error(mkModels[[model]](d$pop, Vu=Vu[-1], Ve=1, simParam=d$SP),
+    expect_error(mkModels[[model]](d$pop, Vu=Vu[-1], Ve=1, simParam=d$SP, direct=TRUE),
                  "one value per random term", info=model)
   }
 })
@@ -2358,17 +2360,17 @@ test_that("FIXED variance components outside fast mode are for one trait", {
   # The direct solver for fixed variance components fits one trait, and fast
   # mode fits several
   d = mvPop(nInd=40, nSnp=10)
-  fit = RRBLUP(d$pop, traits=1:2, simParam=d$SP)
-  expect_error(RRBLUP(d$pop, traits=1:2, varComp=fit, simParam=d$SP),
+  fit = RRBLUP(d$pop, traits=1:2, simParam=d$SP, direct=TRUE)
+  expect_error(RRBLUP(d$pop, traits=1:2, varComp=fit, simParam=d$SP, direct=TRUE),
                "only when direct is FALSE")
   expect_error(RRBLUP(d$pop, traits=1:2, Vu=fit@Vu, Ve=fit@Ve,
-                      simParam=d$SP),
+                      simParam=d$SP, direct=TRUE),
                "only when direct is FALSE")
   expect_error(RRBLUP_D(d$pop, traits=1:2, Vu=list(diag(2), diag(2)),
-                        Ve=diag(2), simParam=d$SP),
+                        Ve=diag(2), simParam=d$SP, direct=TRUE),
                "only when direct is FALSE")
   expect_error(RRBLUPMemUse(nInd=100, nMarker=50, model="RRBLUP_D",
-                            nTraits=2, useEM=FALSE),
+                            nTraits=2, useEM=FALSE, direct=TRUE),
                "only when direct is FALSE")
 })
 
@@ -2378,16 +2380,16 @@ test_that("RRBLUPMemUse costs a model given its variance components as its REML 
   for(size in list(c(1000, 500), c(200, 5000))){
     for(model in c("RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA")){
       expect_equal(RRBLUPMemUse(nInd=size[1], nMarker=size[2], model=model,
-                                useEM=FALSE),
-                   RRBLUPMemUse(nInd=size[1], nMarker=size[2], model=model),
+                                useEM=FALSE, direct=TRUE),
+                   RRBLUPMemUse(nInd=size[1], nMarker=size[2], model=model, direct=TRUE),
                    info=paste(model, size[1]))
     }
     # RRBLUP uses that solver with a single term, which costs less than two
     v = RRBLUPMemUse(nInd=size[1], nMarker=size[2], model="RRBLUP",
-                     useEM=FALSE)
+                     useEM=FALSE, direct=TRUE)
     expect_gt(v, 0)
     expect_lt(v, RRBLUPMemUse(nInd=size[1], nMarker=size[2],
-                              model="RRBLUP_D"))
+                              model="RRBLUP_D", direct=TRUE))
   }
   # With direct FALSE, estimating one trait on every record holds the
   # simulated records as well
@@ -2401,9 +2403,9 @@ test_that("DIPLOID the SCA models refuse other ploidy levels", {
   # The model splits each genome into one maternal and one paternal
   # haplotype, the design of a diploid single cross
   d4 = mvPop(nInd=40, nSnp=10, ploidy=4L)
-  expect_error(RRBLUP_SCA(d4$pop, simParam=d4$SP), "only diploids")
+  expect_error(RRBLUP_SCA(d4$pop, simParam=d4$SP, direct=TRUE), "only diploids")
   expect_error(RRBLUP_SCA(d4$pop, Vu=c(0.01, 0.01, 0.01), Ve=1,
-                          simParam=d4$SP), "only diploids")
+                          simParam=d4$SP, direct=TRUE), "only diploids")
   expect_error(quietDeprecated(RRBLUP_SCA2(d4$pop, simParam=d4$SP)),
                "only diploids")
 })
@@ -2413,16 +2415,16 @@ test_that("FIXED a variance of zero outside fast mode leaves its term out", {
   # fit like that has to be usable as varComp. A term with no variance has
   # no effects, and the other terms are fitted as if it were not there.
   d = mvPop(nInd=40, nSnp=10)
-  dom = RRBLUP_D(d$pop, Vu=c(0.01, 0), Ve=1, simParam=d$SP)
+  dom = RRBLUP_D(d$pop, Vu=c(0.01, 0), Ve=1, simParam=d$SP, direct=TRUE)
   # A marker's dominance effect is then the directional dominance alone, the
   # same at every segregating marker
   domEff = dom@gv[[1]]@domEff
   expect_lte(length(unique(signif(domEff[domEff!=0], 10))), 1L)
   expect_true(all(is.finite(dom@gv[[1]]@addEff)))
-  expect_identical(RRBLUP_D(d$pop, varComp=dom, simParam=d$SP), dom)
+  expect_identical(RRBLUP_D(d$pop, varComp=dom, simParam=d$SP, direct=TRUE), dom)
   # Without the maternal term only the paternal effects are fitted, which is
   # RRBLUP on the paternal haplotypes
-  gca = RRBLUP_GCA(d$pop, Vu=c(0, 0.01), Ve=1, simParam=d$SP)
+  gca = RRBLUP_GCA(d$pop, Vu=c(0, 0.01), Ve=1, simParam=d$SP, direct=TRUE)
   expect_true(all(gca@gv[[1]]@addEff==0))
   M2 = 2*pullSnpHaplo(d$pop, haplo=2, simParam=d$SP) - 1
   y = d$pop@pheno[, 1L, drop=FALSE]
@@ -2432,9 +2434,9 @@ test_that("FIXED a variance of zero outside fast mode leaves its term out", {
                        useEM=FALSE)
   expect_equal(c(gca@gv[[1]]@addEffMale), c(ref$u), tolerance=1e-8)
   # Every term at zero leaves only the fixed effects
-  sca = RRBLUP_SCA(d$pop, Vu=c(0, 0, 0), Ve=1, simParam=d$SP)
+  sca = RRBLUP_SCA(d$pop, Vu=c(0, 0, 0), Ve=1, simParam=d$SP, direct=TRUE)
   expect_true(all(c(sca@gv[[1]]@addEff, sca@gv[[1]]@addEffMale)==0))
   domEff = sca@gv[[1]]@domEff
   expect_lte(length(unique(signif(domEff[domEff!=0], 10))), 1L)
-  expect_true(all(RRBLUP(d$pop, Vu=0, Ve=1, simParam=d$SP)@gv[[1]]@addEff==0))
+  expect_true(all(RRBLUP(d$pop, Vu=0, Ve=1, simParam=d$SP, direct=TRUE)@gv[[1]]@addEff==0))
 })

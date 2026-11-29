@@ -209,7 +209,7 @@ matter of memory and speed.
 | GCA of inbreds in a two-pool hybrid program | `RRBLUP_GCA` | `"female"`, `"male"` |
 | Performance of a specific single cross | `RRBLUP_SCA` | `"gv"` |
 | Several correlated traits at once | Any of the above with `traits=1:n` | as for one trait |
-| Training population too large to fit | Any of the above with `direct=FALSE` | as for that model |
+| Exact REML estimates, or few markers and many records | Any of the above with `direct=TRUE` | as for that model |
 
 **`RRBLUP`** is the default choice. It fits additive marker effects. If
 you are unsure, start here. Every model in this table can also fit
@@ -241,15 +241,20 @@ notes that no consistent benefit over `RRBLUP_GCA` has been observed in
 `AlphaSimR`'s own testing, so it is worth checking both in your own
 simulation rather than assuming the more complex model wins.
 
-**`direct=FALSE`** is the escape hatch for size. `RRBLUP`, `RRBLUP_D`,
-`RRBLUP_GCA` and `RRBLUP_SCA` all take it. Each still fits the same model,
-but solves it by conjugate gradient on the genotypes and never forms a
-square matrix to do so, so its memory cost stays close to the cost of the
-genotypes themselves. Use it when the training population has grown large
-enough that the default, direct, fit is slow or will not fit in memory.
-`RRBLUP` estimates the variance components on a subset of the records;
-`RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` estimate them on every record, as
-described below.
+**`direct`** chooses how the model is solved. `RRBLUP`, `RRBLUP_D`,
+`RRBLUP_GCA` and `RRBLUP_SCA` all take it, and each fits the same model
+either way. By default, with `direct=FALSE`, the model is solved by
+conjugate gradient on the genotypes, which never forms a square matrix,
+so its memory cost stays close to the cost of the genotypes themselves and
+large training populations fit quickly. `RRBLUP` then estimates the
+variance components on a subset of the records; `RRBLUP_D`, `RRBLUP_GCA`
+and `RRBLUP_SCA` estimate them on every record, as described below.
+Estimating them draws random numbers, so a fit is repeated exactly by
+setting the seed first. `direct=TRUE` fits the model directly and gives
+the exact REML estimates. It is quick on small training populations, and
+the faster of the two when the records far outnumber the marker effects,
+but its memory grows with the square of the records or of the marker
+effects.
 
 ### Fitting several traits
 
@@ -283,7 +288,8 @@ pop2 = newPop(founderPop, simParam = SP2)
 trainPop2 = setPheno(pop2[1:400], simParam = SP2)
 candidates2 = pop2[401:500]
 
-mvModel = RRBLUP_D(trainPop2, traits = 1:2, simParam = SP2)
+# Fitted directly, to compare with the default fit below
+mvModel = RRBLUP_D(trainPop2, traits = 1:2, direct = TRUE, simParam = SP2)
 candidates2 = setEBV(candidates2, mvModel, simParam = SP2)
 
 # One column of estimates per trait
@@ -309,7 +315,7 @@ as fitting the traits one at a time. The dominance and hybrid models
 cannot use that rotation. Every record and every marker effect is counted
 once per trait, so a fit to three traits can take several times as long
 as three single trait fits; `RRBLUPMemUse` takes the number of traits into
-account. With `direct=FALSE`, the dominance and hybrid models keep their
+account. With `direct=FALSE`, the default, the dominance and hybrid models keep their
 memory close to the size of the genotypes however many traits are fitted,
 and estimate the covariance matrices on every record. Their time still grows
 with the number of traits, because each covariance matrix has a parameter
@@ -336,11 +342,12 @@ cor(ebv(candidates)[, 1], gv(candidates)[, 1])
 ```
 
 The work reduces to a single solve of the mixed model equations, which is
-quick. With the default, `direct=TRUE`, that solve is written on
-whichever of the markers and the records is the smaller, and it is for one
-trait. With `direct=FALSE` the solve is by conjugate gradient, and works
-for any number of traits. Refitting the multiple trait dominance model from
-above with its own variance components gives the same predictions:
+quick. With the default, `direct=FALSE`, the solve is by conjugate
+gradient, and works for any number of traits. With `direct=TRUE` it is
+written on whichever of the markers and the records is the smaller, and it
+is for one trait. Refitting the multiple trait dominance model from above,
+which was fitted directly, with its own variance components gives the same
+predictions:
 
 ```{r}
 mvFast = RRBLUP_D(trainPop2, traits = 1:2, direct = FALSE,
@@ -483,7 +490,7 @@ they give up:
 
 - Refit every cycle with the variance components held fixed, passing one
   full fit from the start as `varComp`, for one trait with `direct=TRUE`.
-- Refit every cycle with `direct=FALSE`, passing an earlier fit as
+- Refit every cycle by conjugate gradient, the default, passing an earlier fit as
   `varComp`, which leaves only the solve for the marker effects, whose cost
   grows far more slowly with the number of records than a full fit's. This
   also works for several traits and for the dominance and hybrid models.
@@ -658,16 +665,16 @@ takes the model as the name of the function that fits it, with
 `direct` for how it is fitted:
 
 ```{r}
-RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP", direct = FALSE)
 RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP")
+RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP", direct = TRUE)
+RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP_SCA", direct = TRUE)
 RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP_SCA")
-RRBLUPMemUse(nInd = 5000, nMarker = 2000, model = "RRBLUP_SCA", direct = FALSE)
 ```
 
 The estimate covers the matrices the solvers hold at their peak, not the
 population object or the rest of the session, so it is a lower bound on
-what the simulation needs. With `direct = FALSE` it estimates the
-conjugate gradient fit. `RRBLUPMemUse` is most useful for spotting the point at which a training
+what the simulation needs. Like the models, it takes `direct = FALSE`,
+the conjugate gradient fit, by default. `RRBLUPMemUse` is most useful for spotting the point at which a training
 population outgrows the machine.
 
 ## What the models fit
@@ -724,9 +731,10 @@ length(ans@female)
 ### How the equations are solved
 
 The ways of fitting described below differ only in arithmetic, not in the
-model.
+model. The direct fits, with `direct=TRUE`, come first, and the
+conjugate gradient fits of the default after them.
 
-For a single trait, `RRBLUP` uses the approach of FaST-LMM
+For a single trait, `RRBLUP` fitted directly uses the approach of FaST-LMM
 [@lippert2011FaST]: the problem is transformed by an eigendecomposition,
 and the variance components are then found by maximizing the restricted
 likelihood [@patterson1971Recovery] along a single dimension, with the
