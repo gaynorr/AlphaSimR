@@ -2214,11 +2214,12 @@ struct McRemlControl{
   bool exact = false;
   bool verbose = false;
   double tol = 1.0e-2;
+  bool augmented = false;
 };
 
 McRemlControl mcRemlControl(const arma::vec& control){
-  if(control.n_elem!=5){
-    Rcpp::stop("remlControl must have five elements");
+  if((control.n_elem!=5) && (control.n_elem!=6)){
+    Rcpp::stop("remlControl must have five or six elements");
   }
   McRemlControl ctrl;
   if(!(control(0)>=1.0) || !(control(1)>=1.0)){
@@ -2232,6 +2233,7 @@ McRemlControl mcRemlControl(const arma::vec& control){
     Rcpp::stop("the REML tolerance must be positive");
   }
   ctrl.tol = control(4);
+  ctrl.augmented = (control.n_elem==6) && (control(5)!=0.0);
   return ctrl;
 }
 
@@ -2939,6 +2941,7 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
   arma::uword iter = 0;
   arma::uword passes = 0, products = 0;
   for(iter=1; iter<=ctrl.maxIter; ++iter){
+    arma::uword augIters = 0;
     std::vector<arma::mat> Vu(V.begin(), V.begin()+k);
     FastMKSystem sys(d, Vu, V[k], nPrecond, maxRank, name);
     const Whitened& w = sys.w;
@@ -2978,6 +2981,13 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
     // they were, on the new whitened scale, and the simulated ones as they
     // were
     bool warm = !A.empty();
+    // The augmented step replaces the solve for the average information,
+    // see below; the records are solved here either way. On 20,000 records
+    // and 4,000 markers it took 23 to 68 percent less time than the
+    // standard step, the more the more parameters there are: two traits of
+    // RRBLUP_D 33 s rather than 43, and three traits of RRBLUP_SCA 27 s
+    // rather than 84, with the same components.
+    const bool aug = ctrl.augmented;
     if(warm){
       A[0].zeros(sys.nR(), m);
       for(arma::uword g=0; g<k; ++g){
@@ -2993,9 +3003,9 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
       A.resize(nB);
     }
     PcgReport rep = sys.solveBlocks(A, B, tol, warm, maxIter);
+    solveCapped = solveCapped || !rep.status[0].converged;
     passes += rep.passes;
     products += rep.products;
-    solveCapped = solveCapped || !rep.status[0].converged;
     Uprev.assign(k, arma::mat());
     for(arma::uword g=0; g<k; ++g){
       Uprev[g] = hasDir(g) ?
@@ -3119,6 +3129,9 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
     arma::vec tolT(nFree);
     tolT.fill(aiTol);
     bool warmT = (Tsol.size()==nFree);
+    PcgReport repT;
+    arma::mat AI(nFree, nFree, arma::fill::zeros);
+    if(!aug){
     if(warmT){
       for(arma::uword b=0; b<nFree; ++b){
         if(Tsol[b].n_rows!=sys.nR()) Tsol[b].zeros(sys.nR(), m);
@@ -3127,10 +3140,9 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
     }else{
       Tsol.assign(nFree, arma::mat());
     }
-    PcgReport repT = sys.solveBlocks(Tsol, Bf, tolT, warmT, maxIter);
+    repT = sys.solveBlocks(Tsol, Bf, tolT, warmT, maxIter);
     passes += repT.passes;
     products += repT.products;
-    arma::mat AI(nFree, nFree);
     for(arma::uword i=0; i<nFree; ++i){
       for(arma::uword j=i; j<nFree; ++j){
         double v = arma::accu(Sf.rows(i*t, i*t+t-1)%Sf.rows(j*t, j*t+t-1))-
@@ -3138,6 +3150,7 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
         AI(i,j) = 0.5*v;
         AI(j,i) = 0.5*v;
       }
+    }
     }
 
     // The Fisher scoring step on the elements of the matrices, on the
@@ -3231,12 +3244,158 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
     }
     arma::vec step;
     arma::vec stepRed;
-    arma::mat AIr = Bred.t()*AIs*Bred;
-    AIr = 0.5*(AIr+AIr.t());
-    if(AIs.is_finite() && gS.is_finite() &&
-       arma::solve(stepRed, AIr, arma::vec(Bred.t()*gS),
-                   arma::solve_opts::no_approx) &&
-       stepRed.is_finite()){
+    bool haveStep = false;
+    if(!aug){
+      arma::mat AIr = Bred.t()*AIs*Bred;
+      AIr = 0.5*(AIr+AIr.t());
+      haveStep = AIs.is_finite() && gS.is_finite() &&
+        arma::solve(stepRed, AIr, arma::vec(Bred.t()*gS),
+                    arma::solve_opts::no_approx) && stepRed.is_finite();
+    }else{
+      // The augmented step (Stranden et al. 2024, Genet Sel Evol 56:73). The
+      // working variates, from the records' solution s^ at the current
+      // components, are reduced to the coordinates of the active set and
+      // scaled to the standardized traits, Sfr_j = sum_i Bred(i,j)*w_i*Sf_i,
+      // with their right hand sides Bfr_j. The system
+      //
+      //   [ C      Bfr       ] [ s ]   [ b                  ]
+      //   [ Bfr'   Sfr'*Sfr  ] [ d ] = [ Sfr'*S*y~ - tau2   ]
+      //
+      // has twice the average information as the Schur complement of C, and
+      // its second right hand side less Bfr'*C^-1*b is twice the score, so
+      // d is the Fisher scoring step, from one solve whose products take one
+      // pass of t rows rather than one block of t rows for each parameter.
+      // It starts from (s^, 0), where its residual is (0, twice the score).
+      // The paper also takes s from it as the records' solution for the next
+      // iteration, which is a first order prediction of the solution at the
+      // new components; on the whitened scale here, whose whitening changes
+      // with the components, that prediction did not hold and the iteration
+      // diverged, so the records are solved in the main solve, where they
+      // add t rows to passes that carry the samples anyway. The traces tau2
+      // come from the samples, as the working variates' inner products with
+      // the residuals less twice the score.
+      const arma::uword nRed = Bred.n_cols;
+      haveStep = (nRed>0);
+      if(haveStep){
+        arma::mat Sfr(nRed*t, n, arma::fill::zeros);
+        std::vector<arma::mat> Bfr(nRed);
+        arma::vec rBot(nRed);
+        for(arma::uword j=0; j<nRed; ++j){
+          Bfr[j].zeros(sys.nR(), m);
+          for(arma::uword i=0; i<nFree; ++i){
+            double c = Bred(i,j)*wFree(i);
+            if(c==0.0) continue;
+            Sfr.rows(j*t, j*t+t-1) += c*Sf.rows(i*t, i*t+t-1);
+            Bfr[j] += c*Bf[i];
+          }
+        }
+        const arma::mat Ya0 = Tt.rows(0, t-1);
+        for(arma::uword j=0; j<nRed; ++j){
+          const arma::mat Fj = Sfr.rows(j*t, j*t+t-1);
+          // tau2 on the lagged point: <f, e> less twice the score
+          double fe = arma::accu(Fj%Et);
+          double twoG = 2.0*arma::dot(Bred.col(j), gS);
+          rBot(j) = arma::accu(Fj%Ya0)-(fe-twoG);
+        }
+        arma::mat FFr(nRed, nRed);
+        for(arma::uword i=0; i<nRed; ++i){
+          for(arma::uword j=i; j<nRed; ++j){
+            double v = arma::accu(Sfr.rows(i*t, i*t+t-1)%
+                                  Sfr.rows(j*t, j*t+t-1));
+            FFr(i,j) = v;
+            FFr(j,i) = v;
+          }
+        }
+        FFr.diag() += 1.0e-12*std::max(FFr.diag().max(), 1.0e-300);
+        arma::mat FFinv;
+        haveStep = arma::inv_sympd(FFinv, FFr);
+        if(haveStep){
+          // Preconditioned conjugate gradient on (s, d), preconditioned by
+          // the preconditioner of C and FFr^-1, from the last solution of
+          // the records and d = 0
+          const arma::mat& rTop = B[0];
+          arma::mat s = A[0];
+          arma::vec dl(nRed, arma::fill::zeros);
+          auto opAug = [&](const arma::mat& xs, const arma::vec& xd,
+                           arma::mat& ys, arma::vec& yd){
+            std::vector<arma::mat> out(1);
+            std::vector<const arma::mat*> in(1, &xs);
+            sys.applyCoef(out, in);
+            ys = std::move(out[0]);
+            for(arma::uword j=0; j<nRed; ++j){
+              if(xd(j)!=0.0) ys += xd(j)*Bfr[j];
+            }
+            sys.project(ys);
+            yd = FFr*xd;
+            for(arma::uword j=0; j<nRed; ++j){
+              yd(j) += arma::accu(Bfr[j]%xs);
+            }
+            passes += 1;
+            products += 1;
+          };
+          auto precAug = [&](const arma::mat& rs, const arma::vec& rd,
+                             arma::mat& zs, arma::vec& zd){
+            std::vector<arma::mat*> zo(1, &zs);
+            std::vector<const arma::mat*> ri(1, &rs);
+            sys.precondition(zo, ri);
+            zd = FFinv*rd;
+          };
+          arma::mat ys;
+          arma::vec yd;
+          opAug(s, dl, ys, yd);
+          arma::mat rs = rTop-ys;
+          sys.project(rs);
+          arma::vec rd = rBot-yd;
+          // The two parts are tested apart: the records' effects against
+          // their right hand side, at the records' tolerance, and the step
+          // against its first residual, at the tolerance of the average
+          // information. A test on the whole residual is decided by the
+          // records, which start close to their solution, and stopped with
+          // the step still unresolved.
+          const double topNorm = std::sqrt(arma::accu(arma::square(rTop)));
+          const double botNorm0 = arma::norm(rd);
+          double tolA = adaptiveTol(recTolScale);
+          arma::mat zs;
+          arma::vec zd;
+          precAug(rs, rd, zs, zd);
+          arma::mat ps = zs;
+          arma::vec pd = zd;
+          double rz = arma::accu(rs%zs)+arma::dot(rd, zd);
+          arma::uword its = 1;
+          bool conv = false;
+          while(its<maxIter){
+            if((std::sqrt(arma::accu(arma::square(rs)))<=tolA*topNorm) &&
+               (arma::norm(rd)<=aiTol*botNorm0)){
+              conv = true;
+              break;
+            }
+            opAug(ps, pd, ys, yd);
+            ++its;
+            double pAp = arma::accu(ps%ys)+arma::dot(pd, yd);
+            if(!(pAp>0.0)) break;
+            double alpha = rz/pAp;
+            s += alpha*ps;
+            dl += alpha*pd;
+            rs -= alpha*ys;
+            rd -= alpha*yd;
+            sys.project(rs);
+            precAug(rs, rd, zs, zd);
+            double rzNew = arma::accu(rs%zs)+arma::dot(rd, zd);
+            if(!(rzNew>0.0)){
+              conv = true;
+              break;
+            }
+            ps = zs+(rzNew/rz)*ps;
+            pd = zd+(rzNew/rz)*pd;
+            rz = rzNew;
+          }
+          augIters = its;
+          stepRed = dl;
+          haveStep = conv && stepRed.is_finite();
+        }
+      }
+    }
+    if(haveStep){
       step = Bred*stepRed;
       auto applyStep = [&](double alpha){
         for(arma::uword i=0; i<freeMat.size(); ++i){
@@ -3326,7 +3485,11 @@ McRemlResultMV fastMKRemlMV(const FastMKData& d, arma::uword nPrecond,
                   << change << ", solve products " << rep.products << " in "
                   << rep.passes << " passes, records "
                   << rep.status[0].iter << " iterations, AI products "
-                  << repT.products << (ok ? "" : ", EM step") << std::endl;
+                  << repT.products;
+      if(aug){
+        Rcpp::Rcout << ", augmented solve " << augIters << " iterations";
+      }
+      Rcpp::Rcout << (ok ? "" : ", EM step") << std::endl;
     }
     prevChange = lastChange;
     lastChange = change;

@@ -12,10 +12,12 @@ The settings that the conjugate gradient route of
 \code{\link{RRBLUP_SCA}} passes to C++ for the REML fit of one trait on
 every record: the number of Monte Carlo samples, 5, the most REML
 iterations, 20, whether the traces are worked out exactly instead,
-whether each iteration is reported, and the tolerance of the test of
-convergence, 1e-2. Hidden options change them, for testing and tuning:
+whether each iteration is reported, the tolerance of the test of
+convergence, 1e-2, and whether the step for several traits is the
+augmented one, TRUE. Hidden options change them, for testing and tuning:
 AlphaSimR.mcRemlSamples, AlphaSimR.mcRemlMaxIter, AlphaSimR.mcRemlExact,
 which forms and inverts a square matrix of the records and so is only for
-small populations, AlphaSimR.mcRemlVerbose and AlphaSimR.mcRemlTol.
+small populations, AlphaSimR.mcRemlVerbose, AlphaSimR.mcRemlTol and
+AlphaSimR.mcRemlAugmented.
 }
 \keyword{internal}

@@ -1837,6 +1837,22 @@ test_that("MCREML MULTITRAIT exact traces reach the direct REML", {
   }
 })
 
+test_that("MCREML MULTITRAIT the augmented and standard steps reach the same estimates", {
+  skip_on_cran()
+  d = mvPop(nInd=300, nSnp=20)
+  old = options(AlphaSimR.mcRemlExact=TRUE, AlphaSimR.mcRemlTol=1e-6,
+                AlphaSimR.mcRemlMaxIter=100L)
+  on.exit(options(old))
+  for(model in names(mkModels)){
+    options(AlphaSimR.mcRemlAugmented=TRUE)
+    aug = mkModels[[model]](d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
+    options(AlphaSimR.mcRemlAugmented=FALSE)
+    std = mkModels[[model]](d$pop, traits=1:2, direct=FALSE, simParam=d$SP)
+    expect_equal(aug@Vu, std@Vu, tolerance=1e-4, info=model)
+    expect_equal(aug@Ve, std@Ve, tolerance=1e-4, info=model)
+  }
+})
+
 test_that("MCREML MULTITRAIT predicts as the direct REML does and repeats from a seed", {
   skip_on_cran()
   d = mcPopMV()
