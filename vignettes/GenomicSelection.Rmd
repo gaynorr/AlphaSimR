@@ -816,7 +816,7 @@ traits on 2,000 to 50,000 individuals with 4,000 markers, the estimated
 breeding values of every model correlated with those of `direct=TRUE`
 above 0.998, and above 0.9998 from 8,000 individuals. The time saved grows
 with the training population. On 20,000 individuals two traits of
-`RRBLUP_D` took 26 seconds rather than 165, and raised the memory in use
+`RRBLUP_D` took 31 seconds rather than 165, and raised the memory in use
 by 0.16 GB where the direct fit raised it by 11.6 GB.
 For several traits, each
 covariance matrix is kept positive semidefinite, so a genetic correlation of

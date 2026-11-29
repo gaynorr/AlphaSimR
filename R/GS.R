@@ -1160,11 +1160,14 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' carry the Monte Carlo error of five samples, and so differ a little from
 #' those of direct TRUE, but the predictions barely do. Fitting each of
 #' the three multikernel models to one, two and three traits on 2,000 to
-#' 50,000 individuals with 4,000 markers, the estimated breeding values
-#' correlated with those of direct TRUE above 0.998, and above 0.9998 from
-#' 8,000 individuals, and their accuracy differed from that of direct TRUE
-#' by less than 0.005. The error is larger on small training populations
-#' with little genetic variance, which direct TRUE fits quickly.
+#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
+#' values correlated with those of direct TRUE above 0.997, and above
+#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
+#' direct TRUE by at most 0.01. The error is larger on small training
+#' populations with little genetic variance, which direct TRUE fits
+#' quickly. Direct TRUE is also the faster of the two when the records far
+#' outnumber the marker effects: with 500 markers and 50,000 records, by
+#' up to six times.
 #' }
 #'
 #' \subsection{Known variance components}{
@@ -1641,11 +1644,14 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' carry the Monte Carlo error of five samples, and so differ a little from
 #' those of direct TRUE, but the predictions barely do. Fitting each of
 #' the three multikernel models to one, two and three traits on 2,000 to
-#' 50,000 individuals with 4,000 markers, the estimated breeding values
-#' correlated with those of direct TRUE above 0.998, and above 0.9998 from
-#' 8,000 individuals, and their accuracy differed from that of direct TRUE
-#' by less than 0.005. The error is larger on small training populations
-#' with little genetic variance, which direct TRUE fits quickly.
+#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
+#' values correlated with those of direct TRUE above 0.997, and above
+#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
+#' direct TRUE by at most 0.01. The error is larger on small training
+#' populations with little genetic variance, which direct TRUE fits
+#' quickly. Direct TRUE is also the faster of the two when the records far
+#' outnumber the marker effects: with 500 markers and 50,000 records, by
+#' up to six times.
 #' }
 #'
 #' \subsection{Known variance components}{
@@ -2150,11 +2156,14 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' carry the Monte Carlo error of five samples, and so differ a little from
 #' those of direct TRUE, but the predictions barely do. Fitting each of
 #' the three multikernel models to one, two and three traits on 2,000 to
-#' 50,000 individuals with 4,000 markers, the estimated breeding values
-#' correlated with those of direct TRUE above 0.998, and above 0.9998 from
-#' 8,000 individuals, and their accuracy differed from that of direct TRUE
-#' by less than 0.005. The error is larger on small training populations
-#' with little genetic variance, which direct TRUE fits quickly.
+#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
+#' values correlated with those of direct TRUE above 0.997, and above
+#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
+#' direct TRUE by at most 0.01. The error is larger on small training
+#' populations with little genetic variance, which direct TRUE fits
+#' quickly. Direct TRUE is also the faster of the two when the records far
+#' outnumber the marker effects: with 500 markers and 50,000 records, by
+#' up to six times.
 #' }
 #'
 #' \subsection{Known variance components}{

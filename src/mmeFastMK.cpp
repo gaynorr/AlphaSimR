@@ -2197,7 +2197,17 @@ private:
 // Convergence. The fit stops when the largest change in an element of a
 // component's contribution to the covariance of a record, relative to the
 // geometric mean of the two traits' variances there, falls below a
-// tolerance, 1e-2 by default. A relative change in the component itself
+// tolerance, 1e-2 by default, in two iterations in a row, and the distance
+// still to go is below it too, as projected from the rate at which those
+// two changes shrank. One small change is not enough: on two traits of
+// RRBLUP_GCA with 20,000 records and 500 markers, the change fell from
+// 0.14 to 0.0097 at the third iteration and then stayed near 0.01 for six
+// more, while the first maternal variance was still 63 percent short of
+// the direct REML's, and a fit stopped there predicted with a correlation
+// of 0.917 with the direct fit. Two small changes are not enough either,
+// because that plateau is a crawl, which the projection tells from
+// convergence: it stops the fit after 10 or 11 iterations with a
+// correlation of 0.9999. A relative change in the component itself
 // never settles for one heading to zero. The tolerance is loose because the
 // components carry Monte Carlo error of a few percent, so iterating further
 // only polishes a fixed point no better than that: on RRBLUP_D, 1e-2 rather
@@ -3054,7 +3064,13 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     }
     prevChange = lastChange;
     lastChange = change;
-    if(change<ctrl.tol){
+    // The last two changes below the tolerance, and so the distance still
+    // to go if the changes keep shrinking at the rate of those two, because
+    // a change can dip below the tolerance while the iteration crawls, see
+    // the comment above fastMKReml
+    double rate = change/prevChange;
+    double toGo = (rate<1.0) ? change*rate/(1.0-rate) : arma::datum::inf;
+    if((change<ctrl.tol) && (prevChange<ctrl.tol) && (toGo<ctrl.tol)){
       converged = true;
       break;
     }
