@@ -455,9 +455,24 @@ public:
   }
 
   // Runs the iterations from the starting values and leaves the final point
-  // in pt. Returns the number of iterations used.
-  int fit(RemlPoint& pt, int maxIter, double tol, const char* name){
+  // in pt. Returns the number of iterations used. start, when given, holds
+  // Vu_1..Vu_k and then Ve to start from instead, as when an earlier fit is
+  // refitted. A term that cannot be estimated stays at zero, and each
+  // component is raised to at least 1e-2 of its own starting value, as
+  // floorStart does for a matrix, so that one an earlier fit left at zero
+  // can still move.
+  int fit(RemlPoint& pt, int maxIter, double tol, const char* name,
+          const arma::vec* start=nullptr){
     pt.theta = startValues();
+    if(start!=nullptr){
+      for(arma::uword i=0; i<=k; ++i){
+        if( (i<k) && !estimable(i) ) continue;
+        double s0 = (*start)(i);
+        if(std::isfinite(s0)){
+          pt.theta(i) = std::max(s0, 1.0e-2*pt.theta(i));
+        }
+      }
+    }
     // One term held at zero is an ordinary outcome, but with every term held
     // the fit returns the fixed effects alone and would otherwise look like
     // any other answer
@@ -897,14 +912,16 @@ void checkZKlist(const arma::mat& y, const arma::field<arma::mat>& Zlist,
 // choose the cheaper side, 1 for the record side and 2 for the coefficient
 // side. When fixedTheta is given, holding Vu_1..Vu_k and then Ve, the
 // variance components are not estimated: the model is evaluated once at
-// those values for its BLUPs, and maxIter and tol are not used. The inputs
-// must already have been checked.
+// those values for its BLUPs, and maxIter and tol are not used. When
+// startTheta is given instead, REML starts from it. The inputs must already
+// have been checked.
 Rcpp::List fitMultiKernel(const arma::mat& y, const arma::mat& X,
                           const arma::field<arma::mat>& Zlist,
                           const arma::field<arma::mat>& Klist, bool rrForm,
                           int maxIter, double tol, int sideRequest,
                           const char* name, bool reportSide,
-                          const arma::vec* fixedTheta=nullptr){
+                          const arma::vec* fixedTheta=nullptr,
+                          const arma::vec* startTheta=nullptr){
   arma::uword n = y.n_rows;
   arma::uword k = Zlist.n_elem;
 
@@ -1021,7 +1038,7 @@ Rcpp::List fitMultiKernel(const arma::mat& y, const arma::mat& X,
                    "supplied variance components", name);
     }
   }else{
-    iter = reml.fit(pt, maxIter, tol, name);
+    iter = reml.fit(pt, maxIter, tol, name, startTheta);
   }
 
   arma::field<arma::mat> u(k);
@@ -1351,7 +1368,12 @@ public:
   // stops the iteration, in about a third fewer iterations, and never needed
   // more. The EM steps did not make the iteration more reliable either: no
   // case failed either way.
-  int fit(MvMkPoint& pt, int maxIter, double tol, const char* name){
+  // start, when given, holds Vu_1..Vu_k and then Ve to start from, in the
+  // units of the traits and markers that fitMultiKernelMV returns, and is
+  // taken to the standardized scale the iteration works on and raised off
+  // the boundary by floorStart
+  int fit(MvMkPoint& pt, int maxIter, double tol, const char* name,
+          const std::vector<arma::mat>* start=nullptr){
     const arma::uword nMat = k+1;
     const arma::uword nTot = nMat*nPar;
     // The parameters that move: those of every term that can be estimated,
@@ -1373,6 +1395,19 @@ public:
                  name);
     }
     startValues(pt);
+    if(start!=nullptr){
+      const arma::mat Dinv = arma::diagmat(1.0/ts.sd);
+      for(arma::uword g=0; g<nMat; ++g){
+        if( (g<k) && held(g) ) continue;
+        double s = (g<k) ? termScale(g) : 1.0;
+        arma::mat V = floorStart(Dinv*(*start)[g]*Dinv*s, pt.V[g]);
+        if(g==k){
+          V = floorVe(V);
+        }
+        pt.Lf[g] = lowerChol(V);
+        pt.V[g] = pt.Lf[g]*pt.Lf[g].t();
+      }
+    }
     if(!evaluate(pt)){
       Rcpp::stop("%s: the variance matrix is not positive definite at the "
                    "starting values", name);
@@ -1886,11 +1921,14 @@ private:
 };
 
 // Fits the multiple trait RR-BLUP form of the multikernel model, on the side
-// requested as in fitMultiKernel. The inputs must already have been checked.
+// requested as in fitMultiKernel, with REML started from start when it is
+// given, see MvMultiKernelREML::fit. The inputs must already have been
+// checked.
 Rcpp::List fitMultiKernelMV(const arma::mat& Y, const arma::mat& X,
                             const arma::field<arma::mat>& Mlist,
                             int maxIter, double tol, int sideRequest,
-                            const char* name, bool reportSide){
+                            const char* name, bool reportSide,
+                            const std::vector<arma::mat>* start=nullptr){
   const arma::uword n = Y.n_rows;
   const arma::uword nT = Y.n_cols;
   const arma::uword k = Mlist.n_elem;
@@ -1911,7 +1949,7 @@ Rcpp::List fitMultiKernelMV(const arma::mat& Y, const arma::mat& X,
   }
   MvMultiKernelREML reml(Y, X, side, Mlist);
   MvMkPoint pt;
-  int iter = reml.fit(pt, maxIter, tol, name);
+  int iter = reml.fit(pt, maxIter, tol, name, start);
 
   // Back to the units of the traits and of the markers. With D = diag(sd),
   // the covariance matrices are D*V*D, divided for a term by the mean
@@ -2138,6 +2176,53 @@ Rcpp::List solveRRBLUPMKFixed(const arma::mat& y, const arma::mat& X,
   arma::field<arma::mat> none;
   return fitMultiKernel(y, X, Mlist, none, true, 0, rrblupMKTol, 0, name,
                         false, &theta);
+}
+
+// The RR-BLUP form of the multikernel model, for one trait or several, with
+// REML started from supplied variance components rather than from its own
+// starting values. VuStart holds one nT by nT matrix per term and VeStart
+// the error's, in the units solveRRBLUPMK returns them in. It fits the model
+// solveRRBLUPMK fits, to the same tolerance, so a start changes only how
+// many iterations that takes. Used by the models given an earlier fit to
+// start from outside fast mode.
+Rcpp::List solveRRBLUPMKStart(const arma::mat& y, const arma::mat& X,
+                              const arma::field<arma::mat>& Mlist,
+                              int maxIter,
+                              const arma::field<arma::mat>& VuStart,
+                              const arma::mat& VeStart){
+  const char* name = "the model started from Vu and Ve";
+  const arma::uword k = Mlist.n_elem;
+  const arma::uword nT = y.n_cols;
+  if(VuStart.n_elem!=k){
+    Rcpp::stop("%s: one Vu is needed per term", name);
+  }
+  std::vector<arma::mat> start(k+1);
+  for(arma::uword i=0; i<=k; ++i){
+    const arma::mat& S = (i<k) ? VuStart(i) : VeStart;
+    if( (S.n_rows!=nT) || (S.n_cols!=nT) ){
+      Rcpp::stop("%s: Vu and Ve must be square with one row per trait",
+                 name);
+    }
+    if(!S.is_finite()){
+      Rcpp::stop("%s: Vu and Ve must be finite", name);
+    }
+    start[i] = 0.5*(S+S.t());
+  }
+  arma::field<arma::mat> none;
+  if(nT>1){
+    checkResponseMV(y, X, name);
+    checkMlist(y, Mlist, name);
+    return fitMultiKernelMV(y, X, Mlist, maxIter, rrblupMKTol, 0, name,
+                            false, &start);
+  }
+  checkResponse(y, X, name);
+  checkMlist(y, Mlist, name);
+  arma::vec theta(k+1);
+  for(arma::uword i=0; i<=k; ++i){
+    theta(i) = start[i](0,0);
+  }
+  return fitMultiKernel(y, X, Mlist, none, true, maxIter, rrblupMKTol, 0,
+                        name, false, nullptr, &theta);
 }
 
 //' @title Solve Multikernel Model

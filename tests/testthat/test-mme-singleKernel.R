@@ -534,7 +534,7 @@ test_that("RRBLUP recovers the QTL effects from genetic values", {
   SP$nThreads = 1L
   SP$addTraitA(nQtlPerChr=50)
   pop = newPop(founderPop, simParam=SP)
-  ans = RRBLUP(pop, use="gv", useQtl=TRUE, simParam=SP)
+  ans = RRBLUP(pop, use="gv", useQtl=TRUE, simParam=SP, solver="direct")
   pop = setEBV(pop, ans, simParam=SP)
   expect_gt(cor(ebv(pop)[,1], gv(pop)[,1]), 1-1e-6)
 })
@@ -548,7 +548,7 @@ test_that("RUN RRBLUP end to end", {
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
-  ans = RRBLUP(pop, simParam=SP)
+  ans = RRBLUP(pop, simParam=SP, solver="direct")
   expect_true(all(is.finite(ans@gv[[1]]@addEff)))
   expect_gt(ans@Vu[1,1], 0)
   expect_gt(ans@Ve[1,1], 0)

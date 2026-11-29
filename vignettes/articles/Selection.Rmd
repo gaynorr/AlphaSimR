@@ -10,8 +10,11 @@ output:
 bibliography: '`r gsub("\x27", "\x27\x27", gsub("([[:punct:]])", "\\\\\\1", normalizePath(if (file.exists("../../inst/REFERENCES.bib")) "../../inst/REFERENCES.bib" else system.file("REFERENCES.bib", package = "AlphaSimR", mustWork = TRUE), winslash = "/", mustWork = TRUE)))`'
 vignette: >
   %\VignetteIndexEntry{Selection in AlphaSimR}
-  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  markdown: 
+    wrap: 72
 ---
 
 ```{r setup, include = FALSE}
@@ -26,18 +29,17 @@ library(AlphaSimR)
 ## Introduction
 
 Selection is how a simulated breeding program makes progress. Every
-selection function in `AlphaSimR` answers the same three questions: which
-individuals are candidates, what value they are ranked on, and how many
-are kept. This article works through those questions, starting with
+selection function in `AlphaSimR` answers the same three questions:
+which individuals are candidates, what value they are ranked on, and how
+many are kept. This article works through those questions, starting with
 selection of individuals, then the use of family structure, then
 selection on several traits at once, and ends with tools for predicting
 what selection will achieve.
 
 Two related topics have articles of their own. Selection on genomic
 predictions is covered in `vignette("GenomicSelection")`, and selection
-that limits the loss of genetic diversity is covered in the
-[Optimal Contribution Selection](OptimalContributionSelection.html)
-article.
+that limits the loss of genetic diversity is covered in the [Optimal
+Contribution Selection](OptimalContributionSelection.html) article.
 
 ## Setting up an example
 
@@ -53,9 +55,11 @@ founderPop = quickHaplo(nInd = 100, nChr = 10, segSites = 100)
 
 SP = SimParam$new(founderPop)
 ```
+
 ```{r include=FALSE}
 SP$nThreads = 1L
 ```
+
 ```{r}
 SP$addTraitA(nQtlPerChr = 50, mean = c(0, 0), var = c(1, 1),
              corA = matrix(c(1, -0.3, -0.3, 1), nrow = 2))
@@ -66,21 +70,21 @@ pop = randCross(basePop, nCrosses = 100, nProgeny = 10, simParam = SP)
 nInd(pop)
 ```
 
-`quickHaplo` is a reasonable choice here. Nothing in this article depends
-on markers tracking QTL, which is where `quickHaplo` founders fall short
-(see `vignette("GenomicSelection")`).
+`quickHaplo` is a reasonable choice here. Nothing in this article
+depends on markers tracking QTL, which is where `quickHaplo` founders
+fall short (see `vignette("GenomicSelection")`).
 
 ## What to select on
 
 The `use` argument chooses the value that candidates are ranked on.
 
-| `use` | Ranks on | Realistic? |
-|:--|:--|:--|
-| `"pheno"` | phenotypes, the default | yes |
-| `"ebv"` | estimated breeding values in the `ebv` slot | yes |
-| `"gv"` | true genetic values | no, a diagnostic |
-| `"bv"` | true breeding values, computed in `pop` | no, a diagnostic |
-| `"rand"` | nothing; selection is at random | a control |
+| `use`     | Ranks on                                    | Realistic?       |
+|:----------|:--------------------------------------------|:-----------------|
+| `"pheno"` | phenotypes, the default                     | yes              |
+| `"ebv"`   | estimated breeding values in the `ebv` slot | yes              |
+| `"gv"`    | true genetic values                         | no, a diagnostic |
+| `"bv"`    | true breeding values, computed in `pop`     | no, a diagnostic |
+| `"rand"`  | nothing; selection is at random             | a control        |
 
 Phenotypes and estimated breeding values are what a breeder actually
 sees. Genetic values and breeding values are known only in a simulation,
@@ -106,9 +110,9 @@ on genetic values. Selection on trait 1 also moves trait 2, in the
 opposite direction, because the traits are negatively correlated.
 Selection on genetic values does best, phenotypic selection achieves
 about half as much at a heritability of 0.3, and random selection
-achieves nothing beyond sampling noise. The `"gv"` and `"bv"` columns are
-identical because the traits are purely additive; with dominance they
-would rank individuals differently.
+achieves nothing beyond sampling noise. The `"gv"` and `"bv"` columns
+are identical because the traits are purely additive; with dominance
+they would rank individuals differently.
 
 ### A criterion of your own
 
@@ -155,9 +159,9 @@ lowest
 ```
 
 When fewer candidates are available than requested, the default is to
-warn and return all of them. `onShortfall = "error"` stops instead, which
-is the safer choice inside a long simulation, and `onShortfall = "none"`
-returns them silently.
+warn and return all of them. `onShortfall = "error"` stops instead,
+which is the safer choice inside a long simulation, and
+`onShortfall = "none"` returns them silently.
 
 ```{r}
 small = selectInd(pop[1:5], nInd = 10, onShortfall = "none", simParam = SP)
@@ -184,8 +188,8 @@ families = paste(pop@mother, pop@father)
 length(unique(families))
 ```
 
-- `selectFam` ranks families by the mean value of their members and keeps
-  every member of the best `nFam` families.
+- `selectFam` ranks families by the mean value of their members and
+  keeps every member of the best `nFam` families.
 - `selectWithinFam` keeps the best `nInd` individuals from every family.
 
 ```{r}
@@ -197,20 +201,21 @@ nInd(bestOfEach)
 ```
 
 `famType` chooses what counts as a family: `"B"` (the default) for full
-sibs, or `"F"` and `"M"` for half sibs sharing a mother or a father.
-An individual with an unknown parent is a family of its own.
+sibs, or `"F"` and `"M"` for half sibs sharing a mother or a father. An
+individual with an unknown parent is a family of its own.
 
 ### Why family structure matters
 
 Truncation selection on phenotype favors whole families, because members
 of a good family share good alleles. Over several generations that
 concentrates the population on fewer families and erodes genetic
-variance faster [@robertson1961Inbreeding]. Selecting within families first, and then across them,
-caps how many individuals any one family contributes.
+variance faster [@robertson1961Inbreeding]. Selecting within families
+first, and then across them, caps how many individuals any one family
+contributes.
 
 The comparison below runs three strategies for 15 generations from the
-same population. Each keeps 20 parents a generation and makes 20 full-sib
-families of 10:
+same population. Each keeps 20 parents a generation and makes 20
+full-sib families of 10:
 
 - **truncation**: the best 20 individuals, regardless of family;
 - **within family**: the best individual from each of the 20 families;
@@ -285,8 +290,8 @@ Genic variance is used here rather than genetic variance because it
 depends only on allele frequencies, so it measures diversity that has
 been lost for good. Genetic variance also falls with the negative
 linkage disequilibrium that selection creates, and that part is
-recovered when selection stops (see the
-[Quantitative Genetics](QuanGen.html) article).
+recovered when selection stops (see the [Quantitative
+Genetics](QuanGen.html) article).
 
 A single simulation is one realization. A real comparison repeats each
 strategy many times and compares the averages.
@@ -328,8 +333,8 @@ What weights to use is the question of index selection. The Smith-Hazel
 index [@smith1936Discriminant; @hazel1943Genetic] chooses the weights
 that maximize the response in an aggregate genotype, the sum of the
 genetic values weighted by their economic values. `smithHazel` computes
-them from the economic weights and the genetic and phenotypic
-covariance matrices:
+them from the economic weights and the genetic and phenotypic covariance
+matrices:
 
 ```{r}
 econWt = c(1, 1)
@@ -360,8 +365,8 @@ the other. The index gives up some of each trait's individual response
 and in exchange gives the largest improvement in the aggregate genotype,
 which is what it is designed to maximize.
 
-`selIndex` is applied to whatever `use` names, so the same weights can be
-applied to estimated breeding values with `use = "ebv"`. Weights for
+`selIndex` is applied to whatever `use` names, so the same weights can
+be applied to estimated breeding values with `use = "ebv"`. Weights for
 EBVs are not the Smith-Hazel weights for phenotypes; with EBVs from a
 multiple trait model, the economic weights themselves are the usual
 choice.
@@ -413,10 +418,9 @@ reduces the genetic variance through the Bulmer effect
 
 `usefulness` summarizes a population by the mean value of its best
 individuals, the top proportion `p`, a measure used to choose among
-crosses by the expected value of their best progeny
-[@zhong2007Using]. It is a quick way to rank several
-candidate populations by what selection within each could deliver, using
-genetic values by default:
+crosses by the expected value of their best progeny [@zhong2007Using].
+It is a quick way to rank several candidate populations by what
+selection within each could deliver, using genetic values by default:
 
 ```{r}
 usefulness(pop, p = 0.1, simParam = SP)

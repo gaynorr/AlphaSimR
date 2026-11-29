@@ -124,14 +124,6 @@ solveRRBLUP_EM3 <- function(Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, u
     .Call(`_AlphaSimR_solveRRBLUP_EM3`, Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, useEM)
 }
 
-callFastRRBLUP <- function(y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads) {
-    .Call(`_AlphaSimR_callFastRRBLUP`, y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads)
-}
-
-callFastRRBLUP_MV <- function(Y, x, pop, lociPerChr, lociLoc, VuIn, VeIn, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads) {
-    .Call(`_AlphaSimR_callFastRRBLUP_MV`, Y, x, pop, lociPerChr, lociLoc, VuIn, VeIn, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads)
-}
-
 callRRBLUP <- function(y, x, pop, lociPerChr, lociLoc, nThreads, theta) {
     .Call(`_AlphaSimR_callRRBLUP`, y, x, pop, lociPerChr, lociLoc, nThreads, theta)
 }
@@ -140,28 +132,28 @@ callRRBLUP2 <- function(y, x, pop, lociPerChr, lociLoc, Vu, Ve, tol, maxIter, us
     .Call(`_AlphaSimR_callRRBLUP2`, y, x, pop, lociPerChr, lociLoc, Vu, Ve, tol, maxIter, useEM, nThreads)
 }
 
-callRRBLUP_D <- function(y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta) {
-    .Call(`_AlphaSimR_callRRBLUP_D`, y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta)
+callRRBLUP_D <- function(y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta, VuStart, VeStart) {
+    .Call(`_AlphaSimR_callRRBLUP_D`, y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta, VuStart, VeStart)
 }
 
 callRRBLUP_D2 <- function(y, x, pop, lociPerChr, lociLoc, maxIter, Va, Vd, Ve, tol, useEM, nThreads) {
     .Call(`_AlphaSimR_callRRBLUP_D2`, y, x, pop, lociPerChr, lociLoc, maxIter, Va, Vd, Ve, tol, useEM, nThreads)
 }
 
-callRRBLUP_MV <- function(Y, x, pop, lociPerChr, lociLoc, maxIter, nThreads) {
-    .Call(`_AlphaSimR_callRRBLUP_MV`, Y, x, pop, lociPerChr, lociLoc, maxIter, nThreads)
+callRRBLUP_MV <- function(Y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, VuStart, VeStart) {
+    .Call(`_AlphaSimR_callRRBLUP_MV`, Y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, VuStart, VeStart)
 }
 
-callRRBLUP_GCA <- function(y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta) {
-    .Call(`_AlphaSimR_callRRBLUP_GCA`, y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta)
+callRRBLUP_GCA <- function(y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta, VuStart, VeStart) {
+    .Call(`_AlphaSimR_callRRBLUP_GCA`, y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta, VuStart, VeStart)
 }
 
 callRRBLUP_GCA2 <- function(y, x, pop, lociPerChr, lociLoc, maxIter, Vu1, Vu2, Ve, tol, useEM, nThreads) {
     .Call(`_AlphaSimR_callRRBLUP_GCA2`, y, x, pop, lociPerChr, lociLoc, maxIter, Vu1, Vu2, Ve, tol, useEM, nThreads)
 }
 
-callRRBLUP_SCA <- function(y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta) {
-    .Call(`_AlphaSimR_callRRBLUP_SCA`, y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta)
+callRRBLUP_SCA <- function(y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta, VuStart, VeStart) {
+    .Call(`_AlphaSimR_callRRBLUP_SCA`, y, x, pop, lociPerChr, lociLoc, maxIter, nThreads, theta, VuStart, VeStart)
 }
 
 callRRBLUP_SCA2 <- function(y, x, pop, lociPerChr, lociLoc, maxIter, Vu1, Vu2, Vu3, Ve, tol, useEM, nThreads) {
@@ -355,16 +347,20 @@ getNumThreads <- function() {
     .Call(`_AlphaSimR_getNumThreads`)
 }
 
-callFastRRBLUP_D <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads) {
-    .Call(`_AlphaSimR_callFastRRBLUP_D`, Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads)
+callFastRRBLUP <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads) {
+    .Call(`_AlphaSimR_callFastRRBLUP`, Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads)
 }
 
-callFastRRBLUP_GCA <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads) {
-    .Call(`_AlphaSimR_callFastRRBLUP_GCA`, Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads)
+callFastRRBLUP_D <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads) {
+    .Call(`_AlphaSimR_callFastRRBLUP_D`, Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads)
 }
 
-callFastRRBLUP_SCA <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads) {
-    .Call(`_AlphaSimR_callFastRRBLUP_SCA`, Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, subset, nPrecond, maxRank, nThreads)
+callFastRRBLUP_GCA <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads) {
+    .Call(`_AlphaSimR_callFastRRBLUP_GCA`, Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads)
+}
+
+callFastRRBLUP_SCA <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads) {
+    .Call(`_AlphaSimR_callFastRRBLUP_SCA`, Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, estVarComp, startGiven, nPrecond, maxRank, remlControl, nThreads)
 }
 
 .solveMultiKernel <- function(y, X, Zlist, Klist, rrForm, maxIter, tol, side) {
@@ -531,9 +527,9 @@ solveMKM <- function(y, X, Zlist, Klist, maxIter = 40L, tol = 1e-4) {
 #' \eqn{V_e} together, following \insertCite{zhou2014Efficient;textual}{AlphaSimR}.
 #' The likelihood and its derivatives are then linear in the number of
 #' records. When there are fewer markers than records, the eigenvectors come
-#' from a thin singular value decomposition of M and the records in the null
-#' space of \eqn{MM'} are summarized, so no matrix with n rows and n columns
-#' is formed.
+#' from the eigendecomposition of \eqn{M'M} and the records in the null space
+#' of \eqn{MM'} are summarized, so no matrix with n rows and n columns is
+#' formed.
 #'
 #' Starting values come from univariate REML fits of each trait, by the method
 #' of \insertCite{lippert2011FaST;textual}{AlphaSimR}, with the correlation

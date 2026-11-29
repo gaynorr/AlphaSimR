@@ -277,42 +277,57 @@ bool isPosDef(const arma::mat& V){
 
 // Rotates the problem by the eigendecomposition of the kernel F*F'.
 //
-// When F has fewer columns than rows, its thin singular value decomposition
-// gives the eigenvectors with a positive eigenvalue directly and no n by n
-// matrix is formed. The rest of the records then lie in the null space and
-// are summarized. Otherwise Kn is decomposed itself, every row is held and an
-// eigenvalue that is zero up to rounding is set to zero.
+// When F has fewer columns than rows, the eigenvectors of F*F' with a
+// positive eigenvalue are F*V*S^-1 for the eigenpairs (S^2, V) of the
+// smaller cross product F'*F, as in callRRBLUP, so no n by n matrix is
+// formed. The rotated records are then S^-1*V'*(F'*Y), and the rest of the
+// records lie in the null space and are summarized by their cross products,
+// those of the whole records less those of the held part. A thin singular
+// value decomposition of F gives the same directions, to rounding, but made
+// three trait RRBLUP six to eight times slower at 20,000 and 50,000 records
+// with 4,000 markers. Otherwise Kn is decomposed itself, every row is held
+// and an eigenvalue that is zero up to rounding is set to zero.
 //
-// Ur receives the eigenvectors of the held rows, n by n1.
+// Ur receives the eigenvectors of the held rows, n by n1, when needUr is
+// set; forming them costs about as much as F'*F, and REML alone does not
+// use them.
 MvData rotateData(const arma::mat& Y, const arma::mat& X, const arma::mat& F,
                   const arma::mat& Kn, bool useFactor, arma::mat& Ur,
-                  const char* name){
+                  const char* name, bool needUr=true){
   MvData d;
   const arma::uword n = Y.n_rows;
   d.n = double(n);
   if(useFactor){
-    arma::mat Ufull, V;
-    arma::vec sv;
-    if(!arma::svd_econ(Ufull, sv, V, F, "left")){
+    // eigen2 writes into its outputs, so they are sized first
+    const arma::uword m = F.n_cols;
+    arma::mat V(m, m);
+    arma::vec sv2(m);
+    arma::mat FtF = F.t()*F;
+    if(eigen2(sv2, V, 0.5*(FtF+FtF.t()))!=0){
       Rcpp::stop("%s: decomposition of the kernel failed", name);
     }
-    // The rule is applied to the eigenvalues of F*F', the squares of the
-    // singular values, exactly as on the other path
-    arma::vec sv2 = square(sv);
+    FtF.reset();
+    // The rule is applied to the eigenvalues of F*F', which are those of
+    // F'*F, exactly as on the other path
     double svMax2 = sv2.n_elem>0 ? sv2.max() : 0.0;
     arma::uvec keep = find(sv2>rankCutoff(svMax2, n));
-    Ur = Ufull.cols(keep);
-    Ufull.reset();
-    d.s = square(sv(keep));
-    d.Yt = Ur.t()*Y;
-    d.Xt = Ur.t()*X;
+    d.s = sv2(keep);
+    arma::mat Vs = V.cols(keep);
+    V.reset();
+    Vs.each_row() /= sqrt(d.s).t();
+    d.Yt = Vs.t()*(F.t()*Y);
+    d.Xt = Vs.t()*(F.t()*X);
     d.nNull = double(n) - double(keep.n_elem);
-    // Subtracting the held part leaves the projection on the null space
-    arma::mat Y0 = Y - Ur*d.Yt;
-    arma::mat X0 = X - Ur*d.Xt;
-    d.YY0 = Y0.t()*Y0;
-    d.XY0 = X0.t()*Y0;
-    d.XX0 = X0.t()*X0;
+    // The cross products of the projection on the null space, those of the
+    // records less those of their held part
+    d.YY0 = Y.t()*Y - d.Yt.t()*d.Yt;
+    d.XY0 = X.t()*Y - d.Xt.t()*d.Yt;
+    d.XX0 = X.t()*X - d.Xt.t()*d.Xt;
+    if(needUr){
+      Ur = F*Vs;
+    }else{
+      Ur.reset();
+    }
   }else{
     arma::vec eigval(n);
     Ur.set_size(n, n);
@@ -439,16 +454,30 @@ void startValues(const MvData& d, arma::mat& Vu, arma::mat& Ve,
 //
 // Iteration stops when the restricted log-likelihood changes by less than tol
 // in a step taken after the initial EM steps.
+//
+// VuStart and VeStart, when given, are values to start from instead, on the
+// normalized kernel scale of d and the standardized traits, as when an
+// earlier fit is refitted. They are raised off the boundary by floorStart
+// against the usual starting values. The EM steps are there to bring a rough
+// start to where Newton steps work, so a supplied start goes straight to
+// Newton steps.
 MvEval fitMv(const MvData& d, arma::mat& Vu, arma::mat& Ve, int maxIter,
-             double tol, int& iter, const char* name){
+             double tol, int& iter, const char* name,
+             const arma::mat* VuStart=nullptr,
+             const arma::mat* VeStart=nullptr){
   const arma::uword t = d.Yt.n_cols;
-  const int nEM = 5;
+  const bool warm = (VuStart!=nullptr) && (VeStart!=nullptr);
+  const int nEM = warm ? 0 : 5;
   arma::uvec rowIdx, colIdx;
   paramIndex(t, rowIdx, colIdx);
   const arma::uword nPar = rowIdx.n_elem;
   const arma::uword nTot = 2*nPar;
 
   startValues(d, Vu, Ve, name);
+  if(warm){
+    Vu = floorStart(*VuStart, Vu);
+    Ve = floorStart(*VeStart, Ve);
+  }
   MvEval cur = evalMv(d, Vu, Ve, name);
   if(!cur.ok){
     Rcpp::stop("%s: starting values are not valid covariance matrices",
@@ -581,6 +610,22 @@ Rcpp::List mvResult(const FixedDesign& fd, const MvData& d, const MvEval& ev,
                             Rcpp::Named("iter")=iter);
 }
 
+// Supplied Vu and Ve, in the units of the kernel and of each trait as
+// mvResult returns them, taken to the normalized kernel scale of d and the
+// standardized traits of ts that fitMv works on
+void startScale(const MvData& d, const TraitScale& ts, const arma::mat& VuIn,
+                const arma::mat& VeIn, arma::mat& Vu, arma::mat& Ve,
+                const char* name){
+  const arma::uword t = ts.sd.n_elem;
+  if( (VuIn.n_rows!=t) || (VuIn.n_cols!=t) || (VeIn.n_rows!=t) ||
+      (VeIn.n_cols!=t) ){
+    Rcpp::stop("%s: Vu and Ve must be square with one row per trait", name);
+  }
+  const arma::mat Dinv = arma::diagmat(1.0/ts.sd);
+  Vu = Dinv*(0.5*(VuIn+VuIn.t()))*Dinv*d.scale;
+  Ve = Dinv*(0.5*(VeIn+VeIn.t()))*Dinv;
+}
+
 void checkInput(const arma::mat& Y, const arma::mat& X, const char* name){
   if(Y.n_rows!=X.n_rows){
     Rcpp::stop("%s: Y and X must have the same number of rows", name);
@@ -615,32 +660,6 @@ FixedDesign fixedEffectDesign(const arma::mat& X, const char* name){
 
 } // namespace
 
-// Variance components of the multiple trait model on a kernel among the
-// records, for callers that need only those and not the effects, such as
-// RRBLUP's fast mode, which estimates them on a subset of its records and
-// solves for the marker effects on all of them afterward. The kernel is F*F'
-// when useFactor is true and Kn otherwise, as in rotateData. Vu is returned on
-// the scale of the kernel and Ve and Vu in the units of the traits.
-void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
-                    const arma::mat& F, const arma::mat& Kn, bool useFactor,
-                    int maxIter, double tol, arma::mat& Vu, arma::mat& Ve,
-                    const char* name){
-  checkInput(Y, X, name);
-  const FixedDesign fd = fixedEffectDesign(X, name);
-  arma::mat B0;
-  const arma::mat Ys = removeLeastSquares(fd.Q, Y, B0);
-  const TraitScale ts = traitScale(Ys);
-  arma::mat Ur;
-  MvData d = rotateData(ts.Y, fd.Q, F, Kn, useFactor, Ur, name);
-  Ur.reset();
-  arma::mat VuFit, VeFit;
-  int iter = 0;
-  fitMv(d, VuFit, VeFit, maxIter, tol, iter, name);
-  const arma::mat D = arma::diagmat(ts.sd);
-  Vu = D*(VuFit/d.scale)*D;
-  Ve = D*VeFit*D;
-}
-
 //' @title Solve Multivariate RR-BLUP
 //'
 //' @description
@@ -656,9 +675,9 @@ void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
 //' \eqn{V_e} together, following \insertCite{zhou2014Efficient;textual}{AlphaSimR}.
 //' The likelihood and its derivatives are then linear in the number of
 //' records. When there are fewer markers than records, the eigenvectors come
-//' from a thin singular value decomposition of M and the records in the null
-//' space of \eqn{MM'} are summarized, so no matrix with n rows and n columns
-//' is formed.
+//' from the eigendecomposition of \eqn{M'M} and the records in the null space
+//' of \eqn{MM'} are summarized, so no matrix with n rows and n columns is
+//' formed.
 //'
 //' Starting values come from univariate REML fits of each trait, by the method
 //' of \insertCite{lippert2011FaST;textual}{AlphaSimR}, with the correlation
@@ -702,6 +721,16 @@ void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
 Rcpp::List solveRRBLUPMV(const arma::mat& Y, const arma::mat& X,
                          const arma::mat& M, int maxIter=1000,
                          double tol=1e-6){
+  return solveRRBLUPMVStart(Y, X, M, maxIter, tol, nullptr, nullptr);
+}
+
+// The fit of solveRRBLUPMV, with REML started from VuStart and VeStart when
+// they are given, in the units solveRRBLUPMV returns them in. Used by RRBLUP
+// given an earlier fit of several traits to start from outside fast mode.
+Rcpp::List solveRRBLUPMVStart(const arma::mat& Y, const arma::mat& X,
+                              const arma::mat& M, int maxIter, double tol,
+                              const arma::mat* VuStart,
+                              const arma::mat* VeStart){
   const char* name = "solveRRBLUPMV";
   checkInput(Y, X, name);
   if(M.n_rows!=Y.n_rows){
@@ -722,9 +751,14 @@ Rcpp::List solveRRBLUPMV(const arma::mat& Y, const arma::mat& X,
   }
   MvData d = rotateData(ts.Y, Xr, M, Kn, useFactor, Ur, name);
   Kn.reset();
-  arma::mat Vu, Ve;
+  arma::mat Vu, Ve, Vu0, Ve0;
+  const bool warm = (VuStart!=nullptr) && (VeStart!=nullptr);
+  if(warm){
+    startScale(d, ts, *VuStart, *VeStart, Vu0, Ve0, name);
+  }
   int iter = 0;
-  MvEval ev = fitMv(d, Vu, Ve, maxIter, tol, iter, name);
+  MvEval ev = fitMv(d, Vu, Ve, maxIter, tol, iter, name,
+                    warm ? &Vu0 : nullptr, warm ? &Ve0 : nullptr);
   // u = (Vu (x) M')*vec(P*y) = M'*(P*y)*Vu, in the fitted units: Vu on the
   // scale of M and the traits standardized. recordPy works on the
   // normalized scale of d, where Vu is as fitted.

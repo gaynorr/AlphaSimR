@@ -2,18 +2,19 @@
 % Please edit documentation in R/GS.R
 \name{fastDeflation}
 \alias{fastDeflation}
-\title{Size of the fast mode deflation preconditioner}
+\title{Size of the deflation preconditioner}
 \usage{
-fastDeflation(nSubsample, nRecords)
+fastDeflation(nRecords, maxRank = 1000L)
 }
 \arguments{
-\item{nSubsample}{the nSubsample argument of the model}
-
 \item{nRecords}{the number of records}
+
+\item{maxRank}{the most eigenvalues deflated}
 }
 \description{
-The number of records the deflation preconditioner of the
-fast mode of \code{\link{RRBLUP}} is estimated from, and the most
+The number of records the deflation preconditioner of
+\code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
+\code{\link{RRBLUP_SCA}} with solver "cg" is estimated from, and the most
 eigenvalues it deflates. The preconditioner costs about the square of the
 number of records it is estimated from times the number of markers, and a
 cube of the number of records for its eigendecomposition, while each
@@ -21,20 +22,17 @@ iteration it saves costs the number of records times the number of
 markers, so it is estimated from five times the square root of the number
 of records. On a breeding population of 50,000 records and 20,000 markers
 that was the fastest choice, and anywhere between 1,000 and 1,500 records
-was within five percent of it. Never more records are used than nSubsample,
-the number the variance components are estimated from, or 3000 when
-nSubsample is zero. The records are evenly spaced through the population
+was within five percent of it. Never more than 3000 records are used. The
+records are evenly spaced through the population
 rather than sampled, so that the preconditioner draws no random numbers
 and supplying Vu and Ve leaves the random number stream where it was. The
-same size is used for several traits, which share one basis, and by the
-fast mode of \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
-\code{\link{RRBLUP_SCA}}, which spread it over the traits and cap the
-eigenvalues deflated at maxRank over the number of terms times traits.
+sizes are for one term and trait. A model with more spreads the records
+over the traits and caps the eigenvalues deflated at maxRank over the
+number of terms times traits.
 
-The option AlphaSimR.fastModeDeflation set to FALSE turns the deflation
-off, leaving \code{\link{RRBLUP}} unpreconditioned and the multikernel
-models with their scaling of each term and trait, and the option
-AlphaSimR.fastModeMaxRank changes the most eigenvalues deflated. Both are
-for testing and benchmarking.
+The models always call it with maxRank at its default. A maxRank of zero
+turns the deflation off, leaving the models with their scaling of each
+term and trait, which the tests reach by replacing this function for the
+length of a test.
 }
 \keyword{internal}

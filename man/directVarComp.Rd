@@ -2,35 +2,24 @@
 % Please edit documentation in R/GS.R
 \name{directVarComp}
 \alias{directVarComp}
-\title{Fixed variance components outside fast mode}
+\title{Fixed variance components of the direct route}
 \usage{
-directVarComp(Vu, Ve, varComp, model, nTerm, nTraits, lociPerChr, lociLoc)
+directVarComp(Vu, Ve, nTerm, nTraits)
 }
 \arguments{
-\item{Vu}{the Vu argument of the model}
+\item{Vu}{the supplied Vu}
 
-\item{Ve}{the Ve argument of the model}
-
-\item{varComp}{the varComp argument of the model}
-
-\item{model}{the name of the model being fitted}
+\item{Ve}{the supplied Ve}
 
 \item{nTerm}{the number of random terms of the model}
 
 \item{nTraits}{the number of traits being fitted}
-
-\item{lociPerChr}{the number of markers on each chromosome}
-
-\item{lociLoc}{the positions of the markers on their chromosomes}
 }
 \description{
 Takes the variance components supplied to a model whose
-fastMode is FALSE, as Vu and Ve or as an earlier fit in varComp, and puts
-them in the form the C++ solvers hold fixed: one variance per random term
-followed by the error variance. Returns an empty vector when none are
-supplied, in which case they are estimated by REML as usual. Holding them
-fixed is for one trait, so supplied values are refused for several, and
-both Vu and Ve must be given, because estimating one of them alone would
-ignore the other without notice.
+solver is "direct", with estVarComp FALSE, and puts them in the form the C++
+solvers hold fixed: one variance per random term followed by the error
+variance. Holding them fixed is for one trait, so they are refused for
+several.
 }
 \keyword{internal}

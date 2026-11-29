@@ -138,8 +138,10 @@ responseNames = function(traits, nResponse){
 
 #' @title Fast RR-BLUP fit
 #'
-#' @description The fast mode of \code{\link{RRBLUP}}, which solves the
-#' mixed model equations by preconditioned conjugate gradient. See
+#' @description \code{\link{RRBLUP}} with solver "cg", which solves the
+#' mixed model equations by preconditioned conjugate gradient and estimates
+#' the variance components by REML on every record, as the conjugate gradient
+#' route of \code{\link{RRBLUP_D}} does, with a single additive term. See
 #' \code{\link{RRBLUP}} for what it fits and for its arguments. simParam and
 #' nThreads have already been resolved by the caller.
 #'
@@ -151,14 +153,14 @@ responseNames = function(traits, nResponse){
 #' @param maxIter maximum number of conjugate gradient iterations
 #' @param Vu marker effect variance or covariance matrix, or NULL
 #' @param Ve error variance or covariance matrix, or NULL
-#' @param nSubsample the number of records used to estimate the variance
-#' components
+#' @param estVarComp whether the variance components are estimated, starting
+#' from Vu and Ve when they are supplied, or Vu and Ve are held fixed
 #' @param simParam an object of class \code{\link{SimParam}}
 #' @param nThreads number of threads
 #'
 #' @keywords internal
 fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
-                         Vu, Ve, nSubsample, simParam, nThreads){
+                         Vu, Ve, estVarComp, simParam, nThreads){
   # A function of the traits can return a plain vector, which has no columns
   # to count
   y = as.matrix(y)
@@ -182,42 +184,18 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
     lociLoc = simParam$snpChips[[snpChip]]@lociLoc
   }
 
-  # Sort out Vu and Ve. Both are estimated unless both are supplied.
-  estVarComp = is.null(Vu) | is.null(Ve)
-  if(estVarComp){
-    # Values are not used, but something has to be passed
-    if(nTraits>1){
-      Vu = diag(nTraits)
-      Ve = diag(nTraits)
-    }else{
-      Vu = 1
-      Ve = 1
-    }
-    subset = fastSubset(nSubsample, nrow(y))
-  }else{
-    subset = 1L
+  # The model of one additive term, fitted by the conjugate gradient route of
+  # the multikernel models. Supplied values are the start of REML, or with
+  # estVarComp FALSE are held fixed, and are then checked by the solver.
+  given = !is.null(Vu) & !is.null(Ve)
+  mk = fastMKVarComp(Vu, Ve, 1L, nTraits)
+  if(given & estVarComp){
+    checkVarComp(mk$Vu, mk$Ve)
   }
-
-  #Fit model
-  precond = fastDeflation(nSubsample, nrow(y))
-  if(nTraits>1){
-    Vu = as.matrix(Vu)
-    Ve = as.matrix(Ve)
-    if(!all(dim(Vu)==nTraits) | !all(dim(Ve)==nTraits)){
-      stop("Vu and Ve must be square matrices with one row per trait")
-    }
-    ans = callFastRRBLUP_MV(y,fixEff,pop,lociPerChr,
-                            lociLoc,Vu,Ve,maxIter,
-                            estVarComp,as.integer(subset),
-                            precond$nRecords,precond$maxRank,
-                            nThreads)
-  }else{
-    ans = callFastRRBLUP(y,fixEff,pop,lociPerChr,
-                         lociLoc,Vu,Ve,maxIter,
-                         estVarComp,as.integer(subset),
-                         precond$nRecords,precond$maxRank,
-                         nThreads)
-  }
+  precond = fastDeflation(nrow(y))
+  ans = callFastRRBLUP(y, fixEff, pop, lociPerChr, lociLoc, mk$Vu, mk$Ve,
+                       maxIter, estVarComp, given, precond$nRecords,
+                       precond$maxRank, fastRemlControl(), nThreads)
   alpha = as.matrix(ans$alpha)
 
   bv = gv = vector("list",nTraits)
@@ -258,31 +236,11 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
   return(output)
 }
 
-
-
-#' @title Records for fast mode variance components
+#' @title Size of the deflation preconditioner
 #'
-#' @description The records the fast mode of the RR-BLUP models estimates
-#' variance components on: a random subset of nSubsample records, or every
-#' record when nSubsample is zero or at least the number of records.
-#'
-#' @param nSubsample the number of records to use
-#' @param nRecords the number of records
-#'
-#' @keywords internal
-fastSubset = function(nSubsample, nRecords){
-  nSubsample = as.integer(nSubsample)
-  if((nSubsample>0L) & (nSubsample<nRecords)){
-    # Sampling here rather than in C++ keeps it under set.seed()
-    return(sort(sample.int(nRecords, nSubsample)))
-  }
-  return(seq_len(nRecords))
-}
-
-#' @title Size of the fast mode deflation preconditioner
-#'
-#' @description The number of records the deflation preconditioner of the
-#' fast mode of \code{\link{RRBLUP}} is estimated from, and the most
+#' @description The number of records the deflation preconditioner of
+#' \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
+#' \code{\link{RRBLUP_SCA}} with solver "cg" is estimated from, and the most
 #' eigenvalues it deflates. The preconditioner costs about the square of the
 #' number of records it is estimated from times the number of markers, and a
 #' cube of the number of records for its eigendecomposition, while each
@@ -290,37 +248,55 @@ fastSubset = function(nSubsample, nRecords){
 #' markers, so it is estimated from five times the square root of the number
 #' of records. On a breeding population of 50,000 records and 20,000 markers
 #' that was the fastest choice, and anywhere between 1,000 and 1,500 records
-#' was within five percent of it. Never more records are used than nSubsample,
-#' the number the variance components are estimated from, or 3000 when
-#' nSubsample is zero. The records are evenly spaced through the population
+#' was within five percent of it. Never more than 3000 records are used. The
+#' records are evenly spaced through the population
 #' rather than sampled, so that the preconditioner draws no random numbers
 #' and supplying Vu and Ve leaves the random number stream where it was. The
-#' same size is used for several traits, which share one basis, and by the
-#' fast mode of \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
-#' \code{\link{RRBLUP_SCA}}, which spread it over the traits and cap the
-#' eigenvalues deflated at maxRank over the number of terms times traits.
+#' sizes are for one term and trait. A model with more spreads the records
+#' over the traits and caps the eigenvalues deflated at maxRank over the
+#' number of terms times traits.
 #'
-#' The option AlphaSimR.fastModeDeflation set to FALSE turns the deflation
-#' off, leaving \code{\link{RRBLUP}} unpreconditioned and the multikernel
-#' models with their scaling of each term and trait, and the option
-#' AlphaSimR.fastModeMaxRank changes the most eigenvalues deflated. Both are
-#' for testing and benchmarking.
+#' The models always call it with maxRank at its default. A maxRank of zero
+#' turns the deflation off, leaving the models with their scaling of each
+#' term and trait, which the tests reach by replacing this function for the
+#' length of a test.
 #'
-#' @param nSubsample the nSubsample argument of the model
 #' @param nRecords the number of records
+#' @param maxRank the most eigenvalues deflated
 #'
 #' @keywords internal
-fastDeflation = function(nSubsample, nRecords){
-  maxRank = getOption("AlphaSimR.fastModeMaxRank", 1000L)
-  if(isFALSE(getOption("AlphaSimR.fastModeDeflation"))){
-    maxRank = 0L
-  }
-  nSubsample = as.integer(nSubsample)
-  if(nSubsample<=0L){
-    nSubsample = 3000L
-  }
-  nPrecond = min(nSubsample, nRecords, round(5*sqrt(nRecords)))
+fastDeflation = function(nRecords, maxRank=1000L){
+  nPrecond = min(3000, nRecords, round(5*sqrt(nRecords)))
   return(list(nRecords=as.integer(nPrecond), maxRank=as.integer(maxRank)))
+}
+
+#' @title Settings of the REML fit on every record
+#'
+#' @description The settings that the conjugate gradient route of
+#' \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
+#' \code{\link{RRBLUP_SCA}} passes to C++ for the REML fit of one trait on
+#' every record. The models always call it with its defaults.
+#'
+#' The other values are for the tests, which reach them by replacing this
+#' function for the length of a test. Exact traces form and invert a square
+#' matrix of the records, so they are only for small populations, and give
+#' a reference free of Monte Carlo error. The report of each iteration lets
+#' a test count them, and the standard step is what the augmented one is
+#' checked against.
+#'
+#' @param nMC the number of Monte Carlo samples
+#' @param maxIter the most REML iterations
+#' @param exact whether the traces are worked out exactly instead
+#' @param verbose whether each iteration is reported
+#' @param tol the tolerance of the test of convergence
+#' @param augmented whether the step is the augmented one rather than the
+#' standard one
+#'
+#' @keywords internal
+fastRemlControl = function(nMC=5L, maxIter=20L, exact=FALSE, verbose=FALSE,
+                           tol=1e-2, augmented=TRUE){
+  return(c(nMC, maxIter, as.numeric(exact), as.numeric(verbose), tol,
+           as.numeric(augmented)))
 }
 
 #' @title Variance components from an earlier fit
@@ -371,35 +347,32 @@ varCompFromFit = function(varComp, Vu, Ve, model, nTraits, lociPerChr,
   return(list(Vu=varComp@Vu, Ve=varComp@Ve))
 }
 
-#' @title Fixed variance components outside fast mode
+#' @title Variance components supplied to a model
 #'
-#' @description Takes the variance components supplied to a model whose
-#' fastMode is FALSE, as Vu and Ve or as an earlier fit in varComp, and puts
-#' them in the form the C++ solvers hold fixed: one variance per random term
-#' followed by the error variance. Returns an empty vector when none are
-#' supplied, in which case they are estimated by REML as usual. Holding them
-#' fixed is for one trait, so supplied values are refused for several, and
-#' both Vu and Ve must be given, because estimating one of them alone would
-#' ignore the other without notice.
+#' @description Takes the variance components supplied to a model, as Vu and
+#' Ve or as an earlier fit in varComp, and checks them against estVarComp.
+#' With estVarComp TRUE they are the values REML starts from, and with
+#' estVarComp FALSE they are held fixed, so they must then be supplied. Vu
+#' and Ve go together, because one of them alone would be ignored without
+#' notice.
 #'
 #' @param Vu the Vu argument of the model
 #' @param Ve the Ve argument of the model
 #' @param varComp the varComp argument of the model
+#' @param estVarComp the estVarComp argument of the model
 #' @param model the name of the model being fitted
-#' @param nTerm the number of random terms of the model
 #' @param nTraits the number of traits being fitted
 #' @param lociPerChr the number of markers on each chromosome
 #' @param lociLoc the positions of the markers on their chromosomes
 #'
+#' @return A list with Vu and Ve, both NULL when none were supplied, and
+#' given, whether they were.
+#'
 #' @keywords internal
-directVarComp = function(Vu, Ve, varComp, model, nTerm, nTraits, lociPerChr,
-                         lociLoc){
-  if(is.null(Vu) & is.null(Ve) & is.null(varComp)){
-    return(numeric(0))
-  }
-  if(nTraits>1){
-    stop("Vu, Ve and varComp can be supplied for several traits only when ",
-         "fastMode is TRUE")
+suppliedVarComp = function(Vu, Ve, varComp, estVarComp, model, nTraits,
+                           lociPerChr, lociLoc){
+  if(!isTRUE(estVarComp) & !isFALSE(estVarComp)){
+    stop("estVarComp must be TRUE or FALSE")
   }
   if(!is.null(varComp)){
     vc = varCompFromFit(varComp, Vu, Ve, model, nTraits, lociPerChr,
@@ -407,8 +380,95 @@ directVarComp = function(Vu, Ve, varComp, model, nTerm, nTraits, lociPerChr,
     Vu = vc$Vu
     Ve = vc$Ve
   }
-  if(is.null(Vu) | is.null(Ve)){
-    stop("supply both Vu and Ve, or neither to estimate them")
+  if(xor(is.null(Vu), is.null(Ve))){
+    stop("supply both Vu and Ve, or neither")
+  }
+  given = !is.null(Vu)
+  if(!estVarComp & !given){
+    stop("estVarComp is FALSE, so the variance components to hold fixed ",
+         "must be supplied, as an earlier fit in varComp or as Vu and Ve")
+  }
+  return(list(Vu=Vu, Ve=Ve, given=given))
+}
+
+#' @title Check supplied starting values
+#'
+#' @description Stops unless every matrix in Vu, one per random term, is a
+#' positive semidefinite covariance matrix and Ve a positive definite one,
+#' allowing for rounding. A variance of zero is accepted, as REML often
+#' estimates for a dominance or SCA term. Used for the values REML starts
+#' from; values held fixed are checked by the solvers that use them.
+#'
+#' @param Vu a list of square matrices, one per random term
+#' @param Ve a square matrix
+#'
+#' @keywords internal
+checkVarComp = function(Vu, Ve){
+  isCov = function(V, strict){
+    V = as.matrix(V)
+    if((nrow(V)!=ncol(V)) || any(!is.finite(V))){
+      return(FALSE)
+    }
+    val = eigen(0.5*(V+t(V)), symmetric=TRUE, only.values=TRUE)$values
+    tolV = sqrt(.Machine$double.eps)*max(abs(val), 0)
+    if(strict){
+      return(all(val>tolV))
+    }
+    return(all(val>=-tolV))
+  }
+  if(!all(vapply(Vu, isCov, logical(1), strict=FALSE)) ||
+     !isCov(Ve, TRUE)){
+    stop("Vu must not be negative, or for several traits positive ",
+         "semidefinite, and Ve must be positive, or positive definite")
+  }
+  invisible(NULL)
+}
+
+#' @title Starting values of the direct route
+#'
+#' @description Puts variance components supplied to a model whose solver
+#' is "direct", with estVarComp TRUE, in the form its C++ solver starts REML
+#' from: a list with one nTraits by nTraits matrix per random term and an
+#' nTraits by nTraits matrix. Returns an empty list and matrix when none
+#' were supplied, and the solver then uses its own starting values. A term
+#' at zero is allowed, and the solver raises it a little so that REML can
+#' move off it.
+#'
+#' @param vc the result of \code{\link{suppliedVarComp}}
+#' @param nTerm the number of random terms of the model
+#' @param nTraits the number of traits being fitted
+#' @param estVarComp the estVarComp argument of the model. When it is
+#' FALSE, the values are held fixed instead, and nothing is returned to
+#' start from.
+#'
+#' @keywords internal
+directStart = function(vc, nTerm, nTraits, estVarComp){
+  if(!vc$given | !estVarComp){
+    return(list(Vu=list(), Ve=matrix(0, 0, 0)))
+  }
+  mk = fastMKVarComp(vc$Vu, vc$Ve, nTerm, nTraits)
+  checkVarComp(mk$Vu, mk$Ve)
+  return(list(Vu=mk$Vu, Ve=mk$Ve))
+}
+
+#' @title Fixed variance components of the direct route
+#'
+#' @description Takes the variance components supplied to a model whose
+#' solver is "direct", with estVarComp FALSE, and puts them in the form the C++
+#' solvers hold fixed: one variance per random term followed by the error
+#' variance. Holding them fixed is for one trait, so they are refused for
+#' several.
+#'
+#' @param Vu the supplied Vu
+#' @param Ve the supplied Ve
+#' @param nTerm the number of random terms of the model
+#' @param nTraits the number of traits being fitted
+#'
+#' @keywords internal
+directVarComp = function(Vu, Ve, nTerm, nTraits){
+  if(nTraits>1){
+    stop("variance components can be held fixed for several traits only ",
+         "when solver is \"cg\"")
   }
   Vu = unlist(fastMKVarComp(Vu, Ve, nTerm, 1L)$Vu)
   Ve = as.numeric(Ve)
@@ -438,13 +498,14 @@ numberedDeprecation = function(old, new, vu){
   return(paste0(
     old, " is deprecated. To hold the variance components fixed, pass an ",
     "earlier fit to ", new, " as varComp, or call ", new, " with Vu=", vu,
-    " and Ve=Ve. To estimate them, call ", new, " without them. See help(\"",
+    " and Ve=Ve, and estVarComp=FALSE. To estimate them, call ", new,
+    " without them, or with them as the values to start from. See help(\"",
     old, "\")."))
 }
 
 #' @title Variance components for a fast multikernel model
 #'
-#' @description Puts Vu and Ve in the form the fast mode of
+#' @description Puts Vu and Ve in the form the conjugate gradient route of
 #' \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
 #' \code{\link{RRBLUP_SCA}} passes to C++: a list with one nTraits by nTraits
 #' matrix per random term, and an nTraits by nTraits matrix. For one trait,
@@ -502,115 +563,6 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
   return(list(est=FALSE, Vu=Vu, Ve=unname(as.matrix(Ve))))
 }
 
-#' @title Costs of the two routes of a genomic selection model
-#'
-#' @description Estimates of the work done by the direct route of a model
-#' and by its fast route, in floating point operations, for deciding which is
-#' faster. Only the terms that grow fastest are counted, so the estimates are
-#' rough, but they only have to rank the two routes.
-#'
-#' The direct route of the multikernel models is a REML fit on every record,
-#' costed as useCoefficientSide in src/mme.h costs it, on whichever of the
-#' variance matrix of the records and Henderson's equations is cheaper. The
-#' fast route is the same fit on nSubsample records, given each term's codes
-#' or, with more markers than records in the subset, a factor of their cross
-#' product, plus the conjugate gradient solve on every record. The direct
-#' route of RRBLUP forms and decomposes the smaller of the two cross products
-#' of the markers, and its fast route does the same on the subset.
-#'
-#' The cost of the solve was measured against the REML fits it is compared
-#' with, at 20,000 records and 2,000 markers: about 2,500 operations per
-#' record, marker and term, growing with about the square root of the number
-#' of traits, because the traits share the reads of the genotypes.
-#'
-#' @param model the name of the model's function
-#' @param nInd the number of records
-#' @param nMarker the number of markers
-#' @param nTraits the number of traits
-#' @param nFixEff the number of fixed effect levels
-#' @param nSubsample the number of records in the subset
-#'
-#' @keywords internal
-fastModeCosts = function(model, nInd, nMarker, nTraits, nFixEff, nSubsample){
-  n = as.double(nInd)
-  m = as.double(nMarker)
-  nT = as.double(nTraits)
-  q = as.double(nFixEff)
-  nSub = as.double(nSubsample)
-  remlCost = function(nRec, nCoef, nPar){
-    nEval = 10
-    recordSide = nEval*(nRec^3+nRec^2*nCoef)
-    coefficientSide = nRec*nCoef^2+nEval*(nCoef^3+nRec*nCoef*(nPar+2))
-    return(min(recordSide, coefficientSide))
-  }
-  cgCost = function(nKernel){
-    return(2500*n*m*nKernel*sqrt(nT))
-  }
-  if(model=="RRBLUP"){
-    s = min(n, m)
-    sSub = min(nSub, m)
-    # Forming the cross product, and its eigendecomposition with vectors
-    direct = n*m*s+10*s^3
-    fast = nSub*m*sSub+10*sSub^3+cgCost(1)
-  }else{
-    nKernel = if(model=="RRBLUP_SCA") 3 else 2
-    if(model!="RRBLUP_GCA"){
-      # The summed dominance codes
-      q = q+1
-    }
-    nPar = (nKernel+1)*nT*(nT+1)/2
-    direct = remlCost(n*nT, nT*(q+nKernel*m), nPar)
-    mSub = min(m, nSub)
-    fast = remlCost(nSub*nT, nT*(q+nKernel*mSub), nPar)+cgCost(nKernel)
-    if(m>=nSub){
-      # Each term's cross product on the subset, which the REML fit is given
-      # in place of the codes
-      fast = fast+nKernel*nSub^2*m
-    }
-  }
-  return(list(direct=direct, fast=fast))
-}
-
-#' @title Whether a model takes its fast route
-#'
-#' @description fastMode asks for the fast route of a model, which is taken
-#' when it is expected to be faster than the direct route. Supplied Vu and Ve
-#' always take it, because the direct route cannot use them. A subset of
-#' every record never does, because the fast route would then repeat the
-#' direct route's REML fit and add the solve to it. Otherwise the fast route
-#' is taken when its cost from \code{\link{fastModeCosts}} is less than half
-#' that of the direct route. The margin allows for the REML fit on the subset,
-#' whose number of iterations varies, taking longer than its estimate, as it
-#' did by up to half again in the measurements. Setting the
-#' option AlphaSimR.fastModeRoute to "fast" always takes the fast route,
-#' which the tests use to exercise it on small populations.
-#'
-#' @param model the name of the model's function
-#' @param Vu the supplied marker effect variances, or NULL
-#' @param Ve the supplied error variance, or NULL
-#' @param nInd the number of records
-#' @param nMarker the number of markers
-#' @param nTraits the number of traits
-#' @param nFixEff the number of fixed effect levels
-#' @param nSubsample the number of records in the subset
-#'
-#' @keywords internal
-useFastRoute = function(model, Vu, Ve, nInd, nMarker, nTraits, nFixEff,
-                        nSubsample){
-  if(!is.null(Vu) & !is.null(Ve)){
-    return(TRUE)
-  }
-  if(identical(getOption("AlphaSimR.fastModeRoute"), "fast")){
-    return(TRUE)
-  }
-  nSubsample = as.integer(nSubsample)
-  if((nSubsample<=0L) | (nSubsample>=nInd)){
-    return(FALSE)
-  }
-  costs = fastModeCosts(model, nInd, nMarker, nTraits, nFixEff, nSubsample)
-  return(costs$fast<0.5*costs$direct)
-}
-
 #' @title RR-BLUP Model
 #'
 #' @description
@@ -638,12 +590,13 @@ useFastRoute = function(model, Vu, Ve, nInd, nMarker, nTraits, nFixEff,
 #' \subsection{One trait}{
 #' When traits gives a single trait, or is a function returning a single
 #' value, \eqn{u \sim N(0, I\sigma^2_u)} and \eqn{e \sim N(0, I\sigma^2_e)}.
-#' REML is reduced to a one dimensional search over the ratio of the two
-#' variances using the spectral approach of FaST-LMM
+#' With solver "direct", REML is reduced to a one dimensional search over the
+#' ratio of the two variances using the spectral approach of FaST-LMM
 #' \insertCite{lippert2011FaST}{AlphaSimR}. One eigendecomposition, of
 #' whichever of the marker and record cross products is smaller, supplies
 #' the likelihood, the fixed effects and the marker effects, so the model is
-#' fitted without iteration and maxIter is not used.
+#' fitted without iteration and maxIter is not used. With solver "cg" it is
+#' fitted as described under conjugate gradient below.
 #' }
 #'
 #' \subsection{Several traits}{
@@ -651,7 +604,8 @@ useFastRoute = function(model, Vu, Ve, nInd, nMarker, nTraits, nFixEff,
 #' multiple trait model. The effects of each marker on the traits have an
 #' unstructured covariance matrix \eqn{V_u}, the errors of each record have an
 #' unstructured covariance matrix \eqn{V_e}, and markers and records are
-#' independent of each other. These matrices are estimated by REML using the
+#' independent of each other. With solver "direct", these matrices are estimated
+#' by REML using the
 #' algorithm of \insertCite{zhou2014Efficient;textual}{AlphaSimR}, which
 #' rotates the records by an eigendecomposition of the markers and the traits
 #' by a transformation that diagonalizes \eqn{V_u} and \eqn{V_e} together, so
@@ -663,11 +617,11 @@ useFastRoute = function(model, Vu, Ve, nInd, nMarker, nTraits, nFixEff,
 #' covariance matrices.
 #' }
 #'
-#' \subsection{Fast mode}{
-#' Setting fastMode to TRUE gives a fast and low memory alternative for
-#' training populations too large to fit directly. It fits the same model and
-#' is used only where it is expected to be faster, see fastMode. The mixed
-#' model equations are then solved by preconditioned conjugate gradient,
+#' \subsection{Conjugate gradient}{
+#' With solver "cg", the default, the model is fitted fast and in little
+#' memory, also on training populations too large to fit directly. It fits
+#' the same model as solver "direct" does.
+#' The mixed model equations are then solved by preconditioned conjugate gradient,
 #' iterating over the genotypes rather than over a stored coefficient matrix
 #' \insertCite{stranden1999Solving}{AlphaSimR}. Neither the coefficient
 #' matrix nor a numeric copy of the genotypes is formed, so memory use stays
@@ -689,39 +643,46 @@ useFastRoute = function(model, Vu, Ve, nInd, nMarker, nTraits, nFixEff,
 #' which estimates the eigenvectors from a random sketch instead. It changes
 #' how quickly the iteration converges, not the solution it converges to.
 #'
-#' For several traits, every trait must be recorded on every individual. The
-#' traits are separated by a canonical transformation, which is exact when
-#' every trait is recorded and they share their fixed effects, and the
-#' transformed traits are solved together by conjugate gradient, each with
-#' its own recurrence and test of convergence. The transformed traits share
-#' the eigenvectors of the deflation, which are estimated once, for the
-#' transformed trait with the largest ratio of genetic to error variance,
-#' since it has the most eigenvalues to deflate. Each iteration costs about as
-#' much as one iteration for each trait on its own, so a fit to several
-#' traits takes about as long as fitting them one at a time, while the memory
-#' used stays close to the size of the genotypes.
+#' For several traits, every trait must be recorded on every individual, and
+#' the effects of every trait are solved for together as one system.
 #'
-#' Variance components are estimated by REML when they are not supplied,
-#' with the same method as outside fast mode. REML needs a matrix
-#' decomposition whose cost is the square of the number of records in memory
-#' and their cube in time, which is what fast mode is built to avoid, so the
-#' estimate is taken from a random subset of the records set by nSubsample.
-#' Variance components are nuisance parameters for genomic prediction and are
-#' estimated far more precisely than a breeding program needs, so a subset
-#' of several thousand records gives values good enough to shrink with. The
-#' marker effects are always solved for using every record.
+#' The model is fitted as \code{\link{RRBLUP_D}} fits its own with solver
+#' "cg", with a single additive term. Unless they are held fixed, the
+#' variance components are estimated by average information REML on every
+#' record, with every solve done by conjugate gradient. The traces REML needs
+#' are estimated by Monte Carlo from five sets of records simulated from the
+#' model, drawn once per fit from the simulation's random numbers, so a fit
+#' is repeated exactly by \code{set.seed}, whatever nThreads is. The
+#' estimates carry the Monte Carlo error of five samples, but the predictions
+#' barely do: on 5,000 to 50,000 records with 4,000 markers, and 5,000 with
+#' 20,000, the estimated breeding values correlated with those of the
+#' direct fit above 0.99999. Solver "direct" is the faster when the records far
+#' outnumber the markers, as they do with 4,000 markers and 50,000 records,
+#' where it took 9 seconds and solver "cg" 14, but its memory grows with
+#' the square of the smaller of the two.
+#'
+#' The variance components can instead be estimated on a subset of the
+#' records, which costs less time on a large training population: fit the
+#' model to the subset, and then to every record with that fit as varComp
+#' and estVarComp FALSE.
 #' }
 #'
-#' \subsection{Known variance components}{
-#' Retraining a model whose variance components are already known, for
-#' example from an earlier fit in the same simulation, needs only the solve
-#' for the marker effects. Pass the earlier fit as varComp, or give Vu and Ve.
-#' With fastMode TRUE the solve is by fast mode, for any number of traits.
-#' With fastMode FALSE the mixed model equations of one trait are solved
-#' directly, written on whichever of the markers and the records is the
-#' smaller, so the result is exact rather than to the tolerance of an
-#' iterative solver. This takes the place of \code{\link{RRBLUP2}} with
-#' useEM FALSE, which is deprecated.
+#' \subsection{Starting from an earlier fit}{
+#' A model refitted to a population much like the one it was last fitted to,
+#' such as the next cycle of a breeding program, can be given the earlier
+#' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+#' starts from those values instead of its own, and reaches the same
+#' estimates. With solver "direct" the REML of one trait searches over the ratio
+#' of the two variances and takes no starting value, so there the values are
+#' not used for one trait.
+#'
+#' With estVarComp FALSE the values are held fixed, and only the marker
+#' effects are solved for. With solver "cg" the solve is by conjugate
+#' gradient, for any number of traits. With solver "direct" the mixed model
+#' equations of one trait are solved directly, written on whichever of the
+#' markers and the records is the smaller, so the result is exact rather
+#' than to the tolerance of an iterative solver. This takes the place of
+#' \code{\link{RRBLUP2}} with useEM FALSE, which is deprecated.
 #' }
 #'
 #' @param pop a \code{\link{Pop-class}} to serve as the training population
@@ -735,39 +696,31 @@ useFastRoute = function(model, Vu, Ve, nInd, nMarker, nTraits, nFixEff,
 #' @param useQtl should QTL genotypes be used instead of a SNP chip.
 #' If TRUE, snpChip specifies which trait's QTL to use, and thus these
 #' QTL may not match the QTL underlying the phenotype supplied in traits.
-#' @param maxIter maximum number of iterations. In fast mode, it limits the
-#' iterations of the conjugate gradient solver. Otherwise it is only used
+#' @param maxIter maximum number of iterations. With solver "cg", it limits
+#' the iterations of the conjugate gradient solver. Otherwise it is only used
 #' when the number of traits is greater than 1, and limits the iterations of
 #' the REML fit of the multiple trait model.
-#' @param fastMode should the model be solved by preconditioned conjugate
-#' gradient where that is expected to be faster, as it is for large training
-#' populations. The cost of both ways of fitting the model is estimated from
-#' the numbers of records, markers, traits and nSubsample, and fast mode is
-#' used only when its cost is less than half that of the default, and never
-#' when nSubsample covers every record. Otherwise the model is fitted as it
-#' is when fastMode is FALSE, with the same result. Supplying Vu and Ve
-#' with fastMode TRUE always uses fast mode. See details.
+#' @param solver how the model is solved. The default, "cg", solves it by
+#' preconditioned conjugate gradient, which needs far less memory, and
+#' estimates the variance components by REML with Monte Carlo traces.
+#' "direct" fits it directly, from an eigendecomposition of the markers or
+#' the records, gives the exact REML estimates, and is the faster when the
+#' records far outnumber the markers. See details.
 #' @param Vu marker effect variance, or for several traits the covariance
-#' matrix of the marker effects among traits. If value is NULL, this and Ve
-#' are estimated by REML. When supplied with Ve, the marker effects are
-#' solved for with the variance components held fixed: by fast mode when
-#' fastMode is TRUE, and directly otherwise, which is for one trait only. See
-#' details.
+#' matrix of the marker effects among traits. Supplied with Ve, it is the
+#' value REML starts from, or with estVarComp FALSE the value held fixed. If
+#' value is NULL, REML uses its own starting values. See details.
 #' @param Ve error variance, or for several traits the covariance matrix of
-#' the errors among traits, which must be positive definite. If value is
-#' NULL, this and Vu are estimated by REML. See Vu and details.
-#' @param nSubsample the number of records used to estimate the variance
-#' components when fastMode is TRUE. Ignored when Vu and Ve are supplied, and
-#' when fastMode is FALSE. A value of zero uses every record, which is only
-#' advisable for small training populations, because the memory needed grows
-#' with the square of this value. Smaller subsets bias the estimates
-#' downward as well as making them noisier, and the default of 5000 keeps
-#' the marker variance well away from zero even at low heritability.
+#' the errors among traits, which must be positive definite. It is supplied
+#' together with Vu; see Vu.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
-#' taken in place of supplying them, so that only the marker effects are
-#' solved for. Not used together with Vu and Ve. The fit must be of RRBLUP
-#' or RRBLUP2, to the same number of traits, on the same markers. See Vu and
-#' the genomic selection vignette.
+#' taken in place of supplying them. Not used together with Vu and Ve. The
+#' fit must be of RRBLUP or RRBLUP2, to the same number of traits, on the
+#' same markers. See Vu, estVarComp and the genomic selection vignette.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and solves
+#' only for the marker effects, so they must be supplied. See details.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -800,22 +753,31 @@ useFastRoute = function(model, Vu, Ve, nInd, nMarker, nTraits, nFixEff,
 #' #Evaluate accuracy
 #' cor(gv(pop), ebv(pop))
 #'
-#' #Run GS model in fast mode
-#' ans = RRBLUP(pop, fastMode=TRUE, simParam=SP)
+#' #Run GS model directly
+#' ans = RRBLUP(pop, solver="direct", simParam=SP)
 #'
-#' #Refit in fast mode, taking the variance components from that fit
-#' ans = RRBLUP(pop, fastMode=TRUE, varComp=ans, simParam=SP)
+#' #Refit by conjugate gradient with the variance components of that fit
+#' #held fixed
+#' ans = RRBLUP(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #'
 #' #Refit directly with the same variance components held fixed
-#' ans = RRBLUP(pop, varComp=ans, simParam=SP)
+#' ans = RRBLUP(pop, solver="direct", varComp=ans, estVarComp=FALSE,
+#'              simParam=SP)
 #'
 #' @export
 RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
                   useQtl=FALSE, maxIter=1000L,
                   simParam=NULL, nThreads=NULL, ...,
-                  fastMode=FALSE, Vu=NULL, Ve=NULL, nSubsample=5000L,
-                  varComp=NULL){
+                  solver=c("cg", "direct"), Vu=NULL, Ve=NULL,
+                  varComp=NULL, estVarComp=TRUE){
   simParam = getSimParam(simParam)
+  # direct, which solver replaced, would otherwise go into ... unnoticed
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver)
+  direct = (solver=="direct")
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -825,30 +787,20 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,...)
 
-  # Variance components supplied outside fast mode are held fixed by the
-  # direct solver below. In fast mode they are passed to the fast route,
-  # which supplying them always takes.
-  fixedVc = numeric(0)
-  if(fastMode){
-    if(useQtl){
-      chip = simParam$traits[[snpChip]]
-    }else{
-      chip = simParam$snpChips[[snpChip]]
-    }
-    nLoci = chip@nLoci
-    if(!is.null(varComp)){
-      vc = varCompFromFit(varComp, Vu, Ve, "RRBLUP", NCOL(y),
-                          chip@lociPerChr, chip@lociLoc)
-      Vu = vc$Vu
-      Ve = vc$Ve
-    }
-    if(useFastRoute("RRBLUP", Vu, Ve, NROW(y), nLoci, NCOL(y),
-                    length(unique(pop@fixEff)), nSubsample)){
-      return(fitFastRRBLUP(pop=pop, y=y, traits=traits, snpChip=snpChip,
-                           useQtl=useQtl, maxIter=maxIter, Vu=Vu, Ve=Ve,
-                           nSubsample=nSubsample, simParam=simParam,
-                           nThreads=nThreads))
-    }
+  # Supplied variance components are held fixed with estVarComp FALSE, and
+  # are otherwise the values REML starts from
+  if(useQtl){
+    chip = simParam$traits[[snpChip]]
+  }else{
+    chip = simParam$snpChips[[snpChip]]
+  }
+  vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP", NCOL(y),
+                       chip@lociPerChr, chip@lociLoc)
+  if(!direct){
+    return(fitFastRRBLUP(pop=pop, y=y, traits=traits, snpChip=snpChip,
+                         useQtl=useQtl, maxIter=maxIter, Vu=vc$Vu, Ve=vc$Ve,
+                         estVarComp=estVarComp, simParam=simParam,
+                         nThreads=nThreads))
   }
   # A function of the traits can return a plain vector, which has no columns
   # to count
@@ -867,15 +819,20 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
     lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
     lociLoc = simParam$snpChips[[snpChip]]@lociLoc
   }
-  if(!fastMode){
-    fixedVc = directVarComp(Vu, Ve, varComp, "RRBLUP", 1L, ncol(y),
-                            lociPerChr, lociLoc)
+  fixedVc = numeric(0)
+  if(!estVarComp){
+    fixedVc = directVarComp(vc$Vu, vc$Ve, 1L, ncol(y))
   }
+  # A start is checked for one trait too, although the REML of one trait
+  # below is a one dimensional search that takes no starting value, so that
+  # values refused for several traits are refused for one
+  start = directStart(vc, 1L, ncol(y), estVarComp)
 
   #Fit model
   if(ncol(y)>1){
+    VuStart = if(length(start$Vu)>0) start$Vu[[1]] else matrix(0, 0, 0)
     ans = callRRBLUP_MV(y, fixEff, pop, lociPerChr,
-                        lociLoc, maxIter, nThreads)
+                        lociLoc, maxIter, nThreads, VuStart, start$Ve)
   }else{
     ans = callRRBLUP(y, fixEff, pop, lociPerChr, lociLoc,
                      nThreads, fixedVc)
@@ -973,10 +930,10 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
 #' \subsection{Replacing it}{
 #' RRBLUP2 was for retraining a model cheaply when the variance components
 #' are already known. \code{\link{RRBLUP}} now does the same: called with Vu
-#' and Ve, or with an earlier fit as varComp, and fastMode FALSE, it solves
-#' the mixed model equations directly and gives the same result, to
-#' rounding, as RRBLUP2 with useEM FALSE. With fastMode TRUE it does so for
-#' several traits as well.
+#' and Ve, or with an earlier fit as varComp, estVarComp FALSE and solver
+#' "direct", it solves the mixed model equations directly and gives the same
+#' result, to rounding, as RRBLUP2 with useEM FALSE. With solver "cg" it
+#' does so for several traits as well.
 #'
 #' When the variance components are unknown, use \code{\link{RRBLUP}}
 #' without them. RRBLUP2 estimates them with the EM algorithm, which is
@@ -1030,7 +987,7 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model, then refit with its variance components held fixed,
 #' #which replaces RRBLUP2 with useEM=FALSE
 #' ans = RRBLUP(pop, simParam=SP)
-#' ans = RRBLUP(pop, Vu=ans@Vu, Ve=ans@Ve, simParam=SP)
+#' ans = RRBLUP(pop, Vu=ans@Vu, Ve=ans@Ve, estVarComp=FALSE, simParam=SP)
 #' pop = setEBV(pop, ans, simParam=SP)
 #'
 #' #Evaluate accuracy
@@ -1146,40 +1103,35 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param useQtl should QTL genotypes be used instead of a SNP chip.
 #' If TRUE, snpChip specifies which trait's QTL to use, and thus these
 #' QTL may not match the QTL underlying the phenotype supplied in traits.
-#' @param maxIter maximum number of iterations. In fast mode, it limits the
-#' iterations of the conjugate gradient solver, and NULL gives 1000.
+#' @param maxIter maximum number of iterations. With solver "cg", it limits
+#' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
-#' @param fastMode should the model be solved by preconditioned conjugate
-#' gradient where that is expected to be faster, as it is for large training
-#' populations. The cost of both ways of fitting the model is estimated from
-#' the numbers of records, markers, traits and nSubsample, and fast mode is
-#' used only when its cost is less than half that of the default, and never
-#' when nSubsample covers every record. Otherwise the model is fitted as it
-#' is when fastMode is FALSE, with the same result. Supplying Vu and Ve
-#' with fastMode TRUE always uses fast mode. See details.
+#' @param solver how the model is solved. The default, "cg", solves it by
+#' preconditioned conjugate gradient, which needs far less memory and is
+#' faster for most training populations, and estimates the variance
+#' components by REML with Monte Carlo traces. "direct" fits it directly, on
+#' the variance matrix of the records or Henderson's mixed model equations,
+#' gives the exact REML estimates, is the more accurate on a few thousand
+#' records or fewer, and is the faster with few markers and many records.
+#' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
-#' in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
-#' REML. When supplied with Ve, the marker effects are solved for with the
-#' variance components held fixed: by fast mode when fastMode is TRUE, and
-#' directly otherwise, which is for one trait only. See details.
+#' in the Vu slot of a fit. Supplied with Ve, it is the value REML starts
+#' from, or with estVarComp FALSE the value held fixed. If value is NULL,
+#' REML uses its own starting values. See details.
 #' @param Ve the error variance, or for several traits the covariance matrix
-#' of the errors among traits, which must be positive definite. If value is
-#' NULL, this and Vu are estimated by REML. See Vu and details.
-#' @param nSubsample the number of records used to estimate the variance
-#' components when fastMode is TRUE. Ignored when Vu and Ve are supplied, and
-#' when fastMode is FALSE. A value of zero uses every record, which is only
-#' advisable for small training populations. The default of 10000 is larger
-#' than for \code{\link{RRBLUP}}, because a smaller subset can estimate the
-#' additive variance as zero at low heritability, which leaves the term out
-#' of the model. The dominance variance is often estimated as zero whatever
-#' the size of the subset, because it is small.
+#' of the errors among traits, which must be positive definite. It is
+#' supplied together with Vu; see Vu.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
-#' taken in place of supplying them, so that only the marker effects are
-#' solved for. Not used together with Vu and Ve. The fit must be of this
-#' model or of its counterpart ending in 2, to the same number of traits, on
-#' the same markers. See Vu and the genomic selection vignette.
+#' taken in place of supplying them. Not used together with Vu and Ve. The
+#' fit must be of this model or of its counterpart ending in 2, to the same
+#' number of traits, on the same markers. See Vu, estVarComp and the genomic
+#' selection vignette.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and solves
+#' only for the marker effects, so they must be supplied. See details.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -1235,33 +1187,69 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' and columns named "a:trait" and "d:trait".
 #' }
 #'
-#' \subsection{Fast mode}{
-#' Setting fastMode to TRUE gives a fast and low memory alternative for
-#' training populations too large to fit directly. It is used only where it
-#' is expected to be faster, see fastMode. The mixed model equations
-#' of every random term and trait are then solved together by preconditioned
+#' \subsection{Conjugate gradient}{
+#' With solver "cg", the default, the model is fitted fast and in little
+#' memory, also on training populations too large to fit directly. The mixed
+#' model equations
+#' of every random term and trait are solved together by preconditioned
 #' conjugate gradient, iterating over the genotypes rather than over a stored
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 #' use stays close to the size of the genotypes. The preconditioner scales
 #' each term and trait and deflates the largest eigenvalues of the
-#' equations, as in the fast mode of \code{\link{RRBLUP}}, with the
+#' equations, as \code{\link{RRBLUP}} does with solver "cg", with the
 #' eigenvectors estimated from the codes of every term on a subset of the
-#' records. The variance components are
-#' estimated by REML on a random subset of the records, set by nSubsample,
-#' with the same method as outside fast mode, unless Vu and Ve are supplied,
-#' and the marker effects are always solved for using every record. Given the
-#' variance components, the result is the BLUP of the same model that is
-#' fitted when fastMode is FALSE.
+#' records. Given the variance components, the result is the BLUP of the
+#' same model that is fitted when solver is "direct".
+#'
+#' The variance components are estimated by average information REML on
+#' every record, with every solve done by conjugate gradient, unless they
+#' are held fixed with estVarComp FALSE; supplied Vu and Ve otherwise only
+#' start the REML. REML needs traces of the inverse of the mixed model
+#' equations, which conjugate gradient does not give, so they are estimated
+#' by Monte Carlo: five sets of records of every trait are simulated from
+#' the model, drawn once per fit, and solved for along with the records at
+#' every iteration. The simulated records are drawn from the simulation's
+#' random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
+#' nThreads is. For several traits, each covariance matrix is kept positive
+#' semidefinite, so a genetic correlation of one, or a term with no
+#' variance, is reached without leaving the parameter space. The estimates
+#' carry the Monte Carlo error of five samples, and so differ a little from
+#' those of the direct fit, but the predictions barely do. Fitting each of
+#' the three multikernel models to one, two and three traits on 2,000 to
+#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
+#' values correlated with those of the direct fit above 0.997, and above
+#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
+#' the direct fit by at most 0.01. The error is largest on small training
+#' populations, and larger still with little genetic variance, so on a few
+#' thousand records or fewer solver "direct" is the better choice, being more
+#' accurate there as well as quick: the lowest correlation, 0.997, was at
+#' 2,000 records. Direct TRUE is also the faster of the two when the
+#' records far outnumber the marker effects: with 500 markers and 50,000
+#' records, by up to six times.
 #' }
 #'
-#' \subsection{Known variance components}{
-#' Retraining a model whose variance components are already known,
-#' for example from an earlier fit in the same simulation, needs only
-#' the solve for the marker effects. Pass the earlier fit as varComp, or
-#' give Vu and Ve. With fastMode TRUE the solve is by fast mode, for any
-#' number of traits. With fastMode FALSE the mixed model equations of one
-#' trait are solved directly, on whichever of the markers and the records
-#' is cheaper, with Vu holding one variance per term. A variance of zero,
+#' \subsection{Starting from an earlier fit}{
+#' A model refitted to a population much like the one it was last fitted to,
+#' such as the next cycle of a breeding program, can be given the earlier
+#' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+#' starts from those values instead of its own, for one trait or several
+#' and by either route, and reaches the same estimates, to within the
+#' tolerance of its test of convergence. A variance of zero, or for several
+#' traits a singular matrix, is first raised a little, so that REML can move
+#' off it. Refitted to 8,000 records and 4,000 markers from a fit to the
+#' 4,000 of the cycle before, the conjugate gradient fits of RRBLUP_D,
+#' RRBLUP_GCA and RRBLUP_SCA took 2 or 3 REML iterations instead of 4 to 6,
+#' and 25 to 50 percent less time, for one trait and two, with the same
+#' accuracy. The direct fit of one trait took 24 percent less time, and of
+#' two traits the same time, because most of it goes on decompositions that
+#' do not depend on where REML starts.
+#'
+#' With estVarComp FALSE the values are held fixed, and only the marker
+#' effects are solved for. With solver "cg" the solve is by conjugate
+#' gradient, for any number of traits. With solver "direct" the mixed model
+#' equations of one trait are solved directly, on whichever of the markers
+#' and the records is cheaper, with Vu holding one variance per term. A
+#' variance of zero,
 #' as REML often estimates for a dominance term, leaves its term out. This
 #' takes the place of \code{\link{RRBLUP_D2}} with useEM FALSE, which is
 #' deprecated, and Vu is its Va and Vd in that order.
@@ -1291,16 +1279,26 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Evaluate accuracy
 #' cor(gv(pop), ebv(pop))
 #'
-#' #Run GS model in fast mode
-#' ans = RRBLUP_D(pop, fastMode=TRUE, simParam=SP)
+#' #Run GS model directly
+#' ans = RRBLUP_D(pop, solver="direct", simParam=SP)
+#'
+#' #Refit, starting REML from that fit's variance components
+#' ans = RRBLUP_D(pop, solver="direct", varComp=ans, simParam=SP)
 #'
 #' @export
 RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                     useQtl=FALSE, maxIter=NULL,
                     simParam=NULL, nThreads=NULL, ...,
-                    fastMode=FALSE, Vu=NULL, Ve=NULL, nSubsample=10000L,
-                    varComp=NULL){
+                    solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
+                    estVarComp=TRUE){
   simParam = getSimParam(simParam)
+  # direct, which solver replaced, would otherwise go into ... unnoticed
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver)
+  direct = (solver=="direct")
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -1333,38 +1331,32 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   if(nTraits>1){
     checkCompleteRecords(y)
   }
-  # Variance components supplied outside fast mode are held fixed by the
-  # direct solver below. In fast mode they are passed to the fast route,
-  # which supplying them always takes.
-  fixedVc = numeric(0)
-  if(!fastMode){
-    fixedVc = directVarComp(Vu, Ve, varComp, "RRBLUP_D", 2L, nTraits,
-                            lociPerChr, lociLoc)
-  }
-  if(fastMode){
-    if(!is.null(varComp)){
-      vc = varCompFromFit(varComp, Vu, Ve, "RRBLUP_D", nTraits, lociPerChr,
-                          lociLoc)
-      Vu = vc$Vu
-      Ve = vc$Ve
-    }
-    fastMode = useFastRoute("RRBLUP_D", Vu, Ve, nrow(y), nLoci, nTraits,
-                            length(unique(pop@fixEff)), nSubsample)
-  }
+  # Supplied variance components are held fixed with estVarComp FALSE, and
+  # are otherwise the values REML starts from
+  vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_D", nTraits,
+                       lociPerChr, lociLoc)
   if(is.null(maxIter)){
-    maxIter = if(fastMode) 1000L else 100L
+    maxIter = if(direct) 100L else 1000L
   }
-  if(fastMode){
-    vc = fastMKVarComp(Vu, Ve, 2L, nTraits)
-    subset = if(vc$est) fastSubset(nSubsample, nrow(y)) else 1L
-    precond = fastDeflation(nSubsample, nrow(y))
+  if(!direct){
+    mk = fastMKVarComp(vc$Vu, vc$Ve, 2L, nTraits)
+    if(vc$given & estVarComp){
+      checkVarComp(mk$Vu, mk$Ve)
+    }
+    precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_D(y, fixEff, pop, lociPerChr, lociLoc,
-                           vc$Vu, vc$Ve, maxIter, vc$est,
-                           as.integer(subset), precond$nRecords,
-                           precond$maxRank, nThreads)
+                           mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
+                           precond$nRecords, precond$maxRank,
+                           fastRemlControl(), nThreads)
   }else{
+    fixedVc = numeric(0)
+    if(!estVarComp){
+      fixedVc = directVarComp(vc$Vu, vc$Ve, 2L, nTraits)
+    }
+    start = directStart(vc, 2L, nTraits, estVarComp)
     ans = callRRBLUP_D(y, fixEff, pop, lociPerChr,
-                       lociLoc, maxIter, nThreads, fixedVc)
+                       lociLoc, maxIter, nThreads, fixedVc, start$Vu,
+                       start$Ve)
   }
 
   alpha = as.matrix(ans$alpha)
@@ -1469,9 +1461,10 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_D}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(Va, Vd) and Ve,
-#' and fastMode FALSE, it solves the mixed model equations directly with
+#' with estVarComp FALSE and solver "direct", it solves the mixed model
+#' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
-#' as this function with useEM FALSE. With fastMode TRUE it does so for
+#' as this function with useEM FALSE. With solver "cg" it does so for
 #' several traits as well. When the variance components are unknown, use
 #' \code{\link{RRBLUP_D}} without them: the EM algorithm here is generally
 #' far slower than its average information REML, and the default maxIter
@@ -1499,7 +1492,7 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model, then refit with its variance components held fixed,
 #' #which replaces RRBLUP_D2 with useEM=FALSE
 #' ans = RRBLUP_D(pop, simParam=SP)
-#' ans = RRBLUP_D(pop, varComp=ans, simParam=SP)
+#' ans = RRBLUP_D(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #' pop = setEBV(pop, ans, simParam=SP)
 #'
 #' #Evaluate accuracy
@@ -1628,40 +1621,35 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param useQtl should QTL genotypes be used instead of a SNP chip.
 #' If TRUE, snpChip specifies which trait's QTL to use, and thus these
 #' QTL may not match the QTL underlying the phenotype supplied in traits.
-#' @param maxIter maximum number of iterations. In fast mode, it limits the
-#' iterations of the conjugate gradient solver, and NULL gives 1000.
+#' @param maxIter maximum number of iterations. With solver "cg", it limits
+#' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
-#' @param fastMode should the model be solved by preconditioned conjugate
-#' gradient where that is expected to be faster, as it is for large training
-#' populations. The cost of both ways of fitting the model is estimated from
-#' the numbers of records, markers, traits and nSubsample, and fast mode is
-#' used only when its cost is less than half that of the default, and never
-#' when nSubsample covers every record. Otherwise the model is fitted as it
-#' is when fastMode is FALSE, with the same result. Supplying Vu and Ve
-#' with fastMode TRUE always uses fast mode. See details.
+#' @param solver how the model is solved. The default, "cg", solves it by
+#' preconditioned conjugate gradient, which needs far less memory and is
+#' faster for most training populations, and estimates the variance
+#' components by REML with Monte Carlo traces. "direct" fits it directly, on
+#' the variance matrix of the records or Henderson's mixed model equations,
+#' gives the exact REML estimates, is the more accurate on a few thousand
+#' records or fewer, and is the faster with few markers and many records.
+#' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
-#' in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
-#' REML. When supplied with Ve, the marker effects are solved for with the
-#' variance components held fixed: by fast mode when fastMode is TRUE, and
-#' directly otherwise, which is for one trait only. See details.
+#' in the Vu slot of a fit. Supplied with Ve, it is the value REML starts
+#' from, or with estVarComp FALSE the value held fixed. If value is NULL,
+#' REML uses its own starting values. See details.
 #' @param Ve the error variance, or for several traits the covariance matrix
-#' of the errors among traits, which must be positive definite. If value is
-#' NULL, this and Vu are estimated by REML. See Vu and details.
-#' @param nSubsample the number of records used to estimate the variance
-#' components when fastMode is TRUE. Ignored when Vu and Ve are supplied, and
-#' when fastMode is FALSE. A value of zero uses every record, which is only
-#' advisable for small training populations. The default of 10000 is larger
-#' than for \code{\link{RRBLUP}}, because a smaller subset can estimate one
-#' of the GCA variances as zero at low heritability, which leaves that term
-#' out of the model. This is most likely for the parents with the fewest
-#' records each, such as the lines of a testcross.
+#' of the errors among traits, which must be positive definite. It is
+#' supplied together with Vu; see Vu.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
-#' taken in place of supplying them, so that only the marker effects are
-#' solved for. Not used together with Vu and Ve. The fit must be of this
-#' model or of its counterpart ending in 2, to the same number of traits, on
-#' the same markers. See Vu and the genomic selection vignette.
+#' taken in place of supplying them. Not used together with Vu and Ve. The
+#' fit must be of this model or of its counterpart ending in 2, to the same
+#' number of traits, on the same markers. See Vu, estVarComp and the genomic
+#' selection vignette.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and solves
+#' only for the marker effects, so they must be supplied. See details.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -1720,33 +1708,69 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' returned by \code{\link{calcGCA}}.
 #' }
 #'
-#' \subsection{Fast mode}{
-#' Setting fastMode to TRUE gives a fast and low memory alternative for
-#' training populations too large to fit directly. It is used only where it
-#' is expected to be faster, see fastMode. The mixed model equations
-#' of every random term and trait are then solved together by preconditioned
+#' \subsection{Conjugate gradient}{
+#' With solver "cg", the default, the model is fitted fast and in little
+#' memory, also on training populations too large to fit directly. The mixed
+#' model equations
+#' of every random term and trait are solved together by preconditioned
 #' conjugate gradient, iterating over the genotypes rather than over a stored
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 #' use stays close to the size of the genotypes. The preconditioner scales
 #' each term and trait and deflates the largest eigenvalues of the
-#' equations, as in the fast mode of \code{\link{RRBLUP}}, with the
+#' equations, as \code{\link{RRBLUP}} does with solver "cg", with the
 #' eigenvectors estimated from the codes of every term on a subset of the
-#' records. The variance components are
-#' estimated by REML on a random subset of the records, set by nSubsample,
-#' with the same method as outside fast mode, unless Vu and Ve are supplied,
-#' and the marker effects are always solved for using every record. Given the
-#' variance components, the result is the BLUP of the same model that is
-#' fitted when fastMode is FALSE.
+#' records. Given the variance components, the result is the BLUP of the
+#' same model that is fitted when solver is "direct".
+#'
+#' The variance components are estimated by average information REML on
+#' every record, with every solve done by conjugate gradient, unless they
+#' are held fixed with estVarComp FALSE; supplied Vu and Ve otherwise only
+#' start the REML. REML needs traces of the inverse of the mixed model
+#' equations, which conjugate gradient does not give, so they are estimated
+#' by Monte Carlo: five sets of records of every trait are simulated from
+#' the model, drawn once per fit, and solved for along with the records at
+#' every iteration. The simulated records are drawn from the simulation's
+#' random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
+#' nThreads is. For several traits, each covariance matrix is kept positive
+#' semidefinite, so a genetic correlation of one, or a term with no
+#' variance, is reached without leaving the parameter space. The estimates
+#' carry the Monte Carlo error of five samples, and so differ a little from
+#' those of the direct fit, but the predictions barely do. Fitting each of
+#' the three multikernel models to one, two and three traits on 2,000 to
+#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
+#' values correlated with those of the direct fit above 0.997, and above
+#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
+#' the direct fit by at most 0.01. The error is largest on small training
+#' populations, and larger still with little genetic variance, so on a few
+#' thousand records or fewer solver "direct" is the better choice, being more
+#' accurate there as well as quick: the lowest correlation, 0.997, was at
+#' 2,000 records. Direct TRUE is also the faster of the two when the
+#' records far outnumber the marker effects: with 500 markers and 50,000
+#' records, by up to six times.
 #' }
 #'
-#' \subsection{Known variance components}{
-#' Retraining a model whose variance components are already known,
-#' for example from an earlier fit in the same simulation, needs only
-#' the solve for the marker effects. Pass the earlier fit as varComp, or
-#' give Vu and Ve. With fastMode TRUE the solve is by fast mode, for any
-#' number of traits. With fastMode FALSE the mixed model equations of one
-#' trait are solved directly, on whichever of the markers and the records
-#' is cheaper, with Vu holding one variance per term. A variance of zero,
+#' \subsection{Starting from an earlier fit}{
+#' A model refitted to a population much like the one it was last fitted to,
+#' such as the next cycle of a breeding program, can be given the earlier
+#' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+#' starts from those values instead of its own, for one trait or several
+#' and by either route, and reaches the same estimates, to within the
+#' tolerance of its test of convergence. A variance of zero, or for several
+#' traits a singular matrix, is first raised a little, so that REML can move
+#' off it. Refitted to 8,000 records and 4,000 markers from a fit to the
+#' 4,000 of the cycle before, the conjugate gradient fits of RRBLUP_D,
+#' RRBLUP_GCA and RRBLUP_SCA took 2 or 3 REML iterations instead of 4 to 6,
+#' and 25 to 50 percent less time, for one trait and two, with the same
+#' accuracy. The direct fit of one trait took 24 percent less time, and of
+#' two traits the same time, because most of it goes on decompositions that
+#' do not depend on where REML starts.
+#'
+#' With estVarComp FALSE the values are held fixed, and only the marker
+#' effects are solved for. With solver "cg" the solve is by conjugate
+#' gradient, for any number of traits. With solver "direct" the mixed model
+#' equations of one trait are solved directly, on whichever of the markers
+#' and the records is cheaper, with Vu holding one variance per term. A
+#' variance of zero,
 #' as REML often estimates for a dominance term, leaves its term out. This
 #' takes the place of \code{\link{RRBLUP_GCA2}} with useEM FALSE, which is
 #' deprecated, and Vu is its VuF and VuM in that order.
@@ -1776,16 +1800,23 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Evaluate accuracy
 #' cor(gv(pop), ebv(pop))
 #'
-#' #Run GS model in fast mode
-#' ans = RRBLUP_GCA(pop, fastMode=TRUE, simParam=SP)
+#' #Run GS model directly
+#' ans = RRBLUP_GCA(pop, solver="direct", simParam=SP)
 #'
 #' @export
 RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      fastMode=FALSE, Vu=NULL, Ve=NULL, nSubsample=10000L,
-                      varComp=NULL){
+                      solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
+                      estVarComp=TRUE){
   simParam = getSimParam(simParam)
+  # direct, which solver replaced, would otherwise go into ... unnoticed
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver)
+  direct = (solver=="direct")
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -1818,39 +1849,32 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   if(nTraits>1){
     checkCompleteRecords(y)
   }
-  # Variance components supplied outside fast mode are held fixed by the
-  # direct solver below. In fast mode they are passed to the fast route,
-  # which supplying them always takes.
-  fixedVc = numeric(0)
-  if(!fastMode){
-    fixedVc = directVarComp(Vu, Ve, varComp, "RRBLUP_GCA", 2L, nTraits,
-                            lociPerChr, lociLoc)
-  }
-  if(fastMode){
-    if(!is.null(varComp)){
-      vc = varCompFromFit(varComp, Vu, Ve, "RRBLUP_GCA", nTraits, lociPerChr,
-                          lociLoc)
-      Vu = vc$Vu
-      Ve = vc$Ve
-    }
-    fastMode = useFastRoute("RRBLUP_GCA", Vu, Ve, nrow(y), nLoci, nTraits,
-                            length(unique(pop@fixEff)), nSubsample)
-  }
+  # Supplied variance components are held fixed with estVarComp FALSE, and
+  # are otherwise the values REML starts from
+  vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_GCA", nTraits,
+                       lociPerChr, lociLoc)
   if(is.null(maxIter)){
-    maxIter = if(fastMode) 1000L else 100L
+    maxIter = if(direct) 100L else 1000L
   }
-  if(fastMode){
-    vc = fastMKVarComp(Vu, Ve, 2L, nTraits)
-    subset = if(vc$est) fastSubset(nSubsample, nrow(y)) else 1L
-    precond = fastDeflation(nSubsample, nrow(y))
+  if(!direct){
+    mk = fastMKVarComp(vc$Vu, vc$Ve, 2L, nTraits)
+    if(vc$given & estVarComp){
+      checkVarComp(mk$Vu, mk$Ve)
+    }
+    precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_GCA(y, fixEff, pop, lociPerChr, lociLoc,
-                             vc$Vu, vc$Ve, maxIter, vc$est,
-                             as.integer(subset), precond$nRecords,
-                             precond$maxRank, nThreads)
+                             mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
+                             precond$nRecords, precond$maxRank,
+                             fastRemlControl(), nThreads)
   }else{
+    fixedVc = numeric(0)
+    if(!estVarComp){
+      fixedVc = directVarComp(vc$Vu, vc$Ve, 2L, nTraits)
+    }
+    start = directStart(vc, 2L, nTraits, estVarComp)
     ans = callRRBLUP_GCA(y, fixEff, pop,
                          lociPerChr, lociLoc, maxIter,
-                         nThreads, fixedVc)
+                         nThreads, fixedVc, start$Vu, start$Ve)
   }
 
   alpha1 = as.matrix(ans$alpha1)
@@ -1959,9 +1983,10 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_GCA}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(VuF, VuM) and Ve,
-#' and fastMode FALSE, it solves the mixed model equations directly with
+#' with estVarComp FALSE and solver "direct", it solves the mixed model
+#' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
-#' as this function with useEM FALSE. With fastMode TRUE it does so for
+#' as this function with useEM FALSE. With solver "cg" it does so for
 #' several traits as well. When the variance components are unknown,
 #' use \code{\link{RRBLUP_GCA}} without them: the EM algorithm here is
 #' generally far slower than its average information REML, and the default
@@ -1997,7 +2022,7 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model, then refit with its variance components held fixed,
 #' #which replaces RRBLUP_GCA2 with useEM=FALSE
 #' ans = RRBLUP_GCA(pop, simParam=SP)
-#' ans = RRBLUP_GCA(pop, varComp=ans, simParam=SP)
+#' ans = RRBLUP_GCA(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #' pop = setEBV(pop, ans, simParam=SP)
 #'
 #' #Evaluate accuracy
@@ -2138,41 +2163,35 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param useQtl should QTL genotypes be used instead of a SNP chip.
 #' If TRUE, snpChip specifies which trait's QTL to use, and thus these
 #' QTL may not match the QTL underlying the phenotype supplied in traits.
-#' @param maxIter maximum number of iterations. In fast mode, it limits the
-#' iterations of the conjugate gradient solver, and NULL gives 1000.
+#' @param maxIter maximum number of iterations. With solver "cg", it limits
+#' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
-#' @param fastMode should the model be solved by preconditioned conjugate
-#' gradient where that is expected to be faster, as it is for large training
-#' populations. The cost of both ways of fitting the model is estimated from
-#' the numbers of records, markers, traits and nSubsample, and fast mode is
-#' used only when its cost is less than half that of the default, and never
-#' when nSubsample covers every record. Otherwise the model is fitted as it
-#' is when fastMode is FALSE, with the same result. Supplying Vu and Ve
-#' with fastMode TRUE always uses fast mode. See details.
+#' @param solver how the model is solved. The default, "cg", solves it by
+#' preconditioned conjugate gradient, which needs far less memory and is
+#' faster for most training populations, and estimates the variance
+#' components by REML with Monte Carlo traces. "direct" fits it directly, on
+#' the variance matrix of the records or Henderson's mixed model equations,
+#' gives the exact REML estimates, is the more accurate on a few thousand
+#' records or fewer, and is the faster with few markers and many records.
+#' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
-#' in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
-#' REML. When supplied with Ve, the marker effects are solved for with the
-#' variance components held fixed: by fast mode when fastMode is TRUE, and
-#' directly otherwise, which is for one trait only. See details.
+#' in the Vu slot of a fit. Supplied with Ve, it is the value REML starts
+#' from, or with estVarComp FALSE the value held fixed. If value is NULL,
+#' REML uses its own starting values. See details.
 #' @param Ve the error variance, or for several traits the covariance matrix
-#' of the errors among traits, which must be positive definite. If value is
-#' NULL, this and Vu are estimated by REML. See Vu and details.
-#' @param nSubsample the number of records used to estimate the variance
-#' components when fastMode is TRUE. Ignored when Vu and Ve are supplied, and
-#' when fastMode is FALSE. A value of zero uses every record, which is only
-#' advisable for small training populations. The default of 15000 is larger
-#' than for \code{\link{RRBLUP}}, because a smaller subset can estimate one
-#' of the GCA variances as zero at low heritability, which leaves that term
-#' out of the model. This is most likely for the parents with the fewest
-#' records each, such as the lines of a testcross. The SCA variance is often
-#' estimated as zero whatever the size of the subset, because it is small.
+#' of the errors among traits, which must be positive definite. It is
+#' supplied together with Vu; see Vu.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
-#' taken in place of supplying them, so that only the marker effects are
-#' solved for. Not used together with Vu and Ve. The fit must be of this
-#' model or of its counterpart ending in 2, to the same number of traits, on
-#' the same markers. See Vu and the genomic selection vignette.
+#' taken in place of supplying them. Not used together with Vu and Ve. The
+#' fit must be of this model or of its counterpart ending in 2, to the same
+#' number of traits, on the same markers. See Vu, estVarComp and the genomic
+#' selection vignette.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and solves
+#' only for the marker effects, so they must be supplied. See details.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -2233,33 +2252,69 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' the predicted genetic value, but SCA's are not returned.
 #' }
 #'
-#' \subsection{Fast mode}{
-#' Setting fastMode to TRUE gives a fast and low memory alternative for
-#' training populations too large to fit directly. It is used only where it
-#' is expected to be faster, see fastMode. The mixed model equations
-#' of every random term and trait are then solved together by preconditioned
+#' \subsection{Conjugate gradient}{
+#' With solver "cg", the default, the model is fitted fast and in little
+#' memory, also on training populations too large to fit directly. The mixed
+#' model equations
+#' of every random term and trait are solved together by preconditioned
 #' conjugate gradient, iterating over the genotypes rather than over a stored
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 #' use stays close to the size of the genotypes. The preconditioner scales
 #' each term and trait and deflates the largest eigenvalues of the
-#' equations, as in the fast mode of \code{\link{RRBLUP}}, with the
+#' equations, as \code{\link{RRBLUP}} does with solver "cg", with the
 #' eigenvectors estimated from the codes of every term on a subset of the
-#' records. The variance components are
-#' estimated by REML on a random subset of the records, set by nSubsample,
-#' with the same method as outside fast mode, unless Vu and Ve are supplied,
-#' and the marker effects are always solved for using every record. Given the
-#' variance components, the result is the BLUP of the same model that is
-#' fitted when fastMode is FALSE.
+#' records. Given the variance components, the result is the BLUP of the
+#' same model that is fitted when solver is "direct".
+#'
+#' The variance components are estimated by average information REML on
+#' every record, with every solve done by conjugate gradient, unless they
+#' are held fixed with estVarComp FALSE; supplied Vu and Ve otherwise only
+#' start the REML. REML needs traces of the inverse of the mixed model
+#' equations, which conjugate gradient does not give, so they are estimated
+#' by Monte Carlo: five sets of records of every trait are simulated from
+#' the model, drawn once per fit, and solved for along with the records at
+#' every iteration. The simulated records are drawn from the simulation's
+#' random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
+#' nThreads is. For several traits, each covariance matrix is kept positive
+#' semidefinite, so a genetic correlation of one, or a term with no
+#' variance, is reached without leaving the parameter space. The estimates
+#' carry the Monte Carlo error of five samples, and so differ a little from
+#' those of the direct fit, but the predictions barely do. Fitting each of
+#' the three multikernel models to one, two and three traits on 2,000 to
+#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
+#' values correlated with those of the direct fit above 0.997, and above
+#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
+#' the direct fit by at most 0.01. The error is largest on small training
+#' populations, and larger still with little genetic variance, so on a few
+#' thousand records or fewer solver "direct" is the better choice, being more
+#' accurate there as well as quick: the lowest correlation, 0.997, was at
+#' 2,000 records. Direct TRUE is also the faster of the two when the
+#' records far outnumber the marker effects: with 500 markers and 50,000
+#' records, by up to six times.
 #' }
 #'
-#' \subsection{Known variance components}{
-#' Retraining a model whose variance components are already known,
-#' for example from an earlier fit in the same simulation, needs only
-#' the solve for the marker effects. Pass the earlier fit as varComp, or
-#' give Vu and Ve. With fastMode TRUE the solve is by fast mode, for any
-#' number of traits. With fastMode FALSE the mixed model equations of one
-#' trait are solved directly, on whichever of the markers and the records
-#' is cheaper, with Vu holding one variance per term. A variance of zero,
+#' \subsection{Starting from an earlier fit}{
+#' A model refitted to a population much like the one it was last fitted to,
+#' such as the next cycle of a breeding program, can be given the earlier
+#' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+#' starts from those values instead of its own, for one trait or several
+#' and by either route, and reaches the same estimates, to within the
+#' tolerance of its test of convergence. A variance of zero, or for several
+#' traits a singular matrix, is first raised a little, so that REML can move
+#' off it. Refitted to 8,000 records and 4,000 markers from a fit to the
+#' 4,000 of the cycle before, the conjugate gradient fits of RRBLUP_D,
+#' RRBLUP_GCA and RRBLUP_SCA took 2 or 3 REML iterations instead of 4 to 6,
+#' and 25 to 50 percent less time, for one trait and two, with the same
+#' accuracy. The direct fit of one trait took 24 percent less time, and of
+#' two traits the same time, because most of it goes on decompositions that
+#' do not depend on where REML starts.
+#'
+#' With estVarComp FALSE the values are held fixed, and only the marker
+#' effects are solved for. With solver "cg" the solve is by conjugate
+#' gradient, for any number of traits. With solver "direct" the mixed model
+#' equations of one trait are solved directly, on whichever of the markers
+#' and the records is cheaper, with Vu holding one variance per term. A
+#' variance of zero,
 #' as REML often estimates for a dominance term, leaves its term out. This
 #' takes the place of \code{\link{RRBLUP_SCA2}} with useEM FALSE, which is
 #' deprecated, and Vu is its VuF, VuM and VuD in that order.
@@ -2289,16 +2344,23 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Evaluate accuracy
 #' cor(gv(pop), ebv(pop))
 #'
-#' #Run GS model in fast mode
-#' ans = RRBLUP_SCA(pop, fastMode=TRUE, simParam=SP)
+#' #Run GS model directly
+#' ans = RRBLUP_SCA(pop, solver="direct", simParam=SP)
 #'
 #' @export
 RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      fastMode=FALSE, Vu=NULL, Ve=NULL, nSubsample=15000L,
-                      varComp=NULL){
+                      solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
+                      estVarComp=TRUE){
   simParam = getSimParam(simParam)
+  # direct, which solver replaced, would otherwise go into ... unnoticed
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver)
+  direct = (solver=="direct")
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -2336,39 +2398,32 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   if(nTraits>1){
     checkCompleteRecords(y)
   }
-  # Variance components supplied outside fast mode are held fixed by the
-  # direct solver below. In fast mode they are passed to the fast route,
-  # which supplying them always takes.
-  fixedVc = numeric(0)
-  if(!fastMode){
-    fixedVc = directVarComp(Vu, Ve, varComp, "RRBLUP_SCA", 3L, nTraits,
-                            lociPerChr, lociLoc)
-  }
-  if(fastMode){
-    if(!is.null(varComp)){
-      vc = varCompFromFit(varComp, Vu, Ve, "RRBLUP_SCA", nTraits, lociPerChr,
-                          lociLoc)
-      Vu = vc$Vu
-      Ve = vc$Ve
-    }
-    fastMode = useFastRoute("RRBLUP_SCA", Vu, Ve, nrow(y), nLoci, nTraits,
-                            length(unique(pop@fixEff)), nSubsample)
-  }
+  # Supplied variance components are held fixed with estVarComp FALSE, and
+  # are otherwise the values REML starts from
+  vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_SCA", nTraits,
+                       lociPerChr, lociLoc)
   if(is.null(maxIter)){
-    maxIter = if(fastMode) 1000L else 100L
+    maxIter = if(direct) 100L else 1000L
   }
-  if(fastMode){
-    vc = fastMKVarComp(Vu, Ve, 3L, nTraits)
-    subset = if(vc$est) fastSubset(nSubsample, nrow(y)) else 1L
-    precond = fastDeflation(nSubsample, nrow(y))
+  if(!direct){
+    mk = fastMKVarComp(vc$Vu, vc$Ve, 3L, nTraits)
+    if(vc$given & estVarComp){
+      checkVarComp(mk$Vu, mk$Ve)
+    }
+    precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_SCA(y, fixEff, pop, lociPerChr, lociLoc,
-                             vc$Vu, vc$Ve, maxIter, vc$est,
-                             as.integer(subset), precond$nRecords,
-                             precond$maxRank, nThreads)
+                             mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
+                             precond$nRecords, precond$maxRank,
+                             fastRemlControl(), nThreads)
   }else{
+    fixedVc = numeric(0)
+    if(!estVarComp){
+      fixedVc = directVarComp(vc$Vu, vc$Ve, 3L, nTraits)
+    }
+    start = directStart(vc, 3L, nTraits, estVarComp)
     ans = callRRBLUP_SCA(y, fixEff, pop,
                          lociPerChr, lociLoc, maxIter,
-                         nThreads, fixedVc)
+                         nThreads, fixedVc, start$Vu, start$Ve)
   }
 
   a1 = as.matrix(ans$a1)
@@ -2485,9 +2540,10 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_SCA}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(VuF, VuM, VuD) and Ve,
-#' and fastMode FALSE, it solves the mixed model equations directly with
+#' with estVarComp FALSE and solver "direct", it solves the mixed model
+#' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
-#' as this function with useEM FALSE. With fastMode TRUE it does so for
+#' as this function with useEM FALSE. With solver "cg" it does so for
 #' several traits as well. When the variance components are unknown,
 #' use \code{\link{RRBLUP_SCA}} without them: the EM algorithm here is
 #' generally far slower than its average information REML, and the default
@@ -2524,7 +2580,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model, then refit with its variance components held fixed,
 #' #which replaces RRBLUP_SCA2 with useEM=FALSE
 #' ans = RRBLUP_SCA(pop, simParam=SP)
-#' ans = RRBLUP_SCA(pop, varComp=ans, simParam=SP)
+#' ans = RRBLUP_SCA(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #' pop = setEBV(pop, ans, simParam=SP)
 #'
 #' #Evaluate accuracy
@@ -2968,51 +3024,32 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' "RRBLUP_GCA", "RRBLUP_GCA2", "RRBLUP_SCA" or "RRBLUP_SCA2".
 #' The older values "REG", "GCA" and "SCA" are still accepted and are read as
 #' "RRBLUP", "RRBLUP_GCA" and "RRBLUP_SCA", and "fastRRBLUP" is read as
-#' "RRBLUP" with fastMode TRUE.
+#' "RRBLUP" with solver "cg".
 #' @param nTraits the number of traits fitted at once.
 #' \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}},
 #' \code{\link{RRBLUP_GCA}} and \code{\link{RRBLUP_SCA}} fit more than one;
 #' the numbered models fit one.
 #' @param nFixEff the number of fixed effect levels, which is the number of
 #' distinct values in the population's fixEff slot.
-#' @param fastMode whether to estimate the memory of the fast mode of
-#' \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}}
-#' or \code{\link{RRBLUP_SCA}}. Ignored by every other model. A model given
-#' fastMode TRUE uses fast mode only where it is expected to be faster, and
-#' otherwise needs the memory estimated with fastMode FALSE.
-#' @param nSubsample the number of records used to estimate variance
-#' components in fast mode. Ignored when fastMode is FALSE, by the models
-#' without a fast mode, and in fast mode when Vu and Ve are supplied. NULL,
-#' the default, uses the model's own default: 5000 for \code{\link{RRBLUP}},
-#' 10000 for \code{\link{RRBLUP_D}} and \code{\link{RRBLUP_GCA}}, and
-#' 15000 for \code{\link{RRBLUP_SCA}}.
+#' @param solver the solver of \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}},
+#' \code{\link{RRBLUP_GCA}} and \code{\link{RRBLUP_SCA}}: "cg", conjugate
+#' gradient, their default and this one's, or "direct". Ignored by every
+#' other model.
 #' @param useEM whether the variance components will be estimated. FALSE is
-#' for a numbered model with useEM FALSE, or for an unnumbered model given Vu
-#' and Ve, or varComp, with fastMode FALSE, which solves one trait without
-#' estimating them. Ignored in fast mode, where nSubsample and supplying Vu
-#' and Ve decide it.
+#' for a numbered model with useEM FALSE, or for an unnumbered model with
+#' estVarComp FALSE, which solves without estimating them. With solver "direct"
+#' that is for one trait only. Starting values do not change the memory
+#' needed.
 #'
 #' @details
 #' The models differ in what they have to hold in memory, and the differences
 #' are large enough to decide which one is usable.
 #'
-#' \code{\link{RRBLUP}} with fastMode TRUE reads the genotypes as one byte
-#' per locus, then frees them and iterates over a copy packed to one bit per
-#' allele, so it holds no square matrix of all the records or all the
-#' markers. Its estimate is
-#' dominated by the genotypes themselves and by the subset of records used
-#' for the variance components. It also holds the eigenvectors its
-#' preconditioner deflates, up to 1,000 of them, each with one value per
-#' marker, which several traits share. Fitted to several traits, it holds a
-#' few vectors of markers and of records per trait, and the variance components
-#' are estimated as for several traits in \code{\link{RRBLUP}}, on the
-#' subset of records.
-#'
-#' \code{\link{RRBLUP}} decomposes a square matrix whose dimensions are the
+#' \code{\link{RRBLUP}} with solver "direct" decomposes a square matrix whose dimensions are the
 #' smaller of the number of records and the number of markers, because a
 #' matrix and its transpose share their nonzero eigenvalues. Fitted to several
-#' traits, it does the same with a thin singular value decomposition of the
-#' markers when they are fewer than the records.
+#' traits, it does the same, decomposing the cross product of the markers
+#' when they are fewer than the records.
 #'
 #' The numbered models estimate variance components with Henderson's mixed
 #' model equations, whose coefficient matrix is square with dimensions equal
@@ -3026,23 +3063,26 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' models write the model on the records instead when there are fewer
 #' records than marker effects, so their estimate depends on useEM, and with
 #' useEM false it grows with the number of records once the marker effects
-#' outnumber them. The unnumbered models given Vu and Ve with fastMode FALSE
+#' outnumber them. The unnumbered models given Vu and Ve with solver "direct"
 #' use the solver of the REML fit of the GCA, SCA and dominance models,
 #' with a single term for \code{\link{RRBLUP}}, and are estimated as that
 #' fit is, which is an upper bound.
 #'
-#' The GCA, SCA and dominance models with fastMode TRUE hold the markers
-#' packed to one bit per allele, assumed here to be a diploid's two bits per
-#' marker, and no square matrix of the markers or the records. Their
-#' iteration holds a few matrices of markers by terms and traits. It also
-#' holds the eigenvectors
-#' its preconditioner deflates, each with one value per marker, term and
-#' trait, in as much memory as the 1,000 of \code{\link{RRBLUP}} for one
-#' trait. Before that, the variance
-#' components are estimated by the same model on the subset of records,
-#' given each term's markers or, with more markers than records in the
-#' subset, a factor of their cross product, which holds a square matrix of
-#' the subset for each term.
+#' The four unnumbered models with solver "cg" hold the markers packed to
+#' one bit per allele, assumed here to be a diploid's two bits per marker,
+#' and no square matrix of the markers or the records. \code{\link{RRBLUP}}
+#' has one random term, the dominance and GCA models two and the SCA model
+#' three. Their iteration holds a few matrices of markers by terms and
+#' traits. It also holds the eigenvectors its preconditioner deflates, each
+#' with one value per marker, term and trait, in as much memory as 1,000
+#' eigenvectors of one term and trait. The variance components are estimated
+#' on every record, which
+#' solves the records together with five sets of simulated records, so the
+#' iteration holds six times as much, along with the random deviates the
+#' simulated records are made from. Between the solves, the step for
+#' several traits holds a vector of markers by terms and traits and a vector
+#' of records by traits for each covariance parameter, whose number grows
+#' with the square of the number of traits.
 #'
 #' The GCA, SCA and dominance models fit more than one random effect. They
 #' work with whichever of two forms is cheaper: a square matrix of the
@@ -3061,20 +3101,22 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' RRBLUPMemUse(nInd=1000, nMarker=5000)
 #'
 #' # The same training data, fitted several ways
-#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", fastMode=TRUE)
 #' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP")
+#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", solver="direct")
+#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", solver="direct")
 #' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA")
-#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", fastMode=TRUE)
 #'
-#' # RRBLUP with more markers than records, estimating the variance
-#' # components and given them
-#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP")
-#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", useEM=FALSE)
+#' # RRBLUP fitted directly with more markers than records, estimating the
+#' # variance components and given them
+#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", solver="direct")
+#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", solver="direct",
+#'              useEM=FALSE)
 #'
 #' @export
 RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
-                        nFixEff=1L, fastMode=FALSE, nSubsample=NULL,
+                        nFixEff=1L, solver=c("cg", "direct"),
                         useEM=TRUE){
+  solver = match.arg(solver)
   n = as.double(nInd)
   m = as.double(nMarker)
   q = as.double(nFixEff)
@@ -3086,108 +3128,30 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
                  "GCA" = "RRBLUP_GCA",
                  "SCA" = "RRBLUP_SCA",
                  model)
-  # fastRRBLUP was a function of its own before it became RRBLUP's fast mode
+  # fastRRBLUP was a function of its own before it became RRBLUP with
+  # solver "cg"
   if(model=="fastRRBLUP"){
     model = "RRBLUP"
-    fastMode = TRUE
+    solver = "cg"
   }
-  # The fast mode models' own defaults, so that the estimate matches a fit
-  # that does not set nSubsample
-  if(is.null(nSubsample)){
-    nSubsample = switch(model,
-                        "RRBLUP" = 5000L,
-                        "RRBLUP_SCA" = 15000L,
-                        10000L)
-  }
-  # Outside fast mode, a model given its variance components solves one trait
+  direct = (solver=="direct")
+  # With solver "direct", a model given its variance components solves one trait
   # with the solver of its REML fit, which for RRBLUP is the multikernel
   # solver with one term rather than the spectral one, evaluated once. The
   # estimate for the REML fit holds a little more than a single evaluation
   # does, so it serves as an upper bound.
-  fixedVc = !fastMode & !useEM &
+  fixedVc = direct & !useEM &
     (model %in% c("RRBLUP","RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA"))
   if(fixedVc & (nTraits>1)){
     stop("variance components can be supplied for several traits only ",
-         "when fastMode is TRUE")
+         "when solver is \"cg\"")
   }
 
   # Genotypes are read as one byte per locus before being turned into
   # dosages, so both are held while the conversion runs
   genoBytes = n*m
 
-  if((model=="RRBLUP") & fastMode){
-    nSub = as.double(nSubsample)
-    if((nSub<=0) | (nSub>n)){
-      nSub = n
-    }
-    if(nT>1){
-      # Every trait has its own vectors of markers in the iteration, six of
-      # them, its share of the tables the products are taken with, and a few
-      # vectors of records
-      doubles = (10*m+4*n)*nT+q*n
-      # Variance components by the multiple trait REML of RRBLUP on the
-      # subset of records, with its optimizer and fixed effects
-      optimDoubles = 8*(nT*(nT+1))^2
-      fixDoubles = 2*nT*q^2+4*q^2+5*nSub*q
-      if(m<nSub){
-        vcDoubles = 4*nSub*m+nT^2*nSub+optimDoubles+fixDoubles
-      }else{
-        vcDoubles = 4*nSub^2+nT^2*nSub+optimDoubles+fixDoubles
-      }
-      # The deflation is built once the variance components are known, as for
-      # one trait, but with one eigenvector more than maxRank, and is shared
-      # by the traits. The traits' shrink factors then take one product of the
-      # records with the eigenvectors and a panel of genotypes. The iteration
-      # holds the eigenvectors.
-      precond = fastDeflation(nSubsample, n)
-      s = as.double(precond$nRecords)
-      k = min(as.double(precond$maxRank)+1, max(min(s, m)-1, 0))
-      if((precond$maxRank==0) | (k<2)){
-        k = 0
-        deflDoubles = 0
-      }else{
-        width = min(m, max(256, floor(8388608/max(s, 1))))
-        if(m<s){
-          buildDoubles = s*m+2*m^2
-        }else{
-          buildDoubles = max(2*s^2, s^2+s*k+s*width)
-        }
-        deflDoubles = max(buildDoubles, s*k+s*width+width*k)
-      }
-      doubles = doubles+m*k+max(vcDoubles, deflDoubles)
-    }else{
-      # No dosages are stored and no square matrix is formed. The solver
-      # holds six vectors of markers plus the column means, and a few of
-      # records.
-      doubles = 7*m+3*n+q*n
-      # Variance components come from a subset of the records. Whichever
-      # cross product is smaller is the one decomposed.
-      if(m<nSub){
-        vcDoubles = nSub*m+5*m^2
-      }else{
-        vcDoubles = 3*nSub^2
-      }
-      # The deflation of the preconditioner is built once the variance
-      # components are known, and keeps at most maxRank eigenvectors of the
-      # markers for the iteration. With fewer markers than its records it
-      # decomposes a square matrix of the markers, built from all of their
-      # genotypes; otherwise the cross product of its records, built and
-      # read a panel of genotypes at a time. Either is moved into the
-      # decomposition, which holds it and its eigenvectors.
-      precond = fastDeflation(nSubsample, n)
-      s = as.double(precond$nRecords)
-      k = min(as.double(precond$maxRank), max(min(s, m)-1, 0))
-      if(k==0){
-        deflDoubles = 0
-      }else if(m<s){
-        deflDoubles = s*m+2*m^2
-      }else{
-        panel = s*min(m, max(256, floor(8388608/max(s, 1))))
-        deflDoubles = max(2*s^2, s^2+s*k+panel)
-      }
-      doubles = doubles+m*k+max(vcDoubles, deflDoubles)
-    }
-  }else if((model=="RRBLUP") & !fixedVc){
+  if((model=="RRBLUP") & !fixedVc & direct){
     if(nT>1){
       # The Newton steps of the REML fit work with square matrices over the
       # t*(t+1) parameters of Vu and Ve, which grow with the fourth power of
@@ -3202,23 +3166,28 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       # its orthonormal basis, its rotation and its part in the null space
       fixDoubles = 2*nT*q^2+4*q^2+5*n*q
       if(m<n){
-        # Rotation by a thin singular value decomposition of the dosages,
-        # which holds the left singular vectors twice while the ones that
-        # are kept are copied out, plus one small inverse per record
-        doubles = 4*n*m+nT^2*n+optimDoubles+fixDoubles
+        # Rotation by the eigenvectors of the marker cross product, which is
+        # held, symmetrized and copied into the eigensolver, with its
+        # eigenvectors and their scaled copy, as for one trait, and the
+        # eigenvectors of the record cross product formed from them, plus one
+        # small inverse per record
+        doubles = 2*n*m+5*m^2+nT^2*n+optimDoubles+fixDoubles
       }else{
         # Rotation by the eigenvectors of the record cross product, which
-        # is held, symmetrized and decomposed
-        doubles = n*m+4*n^2+nT^2*n+optimDoubles+fixDoubles
+        # is held while a symmetrized copy is decomposed, with the
+        # eigenvectors and the workspace of LAPACK's divide and conquer
+        # routine, which is twice their size
+        doubles = n*m+5*n^2+nT^2*n+optimDoubles+fixDoubles
       }
     }else if(m<n){
       # Decomposition of the marker cross product, which is copied into the
       # eigensolver, with its eigenvectors and two matrices derived from them
       doubles = n*m+5*m^2
     }else{
-      # Decomposition of the record cross product, which is copied into the
-      # eigensolver, with its eigenvectors
-      doubles = n*m+3*n^2
+      # Decomposition of the record cross product, which is kept while a
+      # copy is decomposed, with its eigenvectors and the workspace of
+      # LAPACK's divide and conquer routine, which is twice their size
+      doubles = n*m+5*n^2
     }
   }else if(model=="RRBLUP2"){
     if(useEM | (m<=n)){
@@ -3236,12 +3205,8 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       # and there are fewer records than markers
       doubles = n*m+2*n^2
     }
-  }else if(model %in% c("RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA") & fastMode){
-    nKernel = if(model=="RRBLUP_SCA") 3 else 2
-    nSub = as.double(nSubsample)
-    if((nSub<=0) | (nSub>n)){
-      nSub = n
-    }
+  }else if(model %in% c("RRBLUP","RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA") & !direct){
+    nKernel = switch(model, RRBLUP=1, RRBLUP_SCA=3, 2)
     # No dosages are decoded. The markers are packed to one bit per allele,
     # a quarter of a byte per marker for a diploid
     genoBytes = n*m/4
@@ -3253,26 +3218,39 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     # their orthonormal basis
     nR = nKernel*nT
     iterDoubles = 5*nR*m+6*nKernel*nT*m+nKernel^2*m+3*nT*n+2*(q+1)*n
-    # The variance components, by the direct form of the model on the subset,
-    # given each term's codes or their cross product, which is no larger than
-    # the codes of as many markers as records. Building a cross product holds
-    # a copy of it while it is made symmetric.
-    mSub = min(m, nSub)
-    vcGB = RRBLUPMemUse(nInd=nSub, nMarker=mSub, model=model, nTraits=nTraits,
-                        nFixEff=nFixEff)
-    vcDoubles = (vcGB*10^9-nSub*mSub)/8
-    if(m>=nSub){
-      vcDoubles = vcDoubles+nSub^2
+    if(useEM){
+      # REML on every record solves the records together with five sets of
+      # simulated records of every trait, each with its own copy of the
+      # iteration's matrices, which also keeps each block's right hand side
+      # and last effects, and holds the deviates the simulated records are
+      # made from
+      nMC = 5
+      nB = 1+nMC
+      drawDoubles = nMC*nT*(nKernel*m+n)
+      solveDoubles = 7*nR*m*nB+6*nKernel*nT*nB*m+nKernel^2*m+3*nT*nB*n+
+        2*(q+1)*n
+      # Between the solves the blocks' effects and right hand sides are kept,
+      # with one pass forward of every term's effects for the records and the
+      # samples and its result on the records. The augmented step adds a
+      # vector of records per trait and one of the iteration's matrices for
+      # each covariance parameter, with a reduced copy of both, and solves
+      # one system of the iteration's size.
+      nFwd = (2*nKernel+nMC)*nT
+      nFree = (nKernel+1)*nT*(nT+1)/2
+      stepDoubles = 2*nB*nR*m+nKernel*nFwd*m+nFwd*n+nB*nT*n+
+        2*nFree*(nT*n+nR*m)+5*nR*m+6*nKernel*nT*m+nKernel^2*m+3*nT*n+
+        2*(q+1)*n
+      iterDoubles = drawDoubles+max(solveDoubles, stepDoubles)
     }
     # The deflation of the preconditioner, built once the variance components
     # are known. It holds eigenvectors with a value for every term, trait and
     # marker, at most maxRank divided by the terms times traits of them, and
     # a copy of the residuals while it is applied. Building them decomposes
     # the smaller of two cross products: that of a subset of records and
-    # traits, about as many as the fast mode of RRBLUP decomposes for one
-    # trait, formed a panel of markers at a time, or that of every term,
+    # traits, about as many as RRBLUP decomposes for one trait with solver
+    # "cg", formed a panel of markers at a time, or that of every term,
     # trait and marker. Each peak below counts everything held at that point.
-    precond = fastDeflation(nSubsample, n)
+    precond = fastDeflation(n)
     nRow = min(max(floor(precond$nRecords/nT), 1), n)*nT
     nDir = nR*m
     k = min(floor(precond$maxRank/nR), min(nRow, nDir)-1)
@@ -3280,18 +3258,24 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       deflDoubles = 0
     }else if(nDir<nRow){
       # The whole panel with its cross product, then the cross product with
-      # its eigenvectors, then the eigenvectors with the basis taken from them
-      buildDoubles = max(nRow*nDir+nDir^2, 2*nDir^2, nDir^2+nDir*k)
+      # its eigenvectors and the workspace of LAPACK's divide and conquer
+      # routine, twice their size, then the eigenvectors with the basis
+      # taken from them and a copy of its columns
+      buildDoubles = max(nRow*nDir+nDir^2, 4*nDir^2, nDir^2+2*nDir*k)
       deflDoubles = max(nDir*(k+1), buildDoubles)
     }else{
       # A panel with the cross product of the rows, then that cross product
-      # with its eigenvectors, then the basis, the leading eigenvectors and a
-      # panel together while the basis is filled
-      panel = nRow*nR*min(m, max(16, floor(8388608/(nRow*nR))))
-      buildDoubles = max(nRow^2+panel, 2*nRow^2, nDir*k+nRow*k+panel)
+      # with its eigenvectors and the workspace of the decomposition, then
+      # the basis, the leading eigenvectors and a panel together while the
+      # basis is filled, each panel's product with the eigenvectors taking a
+      # temporary of its own before it is copied in
+      width = nR*min(m, max(16, floor(8388608/(nRow*nR))))
+      panel = nRow*width
+      buildDoubles = max(nRow^2+panel, 4*nRow^2,
+                         nDir*k+nRow*k+panel+width*k)
       deflDoubles = max(nDir*(k+1), buildDoubles)
     }
-    doubles = max(iterDoubles+deflDoubles, vcDoubles)
+    doubles = iterDoubles+deflDoubles
   }else if(model %in% c("RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA") & (nT>1)){
     nKernel = if(model=="RRBLUP_SCA") 3 else 2
     # The multiple trait form chooses between the same two sides, on the

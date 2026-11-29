@@ -15,3 +15,10 @@ code chunk use an R comment instead, # REVIEW: ..., which does show in the
 rendered code.
 List them all with grep -rn REVIEW vignettes, and remove each one once it has
 been dealt with, so that the grep comes back empty before the pull request.
+
+Monte Carlo REML and warm start, branch feature/mc-reml (2026-11-29):
+- Preview the pkgdown site for the changed help pages (RRBLUP, RRBLUP_D,
+  RRBLUP_GCA, RRBLUP_SCA, the numbered models, pedBLUP), the genomic
+  selection vignette and the pedigree BLUP article.
+- Run the Monte Carlo REML on arm64 (CI or rhub) before release.
+- Open the pull request of feature/mc-reml into devel.

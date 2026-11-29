@@ -7,8 +7,10 @@
 #include "alphasimr.h"
 #include <type_traits>
 
-// Symmetric eigendecomposition through LAPACK's dsyevr, defined in MME.cpp.
-// If calcVec is false, eigvec is not used.
+// Symmetric eigendecomposition, eigenvalues in ascending order, defined in
+// MME.cpp: Armadillo's eig_sym by divide and conquer up to 32,000 rows, and
+// LAPACK's dsyevr above, where the workspace of divide and conquer would
+// overflow a 32-bit length. If calcVec is false, eigvec is not used.
 int eigen2(arma::vec& eigval, arma::mat& eigvec, arma::mat X,
            bool calcVec = true);
 
@@ -70,10 +72,7 @@ inline bool useRecordSide(arma::uword n, arma::uword m){
 // choices lost at most 3% against the faster side over those timings, and
 // one corrected term alone would move the crossover away from the measured
 // one, so the expression is kept as it is. Change it only with new
-// timings, and change its copies in fastModeCosts and RRBLUPMemUse in
-// R/GS.R with it: the first decides the route of the fast mode models with
-// these costs, and its constant for the conjugate gradient solve was
-// measured against them.
+// timings, and change its copy in RRBLUPMemUse in R/GS.R with it.
 //
 // Memory crosses over near the same place, since the two sides hold n^2 and
 // c^2 doubles.
@@ -410,12 +409,12 @@ inline arma::mat expandFixedEffects(const arma::mat& B, const arma::uvec& keep,
 Rcpp::List objREMLFastLMM(double param, Rcpp::List args);
 double fastLMMDelta(Rcpp::List args);
 
-// Multiple trait REML on a kernel among the records, defined in
-// mmeMultiTrait.cpp
-void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
-                    const arma::mat& F, const arma::mat& Kn, bool useFactor,
-                    int maxIter, double tol, arma::mat& Vu, arma::mat& Ve,
-                    const char* name);
+// The multiple trait RR-BLUP fit of solveRRBLUPMV started from supplied
+// values, defined in mmeMultiTrait.cpp
+Rcpp::List solveRRBLUPMVStart(const arma::mat& Y, const arma::mat& X,
+                              const arma::mat& M, int maxIter, double tol,
+                              const arma::mat* VuStart,
+                              const arma::mat* VeStart);
 
 // Pieces of the RR-BLUP models shared with the fast mode of the multikernel
 // models in mmeFastMK.cpp, defined in MME.cpp

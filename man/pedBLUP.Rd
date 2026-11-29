@@ -12,7 +12,8 @@ pedBLUP(
   Ve = NULL,
   varComp = NULL,
   simParam = NULL,
-  ...
+  ...,
+  estVarComp = TRUE
 )
 }
 \arguments{
@@ -28,21 +29,26 @@ modeled.}
 \item{use}{train model using phenotypes "pheno", genetic values "gv",
 estimated breeding values "ebv", breeding values "bv", or randomly "rand"}
 
-\item{Vu}{the additive genetic variance. If supplied with Ve, the
-variance components are not estimated.}
+\item{Vu}{the additive genetic variance. Supplied with Ve, its ratio to
+Ve is where the REML search starts, or with estVarComp FALSE the value
+held fixed. See details.}
 
-\item{Ve}{the error variance. If supplied with Vu, the variance
-components are not estimated.}
+\item{Ve}{the error variance. It is supplied together with Vu; see Vu.}
 
 \item{varComp}{an earlier fit of \code{pedBLUP}, whose Vu and Ve are
-used in place of estimating the variance components. Supply either
-varComp or Vu and Ve, not both.}
+taken in place of supplying them. Supply either varComp or Vu and Ve,
+not both.}
 
 \item{simParam}{an object of class \code{\link{SimParam}}. If
 \code{NULL}, the function uses the object named \code{SP} from the
 global environment.}
 
 \item{...}{additional arguments if using a function for traits}
+
+\item{estVarComp}{should the variance components be estimated by REML?
+TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+when they are supplied. FALSE holds the supplied values fixed and only
+solves the mixed model equations, so they must be supplied.}
 }
 \value{
 Returns an object of \code{\link{PedSol-class}}
@@ -75,17 +81,22 @@ such as doubled haploids of inbred parents and F1s of two inbred
 parents, make \eqn{A} singular, and are written as exact functions of
 their parents rather than fitted separately.
 
-Unless they are supplied, the variance components are estimated by
+Unless estVarComp is FALSE, the variance components are estimated by
 restricted maximum likelihood (REML) with the derivative-free approach
 of \insertCite{graser1987Derivative;textual}{AlphaSimR} and
 \insertCite{meyer1989Restricted;textual}{AlphaSimR}: the error variance
 is profiled out of the likelihood, which is then maximized over the
 ratio of the error variance to the additive genetic variance. The search
-covers two orders of magnitude either side of the ratio of the trait's
-default error variance to its additive genetic variance in the founder
-population, as set in the \code{\link{SimParam}}, or of 1 when traits
-is a function, use is not "pheno" or the trait has no default error
-variance. The likelihood is evaluated on a grid of points across that
+covers two orders of magnitude either side of a starting ratio: that of
+Ve to Vu when they are supplied, as an earlier fit in varComp or
+directly, and otherwise the ratio of the trait's default error variance
+to its additive genetic variance in the founder population, as set in
+the \code{\link{SimParam}}, or 1 when traits is a function, use is not
+"pheno" or the trait has no default error variance. An earlier fit to a
+population much like this one keeps the search centered near the
+estimate as the population moves away from the founders. The search
+takes as many steps from any start, so a start does not save time. The
+likelihood is evaluated on a grid of points across that
 range and then maximized near the best of them, so the estimate is the
 best found rather than a guaranteed global maximum, which makes little
 difference to the breeding values near the best ratio. A warning is

@@ -90,9 +90,10 @@ the true values. Only one trait can be modeled.
 This function was for retraining a model cheaply when the variance
 components are already known. \code{\link{RRBLUP_GCA}} now does the same:
 called with an earlier fit as varComp, or with Vu=c(VuF, VuM) and Ve,
-and fastMode FALSE, it solves the mixed model equations directly with
+with estVarComp FALSE and solver "direct", it solves the mixed model
+equations directly with
 the solver of its own REML fit and gives the same result, to rounding,
-as this function with useEM FALSE. With fastMode TRUE it does so for
+as this function with useEM FALSE. With solver "cg" it does so for
 several traits as well. When the variance components are unknown,
 use \code{\link{RRBLUP_GCA}} without them: the EM algorithm here is
 generally far slower than its average information REML, and the default
@@ -125,7 +126,7 @@ pop = newPop(founderPop, simParam=SP)
 #Run GS model, then refit with its variance components held fixed,
 #which replaces RRBLUP_GCA2 with useEM=FALSE
 ans = RRBLUP_GCA(pop, simParam=SP)
-ans = RRBLUP_GCA(pop, varComp=ans, simParam=SP)
+ans = RRBLUP_GCA(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 pop = setEBV(pop, ans, simParam=SP)
 
 #Evaluate accuracy

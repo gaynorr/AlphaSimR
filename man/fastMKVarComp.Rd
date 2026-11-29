@@ -16,7 +16,7 @@ fastMKVarComp(Vu, Ve, nTerm, nTraits)
 \item{nTraits}{the number of traits fitted}
 }
 \description{
-Puts Vu and Ve in the form the fast mode of
+Puts Vu and Ve in the form the conjugate gradient route of
 \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
 \code{\link{RRBLUP_SCA}} passes to C++: a list with one nTraits by nTraits
 matrix per random term, and an nTraits by nTraits matrix. For one trait,

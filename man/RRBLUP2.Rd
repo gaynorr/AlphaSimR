@@ -89,10 +89,10 @@ values. Only one trait can be modeled.
 \subsection{Replacing it}{
 RRBLUP2 was for retraining a model cheaply when the variance components
 are already known. \code{\link{RRBLUP}} now does the same: called with Vu
-and Ve, or with an earlier fit as varComp, and fastMode FALSE, it solves
-the mixed model equations directly and gives the same result, to
-rounding, as RRBLUP2 with useEM FALSE. With fastMode TRUE it does so for
-several traits as well.
+and Ve, or with an earlier fit as varComp, estVarComp FALSE and solver
+"direct", it solves the mixed model equations directly and gives the same
+result, to rounding, as RRBLUP2 with useEM FALSE. With solver "cg" it
+does so for several traits as well.
 
 When the variance components are unknown, use \code{\link{RRBLUP}}
 without them. RRBLUP2 estimates them with the EM algorithm, which is
@@ -143,7 +143,7 @@ pop = newPop(founderPop, simParam=SP)
 #Run GS model, then refit with its variance components held fixed,
 #which replaces RRBLUP2 with useEM=FALSE
 ans = RRBLUP(pop, simParam=SP)
-ans = RRBLUP(pop, Vu=ans@Vu, Ve=ans@Ve, simParam=SP)
+ans = RRBLUP(pop, Vu=ans@Vu, Ve=ans@Ve, estVarComp=FALSE, simParam=SP)
 pop = setEBV(pop, ans, simParam=SP)
 
 #Evaluate accuracy

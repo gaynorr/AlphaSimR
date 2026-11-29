@@ -670,7 +670,7 @@ mkPop = function(seed){
 
 test_that("RRBLUP_D matches solveRRBLUPMK fitted to the same matrices", {
   d = mkPop(9201)
-  ans = RRBLUP_D(d$pop, simParam=d$SP)
+  ans = RRBLUP_D(d$pop, simParam=d$SP, solver="direct")
 
   geno = pullSnpGeno(d$pop, simParam=d$SP)
   Ma = geno - 1
@@ -696,7 +696,7 @@ test_that("RRBLUP_D matches solveRRBLUPMK fitted to the same matrices", {
 
 test_that("RRBLUP_GCA matches solveRRBLUPMK fitted to the same matrices", {
   d = mkPop(9202)
-  ans = RRBLUP_GCA(d$pop, simParam=d$SP)
+  ans = RRBLUP_GCA(d$pop, simParam=d$SP, solver="direct")
 
   h1 = pullSnpHaplo(d$pop, haplo=1, simParam=d$SP)
   h2 = pullSnpHaplo(d$pop, haplo=2, simParam=d$SP)
@@ -716,7 +716,7 @@ test_that("RRBLUP_GCA matches solveRRBLUPMK fitted to the same matrices", {
 
 test_that("RRBLUP_SCA matches solveRRBLUPMK fitted to the same matrices", {
   d = mkPop(9203)
-  ans = RRBLUP_SCA(d$pop, simParam=d$SP)
+  ans = RRBLUP_SCA(d$pop, simParam=d$SP, solver="direct")
 
   h1 = pullSnpHaplo(d$pop, haplo=1, simParam=d$SP)
   h2 = pullSnpHaplo(d$pop, haplo=2, simParam=d$SP)
@@ -968,7 +968,7 @@ mkPopMV = function(seed){
 
 test_that("MULTITRAIT RRBLUP_D matches solveRRBLUPMK fitted to the same matrices", {
   d = mkPopMV(9401)
-  ans = RRBLUP_D(d$pop, traits=1:2, simParam=d$SP)
+  ans = RRBLUP_D(d$pop, traits=1:2, simParam=d$SP, solver="direct")
   geno = pullSnpGeno(d$pop, simParam=d$SP)
   Md = geno*(2 - geno)
   ref = solveRRBLUPMK(pheno(d$pop), cbind(1, rowSums(Md)),
@@ -991,7 +991,7 @@ test_that("MULTITRAIT RRBLUP_D matches solveRRBLUPMK fitted to the same matrices
 
 test_that("MULTITRAIT RRBLUP_GCA matches solveRRBLUPMK fitted to the same matrices", {
   d = mkPopMV(9402)
-  ans = RRBLUP_GCA(d$pop, traits=1:2, simParam=d$SP)
+  ans = RRBLUP_GCA(d$pop, traits=1:2, simParam=d$SP, solver="direct")
   h1 = pullSnpHaplo(d$pop, haplo=1, simParam=d$SP)
   h2 = pullSnpHaplo(d$pop, haplo=2, simParam=d$SP)
   ref = solveRRBLUPMK(pheno(d$pop), matrix(1, nInd(d$pop), 1),
@@ -1009,7 +1009,7 @@ test_that("MULTITRAIT RRBLUP_GCA matches solveRRBLUPMK fitted to the same matric
 
 test_that("MULTITRAIT RRBLUP_SCA matches solveRRBLUPMK fitted to the same matrices", {
   d = mkPopMV(9403)
-  ans = RRBLUP_SCA(d$pop, traits=1:2, simParam=d$SP)
+  ans = RRBLUP_SCA(d$pop, traits=1:2, simParam=d$SP, solver="direct")
   h1 = pullSnpHaplo(d$pop, haplo=1, simParam=d$SP)
   h2 = pullSnpHaplo(d$pop, haplo=2, simParam=d$SP)
   geno = h1 + h2
@@ -1030,8 +1030,8 @@ test_that("MULTITRAIT the hybrid models are not affected by the number of thread
   skip_if(getNumThreads() < 2L)
   d = mkPopMV(9404)
   for(fit in list(RRBLUP_D, RRBLUP_GCA, RRBLUP_SCA)){
-    one = fit(d$pop, traits=1:2, nThreads=1L, simParam=d$SP)
-    two = fit(d$pop, traits=1:2, nThreads=2L, simParam=d$SP)
+    one = fit(d$pop, traits=1:2, solver="direct", nThreads=1L, simParam=d$SP)
+    two = fit(d$pop, traits=1:2, solver="direct", nThreads=2L, simParam=d$SP)
     expect_identical(one@Vu, two@Vu)
     expect_identical(one@gv[[2]]@addEff, two@gv[[2]]@addEff)
   }

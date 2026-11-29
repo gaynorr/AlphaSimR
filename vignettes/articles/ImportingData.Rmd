@@ -10,8 +10,11 @@ output:
 bibliography: '`r gsub("\x27", "\x27\x27", gsub("([[:punct:]])", "\\\\\\1", normalizePath(if (file.exists("../../inst/REFERENCES.bib")) "../../inst/REFERENCES.bib" else system.file("REFERENCES.bib", package = "AlphaSimR", mustWork = TRUE), winslash = "/", mustWork = TRUE)))`'
 vignette: >
   %\VignetteIndexEntry{Importing Data into AlphaSimR}
-  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  markdown: 
+    wrap: 72
 ---
 
 ```{r setup, include = FALSE}
@@ -36,7 +39,7 @@ prediction model. This article shows how to bring each of these into
 Three functions create a founder population from external data:
 
 | Function | Input | Use when |
-|:--|:--|:--|
+|:-----------------------|:-----------------------|:-----------------------|
 | `importHaplo` | phased haplotypes | the phase of every allele is known |
 | `importInbredGeno` | genotypes of inbred lines | the individuals are fully inbred, so genotypes give the haplotypes |
 | `newMapPop` | lists in `AlphaSimR`'s internal format | another function has produced that format already |
@@ -50,9 +53,9 @@ stand-in for external data instead of reading files from disk.
 
 # The genetic map
 
-A genetic map is a `data.frame` whose first three columns are the
-marker name, the chromosome and the map position. Here is a small map,
-in centimorgans as it would usually come from a linkage study:
+A genetic map is a `data.frame` whose first three columns are the marker
+name, the chromosome and the map position. Here is a small map, in
+centimorgans as it would usually come from a linkage study:
 
 ```{r genMap}
 mapCM = data.frame(
@@ -78,8 +81,8 @@ genMap = data.frame(
 str(importGenMap(genMap))
 ```
 
-By default each chromosome ends at its last marker. When the full
-length of a chromosome is known, give it with `genLen`, one value per
+By default each chromosome ends at its last marker. When the full length
+of a chromosome is known, give it with `genLen`, one value per
 chromosome in Morgans, so that crossovers beyond the last marker are
 simulated too. Each length must be at least the position of the
 chromosome's last marker.
@@ -107,9 +110,9 @@ colnames(haplo) = genMap$marker
 head(haplo, 4)
 ```
 
-A pedigree is optional. With one, the individuals keep their own IDs
-and parents, and the result is a `NamedMapPop`. It can be a vector of
-IDs, or a `data.frame` whose first three columns are the ID, mother and
+A pedigree is optional. With one, the individuals keep their own IDs and
+parents, and the result is a `NamedMapPop`. It can be a vector of IDs,
+or a `data.frame` whose first three columns are the ID, mother and
 father.
 
 ```{r importHaplo}
@@ -133,10 +136,10 @@ all(pullSegSiteHaplo(founderPop) == haplo)
 
 For large data sets the haplotype matrix can be stored as `raw`, which
 uses one byte per allele instead of the four of an integer matrix or the
-eight of a numeric one. `pullSegSiteHaplo`,
-`pullSnpHaplo` and `pullMarkerHaplo` return this format with
-`asRaw = TRUE`, which makes it easy to keep a subset of a population's
-markers, as when a sequence is thinned to the density of a SNP array:
+eight of a numeric one. `pullSegSiteHaplo`, `pullSnpHaplo` and
+`pullMarkerHaplo` return this format with `asRaw = TRUE`, which makes it
+easy to keep a subset of a population's markers, as when a sequence is
+thinned to the density of a SNP array:
 
 ```{r rawHaplo}
 keep = genMap[c(1, 3, 5, 7), ]
@@ -151,10 +154,10 @@ thinnedPop
 Genotyping usually gives unphased genotypes rather than haplotypes. For
 fully inbred lines that loses nothing, because both haplotypes are the
 same. `importInbredGeno` takes genotypes with one row per individual,
-coded either 0, 1, 2 or -1, 0, 1; it detects which. Fractional values are
-rounded to the nearest homozygote. A heterozygote is equally far from both,
-and R rounds a half to the even number, so it becomes homozygous for the
-"0" allele.
+coded either 0, 1, 2 or -1, 0, 1; it detects which. Fractional values
+are rounded to the nearest homozygote. A heterozygote is equally far
+from both, and R rounds a half to the even number, so it becomes
+homozygous for the "0" allele.
 
 ```{r importInbredGeno}
 geno = 2 * matrix(rbinom(nInd * nrow(genMap), size = 1, prob = 0.5),
@@ -168,15 +171,15 @@ pullSegSiteGeno(inbredPop)
 
 # PLINK files
 
-PLINK's [@purcell2007PLINK] text format stores a pedigree and genotypes in a `.ped` file
-and the map in a `.map` file. The `.ped` file has six columns describing
-each individual (family, ID, father, mother, sex and phenotype) followed
-by two allele columns per marker. The `.map` file has four columns:
-chromosome, marker name, position in centimorgans and position in base
-pairs.
+PLINK's [@purcell2007PLINK] text format stores a pedigree and genotypes
+in a `.ped` file and the map in a `.map` file. The `.ped` file has six
+columns describing each individual (family, ID, father, mother, sex and
+phenotype) followed by two allele columns per marker. The `.map` file
+has four columns: chromosome, marker name, position in centimorgans and
+position in base pairs.
 
-Both are plain text and can be read with `read.table`. To make a pair
-to read, we write one with `writePlink`, which needs a simulation with a
+Both are plain text and can be read with `read.table`. To make a pair to
+read, we write one with `writePlink`, which needs a simulation with a
 trait and a SNP chip.
 
 ```{r writePlink}
@@ -191,8 +194,8 @@ baseName = file.path(tempdir(), "example")
 writePlink(pop, baseName = baseName, simParam = SP)
 ```
 
-Read the two files back, keeping the alleles as text. `AlphaSimR` has
-no physical map, so `writePlink` fills the base pair column with each
+Read the two files back, keeping the alleles as text. `AlphaSimR` has no
+physical map, so `writePlink` fills the base pair column with each
 site's index on its chromosome.
 
 ```{r readPlink}
@@ -238,11 +241,11 @@ heterozygote is on which haplotype. Treating the first allele column as
 one haplotype would then pair alleles at random, which breaks up the
 linkage disequilibrium in the data. Inbred lines can be imported with
 `importInbredGeno`, but outbred individuals, such as most animals,
-should be phased with dedicated phasing software before their
-haplotypes are imported. Real PLINK files also tend to code alleles as
-nucleotides and to mark missing genotypes with "0", so each marker
-needs recoding to 0 and 1 against a chosen reference allele, and
-missing genotypes need imputing first.
+should be phased with dedicated phasing software before their haplotypes
+are imported. Real PLINK files also tend to code alleles as nucleotides
+and to mark missing genotypes with "0", so each marker needs recoding to
+0 and 1 against a chosen reference allele, and missing genotypes need
+imputing first.
 
 PLINK's binary `.bed` format is not plain text. Packages that read it,
 such as `genio` and `BEDMatrix`, return a genotype matrix that can be
@@ -278,8 +281,8 @@ SP$importTrait(markerNames = c("snp2", "snp4", "snp5", "snp7"),
                name = "Height")
 ```
 
-A SNP chip whose markers are known, such as a commercial array, is
-added by marker name with `addSnpChipByName`:
+A SNP chip whose markers are known, such as a commercial array, is added
+by marker name with `addSnpChipByName`:
 
 ```{r addSnpChipByName}
 SP$addSnpChipByName(markers = c("snp1", "snp2", "snp5", "snp6"),
@@ -299,9 +302,9 @@ pullSnpGeno(pop, snpChip = "Array", simParam = SP)
 # Further reading
 
 The [Demographic Models](DemographicModels.html) article shows how to
-simulate and import founder genomes simulated by `msprime` and `stdpopsim`,
-and the [Gene Drop Simulations](GeneDropSimulations.html) article shows
-how to simulate genomes through a known pedigree,
-starting from imported founders.
+simulate and import founder genomes simulated by `msprime` and
+`stdpopsim`, and the [Gene Drop Simulations](GeneDropSimulations.html)
+article shows how to simulate genomes through a known pedigree, starting
+from imported founders.
 
 # References

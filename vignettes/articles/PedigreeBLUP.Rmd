@@ -10,8 +10,11 @@ output:
 bibliography: '`r gsub("\x27", "\x27\x27", gsub("([[:punct:]])", "\\\\\\1", normalizePath(if (file.exists("../../inst/REFERENCES.bib")) "../../inst/REFERENCES.bib" else system.file("REFERENCES.bib", package = "AlphaSimR", mustWork = TRUE), winslash = "/", mustWork = TRUE)))`'
 vignette: >
   %\VignetteIndexEntry{Pedigree BLUP in AlphaSimR}
-  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  markdown: 
+    wrap: 72
 ---
 
 ```{r setup, include = FALSE}
@@ -55,9 +58,11 @@ founderPop = quickHaplo(nInd = 4, nChr = 1, segSites = 10)
 
 SP = SimParam$new(founderPop)
 ```
+
 ```{r include=FALSE}
 SP$nThreads = 1L
 ```
+
 ```{r}
 SP$setTrackPed(TRUE)
 
@@ -69,9 +74,9 @@ founders = newPop(founderPop, simParam = SP)
 The relationships a pedigree implies are summarized by the numerator
 relationship matrix $A$, whose off-diagonal elements are twice the
 kinship between two individuals and whose diagonal is one plus the
-individual's inbreeding coefficient for a diploid. `pedigreeA` calculates
-it for a population, and `pedigreeInbreeding` the inbreeding coefficients
-alone.
+individual's inbreeding coefficient for a diploid. `pedigreeA`
+calculates it for a population, and `pedigreeInbreeding` the inbreeding
+coefficients alone.
 
 The small pedigree below has two full sibs, a half sib of them, a selfed
 individual and a doubled haploid, all descended from the four founders.
@@ -114,26 +119,28 @@ fully inbred, so its diagonal is 2, and because its genome is two copies
 of one gamete from its parent, it is related to everyone else exactly as
 that parent is.
 
-Founders made by `runMacs` or `quickHaplo` with `inbred = TRUE` are taken
-to be fully inbred rather than outbred. For polyploids, inheritance is
-taken to be autopolyploid without double reduction, and the diagonal is
-$1 + (v - 1)F$ for ploidy $v$ [@kerr2012Use]. The details are on the help page of
-`pedigreeA`.
+Founders made by `runMacs` or `quickHaplo` with `inbred = TRUE` are
+taken to be fully inbred rather than outbred. For polyploids,
+inheritance is taken to be autopolyploid without double reduction, and
+the diagonal is $1 + (v - 1)F$ for ploidy $v$ [@kerr2012Use]. The
+details are on the help page of `pedigreeA`.
 
 The calculation uses the method of @colleau2002Indirect, which never
 forms the relationship matrix of the whole pedigree, so it stays fast in
-long simulations. `pedigreeA` still returns a dense matrix, so its memory
-grows with the square of the number of individuals asked for.
+long simulations. `pedigreeA` still returns a dense matrix, so its
+memory grows with the square of the number of individuals asked for.
 
 ## Fitting the model
 
 The model is $y = Xb + Zu + e$, where $b$ holds the fixed effects, $u$
 the breeding values with covariance $A\sigma^2_u$, and $e$ the errors.
 `pedBLUP` builds the mixed model equations from the inverse of $A$,
-which is sparse [@henderson1976Simple], and solves them with a sparse Cholesky factorization.
-Unless they are given, the variance components are estimated by
-restricted maximum likelihood (REML), using the derivative-free approach
-of @graser1987Derivative and @meyer1989Restricted.
+which is sparse [@henderson1976Simple], and solves them with a sparse
+Cholesky factorization. Unless they are held fixed with
+`estVarComp = FALSE`, the variance components are estimated by
+restricted maximum likelihood (REML), using the
+derivative-free approach of @graser1987Derivative and
+@meyer1989Restricted.
 
 The example simulates four generations of random mating in 40 full-sib
 families of five, and uses every phenotyped individual to train the
@@ -148,9 +155,11 @@ founderPop = runMacs(nInd = 200, nChr = 10, segSites = 200)
 
 SP = SimParam$new(founderPop)
 ```
+
 ```{r include=FALSE}
 SP$nThreads = 1L
 ```
+
 ```{r}
 SP$setTrackPed(TRUE)
 SP$restrSegSites(minQtlPerChr = 50, minSnpPerChr = 100)
@@ -226,8 +235,8 @@ a family well, but it carries no information about which sib inherited
 the better half of each parent's genome, the Mendelian sampling term
 that makes up half of the additive variance in an outbred population.
 Markers do carry that information, which is a large part of the
-advantage of genomic selection [@daetwyler2007Inbreeding]. Fitting `RRBLUP` to the same training
-population shows the difference:
+advantage of genomic selection [@daetwyler2007Inbreeding]. Fitting
+`RRBLUP` to the same training population shows the difference:
 
 ```{r}
 gsModel = RRBLUP(trainPop, simParam = SP)
@@ -260,8 +269,8 @@ The difference comes from within families: the pedigree's within-family
 accuracy is zero by construction, while markers rank sibs with an
 accuracy well above zero. A larger training population generally widens
 the gap, because it improves the estimates of the marker effects, while
-records on the candidates themselves would let the pedigree separate sibs
-too.
+records on the candidates themselves would let the pedigree separate
+sibs too.
 
 ## More than one record per individual
 
@@ -297,12 +306,17 @@ yearModel@fixEff
 
 Estimating the variance components is most of the cost of a fit. Within
 one simulation they change slowly, so a common pattern is to estimate
-them once and pass that fit as `varComp` in later fits, which then only
-solve the mixed model equations. `Vu` and `Ve` can also be given
-directly.
+them once and pass that fit as `varComp`, with `estVarComp = FALSE`, in
+later fits, which then only solve the mixed model equations. `Vu` and
+`Ve` can also be given directly. With `estVarComp` left at its default,
+`TRUE`, the variance components are estimated again instead, with the
+REML search centered on the earlier fit's ratio, which keeps the search
+near the estimate as the population drifts from the founders but takes
+as long as a fit from scratch.
 
 ```{r}
-refit = pedBLUP(trainPop, varComp = pedModel, simParam = SP)
+refit = pedBLUP(trainPop, varComp = pedModel, estVarComp = FALSE,
+                simParam = SP)
 
 c(refit@Vu, refit@Ve)
 ```
@@ -310,12 +324,12 @@ c(refit@Vu, refit@Ve)
 ## Things to know
 
 **The REML search is local.** The variance ratio is searched over two
-orders of magnitude either side of the ratio set for the trait in the
-`SimParam`, or of 1 when that is not available, first on a grid and then
-near its best point. The result is the best ratio found, not a
-guaranteed global maximum, and a warning is given if it falls at the
-edge of the range. Breeding values change little with the ratio near its
-best value.
+orders of magnitude either side of the ratio of supplied variance
+components, or else of the ratio set for the trait in the `SimParam`, or
+of 1 when that is not available, first on a grid and then near its best
+point. The result is the best ratio found, not a guaranteed global
+maximum, and a warning is given if it falls at the edge of the range.
+Breeding values change little with the ratio near its best value.
 
 **No reliabilities are reported.** The output holds estimates, not their
 prediction error variances, as with the genomic models.

@@ -25,7 +25,7 @@
 }
 
 .onAttach = function(libname, pkgname) {
-  if (!interactive() || isTRUE(getOption("AlphaSimR.quiet"))) {
+  if (!interactive()) {
     return(invisible(NULL))
   }
 

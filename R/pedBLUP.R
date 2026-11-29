@@ -8,9 +8,10 @@
 # individuals that have no Mendelian sampling written through their basis
 # ancestors, and solved with Matrix's sparse Cholesky factorization.
 #
-# Vu and Ve are estimated by derivative-free REML unless both are given.
-# With Ve profiled out, the likelihood depends only on lambda = Ve/Vu, so
-# it is maximized over log(lambda) by optimize(). Every step refactors the
+# Vu and Ve are estimated by derivative-free REML unless estVarComp is
+# FALSE, when the Vu and Ve given are used. With Ve profiled out, the
+# likelihood depends only on lambda = Ve/Vu, so it is maximized over
+# log(lambda) by optimize(). Every step refactors the
 # same pattern, so the symbolic analysis is done once and each step costs
 # one numerical factorization.
 #
@@ -20,9 +21,11 @@
 # descendants, so their BLUP is the average of their parents'.
 #
 # lambdaGuess, a finite positive number, centers the REML search, which
-# covers two orders of magnitude either side of it; see .lambdaGuess.
+# covers two orders of magnitude either side of it; see .lambdaGuess. With
+# estVarComp, Vu and Ve, when they are given, are only checked; the caller
+# centers the search on their ratio.
 .fitPedBLUP = function(y, iid, fixEff, ploidy, Vu=NULL, Ve=NULL,
-                       simParam, lambdaGuess=1){
+                       simParam, lambdaGuess=1, estVarComp=FALSE){
   y = as.numeric(y)
   if((length(iid)!=length(y)) || (length(fixEff)!=length(y))){
     stop("y, iid and fixEff must have the same length", call.=FALSE)
@@ -42,6 +45,10 @@
        !is.finite(Ve) || (Vu<=0) || (Ve<=0)){
       stop("Vu and Ve must each be a single positive value", call.=FALSE)
     }
+  }
+  # From here on, Vu given means the variance components are held fixed
+  if(estVarComp){
+    Vu = Ve = NULL
   }
   ped = .prunePed(iid, ploidy, simParam)
   fix = factor(fixEff)
@@ -162,7 +169,7 @@
     logLambda = candidate[which.min(candidateVal)]
     if(min(abs(logLambda-range))<1e-3){
       boundary = TRUE
-      warning("the REML estimate of the variance ratio is at the edge of the range searched, two orders of magnitude either side of the ratio set for the trait in the simulation, so the variance components may not be reliable",
+      warning("the REML estimate of the variance ratio is at the edge of the range searched, two orders of magnitude either side of its starting value, so the variance components may not be reliable",
               call.=FALSE)
     }
     lambda = exp(logLambda)
@@ -210,13 +217,17 @@
 #' modeled.
 #' @param use train model using phenotypes "pheno", genetic values "gv",
 #' estimated breeding values "ebv", breeding values "bv", or randomly "rand"
-#' @param Vu the additive genetic variance. If supplied with Ve, the
-#' variance components are not estimated.
-#' @param Ve the error variance. If supplied with Vu, the variance
-#' components are not estimated.
+#' @param Vu the additive genetic variance. Supplied with Ve, its ratio to
+#' Ve is where the REML search starts, or with estVarComp FALSE the value
+#' held fixed. See details.
+#' @param Ve the error variance. It is supplied together with Vu; see Vu.
 #' @param varComp an earlier fit of \code{pedBLUP}, whose Vu and Ve are
-#' used in place of estimating the variance components. Supply either
-#' varComp or Vu and Ve, not both.
+#' taken in place of supplying them. Supply either varComp or Vu and Ve,
+#' not both.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and only
+#' solves the mixed model equations, so they must be supplied.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -241,17 +252,22 @@
 #' parents, make \eqn{A} singular, and are written as exact functions of
 #' their parents rather than fitted separately.
 #'
-#' Unless they are supplied, the variance components are estimated by
+#' Unless estVarComp is FALSE, the variance components are estimated by
 #' restricted maximum likelihood (REML) with the derivative-free approach
 #' of \insertCite{graser1987Derivative;textual}{AlphaSimR} and
 #' \insertCite{meyer1989Restricted;textual}{AlphaSimR}: the error variance
 #' is profiled out of the likelihood, which is then maximized over the
 #' ratio of the error variance to the additive genetic variance. The search
-#' covers two orders of magnitude either side of the ratio of the trait's
-#' default error variance to its additive genetic variance in the founder
-#' population, as set in the \code{\link{SimParam}}, or of 1 when traits
-#' is a function, use is not "pheno" or the trait has no default error
-#' variance. The likelihood is evaluated on a grid of points across that
+#' covers two orders of magnitude either side of a starting ratio: that of
+#' Ve to Vu when they are supplied, as an earlier fit in varComp or
+#' directly, and otherwise the ratio of the trait's default error variance
+#' to its additive genetic variance in the founder population, as set in
+#' the \code{\link{SimParam}}, or 1 when traits is a function, use is not
+#' "pheno" or the trait has no default error variance. An earlier fit to a
+#' population much like this one keeps the search centered near the
+#' estimate as the population moves away from the founders. The search
+#' takes as many steps from any start, so a start does not save time. The
+#' likelihood is evaluated on a grid of points across that
 #' range and then maximized near the best of them, so the estimate is the
 #' best found rather than a guaranteed global maximum, which makes little
 #' difference to the breeding values near the best ratio. A warning is
@@ -298,11 +314,14 @@
 #'
 #' @export
 pedBLUP = function(pop, traits=1, use="pheno", Vu=NULL, Ve=NULL,
-                   varComp=NULL, simParam=NULL, ...){
+                   varComp=NULL, simParam=NULL, ..., estVarComp=TRUE){
   simParam = getSimParam(simParam)
   .checkPedPop(pop)
   if(length(traits)!=1L){
     stop("pedBLUP models one trait at a time", call.=FALSE)
+  }
+  if(!isTRUE(estVarComp) & !isFALSE(estVarComp)){
+    stop("estVarComp must be TRUE or FALSE", call.=FALSE)
   }
   if(!is.null(varComp)){
     if(!is.null(Vu) || !is.null(Ve)){
@@ -314,14 +333,25 @@ pedBLUP = function(pop, traits=1, use="pheno", Vu=NULL, Ve=NULL,
     Vu = c(varComp@Vu)
     Ve = c(varComp@Ve)
   }
+  if(!estVarComp & is.null(Vu) & is.null(Ve)){
+    stop("estVarComp is FALSE, so the variance components to hold fixed must be supplied, as an earlier fit in varComp or as Vu and Ve",
+         call.=FALSE)
+  }
   y = as.matrix(getResponse(pop=pop, trait=traits, use=use,
                             simParam=simParam, ...))
   if(ncol(y)!=1L){
     stop("pedBLUP models one trait at a time", call.=FALSE)
   }
+  # Supplied values, which .fitPedBLUP checks, are where the search starts
+  lambdaGuess = .lambdaGuess(traits, use, simParam)
+  if(estVarComp && !is.null(Vu) && !is.null(Ve) && is.numeric(Vu) &&
+     is.numeric(Ve) && (length(Vu)==1L) && (length(Ve)==1L) &&
+     isTRUE(Vu>0) && isTRUE(Ve>0) && is.finite(Ve/Vu)){
+    lambdaGuess = Ve/Vu
+  }
   ans = .fitPedBLUP(y[,1], pop@iid, pop@fixEff, pop@ploidy, Vu=Vu, Ve=Ve,
-                    simParam=simParam,
-                    lambdaGuess=.lambdaGuess(traits, use, simParam))
+                    simParam=simParam, lambdaGuess=lambdaGuess,
+                    estVarComp=estVarComp)
   # The mean breeding value of the training records, which centers "bv"
   # estimates on the training population as RRBLUP's do
   center = mean(ans$ebv[match(pop@iid, ans$iid)])

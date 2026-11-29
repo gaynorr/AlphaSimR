@@ -14,11 +14,11 @@ RRBLUP_SCA(
   simParam = NULL,
   nThreads = NULL,
   ...,
-  fastMode = FALSE,
+  solver = c("cg", "direct"),
   Vu = NULL,
   Ve = NULL,
-  nSubsample = 15000L,
-  varComp = NULL
+  varComp = NULL,
+  estVarComp = TRUE
 )
 }
 \arguments{
@@ -39,8 +39,8 @@ to use}
 If TRUE, snpChip specifies which trait's QTL to use, and thus these
 QTL may not match the QTL underlying the phenotype supplied in traits.}
 
-\item{maxIter}{maximum number of iterations. In fast mode, it limits the
-iterations of the conjugate gradient solver, and NULL gives 1000.
+\item{maxIter}{maximum number of iterations. With solver "cg", it limits
+the iterations of each conjugate gradient solve, and NULL gives 1000.
 Otherwise it limits the iterations of the REML fit, and NULL gives 100.}
 
 \item{simParam}{an object of class \code{\link{SimParam}}. If
@@ -53,42 +53,36 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 \item{...}{additional arguments if using a function for
 traits}
 
-\item{fastMode}{should the model be solved by preconditioned conjugate
-gradient where that is expected to be faster, as it is for large training
-populations. The cost of both ways of fitting the model is estimated from
-the numbers of records, markers, traits and nSubsample, and fast mode is
-used only when its cost is less than half that of the default, and never
-when nSubsample covers every record. Otherwise the model is fitted as it
-is when fastMode is FALSE, with the same result. Supplying Vu and Ve
-with fastMode TRUE always uses fast mode. See details.}
+\item{solver}{how the model is solved. The default, "cg", solves it by
+preconditioned conjugate gradient, which needs far less memory and is
+faster for most training populations, and estimates the variance
+components by REML with Monte Carlo traces. "direct" fits it directly, on
+the variance matrix of the records or Henderson's mixed model equations,
+gives the exact REML estimates, is the more accurate on a few thousand
+records or fewer, and is the faster with few markers and many records.
+See details.}
 
 \item{Vu}{the variances of the marker effects, one per random term. For
 one trait, a vector, and for several traits, a list of covariance
 matrices among the traits, one per term, or the block diagonal matrix held
-in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
-REML. When supplied with Ve, the marker effects are solved for with the
-variance components held fixed: by fast mode when fastMode is TRUE, and
-directly otherwise, which is for one trait only. See details.}
+in the Vu slot of a fit. Supplied with Ve, it is the value REML starts
+from, or with estVarComp FALSE the value held fixed. If value is NULL,
+REML uses its own starting values. See details.}
 
 \item{Ve}{the error variance, or for several traits the covariance matrix
-of the errors among traits, which must be positive definite. If value is
-NULL, this and Vu are estimated by REML. See Vu and details.}
-
-\item{nSubsample}{the number of records used to estimate the variance
-components when fastMode is TRUE. Ignored when Vu and Ve are supplied, and
-when fastMode is FALSE. A value of zero uses every record, which is only
-advisable for small training populations. The default of 15000 is larger
-than for \code{\link{RRBLUP}}, because a smaller subset can estimate one
-of the GCA variances as zero at low heritability, which leaves that term
-out of the model. This is most likely for the parents with the fewest
-records each, such as the lines of a testcross. The SCA variance is often
-estimated as zero whatever the size of the subset, because it is small.}
+of the errors among traits, which must be positive definite. It is
+supplied together with Vu; see Vu.}
 
 \item{varComp}{an earlier fit of this model, from which Vu and Ve are
-taken in place of supplying them, so that only the marker effects are
-solved for. Not used together with Vu and Ve. The fit must be of this
-model or of its counterpart ending in 2, to the same number of traits, on
-the same markers. See Vu and the genomic selection vignette.}
+taken in place of supplying them. Not used together with Vu and Ve. The
+fit must be of this model or of its counterpart ending in 2, to the same
+number of traits, on the same markers. See Vu, estVarComp and the genomic
+selection vignette.}
+
+\item{estVarComp}{should the variance components be estimated by REML?
+TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+when they are supplied. FALSE holds the supplied values fixed and solves
+only for the marker effects, so they must be supplied. See details.}
 }
 \description{
 An extension of \code{\link{RRBLUP_GCA}} that adds dominance effects.
@@ -149,33 +143,69 @@ returned by \code{\link{calcGCA}}. The dominance effects contribute to
 the predicted genetic value, but SCA's are not returned.
 }
 
-\subsection{Fast mode}{
-Setting fastMode to TRUE gives a fast and low memory alternative for
-training populations too large to fit directly. It is used only where it
-is expected to be faster, see fastMode. The mixed model equations
-of every random term and trait are then solved together by preconditioned
+\subsection{Conjugate gradient}{
+With solver "cg", the default, the model is fitted fast and in little
+memory, also on training populations too large to fit directly. The mixed
+model equations
+of every random term and trait are solved together by preconditioned
 conjugate gradient, iterating over the genotypes rather than over a stored
 coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 use stays close to the size of the genotypes. The preconditioner scales
 each term and trait and deflates the largest eigenvalues of the
-equations, as in the fast mode of \code{\link{RRBLUP}}, with the
+equations, as \code{\link{RRBLUP}} does with solver "cg", with the
 eigenvectors estimated from the codes of every term on a subset of the
-records. The variance components are
-estimated by REML on a random subset of the records, set by nSubsample,
-with the same method as outside fast mode, unless Vu and Ve are supplied,
-and the marker effects are always solved for using every record. Given the
-variance components, the result is the BLUP of the same model that is
-fitted when fastMode is FALSE.
+records. Given the variance components, the result is the BLUP of the
+same model that is fitted when solver is "direct".
+
+The variance components are estimated by average information REML on
+every record, with every solve done by conjugate gradient, unless they
+are held fixed with estVarComp FALSE; supplied Vu and Ve otherwise only
+start the REML. REML needs traces of the inverse of the mixed model
+equations, which conjugate gradient does not give, so they are estimated
+by Monte Carlo: five sets of records of every trait are simulated from
+the model, drawn once per fit, and solved for along with the records at
+every iteration. The simulated records are drawn from the simulation's
+random numbers, so a fit is repeated exactly by \code{set.seed}, whatever
+nThreads is. For several traits, each covariance matrix is kept positive
+semidefinite, so a genetic correlation of one, or a term with no
+variance, is reached without leaving the parameter space. The estimates
+carry the Monte Carlo error of five samples, and so differ a little from
+those of the direct fit, but the predictions barely do. Fitting each of
+the three multikernel models to one, two and three traits on 2,000 to
+50,000 individuals with 500 to 4,000 markers, the estimated breeding
+values correlated with those of the direct fit above 0.997, and above
+0.9996 from 8,000 individuals, and their accuracy differed from that of
+the direct fit by at most 0.01. The error is largest on small training
+populations, and larger still with little genetic variance, so on a few
+thousand records or fewer solver "direct" is the better choice, being more
+accurate there as well as quick: the lowest correlation, 0.997, was at
+2,000 records. Direct TRUE is also the faster of the two when the
+records far outnumber the marker effects: with 500 markers and 50,000
+records, by up to six times.
 }
 
-\subsection{Known variance components}{
-Retraining a model whose variance components are already known,
-for example from an earlier fit in the same simulation, needs only
-the solve for the marker effects. Pass the earlier fit as varComp, or
-give Vu and Ve. With fastMode TRUE the solve is by fast mode, for any
-number of traits. With fastMode FALSE the mixed model equations of one
-trait are solved directly, on whichever of the markers and the records
-is cheaper, with Vu holding one variance per term. A variance of zero,
+\subsection{Starting from an earlier fit}{
+A model refitted to a population much like the one it was last fitted to,
+such as the next cycle of a breeding program, can be given the earlier
+fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+starts from those values instead of its own, for one trait or several
+and by either route, and reaches the same estimates, to within the
+tolerance of its test of convergence. A variance of zero, or for several
+traits a singular matrix, is first raised a little, so that REML can move
+off it. Refitted to 8,000 records and 4,000 markers from a fit to the
+4,000 of the cycle before, the conjugate gradient fits of RRBLUP_D,
+RRBLUP_GCA and RRBLUP_SCA took 2 or 3 REML iterations instead of 4 to 6,
+and 25 to 50 percent less time, for one trait and two, with the same
+accuracy. The direct fit of one trait took 24 percent less time, and of
+two traits the same time, because most of it goes on decompositions that
+do not depend on where REML starts.
+
+With estVarComp FALSE the values are held fixed, and only the marker
+effects are solved for. With solver "cg" the solve is by conjugate
+gradient, for any number of traits. With solver "direct" the mixed model
+equations of one trait are solved directly, on whichever of the markers
+and the records is cheaper, with Vu holding one variance per term. A
+variance of zero,
 as REML often estimates for a dominance term, leaves its term out. This
 takes the place of \code{\link{RRBLUP_SCA2}} with useEM FALSE, which is
 deprecated, and Vu is its VuF, VuM and VuD in that order.
@@ -202,8 +232,8 @@ pop = setEBV(pop, ans, simParam=SP)
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 
-#Run GS model in fast mode
-ans = RRBLUP_SCA(pop, fastMode=TRUE, simParam=SP)
+#Run GS model directly
+ans = RRBLUP_SCA(pop, solver="direct", simParam=SP)
 
 }
 \references{

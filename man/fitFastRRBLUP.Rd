@@ -13,7 +13,7 @@ fitFastRRBLUP(
   maxIter,
   Vu,
   Ve,
-  nSubsample,
+  estVarComp,
   simParam,
   nThreads
 )
@@ -35,16 +35,18 @@ fitFastRRBLUP(
 
 \item{Ve}{error variance or covariance matrix, or NULL}
 
-\item{nSubsample}{the number of records used to estimate the variance
-components}
+\item{estVarComp}{whether the variance components are estimated, starting
+from Vu and Ve when they are supplied, or Vu and Ve are held fixed}
 
 \item{simParam}{an object of class \code{\link{SimParam}}}
 
 \item{nThreads}{number of threads}
 }
 \description{
-The fast mode of \code{\link{RRBLUP}}, which solves the
-mixed model equations by preconditioned conjugate gradient. See
+\code{\link{RRBLUP}} with solver "cg", which solves the
+mixed model equations by preconditioned conjugate gradient and estimates
+the variance components by REML on every record, as the conjugate gradient
+route of \code{\link{RRBLUP_D}} does, with a single additive term. See
 \code{\link{RRBLUP}} for what it fits and for its arguments. simParam and
 nThreads have already been resolved by the caller.
 }

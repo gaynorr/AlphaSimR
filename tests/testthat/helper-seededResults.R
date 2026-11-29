@@ -132,5 +132,26 @@ seededScenarios = list(
     list(cross = seededChecksum(pullSegSiteHaplo(cross, simParam = SP)),
          reduced = seededChecksum(pullSegSiteHaplo(reduced, simParam = SP)),
          doubled = seededChecksum(pullSegSiteHaplo(doubled, simParam = SP)))
+  },
+
+  # A genomic selection model fitted by conjugate gradient, the default,
+  # whose REML on every record draws the deviates of its simulated records
+  # from the C++ generator. One more draw from R's stream before the fit
+  # moves its estimates by several percent. A fit of several traits is left
+  # out: its estimates differ by about 1e-6 between BLAS libraries, more than
+  # the tolerance of the comparison, while those of one trait agree to about
+  # 1e-14.
+  prediction = function() {
+    set.seed(9106)
+    founderPop = quickHaplo(nInd = 300, nChr = 2, segSites = 100)
+    SP = SimParam$new(founderPop)
+    SP$nThreads = 1L
+    SP$addTraitAD(100, meanDD = 0.2, varDD = 0.2)
+    SP$setVarE(h2 = 0.5)
+    pop = newPop(founderPop, simParam = SP)
+    fit = RRBLUP_D(pop, useQtl = TRUE, simParam = SP)
+    list(varComp = c(unlist(fit@Vu), fit@Ve),
+         addEff = sum(fit@gv[[1]]@addEff),
+         domEff = sum(fit@gv[[1]]@domEff))
   }
 )
