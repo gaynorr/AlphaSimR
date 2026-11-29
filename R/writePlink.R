@@ -30,7 +30,6 @@
 #' traits
 #'
 #' @examples 
-#' \dontrun{
 #' #Create founder haplotypes
 #' founderPop = quickHaplo(nInd=10, nChr=1, segSites=15)
 #' 
@@ -45,9 +44,10 @@
 #' #Create population
 #' pop = newPop(rawPop = founderPop)
 #' 
-#' # Write out PLINK files
-#' writePlink(pop, baseName="test")
-#' }
+#' # Write out PLINK files, here to a temporary directory
+#' baseName = file.path(tempdir(), "test")
+#' writePlink(pop, baseName=baseName)
+#' \dontshow{unlink(Sys.glob(paste0(baseName, ".*")))}
 #' @export
 writePlink = function(pop, baseName, traits=1, use="pheno", 
                       snpChip=1, useQtl=FALSE, simParam=NULL, 

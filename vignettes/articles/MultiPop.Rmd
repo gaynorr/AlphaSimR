@@ -11,6 +11,12 @@ vignette: >
   %\VignetteIndexEntry{Working with structured populations using MultiPop in AlphaSimR}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+# rmarkdown does not count an SVG as a web resource when it reads the
+# source, so pkgdown, which copies only web or explicit resources, would
+# leave the schemes off the website without them listed here
+resource_files:
+  - images/wheat_scheme.svg
+  - images/forages_scheme.svg
 editor_options:
   markdown:
     wrap: 72
