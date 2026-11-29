@@ -138,7 +138,7 @@ responseNames = function(traits, nResponse){
 
 #' @title Fast RR-BLUP fit
 #'
-#' @description \code{\link{RRBLUP}} with direct FALSE, which solves the
+#' @description \code{\link{RRBLUP}} with solver "cg", which solves the
 #' mixed model equations by preconditioned conjugate gradient and estimates
 #' the variance components by REML on every record, as the conjugate gradient
 #' route of \code{\link{RRBLUP_D}} does, with a single additive term. See
@@ -240,7 +240,7 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
 #'
 #' @description The number of records the deflation preconditioner of
 #' \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
-#' \code{\link{RRBLUP_SCA}} with direct FALSE is estimated from, and the most
+#' \code{\link{RRBLUP_SCA}} with solver "cg" is estimated from, and the most
 #' eigenvalues it deflates. The preconditioner costs about the square of the
 #' number of records it is estimated from times the number of markers, and a
 #' cube of the number of records for its eigendecomposition, while each
@@ -426,8 +426,8 @@ checkVarComp = function(Vu, Ve){
 
 #' @title Starting values of the direct route
 #'
-#' @description Puts variance components supplied to a model whose direct
-#' is TRUE, with estVarComp TRUE, in the form its C++ solver starts REML
+#' @description Puts variance components supplied to a model whose solver
+#' is "direct", with estVarComp TRUE, in the form its C++ solver starts REML
 #' from: a list with one nTraits by nTraits matrix per random term and an
 #' nTraits by nTraits matrix. Returns an empty list and matrix when none
 #' were supplied, and the solver then uses its own starting values. A term
@@ -454,7 +454,7 @@ directStart = function(vc, nTerm, nTraits, estVarComp){
 #' @title Fixed variance components of the direct route
 #'
 #' @description Takes the variance components supplied to a model whose
-#' direct is TRUE, with estVarComp FALSE, and puts them in the form the C++
+#' solver is "direct", with estVarComp FALSE, and puts them in the form the C++
 #' solvers hold fixed: one variance per random term followed by the error
 #' variance. Holding them fixed is for one trait, so they are refused for
 #' several.
@@ -468,7 +468,7 @@ directStart = function(vc, nTerm, nTraits, estVarComp){
 directVarComp = function(Vu, Ve, nTerm, nTraits){
   if(nTraits>1){
     stop("variance components can be held fixed for several traits only ",
-         "when direct is FALSE")
+         "when solver is \"cg\"")
   }
   Vu = unlist(fastMKVarComp(Vu, Ve, nTerm, 1L)$Vu)
   Ve = as.numeric(Ve)
@@ -590,12 +590,12 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' \subsection{One trait}{
 #' When traits gives a single trait, or is a function returning a single
 #' value, \eqn{u \sim N(0, I\sigma^2_u)} and \eqn{e \sim N(0, I\sigma^2_e)}.
-#' With direct TRUE, REML is reduced to a one dimensional search over the
+#' With solver "direct", REML is reduced to a one dimensional search over the
 #' ratio of the two variances using the spectral approach of FaST-LMM
 #' \insertCite{lippert2011FaST}{AlphaSimR}. One eigendecomposition, of
 #' whichever of the marker and record cross products is smaller, supplies
 #' the likelihood, the fixed effects and the marker effects, so the model is
-#' fitted without iteration and maxIter is not used. With direct FALSE it is
+#' fitted without iteration and maxIter is not used. With solver "cg" it is
 #' fitted as described under conjugate gradient below.
 #' }
 #'
@@ -604,7 +604,7 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' multiple trait model. The effects of each marker on the traits have an
 #' unstructured covariance matrix \eqn{V_u}, the errors of each record have an
 #' unstructured covariance matrix \eqn{V_e}, and markers and records are
-#' independent of each other. With direct TRUE, these matrices are estimated
+#' independent of each other. With solver "direct", these matrices are estimated
 #' by REML using the
 #' algorithm of \insertCite{zhou2014Efficient;textual}{AlphaSimR}, which
 #' rotates the records by an eigendecomposition of the markers and the traits
@@ -618,9 +618,9 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' }
 #'
 #' \subsection{Conjugate gradient}{
-#' With direct FALSE, the default, the model is fitted fast and in little
+#' With solver "cg", the default, the model is fitted fast and in little
 #' memory, also on training populations too large to fit directly. It fits
-#' the same model as direct TRUE.
+#' the same model as solver "direct" does.
 #' The mixed model equations are then solved by preconditioned conjugate gradient,
 #' iterating over the genotypes rather than over a stored coefficient matrix
 #' \insertCite{stranden1999Solving}{AlphaSimR}. Neither the coefficient
@@ -646,8 +646,8 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' For several traits, every trait must be recorded on every individual, and
 #' the effects of every trait are solved for together as one system.
 #'
-#' The model is fitted as \code{\link{RRBLUP_D}} fits its own with direct
-#' FALSE, with a single additive term. Unless they are held fixed, the
+#' The model is fitted as \code{\link{RRBLUP_D}} fits its own with solver
+#' "cg", with a single additive term. Unless they are held fixed, the
 #' variance components are estimated by average information REML on every
 #' record, with every solve done by conjugate gradient. The traces REML needs
 #' are estimated by Monte Carlo from five sets of records simulated from the
@@ -655,10 +655,10 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' is repeated exactly by \code{set.seed}, whatever nThreads is. The
 #' estimates carry the Monte Carlo error of five samples, but the predictions
 #' barely do: on 5,000 to 50,000 records with 4,000 markers, and 5,000 with
-#' 20,000, the estimated breeding values correlated with those of direct
-#' TRUE above 0.99999. Direct TRUE is the faster when the records far
+#' 20,000, the estimated breeding values correlated with those of the
+#' direct fit above 0.99999. Solver "direct" is the faster when the records far
 #' outnumber the markers, as they do with 4,000 markers and 50,000 records,
-#' where it took 9 seconds and direct FALSE 14, but its memory grows with
+#' where it took 9 seconds and solver "cg" 14, but its memory grows with
 #' the square of the smaller of the two.
 #'
 #' The variance components can instead be estimated on a subset of the
@@ -672,13 +672,13 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' such as the next cycle of a breeding program, can be given the earlier
 #' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
 #' starts from those values instead of its own, and reaches the same
-#' estimates. With direct TRUE the REML of one trait searches over the ratio
+#' estimates. With solver "direct" the REML of one trait searches over the ratio
 #' of the two variances and takes no starting value, so there the values are
 #' not used for one trait.
 #'
 #' With estVarComp FALSE the values are held fixed, and only the marker
-#' effects are solved for. With direct FALSE the solve is by conjugate
-#' gradient, for any number of traits. With direct TRUE the mixed model
+#' effects are solved for. With solver "cg" the solve is by conjugate
+#' gradient, for any number of traits. With solver "direct" the mixed model
 #' equations of one trait are solved directly, written on whichever of the
 #' markers and the records is the smaller, so the result is exact rather
 #' than to the tolerance of an iterative solver. This takes the place of
@@ -696,16 +696,16 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' @param useQtl should QTL genotypes be used instead of a SNP chip.
 #' If TRUE, snpChip specifies which trait's QTL to use, and thus these
 #' QTL may not match the QTL underlying the phenotype supplied in traits.
-#' @param maxIter maximum number of iterations. With direct FALSE, it limits
+#' @param maxIter maximum number of iterations. With solver "cg", it limits
 #' the iterations of the conjugate gradient solver. Otherwise it is only used
 #' when the number of traits is greater than 1, and limits the iterations of
 #' the REML fit of the multiple trait model.
-#' @param direct should the model be fitted directly, from an
-#' eigendecomposition of the markers or the records? The default, FALSE,
-#' solves it by preconditioned conjugate gradient instead, which needs far
-#' less memory, and estimates the variance components by REML with Monte
-#' Carlo traces. TRUE gives the exact REML estimates, and is the faster when
-#' the records far outnumber the markers. See details.
+#' @param solver how the model is solved. The default, "cg", solves it by
+#' preconditioned conjugate gradient, which needs far less memory, and
+#' estimates the variance components by REML with Monte Carlo traces.
+#' "direct" fits it directly, from an eigendecomposition of the markers or
+#' the records, gives the exact REML estimates, and is the faster when the
+#' records far outnumber the markers. See details.
 #' @param Vu marker effect variance, or for several traits the covariance
 #' matrix of the marker effects among traits. Supplied with Ve, it is the
 #' value REML starts from, or with estVarComp FALSE the value held fixed. If
@@ -754,23 +754,30 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' cor(gv(pop), ebv(pop))
 #'
 #' #Run GS model directly
-#' ans = RRBLUP(pop, direct=TRUE, simParam=SP)
+#' ans = RRBLUP(pop, solver="direct", simParam=SP)
 #'
 #' #Refit by conjugate gradient with the variance components of that fit
 #' #held fixed
 #' ans = RRBLUP(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #'
 #' #Refit directly with the same variance components held fixed
-#' ans = RRBLUP(pop, direct=TRUE, varComp=ans, estVarComp=FALSE,
+#' ans = RRBLUP(pop, solver="direct", varComp=ans, estVarComp=FALSE,
 #'              simParam=SP)
 #'
 #' @export
 RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
                   useQtl=FALSE, maxIter=1000L,
                   simParam=NULL, nThreads=NULL, ...,
-                  direct=FALSE, Vu=NULL, Ve=NULL,
+                  solver=c("cg", "direct"), Vu=NULL, Ve=NULL,
                   varComp=NULL, estVarComp=TRUE){
   simParam = getSimParam(simParam)
+  # direct, which solver replaced, would otherwise go into ... unnoticed
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver)
+  direct = (solver=="direct")
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -923,9 +930,9 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
 #' \subsection{Replacing it}{
 #' RRBLUP2 was for retraining a model cheaply when the variance components
 #' are already known. \code{\link{RRBLUP}} now does the same: called with Vu
-#' and Ve, or with an earlier fit as varComp, estVarComp FALSE and direct
-#' TRUE, it solves the mixed model equations directly and gives the same
-#' result, to rounding, as RRBLUP2 with useEM FALSE. With direct FALSE it
+#' and Ve, or with an earlier fit as varComp, estVarComp FALSE and solver
+#' "direct", it solves the mixed model equations directly and gives the same
+#' result, to rounding, as RRBLUP2 with useEM FALSE. With solver "cg" it
 #' does so for several traits as well.
 #'
 #' When the variance components are unknown, use \code{\link{RRBLUP}}
@@ -1096,16 +1103,17 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param useQtl should QTL genotypes be used instead of a SNP chip.
 #' If TRUE, snpChip specifies which trait's QTL to use, and thus these
 #' QTL may not match the QTL underlying the phenotype supplied in traits.
-#' @param maxIter maximum number of iterations. With direct FALSE, it limits
+#' @param maxIter maximum number of iterations. With solver "cg", it limits
 #' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
-#' @param direct should the model be fitted directly, on the variance matrix
-#' of the records or Henderson's mixed model equations? The default, FALSE,
-#' solves it by preconditioned conjugate gradient instead, which needs far
-#' less memory and is faster for most training populations, and estimates
-#' the variance components by REML with Monte Carlo traces. TRUE gives the
-#' exact REML estimates, is the more accurate on a few thousand records or
-#' fewer, and is the faster with few markers and many records. See details.
+#' @param solver how the model is solved. The default, "cg", solves it by
+#' preconditioned conjugate gradient, which needs far less memory and is
+#' faster for most training populations, and estimates the variance
+#' components by REML with Monte Carlo traces. "direct" fits it directly, on
+#' the variance matrix of the records or Henderson's mixed model equations,
+#' gives the exact REML estimates, is the more accurate on a few thousand
+#' records or fewer, and is the faster with few markers and many records.
+#' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -1180,7 +1188,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' }
 #'
 #' \subsection{Conjugate gradient}{
-#' With direct FALSE, the default, the model is fitted fast and in little
+#' With solver "cg", the default, the model is fitted fast and in little
 #' memory, also on training populations too large to fit directly. The mixed
 #' model equations
 #' of every random term and trait are solved together by preconditioned
@@ -1188,10 +1196,10 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 #' use stays close to the size of the genotypes. The preconditioner scales
 #' each term and trait and deflates the largest eigenvalues of the
-#' equations, as \code{\link{RRBLUP}} does with direct FALSE, with the
+#' equations, as \code{\link{RRBLUP}} does with solver "cg", with the
 #' eigenvectors estimated from the codes of every term on a subset of the
 #' records. Given the variance components, the result is the BLUP of the
-#' same model that is fitted when direct is TRUE.
+#' same model that is fitted when solver is "direct".
 #'
 #' The variance components are estimated by average information REML on
 #' every record, unless Vu and Ve are supplied, with every solve done by
@@ -1205,14 +1213,14 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' semidefinite, so a genetic correlation of one, or a term with no
 #' variance, is reached without leaving the parameter space. The estimates
 #' carry the Monte Carlo error of five samples, and so differ a little from
-#' those of direct TRUE, but the predictions barely do. Fitting each of
+#' those of the direct fit, but the predictions barely do. Fitting each of
 #' the three multikernel models to one, two and three traits on 2,000 to
 #' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
-#' values correlated with those of direct TRUE above 0.997, and above
+#' values correlated with those of the direct fit above 0.997, and above
 #' 0.9996 from 8,000 individuals, and their accuracy differed from that of
-#' direct TRUE by at most 0.01. The error is largest on small training
+#' the direct fit by at most 0.01. The error is largest on small training
 #' populations, and larger still with little genetic variance, so on a few
-#' thousand records or fewer direct TRUE is the better choice, being more
+#' thousand records or fewer solver "direct" is the better choice, being more
 #' accurate there as well as quick: the lowest correlation, 0.997, was at
 #' 2,000 records. Direct TRUE is also the faster of the two when the
 #' records far outnumber the marker effects: with 500 markers and 50,000
@@ -1236,8 +1244,8 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' do not depend on where REML starts.
 #'
 #' With estVarComp FALSE the values are held fixed, and only the marker
-#' effects are solved for. With direct FALSE the solve is by conjugate
-#' gradient, for any number of traits. With direct TRUE the mixed model
+#' effects are solved for. With solver "cg" the solve is by conjugate
+#' gradient, for any number of traits. With solver "direct" the mixed model
 #' equations of one trait are solved directly, on whichever of the markers
 #' and the records is cheaper, with Vu holding one variance per term. A
 #' variance of zero,
@@ -1271,18 +1279,25 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' cor(gv(pop), ebv(pop))
 #'
 #' #Run GS model directly
-#' ans = RRBLUP_D(pop, direct=TRUE, simParam=SP)
+#' ans = RRBLUP_D(pop, solver="direct", simParam=SP)
 #'
 #' #Refit, starting REML from that fit's variance components
-#' ans = RRBLUP_D(pop, direct=TRUE, varComp=ans, simParam=SP)
+#' ans = RRBLUP_D(pop, solver="direct", varComp=ans, simParam=SP)
 #'
 #' @export
 RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                     useQtl=FALSE, maxIter=NULL,
                     simParam=NULL, nThreads=NULL, ...,
-                    direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL,
+                    solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                     estVarComp=TRUE){
   simParam = getSimParam(simParam)
+  # direct, which solver replaced, would otherwise go into ... unnoticed
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver)
+  direct = (solver=="direct")
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -1445,10 +1460,10 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_D}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(Va, Vd) and Ve,
-#' with estVarComp FALSE and direct TRUE, it solves the mixed model
+#' with estVarComp FALSE and solver "direct", it solves the mixed model
 #' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
-#' as this function with useEM FALSE. With direct FALSE it does so for
+#' as this function with useEM FALSE. With solver "cg" it does so for
 #' several traits as well. When the variance components are unknown, use
 #' \code{\link{RRBLUP_D}} without them: the EM algorithm here is generally
 #' far slower than its average information REML, and the default maxIter
@@ -1605,16 +1620,17 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param useQtl should QTL genotypes be used instead of a SNP chip.
 #' If TRUE, snpChip specifies which trait's QTL to use, and thus these
 #' QTL may not match the QTL underlying the phenotype supplied in traits.
-#' @param maxIter maximum number of iterations. With direct FALSE, it limits
+#' @param maxIter maximum number of iterations. With solver "cg", it limits
 #' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
-#' @param direct should the model be fitted directly, on the variance matrix
-#' of the records or Henderson's mixed model equations? The default, FALSE,
-#' solves it by preconditioned conjugate gradient instead, which needs far
-#' less memory and is faster for most training populations, and estimates
-#' the variance components by REML with Monte Carlo traces. TRUE gives the
-#' exact REML estimates, is the more accurate on a few thousand records or
-#' fewer, and is the faster with few markers and many records. See details.
+#' @param solver how the model is solved. The default, "cg", solves it by
+#' preconditioned conjugate gradient, which needs far less memory and is
+#' faster for most training populations, and estimates the variance
+#' components by REML with Monte Carlo traces. "direct" fits it directly, on
+#' the variance matrix of the records or Henderson's mixed model equations,
+#' gives the exact REML estimates, is the more accurate on a few thousand
+#' records or fewer, and is the faster with few markers and many records.
+#' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -1692,7 +1708,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' }
 #'
 #' \subsection{Conjugate gradient}{
-#' With direct FALSE, the default, the model is fitted fast and in little
+#' With solver "cg", the default, the model is fitted fast and in little
 #' memory, also on training populations too large to fit directly. The mixed
 #' model equations
 #' of every random term and trait are solved together by preconditioned
@@ -1700,10 +1716,10 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 #' use stays close to the size of the genotypes. The preconditioner scales
 #' each term and trait and deflates the largest eigenvalues of the
-#' equations, as \code{\link{RRBLUP}} does with direct FALSE, with the
+#' equations, as \code{\link{RRBLUP}} does with solver "cg", with the
 #' eigenvectors estimated from the codes of every term on a subset of the
 #' records. Given the variance components, the result is the BLUP of the
-#' same model that is fitted when direct is TRUE.
+#' same model that is fitted when solver is "direct".
 #'
 #' The variance components are estimated by average information REML on
 #' every record, unless Vu and Ve are supplied, with every solve done by
@@ -1717,14 +1733,14 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' semidefinite, so a genetic correlation of one, or a term with no
 #' variance, is reached without leaving the parameter space. The estimates
 #' carry the Monte Carlo error of five samples, and so differ a little from
-#' those of direct TRUE, but the predictions barely do. Fitting each of
+#' those of the direct fit, but the predictions barely do. Fitting each of
 #' the three multikernel models to one, two and three traits on 2,000 to
 #' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
-#' values correlated with those of direct TRUE above 0.997, and above
+#' values correlated with those of the direct fit above 0.997, and above
 #' 0.9996 from 8,000 individuals, and their accuracy differed from that of
-#' direct TRUE by at most 0.01. The error is largest on small training
+#' the direct fit by at most 0.01. The error is largest on small training
 #' populations, and larger still with little genetic variance, so on a few
-#' thousand records or fewer direct TRUE is the better choice, being more
+#' thousand records or fewer solver "direct" is the better choice, being more
 #' accurate there as well as quick: the lowest correlation, 0.997, was at
 #' 2,000 records. Direct TRUE is also the faster of the two when the
 #' records far outnumber the marker effects: with 500 markers and 50,000
@@ -1748,8 +1764,8 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' do not depend on where REML starts.
 #'
 #' With estVarComp FALSE the values are held fixed, and only the marker
-#' effects are solved for. With direct FALSE the solve is by conjugate
-#' gradient, for any number of traits. With direct TRUE the mixed model
+#' effects are solved for. With solver "cg" the solve is by conjugate
+#' gradient, for any number of traits. With solver "direct" the mixed model
 #' equations of one trait are solved directly, on whichever of the markers
 #' and the records is cheaper, with Vu holding one variance per term. A
 #' variance of zero,
@@ -1783,15 +1799,22 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' cor(gv(pop), ebv(pop))
 #'
 #' #Run GS model directly
-#' ans = RRBLUP_GCA(pop, direct=TRUE, simParam=SP)
+#' ans = RRBLUP_GCA(pop, solver="direct", simParam=SP)
 #'
 #' @export
 RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL,
+                      solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                       estVarComp=TRUE){
   simParam = getSimParam(simParam)
+  # direct, which solver replaced, would otherwise go into ... unnoticed
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver)
+  direct = (solver=="direct")
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -1958,10 +1981,10 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_GCA}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(VuF, VuM) and Ve,
-#' with estVarComp FALSE and direct TRUE, it solves the mixed model
+#' with estVarComp FALSE and solver "direct", it solves the mixed model
 #' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
-#' as this function with useEM FALSE. With direct FALSE it does so for
+#' as this function with useEM FALSE. With solver "cg" it does so for
 #' several traits as well. When the variance components are unknown,
 #' use \code{\link{RRBLUP_GCA}} without them: the EM algorithm here is
 #' generally far slower than its average information REML, and the default
@@ -2138,16 +2161,17 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param useQtl should QTL genotypes be used instead of a SNP chip.
 #' If TRUE, snpChip specifies which trait's QTL to use, and thus these
 #' QTL may not match the QTL underlying the phenotype supplied in traits.
-#' @param maxIter maximum number of iterations. With direct FALSE, it limits
+#' @param maxIter maximum number of iterations. With solver "cg", it limits
 #' the iterations of each conjugate gradient solve, and NULL gives 1000.
 #' Otherwise it limits the iterations of the REML fit, and NULL gives 100.
-#' @param direct should the model be fitted directly, on the variance matrix
-#' of the records or Henderson's mixed model equations? The default, FALSE,
-#' solves it by preconditioned conjugate gradient instead, which needs far
-#' less memory and is faster for most training populations, and estimates
-#' the variance components by REML with Monte Carlo traces. TRUE gives the
-#' exact REML estimates, is the more accurate on a few thousand records or
-#' fewer, and is the faster with few markers and many records. See details.
+#' @param solver how the model is solved. The default, "cg", solves it by
+#' preconditioned conjugate gradient, which needs far less memory and is
+#' faster for most training populations, and estimates the variance
+#' components by REML with Monte Carlo traces. "direct" fits it directly, on
+#' the variance matrix of the records or Henderson's mixed model equations,
+#' gives the exact REML estimates, is the more accurate on a few thousand
+#' records or fewer, and is the faster with few markers and many records.
+#' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
@@ -2227,7 +2251,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' }
 #'
 #' \subsection{Conjugate gradient}{
-#' With direct FALSE, the default, the model is fitted fast and in little
+#' With solver "cg", the default, the model is fitted fast and in little
 #' memory, also on training populations too large to fit directly. The mixed
 #' model equations
 #' of every random term and trait are solved together by preconditioned
@@ -2235,10 +2259,10 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 #' use stays close to the size of the genotypes. The preconditioner scales
 #' each term and trait and deflates the largest eigenvalues of the
-#' equations, as \code{\link{RRBLUP}} does with direct FALSE, with the
+#' equations, as \code{\link{RRBLUP}} does with solver "cg", with the
 #' eigenvectors estimated from the codes of every term on a subset of the
 #' records. Given the variance components, the result is the BLUP of the
-#' same model that is fitted when direct is TRUE.
+#' same model that is fitted when solver is "direct".
 #'
 #' The variance components are estimated by average information REML on
 #' every record, unless Vu and Ve are supplied, with every solve done by
@@ -2252,14 +2276,14 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' semidefinite, so a genetic correlation of one, or a term with no
 #' variance, is reached without leaving the parameter space. The estimates
 #' carry the Monte Carlo error of five samples, and so differ a little from
-#' those of direct TRUE, but the predictions barely do. Fitting each of
+#' those of the direct fit, but the predictions barely do. Fitting each of
 #' the three multikernel models to one, two and three traits on 2,000 to
 #' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
-#' values correlated with those of direct TRUE above 0.997, and above
+#' values correlated with those of the direct fit above 0.997, and above
 #' 0.9996 from 8,000 individuals, and their accuracy differed from that of
-#' direct TRUE by at most 0.01. The error is largest on small training
+#' the direct fit by at most 0.01. The error is largest on small training
 #' populations, and larger still with little genetic variance, so on a few
-#' thousand records or fewer direct TRUE is the better choice, being more
+#' thousand records or fewer solver "direct" is the better choice, being more
 #' accurate there as well as quick: the lowest correlation, 0.997, was at
 #' 2,000 records. Direct TRUE is also the faster of the two when the
 #' records far outnumber the marker effects: with 500 markers and 50,000
@@ -2283,8 +2307,8 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' do not depend on where REML starts.
 #'
 #' With estVarComp FALSE the values are held fixed, and only the marker
-#' effects are solved for. With direct FALSE the solve is by conjugate
-#' gradient, for any number of traits. With direct TRUE the mixed model
+#' effects are solved for. With solver "cg" the solve is by conjugate
+#' gradient, for any number of traits. With solver "direct" the mixed model
 #' equations of one trait are solved directly, on whichever of the markers
 #' and the records is cheaper, with Vu holding one variance per term. A
 #' variance of zero,
@@ -2318,15 +2342,22 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' cor(gv(pop), ebv(pop))
 #'
 #' #Run GS model directly
-#' ans = RRBLUP_SCA(pop, direct=TRUE, simParam=SP)
+#' ans = RRBLUP_SCA(pop, solver="direct", simParam=SP)
 #'
 #' @export
 RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL,
+                      solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                       estVarComp=TRUE){
   simParam = getSimParam(simParam)
+  # direct, which solver replaced, would otherwise go into ... unnoticed
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver)
+  direct = (solver=="direct")
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -2506,10 +2537,10 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_SCA}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(VuF, VuM, VuD) and Ve,
-#' with estVarComp FALSE and direct TRUE, it solves the mixed model
+#' with estVarComp FALSE and solver "direct", it solves the mixed model
 #' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
-#' as this function with useEM FALSE. With direct FALSE it does so for
+#' as this function with useEM FALSE. With solver "cg" it does so for
 #' several traits as well. When the variance components are unknown,
 #' use \code{\link{RRBLUP_SCA}} without them: the EM algorithm here is
 #' generally far slower than its average information REML, and the default
@@ -2990,20 +3021,20 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' "RRBLUP_GCA", "RRBLUP_GCA2", "RRBLUP_SCA" or "RRBLUP_SCA2".
 #' The older values "REG", "GCA" and "SCA" are still accepted and are read as
 #' "RRBLUP", "RRBLUP_GCA" and "RRBLUP_SCA", and "fastRRBLUP" is read as
-#' "RRBLUP" with direct FALSE.
+#' "RRBLUP" with solver "cg".
 #' @param nTraits the number of traits fitted at once.
 #' \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}},
 #' \code{\link{RRBLUP_GCA}} and \code{\link{RRBLUP_SCA}} fit more than one;
 #' the numbered models fit one.
 #' @param nFixEff the number of fixed effect levels, which is the number of
 #' distinct values in the population's fixEff slot.
-#' @param direct whether the model is fitted directly, as with direct TRUE
-#' in \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}}
-#' and \code{\link{RRBLUP_SCA}}, or by conjugate gradient, their default and
-#' this one's. Ignored by every other model.
+#' @param solver the solver of \code{\link{RRBLUP}}, \code{\link{RRBLUP_D}},
+#' \code{\link{RRBLUP_GCA}} and \code{\link{RRBLUP_SCA}}: "cg", conjugate
+#' gradient, their default and this one's, or "direct". Ignored by every
+#' other model.
 #' @param useEM whether the variance components will be estimated. FALSE is
 #' for a numbered model with useEM FALSE, or for an unnumbered model with
-#' estVarComp FALSE, which solves without estimating them. With direct TRUE
+#' estVarComp FALSE, which solves without estimating them. With solver "direct"
 #' that is for one trait only. Starting values do not change the memory
 #' needed.
 #'
@@ -3011,7 +3042,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' The models differ in what they have to hold in memory, and the differences
 #' are large enough to decide which one is usable.
 #'
-#' \code{\link{RRBLUP}} with direct TRUE decomposes a square matrix whose dimensions are the
+#' \code{\link{RRBLUP}} with solver "direct" decomposes a square matrix whose dimensions are the
 #' smaller of the number of records and the number of markers, because a
 #' matrix and its transpose share their nonzero eigenvalues. Fitted to several
 #' traits, it does the same, decomposing the cross product of the markers
@@ -3029,12 +3060,12 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' models write the model on the records instead when there are fewer
 #' records than marker effects, so their estimate depends on useEM, and with
 #' useEM false it grows with the number of records once the marker effects
-#' outnumber them. The unnumbered models given Vu and Ve with direct TRUE
+#' outnumber them. The unnumbered models given Vu and Ve with solver "direct"
 #' use the solver of the REML fit of the GCA, SCA and dominance models,
 #' with a single term for \code{\link{RRBLUP}}, and are estimated as that
 #' fit is, which is an upper bound.
 #'
-#' The four unnumbered models with direct FALSE hold the markers packed to
+#' The four unnumbered models with solver "cg" hold the markers packed to
 #' one bit per allele, assumed here to be a diploid's two bits per marker,
 #' and no square matrix of the markers or the records. \code{\link{RRBLUP}}
 #' has one random term, the dominance and GCA models two and the SCA model
@@ -3068,19 +3099,21 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #'
 #' # The same training data, fitted several ways
 #' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP")
-#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", direct=TRUE)
-#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", direct=TRUE)
+#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP", solver="direct")
+#' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA", solver="direct")
 #' RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA")
 #'
 #' # RRBLUP fitted directly with more markers than records, estimating the
 #' # variance components and given them
-#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", direct=TRUE)
-#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", direct=TRUE,
+#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", solver="direct")
+#' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", solver="direct",
 #'              useEM=FALSE)
 #'
 #' @export
 RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
-                        nFixEff=1L, direct=FALSE, useEM=TRUE){
+                        nFixEff=1L, solver=c("cg", "direct"),
+                        useEM=TRUE){
+  solver = match.arg(solver)
   n = as.double(nInd)
   m = as.double(nMarker)
   q = as.double(nFixEff)
@@ -3093,12 +3126,13 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
                  "SCA" = "RRBLUP_SCA",
                  model)
   # fastRRBLUP was a function of its own before it became RRBLUP with
-  # direct FALSE
+  # solver "cg"
   if(model=="fastRRBLUP"){
     model = "RRBLUP"
-    direct = FALSE
+    solver = "cg"
   }
-  # With direct TRUE, a model given its variance components solves one trait
+  direct = (solver=="direct")
+  # With solver "direct", a model given its variance components solves one trait
   # with the solver of its REML fit, which for RRBLUP is the multikernel
   # solver with one term rather than the spectral one, evaluated once. The
   # estimate for the REML fit holds a little more than a single evaluation
@@ -3107,7 +3141,7 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     (model %in% c("RRBLUP","RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA"))
   if(fixedVc & (nTraits>1)){
     stop("variance components can be supplied for several traits only ",
-         "when direct is FALSE")
+         "when solver is \"cg\"")
   }
 
   # Genotypes are read as one byte per locus before being turned into
@@ -3210,8 +3244,8 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     # marker, at most maxRank divided by the terms times traits of them, and
     # a copy of the residuals while it is applied. Building them decomposes
     # the smaller of two cross products: that of a subset of records and
-    # traits, about as many as RRBLUP decomposes for one trait with direct
-    # FALSE, formed a panel of markers at a time, or that of every term,
+    # traits, about as many as RRBLUP decomposes for one trait with solver
+    # "cg", formed a panel of markers at a time, or that of every term,
     # trait and marker. Each peak below counts everything held at that point.
     precond = fastDeflation(n)
     nRow = min(max(floor(precond$nRecords/nT), 1), n)*nT

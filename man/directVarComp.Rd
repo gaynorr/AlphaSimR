@@ -17,7 +17,7 @@ directVarComp(Vu, Ve, nTerm, nTraits)
 }
 \description{
 Takes the variance components supplied to a model whose
-direct is TRUE, with estVarComp FALSE, and puts them in the form the C++
+solver is "direct", with estVarComp FALSE, and puts them in the form the C++
 solvers hold fixed: one variance per random term followed by the error
 variance. Holding them fixed is for one trait, so they are refused for
 several.

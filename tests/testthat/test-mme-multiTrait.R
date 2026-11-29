@@ -575,7 +575,7 @@ test_that("RRBLUP on two traits routes through the multiple trait solver", {
   SP$setVarE(h2=c(0.5,0.5))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
 
-  ans = RRBLUP(pop, traits=1:2, simParam=SP, direct=TRUE)
+  ans = RRBLUP(pop, traits=1:2, simParam=SP, solver="direct")
 
   # RRBLUP codes a diploid's genotypes as -1, 0 and 1 and has a single fixed
   # effect level here, so the same fit can be made directly

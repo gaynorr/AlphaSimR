@@ -14,10 +14,9 @@ RRBLUP(
   simParam = NULL,
   nThreads = NULL,
   ...,
-  direct = FALSE,
+  solver = c("cg", "direct"),
   Vu = NULL,
   Ve = NULL,
-  nSubsample = 5000L,
   varComp = NULL,
   estVarComp = TRUE
 )
@@ -39,7 +38,7 @@ to use}
 If TRUE, snpChip specifies which trait's QTL to use, and thus these
 QTL may not match the QTL underlying the phenotype supplied in traits.}
 
-\item{maxIter}{maximum number of iterations. With direct FALSE, it limits
+\item{maxIter}{maximum number of iterations. With solver "cg", it limits
 the iterations of the conjugate gradient solver. Otherwise it is only used
 when the number of traits is greater than 1, and limits the iterations of
 the REML fit of the multiple trait model.}
@@ -54,12 +53,12 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 \item{...}{additional arguments if using a function for
 traits}
 
-\item{direct}{should the model be fitted directly, from an
-eigendecomposition of the markers or the records? The default, FALSE,
-solves it by preconditioned conjugate gradient instead, which needs far
-less memory and is faster for large training populations, and estimates
-the variance components on a subset of the records. TRUE gives the exact
-REML estimates from every record. See details.}
+\item{solver}{how the model is solved. The default, "cg", solves it by
+preconditioned conjugate gradient, which needs far less memory, and
+estimates the variance components by REML with Monte Carlo traces.
+"direct" fits it directly, from an eigendecomposition of the markers or
+the records, gives the exact REML estimates, and is the faster when the
+records far outnumber the markers. See details.}
 
 \item{Vu}{marker effect variance, or for several traits the covariance
 matrix of the marker effects among traits. Supplied with Ve, it is the
@@ -69,14 +68,6 @@ value is NULL, REML uses its own starting values. See details.}
 \item{Ve}{error variance, or for several traits the covariance matrix of
 the errors among traits, which must be positive definite. It is supplied
 together with Vu; see Vu.}
-
-\item{nSubsample}{the number of records used to estimate the variance
-components when direct is FALSE. Ignored when estVarComp is FALSE, and
-when direct is TRUE. A value of zero uses every record, which is only
-advisable for small training populations, because the memory needed grows
-with the square of this value. Smaller subsets bias the estimates
-downward as well as making them noisier, and the default of 5000 keeps
-the marker variance well away from zero even at low heritability.}
 
 \item{varComp}{an earlier fit of this model, from which Vu and Ve are
 taken in place of supplying them. Not used together with Vu and Ve. The
@@ -113,12 +104,13 @@ their intercepts.
 \subsection{One trait}{
 When traits gives a single trait, or is a function returning a single
 value, \eqn{u \sim N(0, I\sigma^2_u)} and \eqn{e \sim N(0, I\sigma^2_e)}.
-REML is reduced to a one dimensional search over the ratio of the two
-variances using the spectral approach of FaST-LMM
+With solver "direct", REML is reduced to a one dimensional search over the
+ratio of the two variances using the spectral approach of FaST-LMM
 \insertCite{lippert2011FaST}{AlphaSimR}. One eigendecomposition, of
 whichever of the marker and record cross products is smaller, supplies
 the likelihood, the fixed effects and the marker effects, so the model is
-fitted without iteration and maxIter is not used.
+fitted without iteration and maxIter is not used. With solver "cg" it is
+fitted as described under conjugate gradient below.
 }
 
 \subsection{Several traits}{
@@ -126,7 +118,8 @@ When traits gives more than one trait, the traits are fitted together as a
 multiple trait model. The effects of each marker on the traits have an
 unstructured covariance matrix \eqn{V_u}, the errors of each record have an
 unstructured covariance matrix \eqn{V_e}, and markers and records are
-independent of each other. These matrices are estimated by REML using the
+independent of each other. With solver "direct", these matrices are estimated
+by REML using the
 algorithm of \insertCite{zhou2014Efficient;textual}{AlphaSimR}, which
 rotates the records by an eigendecomposition of the markers and the traits
 by a transformation that diagonalizes \eqn{V_u} and \eqn{V_e} together, so
@@ -139,9 +132,9 @@ covariance matrices.
 }
 
 \subsection{Conjugate gradient}{
-With direct FALSE, the default, the model is fitted fast and in little
+With solver "cg", the default, the model is fitted fast and in little
 memory, also on training populations too large to fit directly. It fits
-the same model as direct TRUE.
+the same model as solver "direct" does.
 The mixed model equations are then solved by preconditioned conjugate gradient,
 iterating over the genotypes rather than over a stored coefficient matrix
 \insertCite{stranden1999Solving}{AlphaSimR}. Neither the coefficient
@@ -164,41 +157,42 @@ the preconditioner of \insertCite{frangella2023Randomized;textual}{AlphaSimR},
 which estimates the eigenvectors from a random sketch instead. It changes
 how quickly the iteration converges, not the solution it converges to.
 
-For several traits, every trait must be recorded on every individual. The
-traits are separated by a canonical transformation, which is exact when
-every trait is recorded and they share their fixed effects, and the
-transformed traits are solved together by conjugate gradient, each with
-its own recurrence and test of convergence. The transformed traits share
-the eigenvectors of the deflation, which are estimated once, for the
-transformed trait with the largest ratio of genetic to error variance,
-since it has the most eigenvalues to deflate. Each iteration costs about as
-much as one iteration for each trait on its own, so a fit to several
-traits takes about as long as fitting them one at a time, while the memory
-used stays close to the size of the genotypes.
+For several traits, every trait must be recorded on every individual, and
+the effects of every trait are solved for together as one system.
 
-Variance components are estimated by REML when they are not supplied,
-with the same method as direct TRUE. REML needs a matrix decomposition
-whose cost is the square of the number of records in memory and their
-cube in time, which is what conjugate gradient is used to avoid, so the
-estimate is taken from a random subset of the records set by nSubsample.
-Variance components are nuisance parameters for genomic prediction and are
-estimated far more precisely than a breeding program needs, so a subset
-of several thousand records gives values good enough to shrink with. The
-marker effects are always solved for using every record.
+The model is fitted as \code{\link{RRBLUP_D}} fits its own with solver
+"cg", with a single additive term. Unless they are held fixed, the
+variance components are estimated by average information REML on every
+record, with every solve done by conjugate gradient. The traces REML needs
+are estimated by Monte Carlo from five sets of records simulated from the
+model, drawn once per fit from the simulation's random numbers, so a fit
+is repeated exactly by \code{set.seed}, whatever nThreads is. The
+estimates carry the Monte Carlo error of five samples, but the predictions
+barely do: on 5,000 to 50,000 records with 4,000 markers, and 5,000 with
+20,000, the estimated breeding values correlated with those of the
+direct fit above 0.99999. Solver "direct" is the faster when the records far
+outnumber the markers, as they do with 4,000 markers and 50,000 records,
+where it took 9 seconds and solver "cg" 14, but its memory grows with
+the square of the smaller of the two.
+
+The variance components can instead be estimated on a subset of the
+records, which costs less time on a large training population: fit the
+model to the subset, and then to every record with that fit as varComp
+and estVarComp FALSE.
 }
 
 \subsection{Starting from an earlier fit}{
 A model refitted to a population much like the one it was last fitted to,
 such as the next cycle of a breeding program, can be given the earlier
-fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, the
-REML of several traits starts from those values instead of its own, and
-reaches the same estimates. The REML of one trait searches over the ratio
-of the two variances and takes no starting value, so for one trait the
-values are not used.
+fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+starts from those values instead of its own, and reaches the same
+estimates. With solver "direct" the REML of one trait searches over the ratio
+of the two variances and takes no starting value, so there the values are
+not used for one trait.
 
 With estVarComp FALSE the values are held fixed, and only the marker
-effects are solved for. With direct FALSE the solve is by conjugate
-gradient, for any number of traits. With direct TRUE the mixed model
+effects are solved for. With solver "cg" the solve is by conjugate
+gradient, for any number of traits. With solver "direct" the mixed model
 equations of one trait are solved directly, written on whichever of the
 markers and the records is the smaller, so the result is exact rather
 than to the tolerance of an iterative solver. This takes the place of
@@ -227,14 +221,14 @@ pop = setEBV(pop, ans, simParam=SP)
 cor(gv(pop), ebv(pop))
 
 #Run GS model directly
-ans = RRBLUP(pop, direct=TRUE, simParam=SP)
+ans = RRBLUP(pop, solver="direct", simParam=SP)
 
 #Refit by conjugate gradient with the variance components of that fit
 #held fixed
 ans = RRBLUP(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 
 #Refit directly with the same variance components held fixed
-ans = RRBLUP(pop, direct=TRUE, varComp=ans, estVarComp=FALSE,
+ans = RRBLUP(pop, solver="direct", varComp=ans, estVarComp=FALSE,
              simParam=SP)
 
 }

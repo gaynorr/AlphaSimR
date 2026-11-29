@@ -14,7 +14,7 @@ RRBLUP_D(
   simParam = NULL,
   nThreads = NULL,
   ...,
-  direct = FALSE,
+  solver = c("cg", "direct"),
   Vu = NULL,
   Ve = NULL,
   varComp = NULL,
@@ -39,7 +39,7 @@ to use}
 If TRUE, snpChip specifies which trait's QTL to use, and thus these
 QTL may not match the QTL underlying the phenotype supplied in traits.}
 
-\item{maxIter}{maximum number of iterations. With direct FALSE, it limits
+\item{maxIter}{maximum number of iterations. With solver "cg", it limits
 the iterations of each conjugate gradient solve, and NULL gives 1000.
 Otherwise it limits the iterations of the REML fit, and NULL gives 100.}
 
@@ -53,13 +53,14 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 \item{...}{additional arguments if using a function for
 traits}
 
-\item{direct}{should the model be fitted directly, on the variance matrix
-of the records or Henderson's mixed model equations? The default, FALSE,
-solves it by preconditioned conjugate gradient instead, which needs far
-less memory and is faster for most training populations, and estimates
-the variance components by REML with Monte Carlo traces. TRUE gives the
-exact REML estimates, and is the faster with few markers and many
-records. See details.}
+\item{solver}{how the model is solved. The default, "cg", solves it by
+preconditioned conjugate gradient, which needs far less memory and is
+faster for most training populations, and estimates the variance
+components by REML with Monte Carlo traces. "direct" fits it directly, on
+the variance matrix of the records or Henderson's mixed model equations,
+gives the exact REML estimates, is the more accurate on a few thousand
+records or fewer, and is the faster with few markers and many records.
+See details.}
 
 \item{Vu}{the variances of the marker effects, one per random term. For
 one trait, a vector, and for several traits, a list of covariance
@@ -136,7 +137,7 @@ and columns named "a:trait" and "d:trait".
 }
 
 \subsection{Conjugate gradient}{
-With direct FALSE, the default, the model is fitted fast and in little
+With solver "cg", the default, the model is fitted fast and in little
 memory, also on training populations too large to fit directly. The mixed
 model equations
 of every random term and trait are solved together by preconditioned
@@ -144,10 +145,10 @@ conjugate gradient, iterating over the genotypes rather than over a stored
 coefficient matrix \insertCite{stranden1999Solving}{AlphaSimR}, so memory
 use stays close to the size of the genotypes. The preconditioner scales
 each term and trait and deflates the largest eigenvalues of the
-equations, as \code{\link{RRBLUP}} does with direct FALSE, with the
+equations, as \code{\link{RRBLUP}} does with solver "cg", with the
 eigenvectors estimated from the codes of every term on a subset of the
 records. Given the variance components, the result is the BLUP of the
-same model that is fitted when direct is TRUE.
+same model that is fitted when solver is "direct".
 
 The variance components are estimated by average information REML on
 every record, unless Vu and Ve are supplied, with every solve done by
@@ -161,16 +162,18 @@ nThreads is. For several traits, each covariance matrix is kept positive
 semidefinite, so a genetic correlation of one, or a term with no
 variance, is reached without leaving the parameter space. The estimates
 carry the Monte Carlo error of five samples, and so differ a little from
-those of direct TRUE, but the predictions barely do. Fitting each of
+those of the direct fit, but the predictions barely do. Fitting each of
 the three multikernel models to one, two and three traits on 2,000 to
 50,000 individuals with 500 to 4,000 markers, the estimated breeding
-values correlated with those of direct TRUE above 0.997, and above
+values correlated with those of the direct fit above 0.997, and above
 0.9996 from 8,000 individuals, and their accuracy differed from that of
-direct TRUE by at most 0.01. The error is larger on small training
-populations with little genetic variance, which direct TRUE fits
-quickly. Direct TRUE is also the faster of the two when the records far
-outnumber the marker effects: with 500 markers and 50,000 records, by
-up to six times.
+the direct fit by at most 0.01. The error is largest on small training
+populations, and larger still with little genetic variance, so on a few
+thousand records or fewer solver "direct" is the better choice, being more
+accurate there as well as quick: the lowest correlation, 0.997, was at
+2,000 records. Direct TRUE is also the faster of the two when the
+records far outnumber the marker effects: with 500 markers and 50,000
+records, by up to six times.
 }
 
 \subsection{Starting from an earlier fit}{
@@ -190,8 +193,8 @@ two traits the same time, because most of it goes on decompositions that
 do not depend on where REML starts.
 
 With estVarComp FALSE the values are held fixed, and only the marker
-effects are solved for. With direct FALSE the solve is by conjugate
-gradient, for any number of traits. With direct TRUE the mixed model
+effects are solved for. With solver "cg" the solve is by conjugate
+gradient, for any number of traits. With solver "direct" the mixed model
 equations of one trait are solved directly, on whichever of the markers
 and the records is cheaper, with Vu holding one variance per term. A
 variance of zero,
@@ -222,10 +225,10 @@ pop = setEBV(pop, ans, simParam=SP)
 cor(gv(pop), ebv(pop))
 
 #Run GS model directly
-ans = RRBLUP_D(pop, direct=TRUE, simParam=SP)
+ans = RRBLUP_D(pop, solver="direct", simParam=SP)
 
 #Refit, starting REML from that fit's variance components
-ans = RRBLUP_D(pop, direct=TRUE, varComp=ans, simParam=SP)
+ans = RRBLUP_D(pop, solver="direct", varComp=ans, simParam=SP)
 
 }
 \references{

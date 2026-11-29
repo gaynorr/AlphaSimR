@@ -4,20 +4,40 @@
 \alias{fastRemlControl}
 \title{Settings of the REML fit on every record}
 \usage{
-fastRemlControl()
+fastRemlControl(
+  nMC = 5L,
+  maxIter = 20L,
+  exact = FALSE,
+  verbose = FALSE,
+  tol = 0.01,
+  augmented = TRUE
+)
+}
+\arguments{
+\item{nMC}{the number of Monte Carlo samples}
+
+\item{maxIter}{the most REML iterations}
+
+\item{exact}{whether the traces are worked out exactly instead}
+
+\item{verbose}{whether each iteration is reported}
+
+\item{tol}{the tolerance of the test of convergence}
+
+\item{augmented}{whether the step is the augmented one rather than the
+standard one}
 }
 \description{
 The settings that the conjugate gradient route of
 \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}} and
 \code{\link{RRBLUP_SCA}} passes to C++ for the REML fit of one trait on
-every record: the number of Monte Carlo samples, 5, the most REML
-iterations, 20, whether the traces are worked out exactly instead,
-whether each iteration is reported, the tolerance of the test of
-convergence, 1e-2, and whether the step for several traits is the
-augmented one, TRUE. Hidden options change them, for testing and tuning:
-AlphaSimR.mcRemlSamples, AlphaSimR.mcRemlMaxIter, AlphaSimR.mcRemlExact,
-which forms and inverts a square matrix of the records and so is only for
-small populations, AlphaSimR.mcRemlVerbose, AlphaSimR.mcRemlTol and
-AlphaSimR.mcRemlAugmented.
+every record. The models always call it with its defaults.
+
+The other values are for the tests, which reach them by replacing this
+function for the length of a test. Exact traces form and invert a square
+matrix of the records, so they are only for small populations, and give
+a reference free of Monte Carlo error. The report of each iteration lets
+a test count them, and the standard step is what the augmented one is
+checked against.
 }
 \keyword{internal}

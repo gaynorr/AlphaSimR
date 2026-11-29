@@ -18,8 +18,8 @@ FALSE, the values are held fixed instead, and nothing is returned to
 start from.}
 }
 \description{
-Puts variance components supplied to a model whose direct
-is TRUE, with estVarComp TRUE, in the form its C++ solver starts REML
+Puts variance components supplied to a model whose solver
+is "direct", with estVarComp TRUE, in the form its C++ solver starts REML
 from: a list with one nTraits by nTraits matrix per random term and an
 nTraits by nTraits matrix. Returns an empty list and matrix when none
 were supplied, and the solver then uses its own starting values. A term
