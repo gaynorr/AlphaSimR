@@ -410,11 +410,17 @@ Rcpp::List objREMLFastLMM(double param, Rcpp::List args);
 double fastLMMDelta(Rcpp::List args);
 
 // Multiple trait REML on a kernel among the records, defined in
-// mmeMultiTrait.cpp
+// mmeMultiTrait.cpp, and the multiple trait RR-BLUP fit of solveRRBLUPMV
+// started from supplied values
 void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
                     const arma::mat& F, const arma::mat& Kn, bool useFactor,
                     int maxIter, double tol, arma::mat& Vu, arma::mat& Ve,
-                    const char* name);
+                    const char* name, const arma::mat* VuStart=nullptr,
+                    const arma::mat* VeStart=nullptr);
+Rcpp::List solveRRBLUPMVStart(const arma::mat& Y, const arma::mat& X,
+                              const arma::mat& M, int maxIter, double tol,
+                              const arma::mat* VuStart,
+                              const arma::mat* VeStart);
 
 // Pieces of the RR-BLUP models shared with the fast mode of the multikernel
 // models in mmeFastMK.cpp, defined in MME.cpp

@@ -17,7 +17,8 @@ RRBLUP_D(
   direct = FALSE,
   Vu = NULL,
   Ve = NULL,
-  varComp = NULL
+  varComp = NULL,
+  estVarComp = TRUE
 )
 }
 \arguments{
@@ -63,20 +64,24 @@ records. See details.}
 \item{Vu}{the variances of the marker effects, one per random term. For
 one trait, a vector, and for several traits, a list of covariance
 matrices among the traits, one per term, or the block diagonal matrix held
-in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
-REML. When supplied with Ve, the marker effects are solved for with the
-variance components held fixed: directly when direct is TRUE, which is
-for one trait only, and by conjugate gradient otherwise. See details.}
+in the Vu slot of a fit. Supplied with Ve, it is the value REML starts
+from, or with estVarComp FALSE the value held fixed. If value is NULL,
+REML uses its own starting values. See details.}
 
 \item{Ve}{the error variance, or for several traits the covariance matrix
-of the errors among traits, which must be positive definite. If value is
-NULL, this and Vu are estimated by REML. See Vu and details.}
+of the errors among traits, which must be positive definite. It is
+supplied together with Vu; see Vu.}
 
 \item{varComp}{an earlier fit of this model, from which Vu and Ve are
-taken in place of supplying them, so that only the marker effects are
-solved for. Not used together with Vu and Ve. The fit must be of this
-model or of its counterpart ending in 2, to the same number of traits, on
-the same markers. See Vu and the genomic selection vignette.}
+taken in place of supplying them. Not used together with Vu and Ve. The
+fit must be of this model or of its counterpart ending in 2, to the same
+number of traits, on the same markers. See Vu, estVarComp and the genomic
+selection vignette.}
+
+\item{estVarComp}{should the variance components be estimated by REML?
+TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+when they are supplied. FALSE holds the supplied values fixed and solves
+only for the marker effects, so they must be supplied. See details.}
 }
 \description{
 Fits an RR-BLUP model for genomic prediction that includes dominance
@@ -168,14 +173,28 @@ outnumber the marker effects: with 500 markers and 50,000 records, by
 up to six times.
 }
 
-\subsection{Known variance components}{
-Retraining a model whose variance components are already known,
-for example from an earlier fit in the same simulation, needs only
-the solve for the marker effects. Pass the earlier fit as varComp, or
-give Vu and Ve. With direct FALSE the solve is by conjugate gradient, for
-any number of traits. With direct TRUE the mixed model equations of one
-trait are solved directly, on whichever of the markers and the records
-is cheaper, with Vu holding one variance per term. A variance of zero,
+\subsection{Starting from an earlier fit}{
+A model refitted to a population much like the one it was last fitted to,
+such as the next cycle of a breeding program, can be given the earlier
+fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+starts from those values instead of its own, for one trait or several
+and by either route, and reaches the same estimates, to within the
+tolerance of its test of convergence. A variance of zero, or for several
+traits a singular matrix, is first raised a little, so that REML can move
+off it. Refitted to 8,000 records and 4,000 markers from a fit to the
+4,000 of the cycle before, the conjugate gradient fits of RRBLUP_D,
+RRBLUP_GCA and RRBLUP_SCA took 2 or 3 REML iterations instead of 4 to 6,
+and 25 to 50 percent less time, for one trait and two, with the same
+accuracy. The direct fit of one trait took 24 percent less time, and of
+two traits the same time, because most of it goes on decompositions that
+do not depend on where REML starts.
+
+With estVarComp FALSE the values are held fixed, and only the marker
+effects are solved for. With direct FALSE the solve is by conjugate
+gradient, for any number of traits. With direct TRUE the mixed model
+equations of one trait are solved directly, on whichever of the markers
+and the records is cheaper, with Vu holding one variance per term. A
+variance of zero,
 as REML often estimates for a dominance term, leaves its term out. This
 takes the place of \code{\link{RRBLUP_D2}} with useEM FALSE, which is
 deprecated, and Vu is its Va and Vd in that order.
@@ -204,6 +223,9 @@ cor(gv(pop), ebv(pop))
 
 #Run GS model directly
 ans = RRBLUP_D(pop, direct=TRUE, simParam=SP)
+
+#Refit, starting REML from that fit's variance components
+ans = RRBLUP_D(pop, direct=TRUE, varComp=ans, simParam=SP)
 
 }
 \references{

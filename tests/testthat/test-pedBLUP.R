@@ -286,7 +286,7 @@ test_that("PREDICT new individuals get their BLUP from parent averages", {
   # to them and no records of their own
   sim = blupSim(9203)
   tr = sim$train
-  sol = pedBLUP(tr, Vu=0.7, Ve=1.3, simParam=sim$SP)
+  sol = pedBLUP(tr, Vu=0.7, Ve=1.3, estVarComp=FALSE, simParam=sim$SP)
   last = tr[tr@fixEff==4L]
   new1 = makeDH(last[1:5], simParam=sim$SP)
   new2 = randCross(last, nCrosses=10, simParam=sim$SP)
@@ -308,9 +308,32 @@ test_that("VARCOMP an earlier fit's variance components are reused", {
   sim = blupSim(9204)
   tr = sim$train
   sol = pedBLUP(tr, simParam=sim$SP)
-  sol2 = pedBLUP(tr, varComp=sol, simParam=sim$SP)
+  sol2 = pedBLUP(tr, varComp=sol, estVarComp=FALSE, simParam=sim$SP)
   expect_equal(c(sol2@Vu, sol2@Ve), c(sol@Vu, sol@Ve))
   expect_equal(sol2@ebv, sol@ebv, tolerance=1e-8)
+})
+
+test_that("WARMSTART supplied variance components center the REML search", {
+  # By default, supplied values are re-estimated, and the search centered
+  # on their ratio reaches the estimate of a search from the simulation's
+  # ratio, to the tolerance of the search
+  sim = blupSim(9204)
+  tr = sim$train
+  sol = pedBLUP(tr, simParam=sim$SP)
+  warm = pedBLUP(tr, varComp=sol, simParam=sim$SP)
+  expect_equal(c(warm@Vu, warm@Ve), c(sol@Vu, sol@Ve), tolerance=1e-3)
+  # A start ten times off in the ratio is still inside the search
+  far = pedBLUP(tr, Vu=c(sol@Vu), Ve=10*c(sol@Ve), simParam=sim$SP)
+  expect_equal(c(far@Vu, far@Ve), c(sol@Vu, sol@Ve), tolerance=1e-3)
+  # A start far outside it moves the search, and the estimate is at its edge
+  expect_warning(pedBLUP(tr, Vu=1e6*c(sol@Vu), Ve=c(sol@Ve),
+                         simParam=sim$SP), "edge of the range")
+  expect_error(pedBLUP(tr, estVarComp=FALSE, simParam=sim$SP),
+               "must be supplied")
+  expect_error(pedBLUP(tr, estVarComp=NA, simParam=sim$SP),
+               "must be TRUE or FALSE")
+  expect_error(pedBLUP(tr, Vu=-1, Ve=1, simParam=sim$SP),
+               "single positive value")
 })
 
 test_that("SHIFT a large offset in the records changes only the fixed effects", {
@@ -337,7 +360,7 @@ test_that("SHIFT a large offset in the records changes only the fixed effects", 
 test_that("RESET a fit is refused once a reset discards its individuals", {
   sim = blupSim(9206)
   tr = sim$train
-  sol = pedBLUP(tr, Vu=1, Ve=1, simParam=sim$SP)
+  sol = pedBLUP(tr, Vu=1, Ve=1, estVarComp=FALSE, simParam=sim$SP)
   # A reset that keeps every fitted individual leaves the fit usable
   sim$SP$resetPed(sim$SP$lastId)
   expect_silent(setEBV(tr, sol, simParam=sim$SP))

@@ -13,6 +13,7 @@ fitFastRRBLUP(
   maxIter,
   Vu,
   Ve,
+  estVarComp,
   nSubsample,
   simParam,
   nThreads
@@ -34,6 +35,9 @@ fitFastRRBLUP(
 \item{Vu}{marker effect variance or covariance matrix, or NULL}
 
 \item{Ve}{error variance or covariance matrix, or NULL}
+
+\item{estVarComp}{whether the variance components are estimated, starting
+from Vu and Ve when they are supplied, or Vu and Ve are held fixed}
 
 \item{nSubsample}{the number of records used to estimate the variance
 components}

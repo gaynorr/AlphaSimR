@@ -297,12 +297,17 @@ yearModel@fixEff
 
 Estimating the variance components is most of the cost of a fit. Within
 one simulation they change slowly, so a common pattern is to estimate
-them once and pass that fit as `varComp` in later fits, which then only
-solve the mixed model equations. `Vu` and `Ve` can also be given
-directly.
+them once and pass that fit as `varComp`, with `estVarComp = FALSE`, in
+later fits, which then only solve the mixed model equations. `Vu` and
+`Ve` can also be given directly. With `estVarComp` left at its default,
+`TRUE`, the variance components are estimated again instead, with the
+REML search centered on the earlier fit's ratio, which keeps the search
+near the estimate as the population drifts from the founders but takes
+as long as a fit from scratch.
 
 ```{r}
-refit = pedBLUP(trainPop, varComp = pedModel, simParam = SP)
+refit = pedBLUP(trainPop, varComp = pedModel, estVarComp = FALSE,
+                simParam = SP)
 
 c(refit@Vu, refit@Ve)
 ```
@@ -310,8 +315,9 @@ c(refit@Vu, refit@Ve)
 ## Things to know
 
 **The REML search is local.** The variance ratio is searched over two
-orders of magnitude either side of the ratio set for the trait in the
-`SimParam`, or of 1 when that is not available, first on a grid and then
+orders of magnitude either side of the ratio of supplied variance
+components, or else of the ratio set for the trait in the `SimParam`, or
+of 1 when that is not available, first on a grid and then
 near its best point. The result is the best ratio found, not a
 guaranteed global maximum, and a warning is given if it falls at the
 edge of the range. Breeding values change little with the ratio near its

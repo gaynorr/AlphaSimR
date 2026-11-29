@@ -2194,6 +2194,14 @@ private:
 // floor and active set of each variance. An EM step is taken if the step
 // cannot be formed.
 //
+// Starting values. Without start, half of each trait's residual variance
+// goes to the error and half is shared among the terms, see below. With
+// start, the components there are the starting values instead, as when an
+// earlier fit is refitted on a new generation, raised off the boundary by
+// floorStart. The floors of the components and the deviates drawn do not
+// depend on the start, so a warm start changes only the path to the fixed
+// point and how soon the test below stops on it.
+//
 // Convergence. The fit stops when the largest change in an element of a
 // component's contribution to the covariance of a record, relative to the
 // geometric mean of the two traits' variances there, falls below a
@@ -2348,6 +2356,7 @@ arma::mat sqrtPsd(const arma::mat& A){
 McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
                         arma::uword maxRank, arma::uword maxIter,
                         const McRemlControl& ctrl,
+                        const FastMKFit* start,
                         const std::string& name){
   const arma::uword k = d.nTerm;
   const arma::uword t = d.nT;
@@ -2433,6 +2442,16 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     if(est[g]){
       uFloor(g) = 1.0e-8*arma::eig_sym(DsdInv*V[g]*DsdInv).max();
     }
+  }
+  // A supplied start replaces the default one only after the floors are set
+  // from the default, so that the floors are the same however the fit starts
+  if(start!=nullptr){
+    for(arma::uword g=0; g<nMat; ++g){
+      if(!est[g]) continue;
+      const arma::mat& S = (g==k) ? start->Ve : start->Vu[g];
+      Ls[g] = lowerChol(floorStart(DsdInv*S*DsdInv, DsdInv*V[g]*DsdInv));
+    }
+    fromFactors();
   }
   // The scale of each parameter on the standardized scale
   arma::vec wPar(nPar);
@@ -3096,15 +3115,16 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
 // Fits the multikernel model in fast mode. kinds and domCovariate are as
 // for fastMKData, and nPrecond and maxRank as for FastMKSystem. With
 // estVarComp the variance components are estimated by REML on every record,
-// see fastMKReml, with remlControl as for mcRemlControl; otherwise VuIn
-// and VeIn are used, see fastMKGivenVarComp.
+// see fastMKReml, with remlControl as for mcRemlControl, starting from VuIn
+// and VeIn when startGiven is set; otherwise VuIn and VeIn are used, see
+// fastMKGivenVarComp.
 FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
                           const PackedGeno& g, const LociPos& pos,
                           const std::vector<TermKind>& kinds,
                           bool domCovariate,
                           const arma::field<arma::mat>& VuIn,
                           const arma::mat& VeIn, arma::uword maxIter,
-                          bool estVarComp,
+                          bool estVarComp, bool startGiven,
                           arma::uword nPrecond, arma::uword maxRank,
                           const arma::vec& remlControl, int nThreads,
                           const std::string& name){
@@ -3116,8 +3136,14 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
   FastMKFit fit;
   McRemlResult reml;
   if(estVarComp){
+    // A start is checked as values held fixed would be
+    FastMKFit given;
+    if(startGiven){
+      fastMKGivenVarComp(given, VuIn, VeIn, d.nT, nTerm, name);
+    }
     reml = fastMKReml(d, nPrecond, maxRank, maxIter,
-                      mcRemlControl(remlControl), name);
+                      mcRemlControl(remlControl),
+                      startGiven ? &given : nullptr, name);
     fit.Vu = reml.Vu;
     fit.Ve = reml.Ve;
   }else{
@@ -3244,14 +3270,14 @@ Rcpp::List callFastRRBLUP_D(const arma::mat& Y, arma::uvec x,
                             arma::Col<int>& lociPerChr, arma::uvec lociLoc,
                             const arma::field<arma::mat>& Vu,
                             const arma::mat& Ve, arma::uword maxIter,
-                            bool estVarComp,
+                            bool estVarComp, bool startGiven,
                             arma::uword nPrecond, arma::uword maxRank,
                             const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
   LociPos pos = findLoci(g, lociPerChr, lociLoc);
   std::vector<TermKind> kinds = {TermKind::additive, TermKind::dominance};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, true, Vu, Ve,
-                                  maxIter, estVarComp, nPrecond,
+                                  maxIter, estVarComp, startGiven, nPrecond,
                                   maxRank, remlControl, nThreads,
                                   "RRBLUP_D (direct FALSE)");
   // Average effects from the genotype frequencies, as in callRRBLUP_D
@@ -3282,14 +3308,14 @@ Rcpp::List callFastRRBLUP_GCA(const arma::mat& Y, arma::uvec x,
                               arma::Col<int>& lociPerChr, arma::uvec lociLoc,
                               const arma::field<arma::mat>& Vu,
                               const arma::mat& Ve, arma::uword maxIter,
-                              bool estVarComp,
+                              bool estVarComp, bool startGiven,
                               arma::uword nPrecond, arma::uword maxRank,
                               const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
   LociPos pos = findLoci(g, lociPerChr, lociLoc);
   std::vector<TermKind> kinds = {TermKind::maternal, TermKind::paternal};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, false, Vu, Ve,
-                                  maxIter, estVarComp, nPrecond,
+                                  maxIter, estVarComp, startGiven, nPrecond,
                                   maxRank, remlControl, nThreads,
                                   "RRBLUP_GCA (direct FALSE)");
   arma::rowvec Mmean1 = fit.stats.Mmean.col(0).t();
@@ -3312,7 +3338,7 @@ Rcpp::List callFastRRBLUP_SCA(const arma::mat& Y, arma::uvec x,
                               arma::Col<int>& lociPerChr, arma::uvec lociLoc,
                               const arma::field<arma::mat>& Vu,
                               const arma::mat& Ve, arma::uword maxIter,
-                              bool estVarComp,
+                              bool estVarComp, bool startGiven,
                               arma::uword nPrecond, arma::uword maxRank,
                               const arma::vec& remlControl, int nThreads){
   PackedGeno g(pop);
@@ -3323,7 +3349,7 @@ Rcpp::List callFastRRBLUP_SCA(const arma::mat& Y, arma::uvec x,
   std::vector<TermKind> kinds = {TermKind::maternal, TermKind::paternal,
                                  TermKind::dominance};
   FastMKFit fit = fastMultiKernel(Y, x, g, pos, kinds, true, Vu, Ve,
-                                  maxIter, estVarComp, nPrecond,
+                                  maxIter, estVarComp, startGiven, nPrecond,
                                   maxRank, remlControl, nThreads,
                                   "RRBLUP_SCA (direct FALSE)");
   // Average effects of each parent, as in callRRBLUP_SCA

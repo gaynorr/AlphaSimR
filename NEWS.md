@@ -10,14 +10,14 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 * `addTrait` functions with `gamma=TRUE` now sample effects at the requested correlation.
 * Genetic values, `genParam` output and new traits' effects can differ in the last few digits (around 1e-13), which can change results that depend on exact ties.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` now solve the model by conjugate gradient by default (see `direct` below), which gives slightly different estimates from the direct fit and, when it estimates the variance components, draws from the random number stream, so every later random draw of the simulation changes too. `direct=TRUE` gives the direct fit, which draws no random numbers.
-* `RRBLUP` with `direct=FALSE`, which replaces `fastRRBLUP`, estimates the variance components by REML unless they are supplied. With them supplied, it agrees with `fastRRBLUP` to about one part in a million.
+* `RRBLUP` with `direct=FALSE`, which replaces `fastRRBLUP`, estimates the variance components by REML unless they are supplied with `estVarComp=FALSE`. With them held fixed that way, it agrees with `fastRRBLUP` to about one part in a million.
 * The reimplemented mixed model solvers (see below) give estimates that differ from earlier versions, so `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` can too.
 
 ## Breaking changes
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA` and `RRBLUPMemUse` now default to `direct=FALSE`, the conjugate gradient fit. Use `direct=TRUE` for the direct fit of earlier versions.
-* Removed `fastRRBLUP`. Use `RRBLUP(..., direct=FALSE)` in its place, which is faster and takes `Vu` and `Ve` as before. Unless they are supplied, it estimates them by REML on `nSubsample` records, 5000 by default, where `fastRRBLUP` took them from the simulation's settings.
-* Deprecated `RRBLUP2`, `RRBLUP_D2`, `RRBLUP_GCA2` and `RRBLUP_SCA2`. Their unnumbered counterparts now accept `Vu` and `Ve`, or an earlier fit as `varComp`, so `RRBLUP_D2(pop, Va=a, Vd=d, Ve=e, useEM=FALSE)` becomes `RRBLUP_D(pop, Vu=c(a, d), Ve=e, direct=TRUE)`.
+* Removed `fastRRBLUP`. Use `RRBLUP(..., direct=FALSE)` in its place, which is faster and holds `Vu` and `Ve` fixed, as `fastRRBLUP` did, when given them with `estVarComp=FALSE`. Otherwise it estimates them by REML on `nSubsample` records, 5000 by default, where `fastRRBLUP` took them from the simulation's settings.
+* Deprecated `RRBLUP2`, `RRBLUP_D2`, `RRBLUP_GCA2` and `RRBLUP_SCA2`. Their unnumbered counterparts now accept `Vu` and `Ve`, or an earlier fit as `varComp`, so `RRBLUP_D2(pop, Va=a, Vd=d, Ve=e, useEM=FALSE)` becomes `RRBLUP_D(pop, Vu=c(a, d), Ve=e, estVarComp=FALSE, direct=TRUE)`.
 * `RRBLUP_SCA` and `RRBLUP_SCA2` give an error for a population that is not diploid.
 * The default `maxIter` of `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `direct=TRUE` is now 100 REML iterations, up from 40.
 * `SP` is now looked for only in the global environment, and a missing or invalid `simParam` gives a clear error.
@@ -35,7 +35,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 ## Pedigree analysis
 
 * Added `pedigreeA` and `pedigreeInbreeding`, which calculate the numerator relationship matrix and inbreeding coefficients from the pedigree recorded with `setTrackPed`, for any even ploidy level.
-* Added `pedBLUP`, which fits a single trait pedigree BLUP (animal) model with REML, or with supplied `Vu` and `Ve`. Its result, a new `PedSol` class, is used with `setEBV`, including for individuals created after the fit.
+* Added `pedBLUP`, which fits a single trait pedigree BLUP (animal) model with REML, or with `Vu` and `Ve`, or an earlier fit as `varComp`, held fixed by `estVarComp=FALSE`, as in the `RRBLUP` models. Its result, a new `PedSol` class, is used with `setEBV`, including for individuals created after the fit.
 * Added `usePed` to `selectCross` and the new `selectOC`, which measures expected fixation with the pedigree relationship matrix in place of genotypes.
 * Added `nGen` to `getPed`, which returns the pedigree for more than one generation.
 
@@ -43,7 +43,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 
 * Added `direct` to `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`. `direct=FALSE`, the default, solves the model by conjugate gradient on the genotypes, with much less memory and, on all but small training populations or few markers, in less time. `direct=TRUE` fits it directly, with the exact REML estimates. `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` then estimate the variance components of one trait or several by REML on every record with Monte Carlo traces, repeatable from a seed whatever the number of threads. `RRBLUP` estimates them on `nSubsample` records.
 * Added multiple trait models to `RRBLUP` with `direct=FALSE` and to `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA` and `solveRRBLUPMK`.
-* Added `varComp` to the `RRBLUP` models, which reuses the variance components of an earlier fit. Fits now record their model in a new `model` slot of `RRsol`.
+* Added `varComp` and `estVarComp` to the `RRBLUP` models. An earlier fit passed as `varComp`, or supplied `Vu` and `Ve`, is where REML starts, which saves iterations when a model is refitted to a population much like the last, as in the next cycle of a breeding program. With `estVarComp=FALSE` they are held fixed instead, and only the marker effects are solved for. Fits now record their model in a new `model` slot of `RRsol`.
 * `RRBLUPMemUse` takes `direct` and `nTraits`, and estimates the memory of the reimplemented solvers.
 * Reimplemented the mixed model solvers `solveUVM`, `solveRRBLUP`, `solveMVM`, `solveRRBLUPMV`, `solveMKM` and `solveRRBLUPMK` from published methods, replacing code derived from packages with licenses incompatible with AlphaSimR's. Arguments and return values are unchanged, except that `LL` is now the restricted log-likelihood documented on each help page. The solvers drop linearly dependent columns of `X`, reject non-finite inputs, and are faster, in some cases by an order of magnitude or more.
 * Added `onlyValues` to `setEBV`, which returns the estimates without changing the population.

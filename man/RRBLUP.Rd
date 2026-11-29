@@ -18,7 +18,8 @@ RRBLUP(
   Vu = NULL,
   Ve = NULL,
   nSubsample = 5000L,
-  varComp = NULL
+  varComp = NULL,
+  estVarComp = TRUE
 )
 }
 \arguments{
@@ -61,18 +62,16 @@ the variance components on a subset of the records. TRUE gives the exact
 REML estimates from every record. See details.}
 
 \item{Vu}{marker effect variance, or for several traits the covariance
-matrix of the marker effects among traits. If value is NULL, this and Ve
-are estimated by REML. When supplied with Ve, the marker effects are
-solved for with the variance components held fixed: directly when direct
-is TRUE, which is for one trait only, and by conjugate gradient otherwise.
-See details.}
+matrix of the marker effects among traits. Supplied with Ve, it is the
+value REML starts from, or with estVarComp FALSE the value held fixed. If
+value is NULL, REML uses its own starting values. See details.}
 
 \item{Ve}{error variance, or for several traits the covariance matrix of
-the errors among traits, which must be positive definite. If value is
-NULL, this and Vu are estimated by REML. See Vu and details.}
+the errors among traits, which must be positive definite. It is supplied
+together with Vu; see Vu.}
 
 \item{nSubsample}{the number of records used to estimate the variance
-components when direct is FALSE. Ignored when Vu and Ve are supplied, and
+components when direct is FALSE. Ignored when estVarComp is FALSE, and
 when direct is TRUE. A value of zero uses every record, which is only
 advisable for small training populations, because the memory needed grows
 with the square of this value. Smaller subsets bias the estimates
@@ -80,10 +79,14 @@ downward as well as making them noisier, and the default of 5000 keeps
 the marker variance well away from zero even at low heritability.}
 
 \item{varComp}{an earlier fit of this model, from which Vu and Ve are
-taken in place of supplying them, so that only the marker effects are
-solved for. Not used together with Vu and Ve. The fit must be of RRBLUP
-or RRBLUP2, to the same number of traits, on the same markers. See Vu and
-the genomic selection vignette.}
+taken in place of supplying them. Not used together with Vu and Ve. The
+fit must be of RRBLUP or RRBLUP2, to the same number of traits, on the
+same markers. See Vu, estVarComp and the genomic selection vignette.}
+
+\item{estVarComp}{should the variance components be estimated by REML?
+TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+when they are supplied. FALSE holds the supplied values fixed and solves
+only for the marker effects, so they must be supplied. See details.}
 }
 \description{
 Fits an additive ridge regression BLUP (RR-BLUP) model for genomic
@@ -184,16 +187,22 @@ of several thousand records gives values good enough to shrink with. The
 marker effects are always solved for using every record.
 }
 
-\subsection{Known variance components}{
-Retraining a model whose variance components are already known, for
-example from an earlier fit in the same simulation, needs only the solve
-for the marker effects. Pass the earlier fit as varComp, or give Vu and Ve.
-With direct FALSE the solve is by conjugate gradient, for any number of
-traits. With direct TRUE the mixed model equations of one trait are solved
-directly, written on whichever of the markers and the records is the
-smaller, so the result is exact rather than to the tolerance of an
-iterative solver. This takes the place of \code{\link{RRBLUP2}} with
-useEM FALSE, which is deprecated.
+\subsection{Starting from an earlier fit}{
+A model refitted to a population much like the one it was last fitted to,
+such as the next cycle of a breeding program, can be given the earlier
+fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, the
+REML of several traits starts from those values instead of its own, and
+reaches the same estimates. The REML of one trait searches over the ratio
+of the two variances and takes no starting value, so for one trait the
+values are not used.
+
+With estVarComp FALSE the values are held fixed, and only the marker
+effects are solved for. With direct FALSE the solve is by conjugate
+gradient, for any number of traits. With direct TRUE the mixed model
+equations of one trait are solved directly, written on whichever of the
+markers and the records is the smaller, so the result is exact rather
+than to the tolerance of an iterative solver. This takes the place of
+\code{\link{RRBLUP2}} with useEM FALSE, which is deprecated.
 }
 }
 \examples{
@@ -220,11 +229,13 @@ cor(gv(pop), ebv(pop))
 #Run GS model directly
 ans = RRBLUP(pop, direct=TRUE, simParam=SP)
 
-#Refit by conjugate gradient, taking the variance components from that fit
-ans = RRBLUP(pop, varComp=ans, simParam=SP)
+#Refit by conjugate gradient with the variance components of that fit
+#held fixed
+ans = RRBLUP(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 
 #Refit directly with the same variance components held fixed
-ans = RRBLUP(pop, direct=TRUE, varComp=ans, simParam=SP)
+ans = RRBLUP(pop, direct=TRUE, varComp=ans, estVarComp=FALSE,
+             simParam=SP)
 
 }
 \references{

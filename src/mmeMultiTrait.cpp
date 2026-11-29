@@ -454,16 +454,30 @@ void startValues(const MvData& d, arma::mat& Vu, arma::mat& Ve,
 //
 // Iteration stops when the restricted log-likelihood changes by less than tol
 // in a step taken after the initial EM steps.
+//
+// VuStart and VeStart, when given, are values to start from instead, on the
+// normalized kernel scale of d and the standardized traits, as when an
+// earlier fit is refitted. They are raised off the boundary by floorStart
+// against the usual starting values. The EM steps are there to bring a rough
+// start to where Newton steps work, so a supplied start goes straight to
+// Newton steps.
 MvEval fitMv(const MvData& d, arma::mat& Vu, arma::mat& Ve, int maxIter,
-             double tol, int& iter, const char* name){
+             double tol, int& iter, const char* name,
+             const arma::mat* VuStart=nullptr,
+             const arma::mat* VeStart=nullptr){
   const arma::uword t = d.Yt.n_cols;
-  const int nEM = 5;
+  const bool warm = (VuStart!=nullptr) && (VeStart!=nullptr);
+  const int nEM = warm ? 0 : 5;
   arma::uvec rowIdx, colIdx;
   paramIndex(t, rowIdx, colIdx);
   const arma::uword nPar = rowIdx.n_elem;
   const arma::uword nTot = 2*nPar;
 
   startValues(d, Vu, Ve, name);
+  if(warm){
+    Vu = floorStart(*VuStart, Vu);
+    Ve = floorStart(*VeStart, Ve);
+  }
   MvEval cur = evalMv(d, Vu, Ve, name);
   if(!cur.ok){
     Rcpp::stop("%s: starting values are not valid covariance matrices",
@@ -596,6 +610,22 @@ Rcpp::List mvResult(const FixedDesign& fd, const MvData& d, const MvEval& ev,
                             Rcpp::Named("iter")=iter);
 }
 
+// Supplied Vu and Ve, in the units of the kernel and of each trait as
+// mvResult returns them, taken to the normalized kernel scale of d and the
+// standardized traits of ts that fitMv works on
+void startScale(const MvData& d, const TraitScale& ts, const arma::mat& VuIn,
+                const arma::mat& VeIn, arma::mat& Vu, arma::mat& Ve,
+                const char* name){
+  const arma::uword t = ts.sd.n_elem;
+  if( (VuIn.n_rows!=t) || (VuIn.n_cols!=t) || (VeIn.n_rows!=t) ||
+      (VeIn.n_cols!=t) ){
+    Rcpp::stop("%s: Vu and Ve must be square with one row per trait", name);
+  }
+  const arma::mat Dinv = arma::diagmat(1.0/ts.sd);
+  Vu = Dinv*(0.5*(VuIn+VuIn.t()))*Dinv*d.scale;
+  Ve = Dinv*(0.5*(VeIn+VeIn.t()))*Dinv;
+}
+
 void checkInput(const arma::mat& Y, const arma::mat& X, const char* name){
   if(Y.n_rows!=X.n_rows){
     Rcpp::stop("%s: Y and X must have the same number of rows", name);
@@ -635,11 +665,13 @@ FixedDesign fixedEffectDesign(const arma::mat& X, const char* name){
 // RRBLUP's fast mode, which estimates them on a subset of its records and
 // solves for the marker effects on all of them afterward. The kernel is F*F'
 // when useFactor is true and Kn otherwise, as in rotateData. Vu is returned on
-// the scale of the kernel and Ve and Vu in the units of the traits.
+// the scale of the kernel and Ve and Vu in the units of the traits. VuStart
+// and VeStart, when given, are values in those units to start from.
 void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
                     const arma::mat& F, const arma::mat& Kn, bool useFactor,
                     int maxIter, double tol, arma::mat& Vu, arma::mat& Ve,
-                    const char* name){
+                    const char* name, const arma::mat* VuStart,
+                    const arma::mat* VeStart){
   checkInput(Y, X, name);
   const FixedDesign fd = fixedEffectDesign(X, name);
   arma::mat B0;
@@ -648,9 +680,14 @@ void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
   arma::mat Ur;
   MvData d = rotateData(ts.Y, fd.Q, F, Kn, useFactor, Ur, name, false);
   Ur.reset();
-  arma::mat VuFit, VeFit;
+  arma::mat VuFit, VeFit, Vu0, Ve0;
+  const bool warm = (VuStart!=nullptr) && (VeStart!=nullptr);
+  if(warm){
+    startScale(d, ts, *VuStart, *VeStart, Vu0, Ve0, name);
+  }
   int iter = 0;
-  fitMv(d, VuFit, VeFit, maxIter, tol, iter, name);
+  fitMv(d, VuFit, VeFit, maxIter, tol, iter, name, warm ? &Vu0 : nullptr,
+        warm ? &Ve0 : nullptr);
   const arma::mat D = arma::diagmat(ts.sd);
   Vu = D*(VuFit/d.scale)*D;
   Ve = D*VeFit*D;
@@ -717,6 +754,16 @@ void remlMultiTrait(const arma::mat& Y, const arma::mat& X,
 Rcpp::List solveRRBLUPMV(const arma::mat& Y, const arma::mat& X,
                          const arma::mat& M, int maxIter=1000,
                          double tol=1e-6){
+  return solveRRBLUPMVStart(Y, X, M, maxIter, tol, nullptr, nullptr);
+}
+
+// The fit of solveRRBLUPMV, with REML started from VuStart and VeStart when
+// they are given, in the units solveRRBLUPMV returns them in. Used by RRBLUP
+// given an earlier fit of several traits to start from outside fast mode.
+Rcpp::List solveRRBLUPMVStart(const arma::mat& Y, const arma::mat& X,
+                              const arma::mat& M, int maxIter, double tol,
+                              const arma::mat* VuStart,
+                              const arma::mat* VeStart){
   const char* name = "solveRRBLUPMV";
   checkInput(Y, X, name);
   if(M.n_rows!=Y.n_rows){
@@ -737,9 +784,14 @@ Rcpp::List solveRRBLUPMV(const arma::mat& Y, const arma::mat& X,
   }
   MvData d = rotateData(ts.Y, Xr, M, Kn, useFactor, Ur, name);
   Kn.reset();
-  arma::mat Vu, Ve;
+  arma::mat Vu, Ve, Vu0, Ve0;
+  const bool warm = (VuStart!=nullptr) && (VeStart!=nullptr);
+  if(warm){
+    startScale(d, ts, *VuStart, *VeStart, Vu0, Ve0, name);
+  }
   int iter = 0;
-  MvEval ev = fitMv(d, Vu, Ve, maxIter, tol, iter, name);
+  MvEval ev = fitMv(d, Vu, Ve, maxIter, tol, iter, name,
+                    warm ? &Vu0 : nullptr, warm ? &Ve0 : nullptr);
   // u = (Vu (x) M')*vec(P*y) = M'*(P*y)*Vu, in the fitted units: Vu on the
   // scale of M and the traits standardized. recordPy works on the
   // normalized scale of d, where Vu is as fitted.

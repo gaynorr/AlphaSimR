@@ -46,9 +46,10 @@ and when useEM is FALSE. NULL, the default, uses the default of
 \code{\link{RRBLUP}}, 5000.}
 
 \item{useEM}{whether the variance components will be estimated. FALSE is
-for a numbered model with useEM FALSE, or for an unnumbered model given Vu
-and Ve, or varComp, which solves without estimating them. With direct
-TRUE that is for one trait only.}
+for a numbered model with useEM FALSE, or for an unnumbered model with
+estVarComp FALSE, which solves without estimating them. With direct TRUE
+that is for one trait only. Starting values do not change the memory
+needed.}
 }
 \value{
 Returns an estimate for the required gigabytes of RAM

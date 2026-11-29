@@ -151,6 +151,8 @@ responseNames = function(traits, nResponse){
 #' @param maxIter maximum number of conjugate gradient iterations
 #' @param Vu marker effect variance or covariance matrix, or NULL
 #' @param Ve error variance or covariance matrix, or NULL
+#' @param estVarComp whether the variance components are estimated, starting
+#' from Vu and Ve when they are supplied, or Vu and Ve are held fixed
 #' @param nSubsample the number of records used to estimate the variance
 #' components
 #' @param simParam an object of class \code{\link{SimParam}}
@@ -158,7 +160,8 @@ responseNames = function(traits, nResponse){
 #'
 #' @keywords internal
 fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
-                         Vu, Ve, nSubsample, simParam, nThreads){
+                         Vu, Ve, estVarComp, nSubsample, simParam,
+                         nThreads){
   # A function of the traits can return a plain vector, which has no columns
   # to count
   y = as.matrix(y)
@@ -182,9 +185,17 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
     lociLoc = simParam$snpChips[[snpChip]]@lociLoc
   }
 
-  # Sort out Vu and Ve. Both are estimated unless both are supplied.
-  estVarComp = is.null(Vu) | is.null(Ve)
-  if(estVarComp){
+  # Sort out Vu and Ve. Supplied values are held fixed, or with estVarComp
+  # are the starting values of REML for several traits. The REML of one
+  # trait is a one dimensional search that takes no starting value, so it
+  # ignores them.
+  given = !is.null(Vu) & !is.null(Ve)
+  if(given){
+    # Values held fixed are checked by the solver, as they always were
+    if(estVarComp){
+      checkVarComp(fastMKVarComp(Vu, Ve, 1L, nTraits)$Vu, as.matrix(Ve))
+    }
+  }else{
     # Values are not used, but something has to be passed
     if(nTraits>1){
       Vu = diag(nTraits)
@@ -193,6 +204,8 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
       Vu = 1
       Ve = 1
     }
+  }
+  if(estVarComp){
     subset = fastSubset(nSubsample, nrow(y))
   }else{
     subset = 1L
@@ -208,12 +221,13 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
     }
     ans = callFastRRBLUP_MV(y,fixEff,pop,lociPerChr,
                             lociLoc,Vu,Ve,maxIter,
-                            estVarComp,as.integer(subset),
+                            estVarComp,estVarComp & given,
+                            as.integer(subset),
                             precond$nRecords,precond$maxRank,
                             nThreads)
   }else{
     ans = callFastRRBLUP(y,fixEff,pop,lociPerChr,
-                         lociLoc,Vu,Ve,maxIter,
+                         lociLoc,as.numeric(Vu),as.numeric(Ve),maxIter,
                          estVarComp,as.integer(subset),
                          precond$nRecords,precond$maxRank,
                          nThreads)
@@ -401,35 +415,32 @@ varCompFromFit = function(varComp, Vu, Ve, model, nTraits, lociPerChr,
   return(list(Vu=varComp@Vu, Ve=varComp@Ve))
 }
 
-#' @title Fixed variance components of the direct route
+#' @title Variance components supplied to a model
 #'
-#' @description Takes the variance components supplied to a model whose
-#' direct is TRUE, as Vu and Ve or as an earlier fit in varComp, and puts
-#' them in the form the C++ solvers hold fixed: one variance per random term
-#' followed by the error variance. Returns an empty vector when none are
-#' supplied, in which case they are estimated by REML as usual. Holding them
-#' fixed is for one trait, so supplied values are refused for several, and
-#' both Vu and Ve must be given, because estimating one of them alone would
-#' ignore the other without notice.
+#' @description Takes the variance components supplied to a model, as Vu and
+#' Ve or as an earlier fit in varComp, and checks them against estVarComp.
+#' With estVarComp TRUE they are the values REML starts from, and with
+#' estVarComp FALSE they are held fixed, so they must then be supplied. Vu
+#' and Ve go together, because one of them alone would be ignored without
+#' notice.
 #'
 #' @param Vu the Vu argument of the model
 #' @param Ve the Ve argument of the model
 #' @param varComp the varComp argument of the model
+#' @param estVarComp the estVarComp argument of the model
 #' @param model the name of the model being fitted
-#' @param nTerm the number of random terms of the model
 #' @param nTraits the number of traits being fitted
 #' @param lociPerChr the number of markers on each chromosome
 #' @param lociLoc the positions of the markers on their chromosomes
 #'
+#' @return A list with Vu and Ve, both NULL when none were supplied, and
+#' given, whether they were.
+#'
 #' @keywords internal
-directVarComp = function(Vu, Ve, varComp, model, nTerm, nTraits, lociPerChr,
-                         lociLoc){
-  if(is.null(Vu) & is.null(Ve) & is.null(varComp)){
-    return(numeric(0))
-  }
-  if(nTraits>1){
-    stop("Vu, Ve and varComp can be supplied for several traits only when ",
-         "direct is FALSE")
+suppliedVarComp = function(Vu, Ve, varComp, estVarComp, model, nTraits,
+                           lociPerChr, lociLoc){
+  if(!isTRUE(estVarComp) & !isFALSE(estVarComp)){
+    stop("estVarComp must be TRUE or FALSE")
   }
   if(!is.null(varComp)){
     vc = varCompFromFit(varComp, Vu, Ve, model, nTraits, lociPerChr,
@@ -437,8 +448,95 @@ directVarComp = function(Vu, Ve, varComp, model, nTerm, nTraits, lociPerChr,
     Vu = vc$Vu
     Ve = vc$Ve
   }
-  if(is.null(Vu) | is.null(Ve)){
-    stop("supply both Vu and Ve, or neither to estimate them")
+  if(xor(is.null(Vu), is.null(Ve))){
+    stop("supply both Vu and Ve, or neither")
+  }
+  given = !is.null(Vu)
+  if(!estVarComp & !given){
+    stop("estVarComp is FALSE, so the variance components to hold fixed ",
+         "must be supplied, as an earlier fit in varComp or as Vu and Ve")
+  }
+  return(list(Vu=Vu, Ve=Ve, given=given))
+}
+
+#' @title Check supplied starting values
+#'
+#' @description Stops unless every matrix in Vu, one per random term, is a
+#' positive semidefinite covariance matrix and Ve a positive definite one,
+#' allowing for rounding. A variance of zero is accepted, as REML often
+#' estimates for a dominance or SCA term. Used for the values REML starts
+#' from; values held fixed are checked by the solvers that use them.
+#'
+#' @param Vu a list of square matrices, one per random term
+#' @param Ve a square matrix
+#'
+#' @keywords internal
+checkVarComp = function(Vu, Ve){
+  isCov = function(V, strict){
+    V = as.matrix(V)
+    if((nrow(V)!=ncol(V)) || any(!is.finite(V))){
+      return(FALSE)
+    }
+    val = eigen(0.5*(V+t(V)), symmetric=TRUE, only.values=TRUE)$values
+    tolV = sqrt(.Machine$double.eps)*max(abs(val), 0)
+    if(strict){
+      return(all(val>tolV))
+    }
+    return(all(val>=-tolV))
+  }
+  if(!all(vapply(Vu, isCov, logical(1), strict=FALSE)) ||
+     !isCov(Ve, TRUE)){
+    stop("Vu must not be negative, or for several traits positive ",
+         "semidefinite, and Ve must be positive, or positive definite")
+  }
+  invisible(NULL)
+}
+
+#' @title Starting values of the direct route
+#'
+#' @description Puts variance components supplied to a model whose direct
+#' is TRUE, with estVarComp TRUE, in the form its C++ solver starts REML
+#' from: a list with one nTraits by nTraits matrix per random term and an
+#' nTraits by nTraits matrix. Returns an empty list and matrix when none
+#' were supplied, and the solver then uses its own starting values. A term
+#' at zero is allowed, and the solver raises it a little so that REML can
+#' move off it.
+#'
+#' @param vc the result of \code{\link{suppliedVarComp}}
+#' @param nTerm the number of random terms of the model
+#' @param nTraits the number of traits being fitted
+#' @param estVarComp the estVarComp argument of the model. When it is
+#' FALSE, the values are held fixed instead, and nothing is returned to
+#' start from.
+#'
+#' @keywords internal
+directStart = function(vc, nTerm, nTraits, estVarComp){
+  if(!vc$given | !estVarComp){
+    return(list(Vu=list(), Ve=matrix(0, 0, 0)))
+  }
+  mk = fastMKVarComp(vc$Vu, vc$Ve, nTerm, nTraits)
+  checkVarComp(mk$Vu, mk$Ve)
+  return(list(Vu=mk$Vu, Ve=mk$Ve))
+}
+
+#' @title Fixed variance components of the direct route
+#'
+#' @description Takes the variance components supplied to a model whose
+#' direct is TRUE, with estVarComp FALSE, and puts them in the form the C++
+#' solvers hold fixed: one variance per random term followed by the error
+#' variance. Holding them fixed is for one trait, so they are refused for
+#' several.
+#'
+#' @param Vu the supplied Vu
+#' @param Ve the supplied Ve
+#' @param nTerm the number of random terms of the model
+#' @param nTraits the number of traits being fitted
+#'
+#' @keywords internal
+directVarComp = function(Vu, Ve, nTerm, nTraits){
+  if(nTraits>1){
+    stop("variance components can be held fixed for several traits only ",
+         "when direct is FALSE")
   }
   Vu = unlist(fastMKVarComp(Vu, Ve, nTerm, 1L)$Vu)
   Ve = as.numeric(Ve)
@@ -468,7 +566,8 @@ numberedDeprecation = function(old, new, vu){
   return(paste0(
     old, " is deprecated. To hold the variance components fixed, pass an ",
     "earlier fit to ", new, " as varComp, or call ", new, " with Vu=", vu,
-    " and Ve=Ve. To estimate them, call ", new, " without them. See help(\"",
+    " and Ve=Ve, and estVarComp=FALSE. To estimate them, call ", new,
+    " without them, or with them as the values to start from. See help(\"",
     old, "\")."))
 }
 
@@ -633,16 +732,22 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' marker effects are always solved for using every record.
 #' }
 #'
-#' \subsection{Known variance components}{
-#' Retraining a model whose variance components are already known, for
-#' example from an earlier fit in the same simulation, needs only the solve
-#' for the marker effects. Pass the earlier fit as varComp, or give Vu and Ve.
-#' With direct FALSE the solve is by conjugate gradient, for any number of
-#' traits. With direct TRUE the mixed model equations of one trait are solved
-#' directly, written on whichever of the markers and the records is the
-#' smaller, so the result is exact rather than to the tolerance of an
-#' iterative solver. This takes the place of \code{\link{RRBLUP2}} with
-#' useEM FALSE, which is deprecated.
+#' \subsection{Starting from an earlier fit}{
+#' A model refitted to a population much like the one it was last fitted to,
+#' such as the next cycle of a breeding program, can be given the earlier
+#' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, the
+#' REML of several traits starts from those values instead of its own, and
+#' reaches the same estimates. The REML of one trait searches over the ratio
+#' of the two variances and takes no starting value, so for one trait the
+#' values are not used.
+#'
+#' With estVarComp FALSE the values are held fixed, and only the marker
+#' effects are solved for. With direct FALSE the solve is by conjugate
+#' gradient, for any number of traits. With direct TRUE the mixed model
+#' equations of one trait are solved directly, written on whichever of the
+#' markers and the records is the smaller, so the result is exact rather
+#' than to the tolerance of an iterative solver. This takes the place of
+#' \code{\link{RRBLUP2}} with useEM FALSE, which is deprecated.
 #' }
 #'
 #' @param pop a \code{\link{Pop-class}} to serve as the training population
@@ -667,26 +772,27 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' the variance components on a subset of the records. TRUE gives the exact
 #' REML estimates from every record. See details.
 #' @param Vu marker effect variance, or for several traits the covariance
-#' matrix of the marker effects among traits. If value is NULL, this and Ve
-#' are estimated by REML. When supplied with Ve, the marker effects are
-#' solved for with the variance components held fixed: directly when direct
-#' is TRUE, which is for one trait only, and by conjugate gradient otherwise.
-#' See details.
+#' matrix of the marker effects among traits. Supplied with Ve, it is the
+#' value REML starts from, or with estVarComp FALSE the value held fixed. If
+#' value is NULL, REML uses its own starting values. See details.
 #' @param Ve error variance, or for several traits the covariance matrix of
-#' the errors among traits, which must be positive definite. If value is
-#' NULL, this and Vu are estimated by REML. See Vu and details.
+#' the errors among traits, which must be positive definite. It is supplied
+#' together with Vu; see Vu.
 #' @param nSubsample the number of records used to estimate the variance
-#' components when direct is FALSE. Ignored when Vu and Ve are supplied, and
+#' components when direct is FALSE. Ignored when estVarComp is FALSE, and
 #' when direct is TRUE. A value of zero uses every record, which is only
 #' advisable for small training populations, because the memory needed grows
 #' with the square of this value. Smaller subsets bias the estimates
 #' downward as well as making them noisier, and the default of 5000 keeps
 #' the marker variance well away from zero even at low heritability.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
-#' taken in place of supplying them, so that only the marker effects are
-#' solved for. Not used together with Vu and Ve. The fit must be of RRBLUP
-#' or RRBLUP2, to the same number of traits, on the same markers. See Vu and
-#' the genomic selection vignette.
+#' taken in place of supplying them. Not used together with Vu and Ve. The
+#' fit must be of RRBLUP or RRBLUP2, to the same number of traits, on the
+#' same markers. See Vu, estVarComp and the genomic selection vignette.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and solves
+#' only for the marker effects, so they must be supplied. See details.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -722,18 +828,20 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' #Run GS model directly
 #' ans = RRBLUP(pop, direct=TRUE, simParam=SP)
 #'
-#' #Refit by conjugate gradient, taking the variance components from that fit
-#' ans = RRBLUP(pop, varComp=ans, simParam=SP)
+#' #Refit by conjugate gradient with the variance components of that fit
+#' #held fixed
+#' ans = RRBLUP(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #'
 #' #Refit directly with the same variance components held fixed
-#' ans = RRBLUP(pop, direct=TRUE, varComp=ans, simParam=SP)
+#' ans = RRBLUP(pop, direct=TRUE, varComp=ans, estVarComp=FALSE,
+#'              simParam=SP)
 #'
 #' @export
 RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
                   useQtl=FALSE, maxIter=1000L,
                   simParam=NULL, nThreads=NULL, ...,
                   direct=FALSE, Vu=NULL, Ve=NULL, nSubsample=5000L,
-                  varComp=NULL){
+                  varComp=NULL, estVarComp=TRUE){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -744,25 +852,20 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,...)
 
-  # Variance components supplied with direct TRUE are held fixed by the
-  # direct solver below. With direct FALSE they are passed to the conjugate
-  # gradient solver.
+  # Supplied variance components are held fixed with estVarComp FALSE, and
+  # are otherwise the values REML starts from
+  if(useQtl){
+    chip = simParam$traits[[snpChip]]
+  }else{
+    chip = simParam$snpChips[[snpChip]]
+  }
+  vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP", NCOL(y),
+                       chip@lociPerChr, chip@lociLoc)
   if(!direct){
-    if(useQtl){
-      chip = simParam$traits[[snpChip]]
-    }else{
-      chip = simParam$snpChips[[snpChip]]
-    }
-    if(!is.null(varComp)){
-      vc = varCompFromFit(varComp, Vu, Ve, "RRBLUP", NCOL(y),
-                          chip@lociPerChr, chip@lociLoc)
-      Vu = vc$Vu
-      Ve = vc$Ve
-    }
     return(fitFastRRBLUP(pop=pop, y=y, traits=traits, snpChip=snpChip,
-                         useQtl=useQtl, maxIter=maxIter, Vu=Vu, Ve=Ve,
-                         nSubsample=nSubsample, simParam=simParam,
-                         nThreads=nThreads))
+                         useQtl=useQtl, maxIter=maxIter, Vu=vc$Vu, Ve=vc$Ve,
+                         estVarComp=estVarComp, nSubsample=nSubsample,
+                         simParam=simParam, nThreads=nThreads))
   }
   # A function of the traits can return a plain vector, which has no columns
   # to count
@@ -781,13 +884,20 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
     lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
     lociLoc = simParam$snpChips[[snpChip]]@lociLoc
   }
-  fixedVc = directVarComp(Vu, Ve, varComp, "RRBLUP", 1L, ncol(y),
-                          lociPerChr, lociLoc)
+  fixedVc = numeric(0)
+  if(!estVarComp){
+    fixedVc = directVarComp(vc$Vu, vc$Ve, 1L, ncol(y))
+  }
+  # A start is checked for one trait too, although the REML of one trait
+  # below is a one dimensional search that takes no starting value, so that
+  # values refused for several traits are refused for one
+  start = directStart(vc, 1L, ncol(y), estVarComp)
 
   #Fit model
   if(ncol(y)>1){
+    VuStart = if(length(start$Vu)>0) start$Vu[[1]] else matrix(0, 0, 0)
     ans = callRRBLUP_MV(y, fixEff, pop, lociPerChr,
-                        lociLoc, maxIter, nThreads)
+                        lociLoc, maxIter, nThreads, VuStart, start$Ve)
   }else{
     ans = callRRBLUP(y, fixEff, pop, lociPerChr, lociLoc,
                      nThreads, fixedVc)
@@ -885,10 +995,10 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
 #' \subsection{Replacing it}{
 #' RRBLUP2 was for retraining a model cheaply when the variance components
 #' are already known. \code{\link{RRBLUP}} now does the same: called with Vu
-#' and Ve, or with an earlier fit as varComp, and direct TRUE, it solves
-#' the mixed model equations directly and gives the same result, to
-#' rounding, as RRBLUP2 with useEM FALSE. With direct FALSE it does so for
-#' several traits as well.
+#' and Ve, or with an earlier fit as varComp, estVarComp FALSE and direct
+#' TRUE, it solves the mixed model equations directly and gives the same
+#' result, to rounding, as RRBLUP2 with useEM FALSE. With direct FALSE it
+#' does so for several traits as well.
 #'
 #' When the variance components are unknown, use \code{\link{RRBLUP}}
 #' without them. RRBLUP2 estimates them with the EM algorithm, which is
@@ -942,7 +1052,7 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model, then refit with its variance components held fixed,
 #' #which replaces RRBLUP2 with useEM=FALSE
 #' ans = RRBLUP(pop, simParam=SP)
-#' ans = RRBLUP(pop, Vu=ans@Vu, Ve=ans@Ve, simParam=SP)
+#' ans = RRBLUP(pop, Vu=ans@Vu, Ve=ans@Ve, estVarComp=FALSE, simParam=SP)
 #' pop = setEBV(pop, ans, simParam=SP)
 #'
 #' #Evaluate accuracy
@@ -1071,18 +1181,21 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
-#' in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
-#' REML. When supplied with Ve, the marker effects are solved for with the
-#' variance components held fixed: directly when direct is TRUE, which is
-#' for one trait only, and by conjugate gradient otherwise. See details.
+#' in the Vu slot of a fit. Supplied with Ve, it is the value REML starts
+#' from, or with estVarComp FALSE the value held fixed. If value is NULL,
+#' REML uses its own starting values. See details.
 #' @param Ve the error variance, or for several traits the covariance matrix
-#' of the errors among traits, which must be positive definite. If value is
-#' NULL, this and Vu are estimated by REML. See Vu and details.
+#' of the errors among traits, which must be positive definite. It is
+#' supplied together with Vu; see Vu.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
-#' taken in place of supplying them, so that only the marker effects are
-#' solved for. Not used together with Vu and Ve. The fit must be of this
-#' model or of its counterpart ending in 2, to the same number of traits, on
-#' the same markers. See Vu and the genomic selection vignette.
+#' taken in place of supplying them. Not used together with Vu and Ve. The
+#' fit must be of this model or of its counterpart ending in 2, to the same
+#' number of traits, on the same markers. See Vu, estVarComp and the genomic
+#' selection vignette.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and solves
+#' only for the marker effects, so they must be supplied. See details.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -1176,14 +1289,28 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' up to six times.
 #' }
 #'
-#' \subsection{Known variance components}{
-#' Retraining a model whose variance components are already known,
-#' for example from an earlier fit in the same simulation, needs only
-#' the solve for the marker effects. Pass the earlier fit as varComp, or
-#' give Vu and Ve. With direct FALSE the solve is by conjugate gradient, for
-#' any number of traits. With direct TRUE the mixed model equations of one
-#' trait are solved directly, on whichever of the markers and the records
-#' is cheaper, with Vu holding one variance per term. A variance of zero,
+#' \subsection{Starting from an earlier fit}{
+#' A model refitted to a population much like the one it was last fitted to,
+#' such as the next cycle of a breeding program, can be given the earlier
+#' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+#' starts from those values instead of its own, for one trait or several
+#' and by either route, and reaches the same estimates, to within the
+#' tolerance of its test of convergence. A variance of zero, or for several
+#' traits a singular matrix, is first raised a little, so that REML can move
+#' off it. Refitted to 8,000 records and 4,000 markers from a fit to the
+#' 4,000 of the cycle before, the conjugate gradient fits of RRBLUP_D,
+#' RRBLUP_GCA and RRBLUP_SCA took 2 or 3 REML iterations instead of 4 to 6,
+#' and 25 to 50 percent less time, for one trait and two, with the same
+#' accuracy. The direct fit of one trait took 24 percent less time, and of
+#' two traits the same time, because most of it goes on decompositions that
+#' do not depend on where REML starts.
+#'
+#' With estVarComp FALSE the values are held fixed, and only the marker
+#' effects are solved for. With direct FALSE the solve is by conjugate
+#' gradient, for any number of traits. With direct TRUE the mixed model
+#' equations of one trait are solved directly, on whichever of the markers
+#' and the records is cheaper, with Vu holding one variance per term. A
+#' variance of zero,
 #' as REML often estimates for a dominance term, leaves its term out. This
 #' takes the place of \code{\link{RRBLUP_D2}} with useEM FALSE, which is
 #' deprecated, and Vu is its Va and Vd in that order.
@@ -1216,11 +1343,15 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model directly
 #' ans = RRBLUP_D(pop, direct=TRUE, simParam=SP)
 #'
+#' #Refit, starting REML from that fit's variance components
+#' ans = RRBLUP_D(pop, direct=TRUE, varComp=ans, simParam=SP)
+#'
 #' @export
 RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                     useQtl=FALSE, maxIter=NULL,
                     simParam=NULL, nThreads=NULL, ...,
-                    direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL){
+                    direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL,
+                    estVarComp=TRUE){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -1254,31 +1385,32 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   if(nTraits>1){
     checkCompleteRecords(y)
   }
-  # Variance components supplied with direct TRUE are held fixed by the
-  # direct solver below. With direct FALSE they are passed to the conjugate
-  # gradient solver.
-  fixedVc = numeric(0)
-  if(direct){
-    fixedVc = directVarComp(Vu, Ve, varComp, "RRBLUP_D", 2L, nTraits,
-                            lociPerChr, lociLoc)
-  }else if(!is.null(varComp)){
-    vc = varCompFromFit(varComp, Vu, Ve, "RRBLUP_D", nTraits, lociPerChr,
-                        lociLoc)
-    Vu = vc$Vu
-    Ve = vc$Ve
-  }
+  # Supplied variance components are held fixed with estVarComp FALSE, and
+  # are otherwise the values REML starts from
+  vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_D", nTraits,
+                       lociPerChr, lociLoc)
   if(is.null(maxIter)){
     maxIter = if(direct) 100L else 1000L
   }
   if(!direct){
-    vc = fastMKVarComp(Vu, Ve, 2L, nTraits)
+    mk = fastMKVarComp(vc$Vu, vc$Ve, 2L, nTraits)
+    if(vc$given & estVarComp){
+      checkVarComp(mk$Vu, mk$Ve)
+    }
     precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_D(y, fixEff, pop, lociPerChr, lociLoc,
-                           vc$Vu, vc$Ve, maxIter, vc$est, precond$nRecords,
-                           precond$maxRank, fastRemlControl(), nThreads)
+                           mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
+                           precond$nRecords, precond$maxRank,
+                           fastRemlControl(), nThreads)
   }else{
+    fixedVc = numeric(0)
+    if(!estVarComp){
+      fixedVc = directVarComp(vc$Vu, vc$Ve, 2L, nTraits)
+    }
+    start = directStart(vc, 2L, nTraits, estVarComp)
     ans = callRRBLUP_D(y, fixEff, pop, lociPerChr,
-                       lociLoc, maxIter, nThreads, fixedVc)
+                       lociLoc, maxIter, nThreads, fixedVc, start$Vu,
+                       start$Ve)
   }
 
   alpha = as.matrix(ans$alpha)
@@ -1383,7 +1515,8 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_D}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(Va, Vd) and Ve,
-#' and direct TRUE, it solves the mixed model equations directly with
+#' with estVarComp FALSE and direct TRUE, it solves the mixed model
+#' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
 #' as this function with useEM FALSE. With direct FALSE it does so for
 #' several traits as well. When the variance components are unknown, use
@@ -1413,7 +1546,7 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model, then refit with its variance components held fixed,
 #' #which replaces RRBLUP_D2 with useEM=FALSE
 #' ans = RRBLUP_D(pop, simParam=SP)
-#' ans = RRBLUP_D(pop, varComp=ans, simParam=SP)
+#' ans = RRBLUP_D(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #' pop = setEBV(pop, ans, simParam=SP)
 #'
 #' #Evaluate accuracy
@@ -1555,18 +1688,21 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
-#' in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
-#' REML. When supplied with Ve, the marker effects are solved for with the
-#' variance components held fixed: directly when direct is TRUE, which is
-#' for one trait only, and by conjugate gradient otherwise. See details.
+#' in the Vu slot of a fit. Supplied with Ve, it is the value REML starts
+#' from, or with estVarComp FALSE the value held fixed. If value is NULL,
+#' REML uses its own starting values. See details.
 #' @param Ve the error variance, or for several traits the covariance matrix
-#' of the errors among traits, which must be positive definite. If value is
-#' NULL, this and Vu are estimated by REML. See Vu and details.
+#' of the errors among traits, which must be positive definite. It is
+#' supplied together with Vu; see Vu.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
-#' taken in place of supplying them, so that only the marker effects are
-#' solved for. Not used together with Vu and Ve. The fit must be of this
-#' model or of its counterpart ending in 2, to the same number of traits, on
-#' the same markers. See Vu and the genomic selection vignette.
+#' taken in place of supplying them. Not used together with Vu and Ve. The
+#' fit must be of this model or of its counterpart ending in 2, to the same
+#' number of traits, on the same markers. See Vu, estVarComp and the genomic
+#' selection vignette.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and solves
+#' only for the marker effects, so they must be supplied. See details.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -1663,14 +1799,28 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' up to six times.
 #' }
 #'
-#' \subsection{Known variance components}{
-#' Retraining a model whose variance components are already known,
-#' for example from an earlier fit in the same simulation, needs only
-#' the solve for the marker effects. Pass the earlier fit as varComp, or
-#' give Vu and Ve. With direct FALSE the solve is by conjugate gradient, for
-#' any number of traits. With direct TRUE the mixed model equations of one
-#' trait are solved directly, on whichever of the markers and the records
-#' is cheaper, with Vu holding one variance per term. A variance of zero,
+#' \subsection{Starting from an earlier fit}{
+#' A model refitted to a population much like the one it was last fitted to,
+#' such as the next cycle of a breeding program, can be given the earlier
+#' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+#' starts from those values instead of its own, for one trait or several
+#' and by either route, and reaches the same estimates, to within the
+#' tolerance of its test of convergence. A variance of zero, or for several
+#' traits a singular matrix, is first raised a little, so that REML can move
+#' off it. Refitted to 8,000 records and 4,000 markers from a fit to the
+#' 4,000 of the cycle before, the conjugate gradient fits of RRBLUP_D,
+#' RRBLUP_GCA and RRBLUP_SCA took 2 or 3 REML iterations instead of 4 to 6,
+#' and 25 to 50 percent less time, for one trait and two, with the same
+#' accuracy. The direct fit of one trait took 24 percent less time, and of
+#' two traits the same time, because most of it goes on decompositions that
+#' do not depend on where REML starts.
+#'
+#' With estVarComp FALSE the values are held fixed, and only the marker
+#' effects are solved for. With direct FALSE the solve is by conjugate
+#' gradient, for any number of traits. With direct TRUE the mixed model
+#' equations of one trait are solved directly, on whichever of the markers
+#' and the records is cheaper, with Vu holding one variance per term. A
+#' variance of zero,
 #' as REML often estimates for a dominance term, leaves its term out. This
 #' takes the place of \code{\link{RRBLUP_GCA2}} with useEM FALSE, which is
 #' deprecated, and Vu is its VuF and VuM in that order.
@@ -1707,7 +1857,8 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL){
+                      direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL,
+                      estVarComp=TRUE){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -1741,33 +1892,32 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   if(nTraits>1){
     checkCompleteRecords(y)
   }
-  # Variance components supplied with direct TRUE are held fixed by the
-  # direct solver below. With direct FALSE they are passed to the conjugate
-  # gradient solver.
-  fixedVc = numeric(0)
-  if(direct){
-    fixedVc = directVarComp(Vu, Ve, varComp, "RRBLUP_GCA", 2L, nTraits,
-                            lociPerChr, lociLoc)
-  }else if(!is.null(varComp)){
-    vc = varCompFromFit(varComp, Vu, Ve, "RRBLUP_GCA", nTraits, lociPerChr,
-                        lociLoc)
-    Vu = vc$Vu
-    Ve = vc$Ve
-  }
+  # Supplied variance components are held fixed with estVarComp FALSE, and
+  # are otherwise the values REML starts from
+  vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_GCA", nTraits,
+                       lociPerChr, lociLoc)
   if(is.null(maxIter)){
     maxIter = if(direct) 100L else 1000L
   }
   if(!direct){
-    vc = fastMKVarComp(Vu, Ve, 2L, nTraits)
+    mk = fastMKVarComp(vc$Vu, vc$Ve, 2L, nTraits)
+    if(vc$given & estVarComp){
+      checkVarComp(mk$Vu, mk$Ve)
+    }
     precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_GCA(y, fixEff, pop, lociPerChr, lociLoc,
-                             vc$Vu, vc$Ve, maxIter, vc$est,
+                             mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
                              precond$nRecords, precond$maxRank,
                              fastRemlControl(), nThreads)
   }else{
+    fixedVc = numeric(0)
+    if(!estVarComp){
+      fixedVc = directVarComp(vc$Vu, vc$Ve, 2L, nTraits)
+    }
+    start = directStart(vc, 2L, nTraits, estVarComp)
     ans = callRRBLUP_GCA(y, fixEff, pop,
                          lociPerChr, lociLoc, maxIter,
-                         nThreads, fixedVc)
+                         nThreads, fixedVc, start$Vu, start$Ve)
   }
 
   alpha1 = as.matrix(ans$alpha1)
@@ -1876,7 +2026,8 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_GCA}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(VuF, VuM) and Ve,
-#' and direct TRUE, it solves the mixed model equations directly with
+#' with estVarComp FALSE and direct TRUE, it solves the mixed model
+#' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
 #' as this function with useEM FALSE. With direct FALSE it does so for
 #' several traits as well. When the variance components are unknown,
@@ -1914,7 +2065,7 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model, then refit with its variance components held fixed,
 #' #which replaces RRBLUP_GCA2 with useEM=FALSE
 #' ans = RRBLUP_GCA(pop, simParam=SP)
-#' ans = RRBLUP_GCA(pop, varComp=ans, simParam=SP)
+#' ans = RRBLUP_GCA(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #' pop = setEBV(pop, ans, simParam=SP)
 #'
 #' #Evaluate accuracy
@@ -2068,18 +2219,21 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
 #' matrices among the traits, one per term, or the block diagonal matrix held
-#' in the Vu slot of a fit. If value is NULL, this and Ve are estimated by
-#' REML. When supplied with Ve, the marker effects are solved for with the
-#' variance components held fixed: directly when direct is TRUE, which is
-#' for one trait only, and by conjugate gradient otherwise. See details.
+#' in the Vu slot of a fit. Supplied with Ve, it is the value REML starts
+#' from, or with estVarComp FALSE the value held fixed. If value is NULL,
+#' REML uses its own starting values. See details.
 #' @param Ve the error variance, or for several traits the covariance matrix
-#' of the errors among traits, which must be positive definite. If value is
-#' NULL, this and Vu are estimated by REML. See Vu and details.
+#' of the errors among traits, which must be positive definite. It is
+#' supplied together with Vu; see Vu.
 #' @param varComp an earlier fit of this model, from which Vu and Ve are
-#' taken in place of supplying them, so that only the marker effects are
-#' solved for. Not used together with Vu and Ve. The fit must be of this
-#' model or of its counterpart ending in 2, to the same number of traits, on
-#' the same markers. See Vu and the genomic selection vignette.
+#' taken in place of supplying them. Not used together with Vu and Ve. The
+#' fit must be of this model or of its counterpart ending in 2, to the same
+#' number of traits, on the same markers. See Vu, estVarComp and the genomic
+#' selection vignette.
+#' @param estVarComp should the variance components be estimated by REML?
+#' TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+#' when they are supplied. FALSE holds the supplied values fixed and solves
+#' only for the marker effects, so they must be supplied. See details.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -2178,14 +2332,28 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' up to six times.
 #' }
 #'
-#' \subsection{Known variance components}{
-#' Retraining a model whose variance components are already known,
-#' for example from an earlier fit in the same simulation, needs only
-#' the solve for the marker effects. Pass the earlier fit as varComp, or
-#' give Vu and Ve. With direct FALSE the solve is by conjugate gradient, for
-#' any number of traits. With direct TRUE the mixed model equations of one
-#' trait are solved directly, on whichever of the markers and the records
-#' is cheaper, with Vu holding one variance per term. A variance of zero,
+#' \subsection{Starting from an earlier fit}{
+#' A model refitted to a population much like the one it was last fitted to,
+#' such as the next cycle of a breeding program, can be given the earlier
+#' fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+#' starts from those values instead of its own, for one trait or several
+#' and by either route, and reaches the same estimates, to within the
+#' tolerance of its test of convergence. A variance of zero, or for several
+#' traits a singular matrix, is first raised a little, so that REML can move
+#' off it. Refitted to 8,000 records and 4,000 markers from a fit to the
+#' 4,000 of the cycle before, the conjugate gradient fits of RRBLUP_D,
+#' RRBLUP_GCA and RRBLUP_SCA took 2 or 3 REML iterations instead of 4 to 6,
+#' and 25 to 50 percent less time, for one trait and two, with the same
+#' accuracy. The direct fit of one trait took 24 percent less time, and of
+#' two traits the same time, because most of it goes on decompositions that
+#' do not depend on where REML starts.
+#'
+#' With estVarComp FALSE the values are held fixed, and only the marker
+#' effects are solved for. With direct FALSE the solve is by conjugate
+#' gradient, for any number of traits. With direct TRUE the mixed model
+#' equations of one trait are solved directly, on whichever of the markers
+#' and the records is cheaper, with Vu holding one variance per term. A
+#' variance of zero,
 #' as REML often estimates for a dominance term, leaves its term out. This
 #' takes the place of \code{\link{RRBLUP_SCA2}} with useEM FALSE, which is
 #' deprecated, and Vu is its VuF, VuM and VuD in that order.
@@ -2222,7 +2390,8 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
-                      direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL){
+                      direct=FALSE, Vu=NULL, Ve=NULL, varComp=NULL,
+                      estVarComp=TRUE){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -2261,33 +2430,32 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   if(nTraits>1){
     checkCompleteRecords(y)
   }
-  # Variance components supplied with direct TRUE are held fixed by the
-  # direct solver below. With direct FALSE they are passed to the conjugate
-  # gradient solver.
-  fixedVc = numeric(0)
-  if(direct){
-    fixedVc = directVarComp(Vu, Ve, varComp, "RRBLUP_SCA", 3L, nTraits,
-                            lociPerChr, lociLoc)
-  }else if(!is.null(varComp)){
-    vc = varCompFromFit(varComp, Vu, Ve, "RRBLUP_SCA", nTraits, lociPerChr,
-                        lociLoc)
-    Vu = vc$Vu
-    Ve = vc$Ve
-  }
+  # Supplied variance components are held fixed with estVarComp FALSE, and
+  # are otherwise the values REML starts from
+  vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_SCA", nTraits,
+                       lociPerChr, lociLoc)
   if(is.null(maxIter)){
     maxIter = if(direct) 100L else 1000L
   }
   if(!direct){
-    vc = fastMKVarComp(Vu, Ve, 3L, nTraits)
+    mk = fastMKVarComp(vc$Vu, vc$Ve, 3L, nTraits)
+    if(vc$given & estVarComp){
+      checkVarComp(mk$Vu, mk$Ve)
+    }
     precond = fastDeflation(nrow(y))
     ans = callFastRRBLUP_SCA(y, fixEff, pop, lociPerChr, lociLoc,
-                             vc$Vu, vc$Ve, maxIter, vc$est,
+                             mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
                              precond$nRecords, precond$maxRank,
                              fastRemlControl(), nThreads)
   }else{
+    fixedVc = numeric(0)
+    if(!estVarComp){
+      fixedVc = directVarComp(vc$Vu, vc$Ve, 3L, nTraits)
+    }
+    start = directStart(vc, 3L, nTraits, estVarComp)
     ans = callRRBLUP_SCA(y, fixEff, pop,
                          lociPerChr, lociLoc, maxIter,
-                         nThreads, fixedVc)
+                         nThreads, fixedVc, start$Vu, start$Ve)
   }
 
   a1 = as.matrix(ans$a1)
@@ -2404,7 +2572,8 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' This function was for retraining a model cheaply when the variance
 #' components are already known. \code{\link{RRBLUP_SCA}} now does the same:
 #' called with an earlier fit as varComp, or with Vu=c(VuF, VuM, VuD) and Ve,
-#' and direct TRUE, it solves the mixed model equations directly with
+#' with estVarComp FALSE and direct TRUE, it solves the mixed model
+#' equations directly with
 #' the solver of its own REML fit and gives the same result, to rounding,
 #' as this function with useEM FALSE. With direct FALSE it does so for
 #' several traits as well. When the variance components are unknown,
@@ -2443,7 +2612,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
 #' #Run GS model, then refit with its variance components held fixed,
 #' #which replaces RRBLUP_SCA2 with useEM=FALSE
 #' ans = RRBLUP_SCA(pop, simParam=SP)
-#' ans = RRBLUP_SCA(pop, varComp=ans, simParam=SP)
+#' ans = RRBLUP_SCA(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 #' pop = setEBV(pop, ans, simParam=SP)
 #'
 #' #Evaluate accuracy
@@ -2903,9 +3072,10 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' and when useEM is FALSE. NULL, the default, uses the default of
 #' \code{\link{RRBLUP}}, 5000.
 #' @param useEM whether the variance components will be estimated. FALSE is
-#' for a numbered model with useEM FALSE, or for an unnumbered model given Vu
-#' and Ve, or varComp, which solves without estimating them. With direct
-#' TRUE that is for one trait only.
+#' for a numbered model with useEM FALSE, or for an unnumbered model with
+#' estVarComp FALSE, which solves without estimating them. With direct TRUE
+#' that is for one trait only. Starting values do not change the memory
+#' needed.
 #'
 #' @details
 #' The models differ in what they have to hold in memory, and the differences

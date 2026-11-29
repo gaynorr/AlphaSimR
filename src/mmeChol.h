@@ -41,6 +41,29 @@ inline arma::mat lowerChol(const arma::mat& V){
   return L;
 }
 
+// A supplied starting value of a covariance matrix, made safe to iterate
+// from. An earlier fit can leave a term on the boundary, at zero or with a
+// singular matrix, and an iteration started exactly there may be unable to
+// move off it, so every eigenvalue below 1e-2 of the largest eigenvalue of
+// the solver's own starting value, ref, is raised to that. Both matrices are
+// on the scale the solver iterates on. The fraction is not critical: on
+// RRBLUP_D, RRBLUP_GCA and RRBLUP_SCA, for one trait and two, 1e-2, 1e-4
+// and 1e-6 gave the same numbers of REML iterations by conjugate gradient
+// and the same times, within their noise, in the direct REML, from an
+// earlier fit, from every genetic term at zero and from a start far off.
+inline arma::mat floorStart(const arma::mat& S, const arma::mat& ref){
+  arma::vec refVal = arma::eig_sym(0.5*(ref+ref.t()));
+  double fl = 1.0e-2*std::max(refVal.max(), 0.0);
+  arma::vec val;
+  arma::mat vec;
+  if(!S.is_finite() || !arma::eig_sym(val, vec, 0.5*(S+S.t()))){
+    return ref;
+  }
+  val = arma::clamp(val, fl, arma::datum::inf);
+  arma::mat out = vec*arma::diagmat(val)*vec.t();
+  return 0.5*(out+out.t());
+}
+
 // Jacobian of the elements of V = L*L' with respect to those of L, both
 // listed by rowIdx and colIdx. With E_ab the unit matrix at (a,b),
 // dV/dL_ab = E_ab*L' + L*E_ba, whose (j,k) element is
