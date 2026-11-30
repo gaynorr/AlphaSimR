@@ -98,7 +98,6 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 
 ## Bug fixes
 
-* Fixed the intercept of genetic values predicted by single trait `fastRRBLUP`, which shifted every predicted genetic value by a constant.
 * Fixed `RRBLUP` failing when `traits` is a function returning a plain vector.
 * Fixed multivariate `RRBLUP` and `solveMVM` failing with a rank deficient relationship matrix.
 * Fixed `calcGCA` for crosses to a single tester with more than one record per cross.
