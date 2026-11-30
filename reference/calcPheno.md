@@ -5,7 +5,7 @@ Calculate phenotypes
 ## Usage
 
 ``` r
-calcPheno(pop, varE, reps, p, traits, simParam)
+calcPheno(pop, varE, reps, p, traits, simParam = NULL)
 ```
 
 ## Arguments
@@ -32,4 +32,5 @@ calcPheno(pop, varE, reps, p, traits, simParam)
 
 - simParam:
 
-  simulation parameters object
+  simulation parameters. If `NULL`, the function uses the object named
+  `SP` from the global environment.

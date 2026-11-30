@@ -1,11 +1,11 @@
-# Dominance variance
+# Dominance genetic variance
 
-Returns dominance variance for all traits
+Returns dominance genetic variance for all traits
 
 ## Usage
 
 ``` r
-varD(pop, simParam = NULL)
+varD(pop, simParam = NULL, nThreads = NULL)
 ```
 
 ## Arguments
@@ -17,8 +17,31 @@ varD(pop, simParam = NULL)
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
+
+## Value
+
+An nTraits by nTraits matrix of variances and covariances between
+traits.
+
+## Details
+
+This is the variance of dominance deviations in `pop`. Variances and
+covariances use the population divisor `nInd`, rather than the sample
+divisor `nInd - 1` (see
+[`popVar`](https://gaynorr.github.io/AlphaSimR/reference/popVar.md)).
+
+See the [Quantitative Genetics
+article](https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html) for
+background theory and its demonstration.
 
 ## Examples
 
@@ -29,11 +52,10 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
 #Set simulation parameters
 SP = SimParam$new(founderPop)
 SP$addTraitAD(10, meanDD=0.5)
-SP$setVarE(h2=0.5)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
 varD(pop, simParam=SP)
-#>            Trait1
-#> Trait1 0.05752151
+#>           Trait1
+#> Trait1 0.1058412
 ```

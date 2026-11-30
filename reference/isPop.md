@@ -1,6 +1,6 @@
 # Test if object is of a Population class
 
-Utilify function to test if object is of a Population class
+Utility function to test if object is of a Population class
 
 ## Usage
 

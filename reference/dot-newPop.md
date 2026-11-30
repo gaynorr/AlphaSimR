@@ -2,7 +2,7 @@
 
 Creates a new
 [`Pop-class`](https://gaynorr.github.io/AlphaSimR/reference/Pop-class.md)
-from an object of of the Pop superclass.
+from an object of the Pop superclass.
 
 ## Usage
 
@@ -19,6 +19,7 @@ from an object of of the Pop superclass.
   maleParentPop = NULL,
   hist = NULL,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 ```
@@ -67,12 +68,20 @@ from an object of of the Pop superclass.
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 - ...:
 
-  additional arguments passed to the finalizePop function in simParam
+  additional arguments passed to the `finalizePop` or `finalizePheno`
+  function(s) in simParam
 
 ## Value
 

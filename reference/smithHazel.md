@@ -1,6 +1,6 @@
 # Calculate Smith-Hazel weights
 
-Calculates weights for Smith-Hazel index given economice weights and
+Calculates weights for Smith-Hazel index given economic weights and
 phenotypic and genotypic variance-covariance matrices.
 
 ## Usage
@@ -25,7 +25,7 @@ smithHazel(econWt, varG, varP)
 
 ## Value
 
-a vector of weight for calculating index values
+a vector of weights for calculating index values
 
 ## Examples
 

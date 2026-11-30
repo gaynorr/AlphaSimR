@@ -1,7 +1,7 @@
 # Find loci on specific chromosomes
 
 This function alters the lociPerChr and lociLoc vectors to reflect only
-loci on a specific chromosomes.
+loci on specific chromosomes.
 
 ## Usage
 

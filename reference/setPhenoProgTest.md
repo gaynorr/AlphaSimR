@@ -21,7 +21,9 @@ setPhenoProgTest(
   fixEff = 1L,
   p = NULL,
   onlyPheno = FALSE,
-  simParam = NULL
+  simParam = NULL,
+  nThreads = NULL,
+  ...
 )
 ```
 
@@ -89,8 +91,20 @@ setPhenoProgTest(
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
+
+- ...:
+
+  additional arguments passed to the `finalizePheno` function in
+  simParam
 
 ## Value
 
@@ -103,8 +117,23 @@ or a matrix if onlyPheno=TRUE
 The reps parameter is for convenient representation of replicated data.
 It was intended for representation of replicated yield trials in plant
 breeding programs. In this case, varE is set to the plot error and reps
-is set to the number plots per entry. The resulting phenotype would
+is set to the number of plots per entry. The resulting phenotype would
 reflect the mean of all replications.
+
+## See also
+
+Other mating functions:
+[`hybridCross()`](https://gaynorr.github.io/AlphaSimR/reference/hybridCross.md),
+[`makeCross()`](https://gaynorr.github.io/AlphaSimR/reference/makeCross.md),
+[`makeCross2()`](https://gaynorr.github.io/AlphaSimR/reference/makeCross2.md),
+[`makeDH()`](https://gaynorr.github.io/AlphaSimR/reference/makeDH.md),
+[`pedigreeCross()`](https://gaynorr.github.io/AlphaSimR/reference/pedigreeCross.md),
+[`randCross()`](https://gaynorr.github.io/AlphaSimR/reference/randCross.md),
+[`randCross2()`](https://gaynorr.github.io/AlphaSimR/reference/randCross2.md),
+[`selectCross()`](https://gaynorr.github.io/AlphaSimR/reference/selectCross.md),
+[`selectOP()`](https://gaynorr.github.io/AlphaSimR/reference/selectOP.md),
+[`self()`](https://gaynorr.github.io/AlphaSimR/reference/self.md),
+[`setPhenoGCA()`](https://gaynorr.github.io/AlphaSimR/reference/setPhenoGCA.md)
 
 ## Examples
 

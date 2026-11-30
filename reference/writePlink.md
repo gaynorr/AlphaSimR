@@ -2,8 +2,8 @@
 
 Writes a Pop-class to PLINK PED and MAP files. The arguments for this
 function were chosen for consistency with
-[`RRBLUP2`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP2.md).
-The base pair coordinate will the locus position as stored in AlphaSimR
+[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md). The
+base pair coordinate will be the locus position as stored in AlphaSimR
 and not an actual base pair position. This is because AlphaSimR doesn't
 track base pair positions, only relative positions for the loci used in
 the simulation.
@@ -19,6 +19,7 @@ writePlink(
   snpChip = 1,
   useQtl = FALSE,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 ```
@@ -57,11 +58,39 @@ writePlink(
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 - ...:
 
   additional arguments if using a function for traits
 
 ## Examples
+
+``` r
+#Create founder haplotypes
+founderPop = quickHaplo(nInd=10, nChr=1, segSites=15)
+
+#Set simulation parameters
+SP = SimParam$new(founderPop)
+SP$setSexes(sex="yes_rand")
+SP$addTraitA(nQtlPerChr=10)
+SP$addSnpChip(nSnpPerChr=5)
+SP$setVarE(h2=0.5)
+
+#Create population
+pop = newPop(rawPop = founderPop)
+#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+
+# Write out PLINK files, here to a temporary directory
+baseName = file.path(tempdir(), "test")
+writePlink(pop, baseName=baseName)
+#> Error: object 'pop' not found
+```

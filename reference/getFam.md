@@ -16,4 +16,4 @@ getFam(pop, famType)
 
 - famType:
 
-  type of family (fullsib "B", maternal "M", or paternal "F")
+  type of family (fullsib "B", maternal "F", or paternal "M")

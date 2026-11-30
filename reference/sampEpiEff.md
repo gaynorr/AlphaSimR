@@ -2,7 +2,7 @@
 
 Samples epistatic effects from a normal distribution or gamma
 distribution with a variance relative to the variance of the additive
-effects
+genotypic effects
 
 ## Usage
 
@@ -26,7 +26,7 @@ sampEpiEff(qtlLoci, nTraits, corr, gamma, shape, relVar)
 
 - gamma:
 
-  indicator of trait should use a gamma distribution
+  indicator of whether trait should use a gamma distribution
 
 - shape:
 
@@ -39,3 +39,9 @@ sampEpiEff(qtlLoci, nTraits, corr, gamma, shape, relVar)
 ## Value
 
 a matrix with dimensions qtlLoci by nTraits
+
+## Details
+
+See
+[`vignette("traits", package = "AlphaSimR")`](https://gaynorr.github.io/AlphaSimR/articles/traits.md)
+for the implemented trait model and genotypic effects.

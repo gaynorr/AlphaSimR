@@ -16,7 +16,7 @@ et al. (2009) \<doi:10.1101/gr.083634.108\>\].
 
 Please see the introductory vignette for instructions for using this
 package. The vignette can be viewed using the following command:
-`vignette("intro",package="AlphaSimR")`
+[`vignette("AlphaSimR",package="AlphaSimR")`](https://gaynorr.github.io/AlphaSimR/articles/AlphaSimR.md)
 
 ## See also
 
@@ -32,6 +32,11 @@ Useful links:
 
 **Maintainer**: Chris Gaynor <gaynor.robert@hotmail.com>
 ([ORCID](https://orcid.org/0000-0003-0558-6656))
+
+Authors:
+
+- Chris Gaynor <gaynor.robert@hotmail.com>
+  ([ORCID](https://orcid.org/0000-0003-0558-6656))
 
 Other contributors:
 
@@ -60,3 +65,14 @@ Other contributors:
 
 - Jana Obsteter ([ORCID](https://orcid.org/0000-0003-1511-3916))
   \[contributor\]
+
+- Masoud Ghaderi ([ORCID](https://orcid.org/0000-0002-7656-2718))
+  \[contributor\]
+
+- Daniel Ariza Suarez ([ORCID](https://orcid.org/0000-0002-1871-3514))
+  \[contributor\]
+
+- Chen-Yang Su \[contributor\]
+
+- Gary Chen (Author of the bundled MaCS software, see LICENSE.note)
+  \[contributor, copyright holder\]

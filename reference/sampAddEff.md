@@ -1,4 +1,4 @@
-# Sample additive effects
+# Sample additive genotypic effects
 
 Samples deviates from a normal distribution or gamma distribution with a
 random sign
@@ -25,7 +25,7 @@ sampAddEff(qtlLoci, nTraits, corr, gamma, shape)
 
 - gamma:
 
-  indicator of trait should use a gamma distribution
+  indicator of whether trait should use a gamma distribution
 
 - shape:
 
@@ -34,3 +34,9 @@ sampAddEff(qtlLoci, nTraits, corr, gamma, shape)
 ## Value
 
 a matrix with dimensions qtlLoci by nTraits
+
+## Details
+
+See
+[`vignette("traits", package = "AlphaSimR")`](https://gaynorr.github.io/AlphaSimR/articles/traits.md)
+for the implemented trait model and genotypic effects.

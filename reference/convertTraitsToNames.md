@@ -7,7 +7,7 @@ itself or a custom function.
 ## Usage
 
 ``` r
-convertTraitsToNames(traits, simParam)
+convertTraitsToNames(traits, simParam = NULL)
 ```
 
 ## Arguments
@@ -18,7 +18,8 @@ convertTraitsToNames(traits, simParam)
 
 - simParam:
 
-  the simulation parameters object
+  simulation parameters. If `NULL`, the function uses the object named
+  `SP` from the global environment.
 
 ## Value
 

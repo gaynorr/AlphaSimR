@@ -5,7 +5,7 @@ The raw population class contains only genotype data.
 ## Usage
 
 ``` r
-# S4 method for class 'RawPop'
+# S4 method for class 'RawPop,ANY,ANY,ANY'
 x[i]
 
 # S4 method for class 'RawPop'
@@ -21,7 +21,7 @@ isRawPop(x)
 
 - x:
 
-  a 'RawPop' object
+  a `RawPop` object
 
 - i:
 
@@ -29,15 +29,15 @@ isRawPop(x)
 
 - ...:
 
-  additional 'RawPop' objects
+  additional `RawPop` objects
 
 - object:
 
-  a 'RawPop' object
+  a `RawPop` object
 
 ## Methods (by generic)
 
-- `[`: Extract RawPop by index
+- `x = RawPop[i = ANY, j = ANY, drop = ANY]`: Extract RawPop by index
 
 - `c(RawPop)`: Combine multiple RawPops
 
@@ -67,6 +67,6 @@ isRawPop(x)
 
 - `geno`:
 
-  list of nChr length containing chromosome genotypes. Each element is a
-  three dimensional array of raw values. The array dimensions are nLoci
-  by ploidy by nInd.
+  list of `nChr` length containing chromosome genotypes. Each element is
+  a three dimensional array of raw values. The array dimensions are
+  `nLoci` by `ploidy` by `nInd`.

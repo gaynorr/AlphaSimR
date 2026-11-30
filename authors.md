@@ -31,36 +31,53 @@
 - **Jana Obsteter**. Contributor.
   [](https://orcid.org/0000-0003-1511-3916)
 
+- **Masoud Ghaderi**. Contributor.
+  [](https://orcid.org/0000-0002-7656-2718)
+
+- **Daniel Ariza Suarez**. Contributor.
+  [](https://orcid.org/0000-0002-1871-3514)
+
+- **Chen-Yang Su**. Contributor.
+
+- **Gary Chen**. Contributor, copyright holder.  
+  Author of the bundled MaCS software, see LICENSE.note
+
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/gaynorr/AlphaSimR/blob/v2.1.0/inst/CITATION)
+[`inst/CITATION`](https://github.com/gaynorr/AlphaSimR/blob/master/inst/CITATION)
 
-Gaynor RC, Gorjanc G, Hickey JM (2021). “AlphaSimR: an R package for
-breeding program simulations.” *G3 Gene\|Genomes\|Genetics*,
-**11**(jkaa07). <https://doi.org/10.1093/g3journal/jkaa017>.
+Gaynor R, Gorjanc G, Hickey J (2021). “AlphaSimR: an R package for
+breeding program simulations.” *G3 Genes\|Genomes\|Genetics*, **11**(2),
+jkaa017.
+[doi:10.1093/g3journal/jkaa017](https://doi.org/10.1093/g3journal/jkaa017).
+<https://doi.org/10.1093/g3journal/jkaa017>.
 
     @Article{,
       title = {AlphaSimR: an R package for breeding program simulations},
-      author = {R Chris Gaynor and Gregor Gorjanc and John M Hickey},
-      journal = {G3 Gene|Genomes|Genetics},
+      author = {R. Chris Gaynor and Gregor Gorjanc and John M. Hickey},
+      journal = {G3 Genes|Genomes|Genetics},
       year = {2021},
       volume = {11},
-      number = {jkaa07},
-      issue = {2},
+      number = {2},
+      pages = {jkaa017},
+      doi = {10.1093/g3journal/jkaa017},
       url = {https://doi.org/10.1093/g3journal/jkaa017},
     }
 
-Bančič J, Greenspoon P, Gaynor RC, Gorjanc G (2025). “Plant breeding
-simulations with AlphaSimR.” *Crop Science*, **65**(e21312).
+Bančič J, Greenspoon P, Gaynor R, Gorjanc G (2025). “Plant breeding
+simulations with AlphaSimR.” *Crop Science*, **65**(1), e21312.
+[doi:10.1002/csc2.21312](https://doi.org/10.1002/csc2.21312).
 <https://doi.org/10.1002/csc2.21312>.
 
     @Article{,
       title = {Plant breeding simulations with AlphaSimR},
-      author = {Jon Bančič and Philip Greenspoon and R Chris Gaynor and Gregor Gorjanc},
+      author = {Jon Bančič and Philip Greenspoon and R. Chris Gaynor and Gregor Gorjanc},
       journal = {Crop Science},
       year = {2025},
       volume = {65},
-      number = {e21312},
+      number = {1},
+      pages = {e21312},
+      doi = {10.1002/csc2.21312},
       url = {https://doi.org/10.1002/csc2.21312},
     }

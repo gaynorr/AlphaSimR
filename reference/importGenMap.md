@@ -1,7 +1,9 @@
 # Import genetic map
 
 Formats a genetic map stored in a data.frame to AlphaSimR's internal
-format. Map positions must be in Morgans.
+format. Map positions must be in Morgans. Positions are absolute,
+measured from the start of the chromosome, and are kept as supplied, so
+they must be non-negative.
 
 ## Usage
 
@@ -34,6 +36,6 @@ str(asrMap)
 #> List of 2
 #>  $ 1: Named num [1:3] 0 0.5 1
 #>   ..- attr(*, "names")= chr [1:3] "a" "b" "c"
-#>  $ 2: Named num [1:2] 0 0.25
+#>  $ 2: Named num [1:2] 0.15 0.4
 #>   ..- attr(*, "names")= chr [1:2] "d" "e"
 ```

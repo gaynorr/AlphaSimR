@@ -2,7 +2,7 @@
 
 This function models selection in an open pollinating plant population.
 It allows for varying the percentage of selfing. The function also
-provides an option for modeling selection as occuring before or after
+provides an option for modeling selection as occurring before or after
 pollination.
 
 ## Usage
@@ -19,6 +19,8 @@ selectOP(
   selectTop = TRUE,
   candidates = NULL,
   simParam = NULL,
+  nThreads = NULL,
+  onShortfall = "warning",
   ...
 )
 ```
@@ -27,7 +29,7 @@ selectOP(
 
 - pop:
 
-  and object of
+  an object of
   [`Pop-class`](https://gaynorr.github.io/AlphaSimR/reference/Pop-class.md)
   or
   [`MultiPop-class`](https://gaynorr.github.io/AlphaSimR/reference/MultiPop-class.md)
@@ -75,8 +77,21 @@ selectOP(
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
+
+- onShortfall:
+
+  what to do when fewer suitable candidates are available than
+  requested. "warning" (the default) warns and returns all of them,
+  "error" stops, and "none" returns them silently.
 
 - ...:
 
@@ -88,6 +103,28 @@ Returns an object of
 [`Pop-class`](https://gaynorr.github.io/AlphaSimR/reference/Pop-class.md)
 or
 [`MultiPop-class`](https://gaynorr.github.io/AlphaSimR/reference/MultiPop-class.md)
+
+## See also
+
+Other mating functions:
+[`hybridCross()`](https://gaynorr.github.io/AlphaSimR/reference/hybridCross.md),
+[`makeCross()`](https://gaynorr.github.io/AlphaSimR/reference/makeCross.md),
+[`makeCross2()`](https://gaynorr.github.io/AlphaSimR/reference/makeCross2.md),
+[`makeDH()`](https://gaynorr.github.io/AlphaSimR/reference/makeDH.md),
+[`pedigreeCross()`](https://gaynorr.github.io/AlphaSimR/reference/pedigreeCross.md),
+[`randCross()`](https://gaynorr.github.io/AlphaSimR/reference/randCross.md),
+[`randCross2()`](https://gaynorr.github.io/AlphaSimR/reference/randCross2.md),
+[`selectCross()`](https://gaynorr.github.io/AlphaSimR/reference/selectCross.md),
+[`self()`](https://gaynorr.github.io/AlphaSimR/reference/self.md),
+[`setPhenoGCA()`](https://gaynorr.github.io/AlphaSimR/reference/setPhenoGCA.md),
+[`setPhenoProgTest()`](https://gaynorr.github.io/AlphaSimR/reference/setPhenoProgTest.md)
+
+Other selection functions:
+[`selectCross()`](https://gaynorr.github.io/AlphaSimR/reference/selectCross.md),
+[`selectFam()`](https://gaynorr.github.io/AlphaSimR/reference/selectFam.md),
+[`selectInd()`](https://gaynorr.github.io/AlphaSimR/reference/selectInd.md),
+[`selectOC()`](https://gaynorr.github.io/AlphaSimR/reference/selectOC.md),
+[`selectWithinFam()`](https://gaynorr.github.io/AlphaSimR/reference/selectWithinFam.md)
 
 ## Examples
 

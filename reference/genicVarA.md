@@ -5,7 +5,7 @@ Returns additive genic variance for all traits
 ## Usage
 
 ``` r
-genicVarA(pop, simParam = NULL)
+genicVarA(pop, simParam = NULL, nThreads = NULL)
 ```
 
 ## Arguments
@@ -17,8 +17,34 @@ genicVarA(pop, simParam = NULL)
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
+
+## Value
+
+A vector of length nTraits.
+
+## Details
+
+Genic variances refer to an idealized population with the same allele
+frequencies as `pop`, but with Hardy-Weinberg genotype frequencies and
+linkage equilibrium. They are theoretical expectations under this
+reference distribution, rather than variances of values evaluated in the
+observed population. See
+[`genParam`](https://gaynorr.github.io/AlphaSimR/reference/genParam.md)
+for the corresponding genetic variances and contributions from
+departures from equilibrium.
+
+See the [Quantitative Genetics
+article](https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html) for
+background theory and its demonstration.
 
 ## Examples
 
@@ -29,11 +55,10 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
 #Set simulation parameters
 SP = SimParam$new(founderPop)
 SP$addTraitAD(10, meanDD=0.5)
-SP$setVarE(h2=0.5)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
 genicVarA(pop, simParam=SP)
-#>    Trait1 
-#> 0.9619861 
+#>   Trait1 
+#> 1.538681 
 ```

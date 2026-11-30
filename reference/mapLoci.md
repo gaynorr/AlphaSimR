@@ -1,7 +1,7 @@
 # Finds positions of loci by marker name
 
 Used to generate lociPerChr and lociLoc objects for a set of markers.
-These objects can be passed other functions for pulling genotypes or
+These objects can be passed to other functions for pulling genotypes or
 haplotypes.
 
 ## Usage
@@ -22,4 +22,4 @@ mapLoci(markers, genMap)
 
 ## Value
 
-A list containing lociPerChr and lociLoc that can be
+A list containing lociPerChr and lociLoc

@@ -17,7 +17,8 @@ setPheno(
   p = NULL,
   onlyPheno = FALSE,
   traits = NULL,
-  simParam = NULL
+  simParam = NULL,
+  ...
 )
 ```
 
@@ -68,13 +69,20 @@ setPheno(
 
 - traits:
 
-  an integer vector indicate which traits to set. If NULL, all traits
-  will be set.
+  an integer vector or a character vector of trait names indicating
+  which traits to set. If NULL, all traits will be set.
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- ...:
+
+  additional arguments passed to the `finalizePheno` function in
+  simParam
 
 ## Value
 
@@ -104,14 +112,15 @@ the founder population and not the current population.
 
 The varE argument allows the user to specify the error variance
 directly. The user may supply a vector describing the error variance for
-each trait or supply a matrix that specify the covariance of the errors.
+each trait or supply a matrix that specifies the covariance of the
+errors.
 
 The corE argument allows the user to specify correlations for the error
-covariance matrix. These correlations are be supplied in addition to the
-h2, H2, or varE arguments. These correlations will be used to construct
-a covariance matrix from a vector of variances. If the user supplied a
-covariance matrix to varE, these correlations will supercede values
-provided in that matrix.
+covariance matrix. These correlations are to be supplied in addition to
+the h2, H2, or varE arguments. These correlations will be used to
+construct a covariance matrix from a vector of variances. If the user
+supplied a covariance matrix to varE, these correlations will supersede
+values provided in that matrix.
 
 The reps parameter is for convenient representation of replicated data.
 It is intended to represent replicated yield trials in plant breeding
@@ -134,5 +143,5 @@ pop = newPop(founderPop, simParam=SP)
 
 #Add phenotype with error variance of 1
 pop = setPheno(pop, varE=1)
-#> Error in get("SP", envir = .GlobalEnv): object 'SP' not found
+#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
 ```

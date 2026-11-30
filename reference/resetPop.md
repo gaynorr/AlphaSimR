@@ -6,7 +6,7 @@ EBVs.
 ## Usage
 
 ``` r
-resetPop(pop, simParam = NULL)
+resetPop(pop, simParam = NULL, nThreads = NULL)
 ```
 
 ## Arguments
@@ -18,8 +18,15 @@ resetPop(pop, simParam = NULL)
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 ## Value
 

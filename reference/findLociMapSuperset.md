@@ -1,11 +1,11 @@
 # Find LociMap superset
 
-Compares to a
+Compares two
 [`LociMap-class`](https://gaynorr.github.io/AlphaSimR/reference/LociMap-class.md)
 objects to determine if the first one is a superset of the second. If it
-is, the function returns NULL. If it is not, the function return a
+is, the function returns NULL. If it is not, the function returns a
 [`LociMap-class`](https://gaynorr.github.io/AlphaSimR/reference/LociMap-class.md)
-object that is a superset of both a
+object that is a superset of both
 [`LociMap-class`](https://gaynorr.github.io/AlphaSimR/reference/LociMap-class.md)
 objects.
 
@@ -31,6 +31,6 @@ findLociMapSuperset(lociMap1, lociMap2)
 
 ## Value
 
-NULL if locMap1 is a superset, or a
+NULL if lociMap1 is a superset, or a
 [`LociMap-class`](https://gaynorr.github.io/AlphaSimR/reference/LociMap-class.md)
 if it is not

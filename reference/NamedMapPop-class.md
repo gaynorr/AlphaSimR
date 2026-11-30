@@ -2,12 +2,12 @@
 
 Extends
 [`MapPop-class`](https://gaynorr.github.io/AlphaSimR/reference/MapPop-class.md)
-to add id, mother and father.
+with id, mother and father.
 
 ## Usage
 
 ``` r
-# S4 method for class 'NamedMapPop'
+# S4 method for class 'NamedMapPop,ANY,ANY,ANY'
 x[i]
 
 # S4 method for class 'NamedMapPop'
@@ -20,7 +20,7 @@ isNamedMapPop(x)
 
 - x:
 
-  a 'NamedMapPop' object
+  a `NamedMapPop` object
 
 - i:
 
@@ -28,11 +28,12 @@ isNamedMapPop(x)
 
 - ...:
 
-  additional 'NamedMapPop' objects
+  additional `NamedMapPop` objects
 
 ## Methods (by generic)
 
-- `[`: Extract NamedMapPop by index
+- `x = NamedMapPop[i = ANY, j = ANY, drop = ANY]`: Extract NamedMapPop
+  by index or id
 
 - `c(NamedMapPop)`: Combine multiple NamedMapPops
 

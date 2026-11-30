@@ -14,7 +14,7 @@ used for both SNPs and QTLs
 
 - `lociLoc`:
 
-  physical position of loci
+  index of loci within each chromosome's segregating sites
 
 - `name`:
 

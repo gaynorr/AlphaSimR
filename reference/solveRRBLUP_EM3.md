@@ -42,7 +42,7 @@ solveRRBLUP_EM3(Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, useEM)
 
 - Vu3:
 
-  initial guess for variance of the second marker effects
+  initial guess for variance of the third marker effects
 
 - Ve:
 

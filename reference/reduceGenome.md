@@ -15,7 +15,8 @@ reduceGenome(
   useFemale = TRUE,
   keepParents = TRUE,
   simRecomb = TRUE,
-  simParam = NULL
+  simParam = NULL,
+  nThreads = NULL
 )
 ```
 
@@ -27,7 +28,10 @@ reduceGenome(
 
 - nProgeny:
 
-  total number of progeny per individual
+  total number of progeny per individual. May be a single value for all
+  individuals or a vector with values for each individual. A value of
+  zero produces no progeny for that individual, and if no individual
+  produces any the function returns an empty population.
 
 - useFemale:
 
@@ -43,7 +47,15 @@ reduceGenome(
 
 - simParam:
 
-  an object of 'SimParam' class
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 ## Value
 

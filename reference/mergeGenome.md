@@ -2,12 +2,12 @@
 
 This function is designed to model the pairing of gametes. The male and
 female individuals are treated as gametes, so the ploidy of newly
-created individuals will be the sum of it parents.
+created individuals will be the sum of its parents.
 
 ## Usage
 
 ``` r
-mergeGenome(females, males, crossPlan, simParam = NULL)
+mergeGenome(females, males, crossPlan, simParam = NULL, nThreads = NULL)
 ```
 
 ## Arguments
@@ -26,14 +26,21 @@ mergeGenome(females, males, crossPlan, simParam = NULL)
 
 - crossPlan:
 
-  a matrix with two column representing female and male parents. Either
+  a matrix with two columns representing female and male parents. Either
   integers for the position in population or character strings for the
   IDs.
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 ## Value
 

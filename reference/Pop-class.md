@@ -2,12 +2,12 @@
 
 Extends
 [`RawPop-class`](https://gaynorr.github.io/AlphaSimR/reference/RawPop-class.md)
-to add sex, genetic values, phenotypes, and pedigrees.
+with sex, genetic values, phenotypes, and pedigrees.
 
 ## Usage
 
 ``` r
-# S4 method for class 'Pop'
+# S4 method for class 'Pop,ANY,ANY,ANY'
 x[i]
 
 # S4 method for class 'Pop'
@@ -24,7 +24,7 @@ length(x)
 
 - x:
 
-  a 'Pop' object
+  a `Pop` object
 
 - i:
 
@@ -32,15 +32,15 @@ length(x)
 
 - ...:
 
-  additional 'Pop' objects
+  additional `Pop` objects
 
 - object:
 
-  a 'Pop' object
+  a `Pop` object
 
 ## Methods (by generic)
 
-- `[`: Extract Pop by index or id
+- `x = Pop[i = ANY, j = ANY, drop = ANY]`: Extract Pop by index or id
 
 - `c(Pop)`: Combine multiple Pops
 
@@ -87,7 +87,12 @@ length(x)
 - `ebv`:
 
   matrix of estimated breeding values. Dimensions are nInd rows and a
-  variable number of columns.
+  variable number of columns. The variable number of columns enables
+  storing estimates for different traits and/or for different kinds of
+  values per individual (for example, estimated breeding values and
+  estimated genetic values, etc.). Column names should be used to
+  distinguish the estimates of traits and values when comparing them to
+  true genetic values in `gv` slot. See also the `misc` slot.
 
 - `gxe`:
 
@@ -105,18 +110,18 @@ length(x)
   [`newPop`](https://gaynorr.github.io/AlphaSimR/reference/newPop.md)) -
   we support vectors and matrices or objects that have a generic length
   and subset method. This list is normally empty and exists solely as an
-  open slot available for uses to store extra information about
+  open slot available for users to store extra information about
   individuals.
 
 - `miscPop`:
 
-  a list of any length containing optional meta data for the population
-  (see example in
+  a list of additional miscellaneous data for the population (see
+  example in
   [`newPop`](https://gaynorr.github.io/AlphaSimR/reference/newPop.md)).
   This list is empty unless information is supplied by the user. Note
   that the list is emptied every time the population is subsetted or
-  combined because the meta data for old population might not be valid
-  anymore.
+  combined because the meta data for the old population might not be
+  valid anymore.
 
 ## See also
 

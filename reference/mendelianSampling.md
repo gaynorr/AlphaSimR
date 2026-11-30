@@ -11,7 +11,8 @@ mendelianSampling(
   mothers = NULL,
   fathers = NULL,
   use = "gv",
-  simParam = NULL
+  simParam = NULL,
+  nThreads = NULL
 )
 ```
 
@@ -20,7 +21,7 @@ mendelianSampling(
 - pop:
 
   [`Pop-class`](https://gaynorr.github.io/AlphaSimR/reference/Pop-class.md)
-  with individuals whose parent average will be calculated
+  with individuals whose Mendelian samplings will be calculated
 
 - parents:
 
@@ -42,15 +43,21 @@ mendelianSampling(
 
   character, calculate using
   `"`[`gv`](https://gaynorr.github.io/AlphaSimR/reference/gv.md)`"`,
-  `"`[`bv`](https://gaynorr.github.io/AlphaSimR/reference/bv.md)`"`,
   `"`[`ebv`](https://gaynorr.github.io/AlphaSimR/reference/ebv.md)`"`,
   or
   `"`[`pheno`](https://gaynorr.github.io/AlphaSimR/reference/pheno.md)`"`
 
 - simParam:
 
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
-  object
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 ## Value
 
@@ -70,9 +77,9 @@ SP$setVarE(h2=0.5)
 #Create population
 pop = newPop(founderPop, simParam=SP)
 pop2 = randCross(pop, nCrosses=10, nProgeny=2)
-#> Error in get("SP", envir = .GlobalEnv): object 'SP' not found
+#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
 mendelianSampling(pop2, parents = pop)
-#> Error in get("SP", envir = .GlobalEnv): object 'SP' not found
+#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
 mendelianSampling(pop2, mothers = pop, fathers = pop)
-#> Error in get("SP", envir = .GlobalEnv): object 'SP' not found
+#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
 ```

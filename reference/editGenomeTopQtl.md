@@ -1,14 +1,24 @@
 # Edit genome - the top QTL
 
 Edits the top QTL (with the largest additive effect) to a homozygous
-state for the allele increasing. Only nonfixed QTL are edited The gv
-slot is recalculated to reflect the any changes due to editing, but
-other slots remain the same.
+state for the allele that increases the trait, or decreases it when
+`increase` is `FALSE`. QTL already homozygous for that allele and QTL
+with no additive effect are not edited, so fewer than `nQtl` QTL may be
+edited. The gv slot is recalculated to reflect any changes due to
+editing, but other slots remain the same.
 
 ## Usage
 
 ``` r
-editGenomeTopQtl(pop, ind, nQtl, trait = 1, increase = TRUE, simParam = NULL)
+editGenomeTopQtl(
+  pop,
+  ind,
+  nQtl,
+  trait = 1,
+  increase = TRUE,
+  simParam = NULL,
+  nThreads = NULL
+)
 ```
 
 ## Arguments
@@ -28,7 +38,8 @@ editGenomeTopQtl(pop, ind, nQtl, trait = 1, increase = TRUE, simParam = NULL)
 
 - trait:
 
-  which trait effects should guide selection of the top QTL
+  which trait effects should guide selection of the top QTL, given as an
+  integer or a trait name
 
 - increase:
 
@@ -36,8 +47,15 @@ editGenomeTopQtl(pop, ind, nQtl, trait = 1, increase = TRUE, simParam = NULL)
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 ## Value
 

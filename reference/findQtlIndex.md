@@ -1,13 +1,8 @@
 # Find trait QTL index
 
-Compares to a
-[`LociMap-class`](https://gaynorr.github.io/AlphaSimR/reference/LociMap-class.md)
-objects to determine if the first one is a superset of the second. If it
-is, the function returns NULL. If it is not, the function return a
-[`LociMap-class`](https://gaynorr.github.io/AlphaSimR/reference/LociMap-class.md)
-object that is a superset of both a
-[`LociMap-class`](https://gaynorr.github.io/AlphaSimR/reference/LociMap-class.md)
-objects.
+Finds the positions of a trait's QTL within the set of all active QTL.
+The QTL of the trait are assumed to be a subset of the active QTL, so
+every trait QTL is expected to be matched.
 
 ## Usage
 

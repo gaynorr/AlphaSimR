@@ -5,14 +5,14 @@ Returns a vector response from a population
 ## Usage
 
 ``` r
-getResponse(pop, trait, use, simParam = NULL, ...)
+getResponse(pop, trait, use, simParam = NULL, nThreads = NULL, ...)
 ```
 
 ## Arguments
 
 - pop:
 
-  an object of class Pop or HybirdPop
+  an object of class Pop or HybridPop
 
 - trait:
 
@@ -25,7 +25,13 @@ getResponse(pop, trait, use, simParam = NULL, ...)
 
 - simParam:
 
-  simulation parameters are only used when use="bv"
+  simulation parameters. Only used when `use="bv"`. If `NULL`, the
+  function uses the object named `SP` from the global environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 - ...:
 

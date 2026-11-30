@@ -12,6 +12,7 @@ usefulness(
   p = 0.1,
   selectTop = TRUE,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 ```
@@ -20,7 +21,7 @@ usefulness(
 
 - pop:
 
-  and object of
+  an object of
   [`Pop-class`](https://gaynorr.github.io/AlphaSimR/reference/Pop-class.md)
   or
   [`HybridPop-class`](https://gaynorr.github.io/AlphaSimR/reference/HybridPop-class.md)
@@ -45,8 +46,15 @@ usefulness(
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 - ...:
 

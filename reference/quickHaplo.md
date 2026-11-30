@@ -41,6 +41,14 @@ quickHaplo(nInd, nChr, segSites, genLen = 1, ploidy = 2L, inbred = FALSE)
 an object of
 [`MapPop-class`](https://gaynorr.github.io/AlphaSimR/reference/MapPop-class.md)
 
+## Details
+
+See
+[`runMacs`](https://gaynorr.github.io/AlphaSimR/reference/runMacs.md)
+and
+[`runMacs2`](https://gaynorr.github.io/AlphaSimR/reference/runMacs2.md)
+for more realistic founder haplotype simulation.
+
 ## Examples
 
 ``` r

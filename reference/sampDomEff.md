@@ -1,7 +1,7 @@
-# Sample dominance effects
+# Sample dominance genotypic effects
 
 Samples dominance deviation effects from a normal distribution and uses
-previously sampled additive effects to form dominance effects
+previously sampled additive genotypic effects to form dominance effects
 
 ## Usage
 
@@ -21,7 +21,7 @@ sampDomEff(qtlLoci, nTraits, addEff, corDD, meanDD, varDD)
 
 - addEff:
 
-  previously sampled additive effects
+  previously sampled additive genotypic effects
 
 - corDD:
 
@@ -38,3 +38,9 @@ sampDomEff(qtlLoci, nTraits, addEff, corDD, meanDD, varDD)
 ## Value
 
 a matrix with dimensions qtlLoci by nTraits
+
+## Details
+
+See
+[`vignette("traits", package = "AlphaSimR")`](https://gaynorr.github.io/AlphaSimR/articles/traits.md)
+for the implemented trait model and genotypic effects.

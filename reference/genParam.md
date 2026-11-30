@@ -1,13 +1,13 @@
-# Sumarize genetic parameters
+# Calculate quantitative genetic quantities
 
-Calculates genetic and genic additive and dominance variances for an
+Calculates quantitative genetic quantities and their variances for an
 object of
 [`Pop-class`](https://gaynorr.github.io/AlphaSimR/reference/Pop-class.md)
 
 ## Usage
 
 ``` r
-genParam(pop, simParam = NULL)
+genParam(pop, simParam = NULL, nThreads = NULL)
 ```
 
 ## Arguments
@@ -19,144 +19,432 @@ genParam(pop, simParam = NULL)
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 ## Value
 
+- varG:
+
+  an nTraits by nTraits matrix of total genetic variances and
+  covariances between traits
+
 - varA:
 
-  an nTrait by nTrait matrix of additive genetic variances
+  an nTraits by nTraits matrix of additive genetic variances and
+  covariances between traits
 
 - varD:
 
-  an nTrait by nTrait matrix of dominance genetic variances
+  an nTraits by nTraits matrix of dominance genetic variances and
+  covariances between traits
 
 - varAA:
 
-  an nTrait by nTrait matrix of additive-by-additive genetic variances
+  an nTraits by nTraits matrix of additive-by-additive epistatic genetic
+  variances and covariances between traits
 
-- varG:
+- varN:
 
-  an nTrait by nTrait matrix of total genetic variances
-
-- genicVarA:
-
-  an nTrait vector of additive genic variances
-
-- genicVarD:
-
-  an nTrait vector of dominance genic variances
-
-- genicVarAA:
-
-  an nTrait vector of additive-by-additive genic variances
+  an nTraits by nTraits matrix of non-additive genetic variances and
+  covariances between traits
 
 - genicVarG:
 
-  an nTrait vector of total genic variances
+  an nTraits vector of total genic variances
 
-- covA_HW:
+- genicVarA:
 
-  an nTrait vector of additive covariances due to non-random mating
+  an nTraits vector of additive genic variances
 
-- covD_HW:
+- genicVarD:
 
-  an nTrait vector of dominance covariances due to non-random mating
+  an nTraits vector of dominance genic variances
 
-- covAA_HW:
+- genicVarAA:
 
-  an nTrait vector of additive-by-additive covariances due to non-random
-  mating
+  an nTraits vector of additive-by-additive epistatic genic variances
+
+- genicVarN:
+
+  an nTraits vector of non-additive genic variances
 
 - covG_HW:
 
-  an nTrait vector of total genic covariances due to non-random mating
+  an nTraits vector of adjustments to total genic variances due to
+  departures from Hardy-Weinberg genotype frequencies
 
-- covA_L:
+- covA_HW:
 
-  an nTrait vector of additive covariances due to linkage disequilibrium
+  an nTraits vector of adjustments to additive genic variances due to
+  departures from Hardy-Weinberg genotype frequencies
 
-- covD_L:
+- covD_HW:
 
-  an nTrait vector of dominance covariances due to linkage
-  disequilibrium
+  an nTraits vector of adjustments to dominance genic variances due to
+  departures from Hardy-Weinberg genotype frequencies
 
-- covAA_L:
+- covAA_HW:
 
-  an nTrait vector of additive-by-additive covariances due to linkage
-  disequilibrium
+  an nTraits vector of adjustments to additive-by-additive epistatic
+  genic variances due to departures from Hardy-Weinberg genotype
+  frequencies
 
-- covAD_L:
+- covN_HW:
 
-  an nTrait vector of additive by dominance covariances due to linkage
-  disequilibrium
-
-- covAAA_L:
-
-  an nTrait vector of additive by additive-by-additive covariances due
-  to linkage disequilibrium
-
-- covDAA_L:
-
-  an nTrait vector of dominance by additive-by-additive covariances due
-  to linkage disequilibrium
+  an nTraits vector of adjustments to non-additive genic variances due
+  to departures from Hardy-Weinberg genotype frequencies
 
 - covG_L:
 
-  an nTrait vector of total genic covariances due to linkage
-  disequilibrium
+  an nTraits vector of contributions to total genetic variances due to
+  linkage disequilibrium
 
-- mu:
+- covA_L:
 
-  an nTrait vector of trait means
+  an nTraits vector of contributions to additive genetic variances due
+  to linkage disequilibrium
 
-- mu_HW:
+- covD_L:
 
-  an nTrait vector of expected trait means under random mating
+  an nTraits vector of contributions to dominance genetic variances due
+  to linkage disequilibrium
+
+- covAA_L:
+
+  an nTraits vector of contributions to additive-by-additive epistatic
+  genetic variances due to linkage disequilibrium
+
+- covN_L:
+
+  an nTraits vector of contributions to non-additive genetic variances
+  due to linkage disequilibrium
+
+- covAD_L:
+
+  an nTraits vector of within-trait covariances between breeding values
+  and dominance deviations
+
+- covAAA_L:
+
+  an nTraits vector of within-trait covariances between breeding values
+  and additive-by-additive epistatic deviations
+
+- covDAA_L:
+
+  an nTraits vector of within-trait covariances between dominance
+  deviations and additive-by-additive epistatic deviations
+
+- covAN_L:
+
+  an nTraits vector of within-trait covariances between breeding values
+  and non-additive deviations
+
+- genicCovG:
+
+  an nTraits by nTraits matrix of total genic variances and covariances
+  between traits
+
+- genicCovA:
+
+  an nTraits by nTraits matrix of additive genic variances and
+  covariances between traits
+
+- genicCovD:
+
+  an nTraits by nTraits matrix of dominance genic variances and
+  covariances between traits
+
+- genicCovAA:
+
+  an nTraits by nTraits matrix of additive-by-additive epistatic genic
+  variances and covariances between traits
+
+- genicCovN:
+
+  an nTraits by nTraits matrix of non-additive genic variances and
+  covariances between traits
+
+- covG_HWMat:
+
+  an nTraits by nTraits matrix of adjustments to total genic variances
+  and covariances due to departures from Hardy-Weinberg genotype
+  frequencies
+
+- covA_HWMat:
+
+  as `covG_HWMat`, for additive genic variances and covariances
+
+- covD_HWMat:
+
+  as `covG_HWMat`, for dominance genic variances and covariances
+
+- covAA_HWMat:
+
+  as `covG_HWMat`, for additive-by-additive epistatic genic variances
+  and covariances
+
+- covN_HWMat:
+
+  as `covG_HWMat`, for non-additive genic variances and covariances
+
+- covG_LMat:
+
+  an nTraits by nTraits matrix of contributions to total genetic
+  variances and covariances due to linkage disequilibrium
+
+- covA_LMat:
+
+  as `covG_LMat`, for additive genetic variances and covariances
+
+- covD_LMat:
+
+  as `covG_LMat`, for dominance genetic variances and covariances
+
+- covAA_LMat:
+
+  as `covG_LMat`, for additive-by-additive epistatic genetic variances
+  and covariances
+
+- covN_LMat:
+
+  as `covG_LMat`, for non-additive genetic variances and covariances
 
 - gv:
 
   a matrix of genetic values with dimensions nInd by nTraits
 
+- mu:
+
+  an nTraits vector of population mean of genetic values \\\bar{G}\\
+  (breeding value parameterization)
+
+- mu_HW:
+
+  an nTraits vector of genetic value means expected under Hardy-Weinberg
+  and linkage equilibrium at the observed allele frequencies
+
+- mu_LE:
+
+  an nTraits vector of genetic value means expected under linkage
+  equilibrium at the observed genotype frequencies of each locus
+
 - bv:
 
-  a matrix of breeding values with dimensions nInd by nTraits
+  an nInd by nTraits matrix of breeding values (breeding value
+  parameterization)
 
 - dd:
 
-  a matrix of dominance deviations with dimensions nInd by nTraits
+  an nInd by nTraits matrix of dominance deviations (breeding value
+  parameterization)
 
 - aa:
 
-  a matrix of additive-by-additive epistatic deviations with dimensions
-  nInd by nTraits
+  an nInd by nTraits matrix of additive-by-additive epistatic deviations
+  (breeding value parameterization)
+
+- nd:
+
+  an nInd by nTraits matrix of non-additive deviations (breeding value
+  parameterization)
 
 - gv_mu:
 
-  an nTrait vector of intercepts with dimensions nInd by nTraits
+  an nTraits vector of trait intercepts \\\mu_0\\ (genotypic
+  parameterization)
 
 - gv_a:
 
-  a matrix of additive genetic values with dimensions nInd by nTraits
+  an nInd by nTraits matrix of additive genotypic effect contributions
+  to genetic values (genotypic parameterization)
 
 - gv_d:
 
-  a matrix of dominance genetic values with dimensions nInd by nTraits
+  an nInd by nTraits matrix of dominance genotypic effect contributions
+  to genetic values (genotypic parameterization)
 
 - gv_aa:
 
-  a matrix of additive-by-additive genetic values with dimensions nInd
-  by nTraits
+  an nInd by nTraits matrix of additive-by-additive epistatic genotypic
+  effect contributions to genetic values (genotypic parameterization)
+
+- gv_n:
+
+  an nInd by nTraits matrix of non-additive genotypic effects
+  contributions to genetic values (genotypic parameterization)
 
 - alpha:
 
-  a list of average allele subsitution effects with length nTraits
+  a list of average effects of allele substitution calculated using the
+  observed genotype frequencies of each locus, with the loci treated as
+  independent, with length nTraits
 
 - alpha_HW:
 
-  a list of average allele subsitution effects at Hardy-Weinberg
-  equilibrium with length nTraits
+  a list of average effects of allele substitution calculated using
+  Hardy-Weinberg genotype frequencies at the observed allele
+  frequencies, with length nTraits
+
+## Details
+
+See
+[`vignette("traits", package = "AlphaSimR")`](https://gaynorr.github.io/AlphaSimR/articles/traits.md)
+and the [Quantitative Genetics
+article](https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html) for
+background theory on trait and quantitative genetics implementation in
+AlphaSimR. The text below is a very short summary of the theory.
+
+In quantitative genetics and AlphaSimR we use different
+parameterizations of genetic values. While these are equivalent in the
+sense that they all parameterize the variation of genetic values, the
+terms within each parameterization can have different meanings.
+
+To generate trait genetic values, AlphaSimR uses a trait model with the
+genotypic parameterization of genetic values into the trait intercept
+(`gv_mu`; fixed for a given trait definition) and contributions from
+additive (`gv_a`), dominance (`gv_d`), and additive-by-additive
+epistatic (`gv_aa`) genotypic effects. For trait `t`,
+`gv[, t] = gv_mu[t] + gv_a[, t] + gv_d[, t] + gv_aa[, t] = gv_mu[t] + gv_a[, t] + gv_n[, t]`.
+Here, `gv_n = gv_d + gv_aa`. These contributions need not have the
+population mean of zero. The intercept is calibrated to achieve the
+requested founder mean and need not equal the population mean genetic
+value. This genotypic parameterization is also called the "functional"
+or "biological" model, though it is a simplified representation of the
+underlying trait biology.
+
+To generate classic quantitative genetic quantities, AlphaSimR uses the
+breeding value parameterization of genetic values into the population
+mean genetic value (`mu`; variable), breeding value (`bv`), dominance
+deviation (`dd`), and additive-by-additive epistatic deviation (`aa`).
+For trait `t`,
+`gv[, t] = mu[t] + bv[, t] + dd[, t] + aa[, t] = mu[t] + bv[, t] + nd[, t]`.
+Here, `nd = dd + aa`. The breeding values and all deviations have mean
+zero in `pop`. The reference quantities are calculated from `pop`, so
+the same individual can have different breeding values and deviations
+when evaluated in different populations. This breeding value
+parameterization is also called the "statistical" model because it
+depends on statistical decomposition of genetic values.
+
+Breeding values and deviations are defined in a reference population of
+infinite size that has the observed genotype frequencies at each locus,
+with the genotypes at different loci independent. A locus's average
+effect is the regression of its genetic value on its own dosage under
+its own genotype frequencies, and the epistatic value of a pair of loci
+is averaged over each partner's genotype frequencies. These are the
+least squares effects of the reference population at any ploidy and any
+level of inbreeding, and in it the breeding values, dominance deviations
+and epistatic deviations are uncorrelated. Variances are then taken over
+the individuals in `pop`, so linkage disequilibrium between loci,
+including between the two loci of an epistatic pair, appears in the
+variances and covariances rather than in the effects (Wang and Zeng
+2006) .
+
+The breeding values are therefore not always the least squares fit of
+genetic values to all dosages in `pop` itself. For a diploid trait
+without epistasis they are, even with linkage disequilibrium, when
+genotypes arise from random union of gametes, and when only two
+genotypes segregate at each locus, as in a backcross. They are not when
+dominance, linkage disequilibrium and departures from Hardy-Weinberg
+proportions occur together, as after selfing a segregating population:
+breeding values and dominance deviations are then correlated in `pop`,
+which `covAD_L` reports, and `varA` can be above or below the additive
+variance of a joint fit. The difference is usually small, and the
+Quantitative Genetics article demonstrates it. With epistasis, linkage
+disequilibrium within a pair likewise leaves variance in the epistatic
+deviations, and in `covAAA_L` and `covDAA_L`, that a joint fit to the
+pair's two dosages would call additive or dominance. A least squares
+decomposition of `pop` itself needs a multilocus regression
+(Álvarez-Castro and Crujeiras 2019) , and single locus effects lose some
+properties of breeding values away from Hardy-Weinberg and linkage
+equilibrium (Vitezica et al. 2017; Wang et al. 1998) . A joint fit is
+not used, because it is only meaningful with many more individuals than
+loci: with at least as many segregating loci as individuals it generally
+reproduces the genetic values exactly. For polyploids, whether the
+per-locus and joint fits agree under random mating has not been
+established.
+
+Note, the output `gv_mu` is the trait intercept \\\mu_0\\, whereas `mu`
+is the population mean of genetic value \\\bar{G}\\. Despite its name,
+`gv_mu` is not the mean of `gv`. For the returned quantities, the
+following identity holds `mu = gv_mu + colMeans(gv_a + gv_d + gv_aa)`.
+After scaling the genotypic effects, the trait intercept is chosen as
+the requested founder mean minus the mean contribution of the genotypic
+effects in the founder population. With the trait definition held fixed,
+the intercept remains constant while the population mean can change.
+
+The population mean is split in the same way as the variances. `mu_HW`
+is the mean under Hardy-Weinberg and linkage equilibrium at the observed
+allele frequencies, `mu_LE` is the mean with the observed genotype
+frequencies at each locus but no linkage disequilibrium, and `mu` is the
+observed mean. So `mu_LE - mu_HW` is the change in the mean from
+departures from Hardy-Weinberg genotype frequencies, which comes from
+dominance effects, and `mu - mu_LE` is the change from linkage
+disequilibrium, which comes from epistatic effects: for a diploid it is
+the sum over epistatic pairs of each pair's epistatic effect times the
+covariance of its two dosages. Without epistasis, `mu_LE` equals `mu`.
+
+Each `covX_HW` is the difference between the corresponding genic
+variance calculated using observed and Hardy-Weinberg genotype
+frequencies. Each `covX_L`, for `X` in `G`, `A`, `D`, `AA`, and `N`, is
+calculated as `diag(varX) - genicVarX - covX_HW`. These are within-trait
+variance contributions, which can be negative, rather than covariances
+between traits. The cross-component terms `covAD_L`, `covAAA_L`,
+`covDAA_L`, and `covAN_L` are covariances. Variances and covariances use
+the population divisor `nInd`, rather than sample divisor `nInd - 1`,
+because the individuals in `pop` are treated as the whole population
+rather than as a sample from it.
+
+The same decomposition is also given between traits, as nTraits by
+nTraits matrices. `genicCovX` is the genic covariance under
+Hardy-Weinberg and linkage equilibrium at the observed allele
+frequencies, `covX_HWMat` is the adjustment for departures from
+Hardy-Weinberg genotype frequencies, and `covX_LMat` is
+`varX - genicCovX - covX_HWMat`, the contribution of linkage
+disequilibrium, so the three add up to `varX`. Their diagonals are the
+vectors `genicVarX`, `covX_HW` and `covX_L`. Genic covariances between
+traits come only from loci that both traits have as QTL, so traits on
+disjoint QTL have no genic covariance, and any observed covariance
+between them is due to linkage disequilibrium. Additive-by-additive
+genic covariances come only from pairs of loci that both traits treat as
+interacting. These matrices are covariances between traits within one
+component; the within-trait covariances between components, such as
+`covAD_L`, are only given as vectors.
+
+## References
+
+Álvarez-Castro JM, Crujeiras RM (2019). “Orthogonal Decomposition of the
+Genetic Variance for Epistatic Traits Under Linkage
+Disequilibrium–Applications to the Analysis of Bateson-Dobzhansky-Müller
+Incompatibilities and Sign Epistasis.” *Frontiers in Genetics*, **10**,
+54.
+[doi:10.3389/fgene.2019.00054](https://doi.org/10.3389/fgene.2019.00054)
+.  
+  
+Vitezica ZG, Legarra A, Toro MA, Varona L (2017). “Orthogonal estimates
+of variances for additive, dominance, and epistatic effects in
+populations.” *Genetics*, **206**(3), 1297–1307.
+[doi:10.1534/genetics.116.199406](https://doi.org/10.1534/genetics.116.199406)
+.  
+  
+Wang J, Caballero A, Hill WG (1998). “The effect of linkage
+disequilibrium and deviation from Hardy-Weinberg proportions on the
+changes in genetic variance with bottlenecking.” *Heredity*, **81**(2),
+174–186.
+[doi:10.1046/j.1365-2540.1998.00390.x](https://doi.org/10.1046/j.1365-2540.1998.00390.x)
+.  
+  
+Wang T, Zeng Z (2006). “Models and Partition of Variance for
+Quantitative Trait Loci with Epistasis and Linkage Disequilibrium.” *BMC
+Genetics*, **7**(1), 9.
+[doi:10.1186/1471-2156-7-9](https://doi.org/10.1186/1471-2156-7-9) .
 
 ## Examples
 
@@ -166,10 +454,328 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
 
 #Set simulation parameters
 SP = SimParam$new(founderPop)
-SP$addTraitAD(10, meanDD=0.5)
-SP$setVarE(h2=0.5)
+SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
-ans = genParam(pop, simParam=SP)
+genParam(pop, simParam=SP)
+#> $varG
+#>          Trait1
+#> Trait1 1.809696
+#> 
+#> $varA
+#>        Trait1
+#> Trait1      1
+#> 
+#> $varD
+#>          Trait1
+#> Trait1 0.414298
+#> 
+#> $varAA
+#>           Trait1
+#> Trait1 0.2226212
+#> 
+#> $varN
+#>           Trait1
+#> Trait1 0.7955966
+#> 
+#> $genicVarG
+#>   Trait1 
+#> 3.169025 
+#> 
+#> $genicVarA
+#>   Trait1 
+#> 2.563645 
+#> 
+#> $genicVarD
+#>    Trait1 
+#> 0.3064352 
+#> 
+#> $genicVarAA
+#>    Trait1 
+#> 0.2989446 
+#> 
+#> $genicVarN
+#>    Trait1 
+#> 0.6053799 
+#> 
+#> $covG_HW
+#>     Trait1 
+#> -0.2459862 
+#> 
+#> $covA_HW
+#>     Trait1 
+#> -0.1648856 
+#> 
+#> $covD_HW
+#>      Trait1 
+#> -0.03544445 
+#> 
+#> $covAA_HW
+#>      Trait1 
+#> -0.04565611 
+#> 
+#> $covN_HW
+#>      Trait1 
+#> -0.08110056 
+#> 
+#> $covG_L
+#>    Trait1 
+#> -1.113342 
+#> 
+#> $covA_L
+#>    Trait1 
+#> -1.398759 
+#> 
+#> $covD_L
+#>    Trait1 
+#> 0.1433073 
+#> 
+#> $covAA_L
+#>      Trait1 
+#> -0.03066738 
+#> 
+#> $covN_L
+#>    Trait1 
+#> 0.2713172 
+#> 
+#> $covAD_L
+#>       Trait1 
+#> -0.005436107 
+#> 
+#> $covAAA_L
+#>     Trait1 
+#> 0.01248602 
+#> 
+#> $covDAA_L
+#>     Trait1 
+#> 0.07933869 
+#> 
+#> $covAN_L
+#>     Trait1 
+#> 0.00704991 
+#> 
+#> $genicCovG
+#>          Trait1
+#> Trait1 3.169025
+#> 
+#> $genicCovA
+#>          Trait1
+#> Trait1 2.563645
+#> 
+#> $genicCovD
+#>           Trait1
+#> Trait1 0.3064352
+#> 
+#> $genicCovAA
+#>           Trait1
+#> Trait1 0.2989446
+#> 
+#> $genicCovN
+#>           Trait1
+#> Trait1 0.6053799
+#> 
+#> $covG_HWMat
+#>            Trait1
+#> Trait1 -0.2459862
+#> 
+#> $covA_HWMat
+#>            Trait1
+#> Trait1 -0.1648856
+#> 
+#> $covD_HWMat
+#>             Trait1
+#> Trait1 -0.03544445
+#> 
+#> $covAA_HWMat
+#>             Trait1
+#> Trait1 -0.04565611
+#> 
+#> $covN_HWMat
+#>             Trait1
+#> Trait1 -0.08110056
+#> 
+#> $covG_LMat
+#>           Trait1
+#> Trait1 -1.113342
+#> 
+#> $covA_LMat
+#>           Trait1
+#> Trait1 -1.398759
+#> 
+#> $covD_LMat
+#>           Trait1
+#> Trait1 0.1433073
+#> 
+#> $covAA_LMat
+#>             Trait1
+#> Trait1 -0.03066738
+#> 
+#> $covN_LMat
+#>           Trait1
+#> Trait1 0.2713172
+#> 
+#> $gv
+#>           Trait1
+#>  [1,]  1.0292073
+#>  [2,]  1.1372993
+#>  [3,] -1.6342552
+#>  [4,] -0.5549804
+#>  [5,]  1.3835690
+#>  [6,]  1.2935038
+#>  [7,] -1.9309512
+#>  [8,]  1.0292073
+#>  [9,]  0.3183537
+#> [10,] -2.0709536
+#> 
+#> $mu
+#>       Trait1 
+#> 2.220446e-16 
+#> 
+#> $mu_HW
+#>     Trait1 
+#> -0.2059672 
+#> 
+#> $mu_LE
+#>      Trait1 
+#> -0.09987391 
+#> 
+#> $bv
+#>             Trait1
+#>  [1,]  0.336653836
+#>  [2,]  0.267097478
+#>  [3,] -0.762091242
+#>  [4,]  0.275240316
+#>  [5,]  0.004709649
+#>  [6,]  2.052313465
+#>  [7,] -2.116549569
+#>  [8,]  0.336653836
+#>  [9,]  0.174485291
+#> [10,] -0.568513060
+#> 
+#> $dd
+#>            Trait1
+#>  [1,]  0.72597096
+#>  [2,]  0.75407433
+#>  [3,] -0.86111949
+#>  [4,]  0.03448774
+#>  [5,]  0.47460789
+#>  [6,] -0.96137731
+#>  [7,] -0.05672131
+#>  [8,]  0.72597096
+#>  [9,] -0.04680483
+#> [10,] -0.78908895
+#> 
+#> $aa
+#>            Trait1
+#>  [1,] -0.03341751
+#>  [2,]  0.11612749
+#>  [3,] -0.01104448
+#>  [4,] -0.86470843
+#>  [5,]  0.90425143
+#>  [6,]  0.20256765
+#>  [7,]  0.24231967
+#>  [8,] -0.03341751
+#>  [9,]  0.19067324
+#> [10,] -0.71335156
+#> 
+#> $nd
+#>           Trait1
+#>  [1,]  0.6925535
+#>  [2,]  0.8702018
+#>  [3,] -0.8721640
+#>  [4,] -0.8302207
+#>  [5,]  1.3788593
+#>  [6,] -0.7588097
+#>  [7,]  0.1855984
+#>  [8,]  0.6925535
+#>  [9,]  0.1438684
+#> [10,] -1.5024405
+#> 
+#> $gv_mu
+#>    Trait1 
+#> -1.526349 
+#> 
+#> $gv_a
+#>            Trait1
+#>  [1,]  0.23268157
+#>  [2,]  0.16559867
+#>  [3,] -1.24554938
+#>  [4,]  0.28703333
+#>  [5,] -0.22419288
+#>  [6,]  2.02328807
+#>  [7,] -2.39453308
+#>  [8,]  0.23268157
+#>  [9,]  0.09941987
+#> [10,] -1.12082408
+#> 
+#> $gv_d
+#>          Trait1
+#>  [1,] 2.3228750
+#>  [2,] 2.3425192
+#>  [3,] 0.8551368
+#>  [4,] 1.6809972
+#>  [5,] 2.1374496
+#>  [6,] 0.6278183
+#>  [7,] 1.5555352
+#>  [8,] 2.3228750
+#>  [9,] 1.5897524
+#> [10,] 1.0106158
+#> 
+#> $gv_aa
+#>           Trait1
+#>  [1,]  0.0000000
+#>  [2,]  0.1555307
+#>  [3,]  0.2825067
+#>  [4,] -0.9966616
+#>  [5,]  0.9966616
+#>  [6,]  0.1687467
+#>  [7,]  0.4343960
+#>  [8,]  0.0000000
+#>  [9,]  0.1555307
+#> [10,] -0.4343960
+#> 
+#> $gv_n
+#>          Trait1
+#>  [1,] 2.3228750
+#>  [2,] 2.4980500
+#>  [3,] 1.1376435
+#>  [4,] 0.6843356
+#>  [5,] 3.1341112
+#>  [6,] 0.7965651
+#>  [7,] 1.9899312
+#>  [8,] 2.3228750
+#>  [9,] 1.7452831
+#> [10,] 0.5762198
+#> 
+#> $alpha
+#> $alpha$Trait1
+#>             [,1]
+#>  [1,]  0.7929501
+#>  [2,] -0.4449508
+#>  [3,]  0.2994024
+#>  [4,]  0.3826441
+#>  [5,]  0.2520276
+#>  [6,]  0.8809262
+#>  [7,]  0.1420533
+#>  [8,] -0.7663648
+#>  [9,]  1.2855080
+#> [10,]  0.9969020
+#> 
+#> 
+#> $alpha_HW
+#> $alpha_HW$Trait1
+#>             [,1]
+#>  [1,]  0.8470352
+#>  [2,] -0.4445610
+#>  [3,]  0.2994024
+#>  [4,]  0.3916037
+#>  [5,]  0.2803010
+#>  [6,]  0.8818734
+#>  [7,]  0.1534733
+#>  [8,] -0.7413461
+#>  [9,]  1.2843021
+#> [10,]  0.9969020
+#> 
+#> 
 ```

@@ -1,14 +1,17 @@
 # Introduction to AlphaSimR
 
-AlphaSimR is a package for performing stochastic simulations of plant
-and animal breeding programs. It is the successor to the AlphaSim
-software for breeding program simulation (Faux et al. 2016). AlphaSimR
-combines the features of its predecessor with the R software environment
-to create a flexible and easy-to-use software environment capable of
-simulating very complex plant and animal breeding programs.
+### Introduction
 
-There is no single way to construct a simulation in AlphaSimR. This is
-an intentional design aspect of AlphaSimR, because it frees users from
+`AlphaSimR` is a package for performing stochastic simulations of plant
+and animal breeding programs (Gaynor et al. 2021). It is the successor
+to the AlphaSim software for breeding program simulation (Faux et al.
+2016). `AlphaSimR` combines the features of its predecessor with the R
+software environment to create a flexible and easy-to-use software
+environment capable of simulating very complex plant and animal breeding
+programs.
+
+There is no single way to construct a simulation in `AlphaSimR`. This is
+an intentional design aspect of `AlphaSimR`, because it frees users from
 the constraints of predefined simulation structures. However, most
 simulations follow a general structure consisting of four steps:
 
@@ -17,10 +20,10 @@ simulations follow a general structure consisting of four steps:
 3.  Modeling the Breeding Program
 4.  Examining the Results
 
-The easiest way to learn how to use AlphaSimR is to learn about these
+The easiest way to learn how to use `AlphaSimR` is to learn about these
 steps. The easiest way to learn about these steps is to look at an
-example, so this vignette will introduce AlphaSimR by working through a
-small example simulation. The example will begin with a description of
+example, so this vignette will introduce `AlphaSimR` by working through
+a small example simulation. The example will begin with a description of
 the breeding program being simulated. This will be followed by sections
 for each of the above steps and conclude with the full code for the
 example simulation.
@@ -48,6 +51,7 @@ mating and genetic recombination. For this simulation, only a single
 line of code is needed to create the haplotypes, and it is given below.
 
 ``` r
+
 founderPop = quickHaplo(nInd=1000, nChr=10, segSites=1000)
 ```
 
@@ -60,15 +64,14 @@ haplotypes. This makes the approach great for prototyping code, but
 ill-suited for some types of simulations.
 
 The preferred choice for simulating realistic haplotypes is to use the
-`runMacs` function. The `runMacs` function is a wrapper for the MaCS
+`runMacs` function. The `runMacs` function is a wrapper for the `MaCS`
 software, a coalescent simulation program included within the
-distribution of AlphaSimR (Chen, Marjoram, and Wall 2009). The MaCS
-software is used by AlphaSimR to simulate bi-allelic genome sequences
-according to a population demographic history. The `runMacs` function
-allows the user to specify one of several predefined population
-histories or supply their own population history. A list of currently
-available population histories can be found in the `runMacs` help
-document.
+distribution of `AlphaSimR` (Chen et al. 2009). The `MaCS` software is
+used by `AlphaSimR` to simulate bi-allelic genome sequences according to
+a population demographic history. The `runMacs` function allows the user
+to specify one of several predefined population histories or supply
+their own population history. A list of currently available population
+histories can be found in the `runMacs` help document.
 
 An alternative choice for providing realistic initial haplotypes is to
 import them with the `newMapPop` function. This function allows the user
@@ -84,16 +87,17 @@ initialized with the founder haplotypes created in the previous step and
 the code for doing so is given below.
 
 ``` r
+
 SP = SimParam$new(founderPop)
 ```
 
 The output from this function is an object of class `SimParam` and it is
 saved with the name `SP`. The name `SP` should almost always be used,
-because many AlphaSimR functions use an argument called “simParam” with
-a default value of `NULL`. If you leave this value as `NULL`, those
+because many `AlphaSimR` functions use an argument called `simParam`
+with a default value of `NULL`. If you leave this value as `NULL`, those
 functions will search your global environment for an object called `SP`
 and use it as the function’s argument. This means that if you use `SP`,
-you won’t need to specify a value for the “simParam” argument.
+you won’t need to specify a value for the `simParam` argument.
 
 The next line of code defines the quantitative trait used for selection.
 As mentioned in the previous section, this trait is controlled by 1000
@@ -101,11 +105,12 @@ QTL per chromosome. The rest of the function arguments are left as their
 defaults, which include a trait mean of zero and a variance of one unit.
 
 ``` r
+
 SP$addTraitA(nQtlPerChr=1000)
 ```
 
 The ‘A’ at the end of `SP$addTraitA` indicates that the trait’s QTL only
-have additive effects. All traits in AlphaSimR will include additive
+have additive effects. All traits in `AlphaSimR` will include additive
 effects. Traits may also include any combination of three additional
 types of effects: dominance (“D”), epistasis (“E”), and
 genotype-by-environment (“G”). A specific combination of trait effects
@@ -116,10 +121,11 @@ using `SP$addTraitAE`. The following trait types are currently offered:
 
 The final line of code defines how sexes are determined in the
 simulation. Sex will be systematically assigned (i.e. male, female,
-male, …). Systematic assignment is used to ensure that there is always
+male, …). Systematic assignment is used to ensure that there are always
 equal numbers of males and females.
 
 ``` r
+
 SP$setSexes("yes_sys")
 ```
 
@@ -131,30 +137,43 @@ the haplotypes in `founderPop` and the information in `SP` to create an
 object of `Pop-class`.
 
 ``` r
+
 pop = newPop(founderPop)
 ```
 
 A `Pop-class` object represents a population of individuals. A
-population is the most important units in AlphaSimR, because most
-AlphaSimR functions use one or more populations as an argument. In this
-regard, AlphaSimR can be thought of as modeling discrete populations as
-its basic unit. This contrasts with its predecessor, which used discrete
-generations.
+population is the most important unit in `AlphaSimR`, because most
+`AlphaSimR` functions use one or more populations as an argument. In
+this regard, `AlphaSimR` can be thought of as modeling discrete
+populations as its basic unit. This contrasts with its predecessor,
+which used discrete generations.
 
-Populations are not a fixed unit in AlphaSimR. Many functions in
-AlphaSimR take a population as an argument, modify the population, and
+Populations are not a fixed unit in `AlphaSimR`. Many functions in
+`AlphaSimR` take a population as an argument, modify the population, and
 then return the modified population. Populations can also be used
 “directly”. For example, you can pull individuals out to form new
 (sub-)populations using `[]` and you can merge populations together
 using [`c()`](https://rdrr.io/r/base/c.html). This functionality is
-particularly useful for performing tasks in AlphaSimR that lacks a
+particularly useful for performing tasks in `AlphaSimR` that lack a
 built-in function. However, the example breeding program presented here
 is easily modeled using built-in functions.
+
+Most `AlphaSimR` functions take a population as their first argument and
+return a population, so steps can also be chained with R’s pipe
+operator, `|>`. The two approaches below are equivalent:
+
+``` r
+
+selected = selectInd(pop, nInd=50, use="gv")
+progeny = randCross(selected, nCrosses=1000)
+
+progeny = pop |> selectInd(nInd=50, use="gv") |> randCross(nCrosses=1000)
+```
 
 Before continuing to model the breeding program, you should first think
 about the data you’ll need for examining the results in the next stage.
 This is because you must expressly request that the relevant data is
-saved. AlphaSimR is designed this way for increased speed and reduced
+saved. `AlphaSimR` is designed this way for increased speed and reduced
 memory usage.
 
 In this example a plot of the generation mean over time is desired. All
@@ -165,15 +184,16 @@ mean of that generation will be added to “genMean”. Measuring the mean
 in the current generation is accomplished with the code below.
 
 ``` r
+
 genMean = meanG(pop)
 ```
 
 The final lines of code are for modeling 20 generations of selection and
-mating. AlphaSimR has a host of functions for modeling both selection
+mating. `AlphaSimR` has a host of functions for modeling both selection
 and mating. In this example the `selectCross` function is used, because
 it efficiently combines both selection and mating in a single function
-call. The function itself actually uses two separate function in
-AlphaSimR, `selectInd` and `randCross` for selection and mating,
+call. The function itself actually uses two separate functions in
+`AlphaSimR`, `selectInd` and `randCross` for selection and mating,
 respectively.
 
 To model multiple generations of selection, the function call is placed
@@ -188,6 +208,7 @@ growing populations with [`c()`](https://rdrr.io/r/base/c.html). The
 code for the loop is given below.
 
 ``` r
+
 for(generation in 1:20){
   pop = selectCross(pop=pop, nFemale=500, nMale=25, use="gv", nCrosses=1000)
   genMean = c(genMean, meanG(pop))
@@ -202,16 +223,19 @@ generation. To examine this result, the code below will produce a basic
 line plot.
 
 ``` r
+
 plot(0:20, genMean, xlab="Generation", ylab="Mean Genetic Value", type="l")
 ```
 
 ### Full Code
 
 ``` r
+
 library(AlphaSimR)
 ```
 
 ``` r
+
 # Creating Founder Haplotypes
 founderPop = quickHaplo(nInd=1000, nChr=10, segSites=1000)
 
@@ -220,6 +244,7 @@ SP = SimParam$new(founderPop)
 ```
 
 ``` r
+
 SP$addTraitA(nQtlPerChr=1000)
 SP$setSexes("yes_sys")
 
@@ -235,16 +260,19 @@ for(generation in 1:20){
 plot(0:20, genMean, xlab="Generation", ylab="Mean Genetic Value", type="l")
 ```
 
-![](AlphaSimR_files/figure-html/unnamed-chunk-12-1.png)
+![](AlphaSimR_files/figure-html/unnamed-chunk-13-1.png)
 
 ## References
 
-Chen, Gary K., Paul Marjoram, and Jeffery D. Wall. 2009. “Fast and
-Flexible Simulation of DNA Sequence Data.” *Genome Research* 19: 136–42.
-<https://genome.cshlp.org/content/19/1/136>.
+Chen, G. K., P. Marjoram, and J. D. Wall. 2009. “Fast and Flexible
+Simulation of DNA Sequence Data.” *Genome Research* 19 (1): 136–42.
+<https://doi.org/10.1101/gr.083634.108>.
 
-Faux, Anne-Michelle, Gregor Gorjanc, R. Chris Gaynor, Mara Battagin,
-Stefan M. Edwards, David L. Wilson, Sarah J. Hearne, Serap Gonen, and
-John M. Hickey. 2016. “AlphaSim: Software for Breeding Program
-Simulation.” *The Plant Genome* 9 (3).
+Faux, A.-M., G. Gorjanc, R. C. Gaynor, et al. 2016. “AlphaSim: Software
+for Breeding Program Simulation.” *The Plant Genome* 9 (3).
 <https://doi.org/10.3835/plantgenome2016.02.0013>.
+
+Gaynor, R. Chris, Gregor Gorjanc, and John M. Hickey. 2021. “AlphaSimR:
+An R Package for Breeding Program Simulations.” *G3
+Genes\|Genomes\|Genetics* 11 (2): jkaa017.
+<https://doi.org/10.1093/g3journal/jkaa017>.

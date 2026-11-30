@@ -7,7 +7,7 @@ for hybrid lines. Memory is saved by not storing genotypic data.
 ## Usage
 
 ``` r
-# S4 method for class 'HybridPop'
+# S4 method for class 'HybridPop,ANY,ANY,ANY'
 x[i]
 
 # S4 method for class 'HybridPop'
@@ -32,7 +32,8 @@ isHybridPop(x)
 
 ## Methods (by generic)
 
-- `[`: Extract HybridPop using index or id
+- `x = HybridPop[i = ANY, j = ANY, drop = ANY]`: Extract HybridPop using
+  index or id
 
 - `c(HybridPop)`: Combine multiple HybridPops
 

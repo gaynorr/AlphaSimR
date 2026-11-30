@@ -16,7 +16,7 @@ getLociNames(lociPerChr, lociLoc, genMap)
 
 - lociLoc:
 
-  position of loci on chromosome
+  index of loci within each chromosome's segregating sites
 
 - genMap:
 

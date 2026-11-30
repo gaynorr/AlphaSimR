@@ -7,7 +7,7 @@ This function will work on any population.
 ## Usage
 
 ``` r
-doubleGenome(pop, keepParents = TRUE, simParam = NULL)
+doubleGenome(pop, keepParents = TRUE, simParam = NULL, nThreads = NULL)
 ```
 
 ## Arguments
@@ -22,7 +22,15 @@ doubleGenome(pop, keepParents = TRUE, simParam = NULL)
 
 - simParam:
 
-  an object of 'SimParam' class
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 ## Value
 

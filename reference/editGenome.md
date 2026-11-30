@@ -1,13 +1,13 @@
 # Edit genome
 
 Edits selected loci of selected individuals to a homozygous state for
-either the 1 or 0 allele. The gv slot is recalculated to reflect the any
+either the 1 or 0 allele. The gv slot is recalculated to reflect any
 changes due to editing, but other slots remain the same.
 
 ## Usage
 
 ``` r
-editGenome(pop, ind, chr, segSites, allele, simParam = NULL)
+editGenome(pop, ind, chr, segSites, allele, simParam = NULL, nThreads = NULL)
 ```
 
 ## Arguments
@@ -36,8 +36,15 @@ editGenome(pop, ind, chr, segSites, allele, simParam = NULL)
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 ## Value
 

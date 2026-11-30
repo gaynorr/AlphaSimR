@@ -1,11 +1,14 @@
 # RR-BLUP Model 2
 
-Fits an RR-BLUP model for genomic predictions. This implementation is
-meant for situations where
-[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md) is
-too slow. Note that RRBLUP2 is only faster in certain situations, see
-details below. Most users should use
-[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md).
+This function is deprecated. Use
+[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md),
+which takes known variance components as Vu and Ve or as an earlier fit
+in varComp.
+
+Fits the single trait model of
+[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md) with
+variance components estimated by the EM algorithm, or taken as given.
+See details.
 
 ## Usage
 
@@ -22,6 +25,7 @@ RRBLUP2(
   useEM = TRUE,
   tol = 1e-06,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 ```
@@ -81,8 +85,15 @@ RRBLUP2(
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
 
 - ...:
 
@@ -90,39 +101,97 @@ RRBLUP2(
 
 ## Details
 
-The RRBLUP2 function works best when the number of markers is not too
-large. This is because it solves the RR-BLUP problem by setting up and
-solving Henderson's mixed model equations. Solving these equations
-involves a square matrix with dimensions equal to the number of fixed
-effects plus the number of random effects (markers). Whereas the
-[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md)
-function solves the RR-BLUP problem using the EMMA approach. This
-approach involves a square matrix with dimensions equal to the number of
-phenotypic records. This means that the RRBLUP2 function uses less
-memory than RRBLUP when the number of markers is approximately equal to
-or smaller than the number of phenotypic records.
+### The model
 
-The RRBLUP2 function is not recommend for cases where the variance
-components are unknown. This is uses the EM algorithm to solve for
-unknown variance components, which is generally considerably slower than
-the EMMA approach of
-[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md). The
-number of iterations for the EM algorithm is set by maxIter. The default
-value is typically too small for convergence. When the algorithm fails
-to converge a warning is displayed, but results are given for the last
-iteration. These results may be "good enough". However we make no claim
-to this effect, because we can not generalize to all possible use cases.
+The model is the single trait ridge regression model of Whittaker et al.
+(2000) , applied to genome-wide markers by Meuwissen et al. (2001) ,
+\$\$y = X\beta + Mu + e,\$\$ where y holds the records, X is the design
+matrix of the fixed effects, formed from the levels of the population's
+fixEff slot, M holds the marker dosages, \\u \sim N(0, I\sigma^2_u)\\
+the marker effects and \\e \sim N(0, I\sigma^2_e)\\ the errors. The
+marker effects are the BLUPs (Henderson 1975) given the variance
+components. When useEM is TRUE, the variance components are estimated by
+EM-REML (Dempster et al. 1977; Patterson and Thompson 1971) , starting
+from Vu and Ve and iterating until the change is below tol or maxIter is
+reached. When useEM is FALSE, Vu and Ve are taken as the true values.
+Only one trait can be modeled.
 
-The RRBLUP2 function can quickly solve the mixed model equations without
-estimating variance components. The variance components are set by
-defining Vu and Ve. Estimation of components is suppressed by setting
-useEM to false. This may be useful if the model is being retrained
-multiple times during the simulation. You could run
+### Replacing it
+
+RRBLUP2 was for retraining a model cheaply when the variance components
+are already known.
+[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md) now
+does the same: called with Vu and Ve, or with an earlier fit as varComp,
+estVarComp FALSE and solver "direct", it solves the mixed model
+equations directly and gives the same result, to rounding, as RRBLUP2
+with useEM FALSE. With solver "cg" it does so for several traits as
+well.
+
+When the variance components are unknown, use
 [`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md)
-function the first time the model is trained, and then use the variance
-components from this output for all future runs with the RRBLUP2
-functions. Again, we can make no claim to the general robustness of this
-approach.
+without them. RRBLUP2 estimates them with the EM algorithm, which is
+generally far slower than the spectral REML approach of
+[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md), and
+its default maxIter is typically too small for convergence. When the
+algorithm fails to converge a warning is displayed and the last
+iteration is returned.
+
+### How the model is solved
+
+There are two ways to solve this model with the variance components
+fixed, and RRBLUP2, like
+[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md)
+given Vu and Ve, uses whichever is cheaper.
+
+Henderson's mixed model equations work with a square matrix whose
+dimensions are the number of fixed effects plus the number of markers.
+Written on the records instead, the model works with a square matrix
+whose dimensions are the number of records, which is the same shape the
+EMMA approach of
+[`RRBLUP`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUP.md)
+works with. The two give the same answer. The cost of each is the cost
+of the other with the number of records and the number of markers
+exchanged, so the smaller of those two numbers names the cheaper method,
+and the crossover sits where they are equal. Memory crosses over at the
+same place.
+
+Estimating variance components needs a quantity that only Henderson's
+equations supply, so useEM = TRUE always uses the marker side, and there
+the old advice holds: it works best when the markers do not greatly
+outnumber the records. With useEM = FALSE the choice is free and the
+cheaper method is taken, so more markers than records is no longer a
+problem.
+[`RRBLUPMemUse`](https://gaynorr.github.io/AlphaSimR/reference/RRBLUPMemUse.md)
+takes a useEM argument for this reason and will tell you what either
+choice costs.
+
+## References
+
+Dempster AP, Laird NM, Rubin DB (1977). “Maximum Likelihood from
+Incomplete Data via the EM Algorithm.” *Journal of the Royal Statistical
+Society: Series B (Methodological)*, **39**(1), 1–38.
+[doi:10.1111/j.2517-6161.1977.tb01600.x](https://doi.org/10.1111/j.2517-6161.1977.tb01600.x)
+.  
+  
+Henderson CR (1975). “Best linear unbiased estimation and prediction
+under a selection model.” *Biometrics*, **31**(2), 423–447.
+[doi:10.2307/2529430](https://doi.org/10.2307/2529430) .  
+  
+Meuwissen THE, Hayes BJ, Goddard ME (2001). “Prediction of Total Genetic
+Value Using Genome-Wide Dense Marker Maps.” *Genetics*, **157**(4),
+1819–1829.
+[doi:10.1093/genetics/157.4.1819](https://doi.org/10.1093/genetics/157.4.1819)
+.  
+  
+Patterson HD, Thompson R (1971). “Recovery of inter-block information
+when block sizes are unequal.” *Biometrika*, **58**(3), 545–554.
+[doi:10.1093/biomet/58.3.545](https://doi.org/10.1093/biomet/58.3.545)
+.  
+  
+Whittaker JC, Thompson R, Denham MC (2000). “Marker-assisted selection
+using ridge regression.” *Genetical Research*, **75**(2), 249–252.
+[doi:10.1017/S0016672399004462](https://doi.org/10.1017/S0016672399004462)
+.
 
 ## Examples
 
@@ -139,12 +208,14 @@ SP$addSnpChip(10)
 #Create population
 pop = newPop(founderPop, simParam=SP)
 
-#Run GS model and set EBV
-ans = RRBLUP2(pop, simParam=SP)
+#Run GS model, then refit with its variance components held fixed,
+#which replaces RRBLUP2 with useEM=FALSE
+ans = RRBLUP(pop, simParam=SP)
+ans = RRBLUP(pop, Vu=ans@Vu, Ve=ans@Ve, estVarComp=FALSE, simParam=SP)
 pop = setEBV(pop, ans, simParam=SP)
 
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 #>        est_GV_Trait1
-#> Trait1     0.3905707
+#> Trait1     0.8604671
 ```

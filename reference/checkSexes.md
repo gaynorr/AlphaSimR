@@ -5,7 +5,7 @@ This function ignores sex if sexes is "no" in SimParam.
 ## Usage
 
 ``` r
-checkSexes(pop, sex, simParam, ...)
+checkSexes(pop, sex, simParam = NULL, ...)
 ```
 
 ## Arguments
@@ -20,7 +20,8 @@ checkSexes(pop, sex, simParam, ...)
 
 - simParam:
 
-  simulation parameters object
+  simulation parameters. If `NULL`, the function uses the object named
+  `SP` from the global environment.
 
 - ...:
 

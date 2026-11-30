@@ -18,6 +18,8 @@ selectWithinFam(
   returnPop = TRUE,
   candidates = NULL,
   simParam = NULL,
+  nThreads = NULL,
+  onShortfall = "warning",
   ...
 )
 ```
@@ -26,7 +28,7 @@ selectWithinFam(
 
 - pop:
 
-  and object of
+  an object of
   [`Pop-class`](https://gaynorr.github.io/AlphaSimR/reference/Pop-class.md),
   [`HybridPop-class`](https://gaynorr.github.io/AlphaSimR/reference/HybridPop-class.md)
   or
@@ -62,7 +64,9 @@ selectWithinFam(
 
   which type of family to select. Use "B" for full-sib families, "F" for
   half-sib families on female side and "M" for half-sib families on the
-  male side.
+  male side. An individual whose family is not known, because a parent
+  defining it is unknown ("0" or `NA`), is treated as a family of its
+  own. For "B", that is either parent.
 
 - selectTop:
 
@@ -80,8 +84,23 @@ selectWithinFam(
 
 - simParam:
 
-  an object of
-  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md)
+  an object of class
+  [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md).
+  If `NULL`, the function uses the object named `SP` from the global
+  environment.
+
+- nThreads:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `simParam$nThreads`.
+
+- onShortfall:
+
+  what to do when a family has fewer suitable candidates than `nInd`.
+  "warning" (the default) warns and returns all of that family's
+  candidates, "error" stops, and "none" returns them silently. Use
+  "none" when `nInd` is meant as a cap on family size, so that small
+  families are expected.
 
 - ...:
 
@@ -94,6 +113,15 @@ Returns an object of
 [`HybridPop-class`](https://gaynorr.github.io/AlphaSimR/reference/HybridPop-class.md)
 or
 [`MultiPop-class`](https://gaynorr.github.io/AlphaSimR/reference/MultiPop-class.md)
+
+## See also
+
+Other selection functions:
+[`selectCross()`](https://gaynorr.github.io/AlphaSimR/reference/selectCross.md),
+[`selectFam()`](https://gaynorr.github.io/AlphaSimR/reference/selectFam.md),
+[`selectInd()`](https://gaynorr.github.io/AlphaSimR/reference/selectInd.md),
+[`selectOC()`](https://gaynorr.github.io/AlphaSimR/reference/selectOC.md),
+[`selectOP()`](https://gaynorr.github.io/AlphaSimR/reference/selectOP.md)
 
 ## Examples
 

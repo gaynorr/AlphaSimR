@@ -13,9 +13,17 @@ getNumThreads()
 
 integer
 
+## See also
+
+[`vignette("parallelization", package="AlphaSimR")`](https://gaynorr.github.io/AlphaSimR/articles/parallelization.md)
+for setup details and
+[`isOpenMPAvailable`](https://gaynorr.github.io/AlphaSimR/reference/isOpenMPAvailable.md).
+
 ## Examples
 
 ``` r
+isOpenMPAvailable()
+#> [1] TRUE
 getNumThreads()
 #> [1] 4
 ```

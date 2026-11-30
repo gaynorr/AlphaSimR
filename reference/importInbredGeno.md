@@ -11,7 +11,7 @@ in the simulation.
 ## Usage
 
 ``` r
-importInbredGeno(geno, genMap, ped = NULL)
+importInbredGeno(geno, genMap, ped = NULL, genLen = NULL)
 ```
 
 ## Arguments
@@ -30,6 +30,15 @@ importInbredGeno(geno, genMap, ped = NULL)
 - ped:
 
   an optional pedigree for the supplied genotypes. See details.
+
+- genLen:
+
+  an optional vector of chromosome genetic lengths in Morgans, either
+  one value or one per chromosome in the order the chromosomes first
+  appear in genMap. Each must be at least the position of the
+  chromosome's last marker. If NULL, each chromosome ends at its last
+  marker. See
+  [`newMapPop`](https://gaynorr.github.io/AlphaSimR/reference/newMapPop.md).
 
 ## Value
 
