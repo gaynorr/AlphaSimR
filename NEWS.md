@@ -53,7 +53,7 @@ Seeded simulations run with earlier versions will not be reproduced exactly in t
 
 * Added `selectOC`, and `restrInbr` to `selectCross`, for selection with a restriction on the expected increase in fixation.
 * Added `onShortfall` to the selection functions, to warn, stop or stay silent when fewer candidates are available than requested.
-* The selection functions give a clear error for an empty population.
+* The selection functions give a clear error when asked to select from an empty population. Asking an empty population for no individuals still returns an empty result.
 * Added vector support for `nProgeny` in `self`, `randCross`, `randCross2`, `makeCross` and `makeCross2`.
 * `pedigreeCross` adds a founder row for any individual named as a parent without a row of its own, and its default `maxCycle` is now the number of individuals in the pedigree.
 * `pedigreeCross` and `hybridCross` accept `MapPop` or `NamedMapPop` objects to make founders before a simulation is set up.

@@ -624,6 +624,33 @@ checkNotEmpty = function(pop, call=sys.call(-1)){
   invisible(NULL)
 }
 
+#' Check that a population can supply the individuals requested
+#'
+#' An empty population cannot supply any individuals, so asking it for
+#' some stops with the error from \code{checkNotEmpty}. Asking it for none
+#' is not an error: the caller returns an empty result, which lets code
+#' that caps its request at the number of individuals available, such as
+#' the SIMplyBee package, select from a population that may be empty.
+#'
+#' @param pop a population
+#' @param n the number of individuals or families requested
+#' @param call the call to report
+#'
+#' @return TRUE when \code{pop} is empty and \code{n} is zero, so the
+#' caller should return an empty result, and FALSE when \code{pop} has
+#' individuals
+#'
+#' @keywords internal
+isEmptyRequest = function(pop, n, call=sys.call(-1)){
+  if(pop@nInd>0L){
+    return(FALSE)
+  }
+  if(n==0){
+    return(TRUE)
+  }
+  checkNotEmpty(pop, call)
+}
+
 #' Is a population an empty member of a MultiPop
 #'
 #' A MultiPop may hold empty populations, which the selection functions
@@ -778,7 +805,9 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
     }, ...)
     return(pop)
   }
-  checkNotEmpty(pop)
+  if(isEmptyRequest(pop, nInd)){
+    if(returnPop) return(pop) else return(integer(0))
+  }
   eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
   if(!is.null(candidates)){
     candidates = getCandidates(pop=pop,candidates=candidates)
@@ -902,7 +931,9 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
     }, ...)
     return(pop)
   }
-  checkNotEmpty(pop)
+  if(isEmptyRequest(pop, nFam)){
+    if(returnPop) return(pop) else return(integer(0))
+  }
   eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
   if(!is.null(candidates)){
     candidates = getCandidates(pop=pop,candidates=candidates)
@@ -1046,7 +1077,9 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
     }, ...)
     return(pop)
   }
-  checkNotEmpty(pop)
+  if(isEmptyRequest(pop, nInd)){
+    if(returnPop) return(pop) else return(integer(0))
+  }
   eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
   if(!is.null(candidates)){
     candidates = getCandidates(pop=pop,candidates=candidates)
@@ -1179,7 +1212,7 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
     }, ...)
     return(pop)
   }
-  checkNotEmpty(pop)
+  if(isEmptyRequest(pop, nInd)) return(pop)
   female = selectInd(pop=pop,nInd=nInd,trait=trait,
                      use=use,sex="B",selectTop=selectTop,
                      returnPop=FALSE,candidates=candidates,

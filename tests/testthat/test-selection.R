@@ -440,6 +440,28 @@ test_that("EMPTY a population with no individuals gives a clear error", {
   expect_error(selectCross(empty, nInd=1, nCrosses=1, simParam=d$SP), msg)
 })
 
+test_that("EMPTY asking an empty population for none returns nothing", {
+  d = shortfallSP()
+  empty = d$pop[integer(0)]
+  expect_silent(out <- selectInd(empty, 0, simParam=d$SP))
+  expect_equal(nInd(out), 0L)
+  expect_silent(out <- selectInd(empty, 0, use="rand", simParam=d$SP))
+  expect_equal(nInd(out), 0L)
+  expect_silent(out <- selectFam(empty, 0, simParam=d$SP))
+  expect_equal(nInd(out), 0L)
+  expect_silent(out <- selectWithinFam(empty, 0, simParam=d$SP))
+  expect_equal(nInd(out), 0L)
+  expect_silent(out <- selectOP(empty, 0, nSeeds=2, simParam=d$SP))
+  expect_equal(nInd(out), 0L)
+  expect_identical(selectInd(empty, 0, returnPop=FALSE, simParam=d$SP),
+                   integer(0))
+  expect_identical(selectFam(empty, 0, returnPop=FALSE, simParam=d$SP),
+                   integer(0))
+  expect_identical(selectWithinFam(empty, 0, returnPop=FALSE,
+                                   simParam=d$SP),
+                   integer(0))
+})
+
 test_that("EMPTY members of a MultiPop are passed through", {
   d = shortfallSP()
   mp = newMultiPop(d$pop, d$pop[integer(0)])
