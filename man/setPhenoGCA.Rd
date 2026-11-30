@@ -17,7 +17,9 @@ setPhenoGCA(
   p = NULL,
   inbred = FALSE,
   onlyPheno = FALSE,
-  simParam = NULL
+  simParam = NULL,
+  nThreads = NULL,
+  ...
 )
 }
 \arguments{
@@ -55,15 +57,23 @@ or by the \code{\link{makeDH}} function}
 
 \item{onlyPheno}{should only the phenotype be returned, see return}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{...}{additional arguments passed to the \code{finalizePheno}
+function in simParam}
 }
 \value{
 Returns an object of \code{\link{Pop-class}} or
 a matrix if onlyPheno=TRUE
 }
 \description{
-Calculates general combining ability from a set of testers and
-returns these values as phenotypes for a population.
+Calculates mean testcross performance against a set of testers and
+returns these values as phenotypes for the population.
 }
 \examples{
 #Create founder haplotypes
@@ -77,7 +87,22 @@ SP$addTraitA(10)
 #Create population
 pop = newPop(founderPop, simParam=SP)
 
-#Set phenotype to average per
+#Set phenotype to mean testcross performance
 pop2 = setPhenoGCA(pop, pop, use="gv", inbred=TRUE, simParam=SP)
 
 }
+\seealso{
+Other mating functions:
+\code{\link[=hybridCross]{hybridCross()}},
+\code{\link[=makeCross]{makeCross()}},
+\code{\link[=makeCross2]{makeCross2()}},
+\code{\link[=makeDH]{makeDH()}},
+\code{\link[=pedigreeCross]{pedigreeCross()}},
+\code{\link[=randCross]{randCross()}},
+\code{\link[=randCross2]{randCross2()}},
+\code{\link[=selectCross]{selectCross()}},
+\code{\link[=selectOP]{selectOP()}},
+\code{\link[=self]{self()}},
+\code{\link[=setPhenoProgTest]{setPhenoProgTest()}}
+}
+\concept{mating functions}

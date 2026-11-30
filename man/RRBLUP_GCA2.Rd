@@ -17,6 +17,7 @@ RRBLUP_GCA2(
   useEM = TRUE,
   tol = 1e-06,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 }
@@ -52,17 +53,61 @@ the initial values are considered true.}
 
 \item{tol}{tolerance for EM algorithm convergence}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 
 \item{...}{additional arguments if using a function for
 traits}
 }
 \description{
-Fits an RR-BLUP model that estimates seperate marker effects for
-females and males. This implementation is meant for situations where
-\code{\link{RRBLUP_GCA}} is too slow. Note that RRBLUP_GCA2
-is only faster in certain situations. Most users should use
-\code{\link{RRBLUP_GCA}}.
+This function is deprecated. Use \code{\link{RRBLUP_GCA}}, which takes
+known variance components as Vu and Ve or as an earlier fit in varComp.
+
+Fits the single trait model of \code{\link{RRBLUP_GCA}} with variance
+components estimated by the EM algorithm, or taken as given. See details.
+}
+\details{
+\subsection{The model}{
+The model is the single trait model of \code{\link{RRBLUP_GCA}},
+\deqn{y = X\beta + M_fu_f + M_mu_m + e,}
+with \eqn{u_f \sim N(0, I\sigma^2_f)}, \eqn{u_m \sim N(0, I\sigma^2_m)}
+and \eqn{e \sim N(0, I\sigma^2_e)}, where \eqn{M_f} and \eqn{M_m} hold
+the marker dosages an individual inherited from its female and male
+parents. The marker effects are the BLUPs
+\insertCite{henderson1975Best}{AlphaSimR} given the variance components.
+When useEM is TRUE, the variance components are estimated by EM-REML
+\insertCite{dempster1977Maximum,patterson1971Recovery}{AlphaSimR},
+starting from VuF, VuM and Ve and iterating until the change is below tol
+or maxIter is reached. When useEM is FALSE, VuF, VuM and Ve are taken as
+the true values. Only one trait can be modeled.
+}
+
+\subsection{Replacing it}{
+This function was for retraining a model cheaply when the variance
+components are already known. \code{\link{RRBLUP_GCA}} now does the same:
+called with an earlier fit as varComp, or with Vu=c(VuF, VuM) and Ve,
+with estVarComp FALSE and solver "direct", it solves the mixed model
+equations directly with
+the solver of its own REML fit and gives the same result, to rounding,
+as this function with useEM FALSE. With solver "cg" it does so for
+several traits as well. When the variance components are unknown,
+use \code{\link{RRBLUP_GCA}} without them: the EM algorithm here is
+generally far slower than its average information REML, and the default
+maxIter is typically too small for convergence. When the algorithm fails
+to converge a warning is displayed and the last iteration is returned.
+}
+
+\subsection{Using the solution}{
+The solution can be applied with \code{\link{setEBV}}:
+\code{value="female"} or \code{value="male"} gives parental
+predictions, while \code{value="gv"} predicts total hybrid genetic value.
+These model predictions obviously differ from the observed cross means
+returned by \code{\link{calcGCA}}.
+}
 }
 \examples{
 #Create founder haplotypes
@@ -78,11 +123,16 @@ SP$addSnpChip(10)
 #Create population
 pop = newPop(founderPop, simParam=SP)
 
-#Run GS model and set EBV
-ans = RRBLUP_GCA2(pop, simParam=SP)
+#Run GS model, then refit with its variance components held fixed,
+#which replaces RRBLUP_GCA2 with useEM=FALSE
+ans = RRBLUP_GCA(pop, simParam=SP)
+ans = RRBLUP_GCA(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
 pop = setEBV(pop, ans, simParam=SP)
 
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 
+}
+\references{
+\insertAllCited{}
 }

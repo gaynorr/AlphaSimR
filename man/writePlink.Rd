@@ -12,6 +12,7 @@ writePlink(
   snpChip = 1,
   useQtl = FALSE,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 }
@@ -34,7 +35,12 @@ to use}
 If TRUE, snpChip specifies which trait's QTL to use, and thus these 
 QTL may not match the QTL underlying the phenotype supplied in traits.}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 
 \item{...}{additional arguments if using a function for 
 traits}
@@ -42,14 +48,13 @@ traits}
 \description{
 Writes a Pop-class to PLINK PED and MAP files. The arguments 
 for this function were chosen for consistency with 
-\code{\link{RRBLUP2}}. The base pair coordinate will the locus
+\code{\link{RRBLUP}}. The base pair coordinate will be the locus
 position as stored in AlphaSimR and not an actual base pair 
 position. This is because AlphaSimR doesn't track base pair 
 positions, only relative positions for the loci used in the 
 simulation.
 }
 \examples{
-\dontrun{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=15)
 
@@ -64,7 +69,8 @@ SP$setVarE(h2=0.5)
 #Create population
 pop = newPop(rawPop = founderPop)
 
-# Write out PLINK files
-writePlink(pop, baseName="test")
-}
+# Write out PLINK files, here to a temporary directory
+baseName = file.path(tempdir(), "test")
+writePlink(pop, baseName=baseName)
+\dontshow{unlink(Sys.glob(paste0(baseName, ".*")))}
 }

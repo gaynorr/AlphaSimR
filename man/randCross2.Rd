@@ -13,7 +13,8 @@ randCross2(
   femaleParents = NULL,
   maleParents = NULL,
   ignoreSexes = FALSE,
-  simParam = NULL
+  simParam = NULL,
+  nThreads = NULL
 )
 }
 \arguments{
@@ -23,7 +24,9 @@ randCross2(
 
 \item{nCrosses}{total number of crosses to make}
 
-\item{nProgeny}{number of progeny per cross}
+\item{nProgeny}{number of progeny per cross. May be a single value for all 
+crosses or a vector with values equal to the number of crosses. If providing 
+a vector, the values are randomly assigned to each cross.}
 
 \item{balance}{this option will balance the number
 of progeny per parent}
@@ -36,14 +39,19 @@ male parents}
 
 \item{ignoreSexes}{should sex be ignored}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 }
 \value{
 Returns an object of \code{\link{Pop-class}}
 }
 \description{
 A wrapper for \code{\link{makeCross2}} that randomly
-selects parental combinations for all possible combinantions between
+selects parental combinations for all possible combinations between
 two populations.
 }
 \examples{
@@ -61,3 +69,18 @@ pop = newPop(founderPop, simParam=SP)
 pop2 = randCross2(pop, pop, 10, simParam=SP)
 
 }
+\seealso{
+Other mating functions:
+\code{\link[=hybridCross]{hybridCross()}},
+\code{\link[=makeCross]{makeCross()}},
+\code{\link[=makeCross2]{makeCross2()}},
+\code{\link[=makeDH]{makeDH()}},
+\code{\link[=pedigreeCross]{pedigreeCross()}},
+\code{\link[=randCross]{randCross()}},
+\code{\link[=selectCross]{selectCross()}},
+\code{\link[=selectOP]{selectOP()}},
+\code{\link[=self]{self()}},
+\code{\link[=setPhenoGCA]{setPhenoGCA()}},
+\code{\link[=setPhenoProgTest]{setPhenoProgTest()}}
+}
+\concept{mating functions}

@@ -11,11 +11,12 @@ usefulness(
   p = 0.1,
   selectTop = TRUE,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 }
 \arguments{
-\item{pop}{and object of \code{\link{Pop-class}} or
+\item{pop}{an object of \code{\link{Pop-class}} or
 \code{\link{HybridPop-class}}}
 
 \item{trait}{the trait for selection. Either a number indicating
@@ -30,7 +31,12 @@ or phenotypes (\code{pheno})}
 \item{selectTop}{selects highest values if true.
 Selects lowest values if false.}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 
 \item{...}{additional arguments if using a function for
 trait}

@@ -14,11 +14,13 @@ selectInd(
   returnPop = TRUE,
   candidates = NULL,
   simParam = NULL,
+  nThreads = NULL,
+  onShortfall = "warning",
   ...
 )
 }
 \arguments{
-\item{pop}{and object of \code{\link{Pop-class}},
+\item{pop}{an object of \code{\link{Pop-class}},
 \code{\link{HybridPop-class}} or \code{\link{MultiPop-class}}}
 
 \item{nInd}{the number of individuals to select}
@@ -50,7 +52,16 @@ individuals is returned.}
 
 \item{candidates}{an optional vector of eligible selection candidates.}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{onShortfall}{what to do when fewer suitable candidates are
+available than requested. "warning" (the default) warns and returns
+all of them, "error" stops, and "none" returns them silently.}
 
 \item{...}{additional arguments if using a function for
 \code{trait} or \code{use}}
@@ -87,7 +98,7 @@ pop3 = selectInd(pop, 5, trait=squaredDeviation, selectTop=TRUE, simParam=SP)
 hist(pop@pheno); abline(v=pop@pheno, lwd=2)
 abline(v=pop3@pheno, col="red", lwd=2)
 
-#Select 5 least deviating from an optima (stabilising selection)
+#Select 5 least deviating from an optima (stabilizing selection)
 pop4 = selectInd(pop, 5, trait=squaredDeviation, selectTop=FALSE, simParam=SP)
 hist(pop@pheno); abline(v=pop@pheno, lwd=2)
 abline(v=pop4@pheno, col="red", lwd=2)
@@ -105,3 +116,12 @@ pop6 = selectInd(pop, 5, trait=trtFunc, use=useFunc2, simParam=SP)
 pop6@id
 
 }
+\seealso{
+Other selection functions:
+\code{\link[=selectCross]{selectCross()}},
+\code{\link[=selectFam]{selectFam()}},
+\code{\link[=selectOC]{selectOC()}},
+\code{\link[=selectOP]{selectOP()}},
+\code{\link[=selectWithinFam]{selectWithinFam()}}
+}
+\concept{selection functions}

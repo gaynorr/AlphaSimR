@@ -7,14 +7,17 @@
 getQtlMap(trait = 1, sex = "A", simParam = NULL)
 }
 \arguments{
-\item{trait}{an integer for the}
+\item{trait}{an integer or a trait name indicating which trait's QTL
+to return}
 
 \item{sex}{determines which sex specific map 
 is returned. Options are "A" for average map, "F" 
 for female map, and "M" for male map. All options are 
 equivalent if not using sex specific maps.}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
 }
 \value{
 Returns a data.frame with:

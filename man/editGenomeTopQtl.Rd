@@ -4,7 +4,15 @@
 \alias{editGenomeTopQtl}
 \title{Edit genome - the top QTL}
 \usage{
-editGenomeTopQtl(pop, ind, nQtl, trait = 1, increase = TRUE, simParam = NULL)
+editGenomeTopQtl(
+  pop,
+  ind,
+  nQtl,
+  trait = 1,
+  increase = TRUE,
+  simParam = NULL,
+  nThreads = NULL
+)
 }
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
@@ -13,19 +21,28 @@ editGenomeTopQtl(pop, ind, nQtl, trait = 1, increase = TRUE, simParam = NULL)
 
 \item{nQtl}{number of QTL to edit}
 
-\item{trait}{which trait effects should guide selection of the top QTL}
+\item{trait}{which trait effects should guide selection of the top QTL,
+given as an integer or a trait name}
 
 \item{increase}{should the trait value be increased or decreased}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 }
 \value{
 Returns an object of \code{\link{Pop-class}}
 }
 \description{
 Edits the top QTL (with the largest additive effect) to a homozygous
-state for the allele increasing. Only nonfixed QTL are edited The gv slot is
-recalculated to reflect the any changes due to editing, but other slots remain the same.
+state for the allele that increases the trait, or decreases it when
+\code{increase} is \code{FALSE}. QTL already homozygous for that allele
+and QTL with no additive effect are not edited, so fewer than \code{nQtl}
+QTL may be edited. The gv slot is recalculated to reflect any changes due
+to editing, but other slots remain the same.
 }
 \examples{
 #Create founder haplotypes

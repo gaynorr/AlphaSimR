@@ -15,11 +15,13 @@ selectOP(
   selectTop = TRUE,
   candidates = NULL,
   simParam = NULL,
+  nThreads = NULL,
+  onShortfall = "warning",
   ...
 )
 }
 \arguments{
-\item{pop}{and object of \code{\link{Pop-class}}
+\item{pop}{an object of \code{\link{Pop-class}}
 or \code{\link{MultiPop-class}}}
 
 \item{nInd}{the number of plants to select}
@@ -50,7 +52,16 @@ Selects lowest values if false.}
 
 \item{candidates}{an optional vector of eligible selection candidates.}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{onShortfall}{what to do when fewer suitable candidates are
+available than requested. "warning" (the default) warns and returns
+all of them, "error" stops, and "none" returns them silently.}
 
 \item{...}{additional arguments if using a function for
 \code{trait} and \code{use}}
@@ -63,7 +74,7 @@ or \code{\link{MultiPop-class}}
 This function models selection in an open pollinating
 plant population. It allows for varying the percentage of
 selfing. The function also provides an option for modeling
-selection as occuring before or after pollination.
+selection as occurring before or after pollination.
 }
 \examples{
 #Create founder haplotypes
@@ -83,3 +94,26 @@ pop = newPop(founderPop, simParam=SP)
 pop2 = selectOP(pop, nInd=3, nSeeds=10, probSelf=0.5, simParam=SP)
 
 }
+\seealso{
+Other mating functions:
+\code{\link[=hybridCross]{hybridCross()}},
+\code{\link[=makeCross]{makeCross()}},
+\code{\link[=makeCross2]{makeCross2()}},
+\code{\link[=makeDH]{makeDH()}},
+\code{\link[=pedigreeCross]{pedigreeCross()}},
+\code{\link[=randCross]{randCross()}},
+\code{\link[=randCross2]{randCross2()}},
+\code{\link[=selectCross]{selectCross()}},
+\code{\link[=self]{self()}},
+\code{\link[=setPhenoGCA]{setPhenoGCA()}},
+\code{\link[=setPhenoProgTest]{setPhenoProgTest()}}
+
+Other selection functions:
+\code{\link[=selectCross]{selectCross()}},
+\code{\link[=selectFam]{selectFam()}},
+\code{\link[=selectInd]{selectInd()}},
+\code{\link[=selectOC]{selectOC()}},
+\code{\link[=selectWithinFam]{selectWithinFam()}}
+}
+\concept{mating functions}
+\concept{selection functions}

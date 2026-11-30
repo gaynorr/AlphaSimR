@@ -16,6 +16,7 @@
   maleParentPop = NULL,
   hist = NULL,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 }
@@ -40,16 +41,21 @@
 
 \item{hist}{optional recombination history}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
 
-\item{...}{additional arguments passed to the finalizePop
-function in simParam}
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{...}{additional arguments passed to the \code{finalizePop} or
+\code{finalizePheno} function(s) in simParam}
 }
 \value{
 Returns an object of \code{\link{Pop-class}}
 }
 \description{
 Creates a new \code{\link{Pop-class}} from an object of
-of the Pop superclass.
+the Pop superclass.
 }
 \keyword{internal}

@@ -15,15 +15,23 @@ selectCross(
   use = "pheno",
   selectTop = TRUE,
   simParam = NULL,
+  nThreads = NULL,
   ...,
-  balance = TRUE
+  balance = TRUE,
+  restrInbr = FALSE,
+  inbrTarget = 0.01,
+  inbrType = "relative",
+  snpChip = 1,
+  useQtl = FALSE,
+  usePed = FALSE,
+  onShortfall = "warning"
 )
 }
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
 
 \item{nInd}{the number of individuals to select. These individuals
-are selected without regards to sex and it supercedes values
+are selected without regard to sex and it supersedes values
 for nFemale and nMale. Thus if the simulation uses sexes, it is
 likely better to leave this value as NULL and use nFemale and nMale
 instead.}
@@ -48,7 +56,12 @@ or randomly "rand"}
 \item{selectTop}{selects highest values if true.
 Selects lowest values if false.}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 
 \item{...}{additional arguments if using a function for
 trait}
@@ -56,6 +69,50 @@ trait}
 \item{balance}{if using sexes, this option will balance the number
 of progeny per parent. This argument occurs after ..., so the argument
 name must be matched exactly.}
+
+\item{restrInbr}{should selection restrict the expected increase
+in fixation, using \code{\link{selectOC}}. If FALSE, parents are
+selected by truncation on \code{trait} and \code{use}. This argument
+occurs after ..., so the argument name must be matched exactly.}
+
+\item{inbrTarget}{the target for expected fixation when
+\code{restrInbr=TRUE}. Its meaning depends on \code{inbrType}. The
+default of 0.01 with \code{inbrType="relative"} allows a loss of 1\%
+of the current heterozygosity per generation, which corresponds to an
+effective population size of 50 for a diploid. See
+\code{\link{selectOC}}. This argument occurs after ..., so the
+argument name must be matched exactly.}
+
+\item{inbrType}{either "relative", where \code{inbrTarget} is the
+allowed increase in expected fixation as a proportion of the
+remaining heterozygosity in \code{pop}, or "absolute", where
+\code{inbrTarget} is the maximum allowed expected fixation. This
+argument occurs after ..., so the argument name must be matched
+exactly.}
+
+\item{snpChip}{an integer indicating which SNP chip genotypes are
+used to measure expected fixation when \code{restrInbr=TRUE}. This
+argument occurs after ..., so the argument name must be matched
+exactly.}
+
+\item{useQtl}{should QTL genotypes be used instead of a SNP chip
+to measure expected fixation. If TRUE, snpChip specifies which
+trait's QTL to use. This argument occurs after ..., so the argument
+name must be matched exactly.}
+
+\item{usePed}{should the pedigree relationship matrix of
+\code{\link{pedigreeA}} be used instead of genotypes to measure
+expected fixation when \code{restrInbr=TRUE}. The pedigree must have
+been tracked from the start of the simulation, see
+\code{\link[=SimParam-setTrackPed]{setTrackPed}}. If TRUE,
+\code{snpChip} is ignored and \code{useQtl} must be FALSE. This
+argument occurs after ..., so the argument name must be matched
+exactly.}
+
+\item{onShortfall}{what to do when fewer suitable candidates are
+available than requested. "warning" (the default) warns and uses all
+of them, "error" stops, and "none" uses them silently. This argument
+occurs after ..., so the argument name must be matched exactly.}
 }
 \value{
 Returns an object of \code{\link{Pop-class}}
@@ -64,10 +121,25 @@ Returns an object of \code{\link{Pop-class}}
 This is a wrapper that combines the functionalities of
 \code{\link{randCross}} and \code{\link{selectInd}}. The
 purpose of this wrapper is to combine both selection and
-crossing in one function call that minimized the amount
+crossing in one function call that minimizes the amount
 of intermediate populations created. This reduces RAM usage
 and simplifies code writing. Note that this wrapper does not
 provide the full functionality of either function.
+}
+\details{
+When \code{restrInbr=TRUE}, parents are selected with
+\code{\link{selectOC}}, an approximation to optimal contribution
+selection that maximizes merit while restricting the expected
+increase in fixation. They are then crossed at random, exactly as
+when \code{restrInbr=FALSE}. See \code{\link{selectOC}} for the
+method, for how \code{inbrTarget} and \code{inbrType} set the
+target, and for how the restriction differs with
+\code{usePed=TRUE}.
+
+The method assumes every selected parent contributes equally to the
+next generation. Setting \code{nInd} when the simulation uses sexes
+only approximates this, because crosses must be between sexes, so a
+warning is given.
 }
 \examples{
 #Create founder haplotypes
@@ -85,4 +157,32 @@ pop = newPop(founderPop, simParam=SP)
 #Select 4 individuals and make 8 crosses
 pop2 = selectCross(pop, nInd=4, nCrosses=8, simParam=SP)
 
+#Select 4 individuals while restricting the increase in expected
+#fixation measured at the QTL, and make 8 crosses
+pop3 = selectCross(pop, nInd=4, nCrosses=8, restrInbr=TRUE,
+                   inbrTarget=0.5, useQtl=TRUE, simParam=SP)
+
 }
+\seealso{
+Other mating functions:
+\code{\link[=hybridCross]{hybridCross()}},
+\code{\link[=makeCross]{makeCross()}},
+\code{\link[=makeCross2]{makeCross2()}},
+\code{\link[=makeDH]{makeDH()}},
+\code{\link[=pedigreeCross]{pedigreeCross()}},
+\code{\link[=randCross]{randCross()}},
+\code{\link[=randCross2]{randCross2()}},
+\code{\link[=selectOP]{selectOP()}},
+\code{\link[=self]{self()}},
+\code{\link[=setPhenoGCA]{setPhenoGCA()}},
+\code{\link[=setPhenoProgTest]{setPhenoProgTest()}}
+
+Other selection functions:
+\code{\link[=selectFam]{selectFam()}},
+\code{\link[=selectInd]{selectInd()}},
+\code{\link[=selectOC]{selectOC()}},
+\code{\link[=selectOP]{selectOP()}},
+\code{\link[=selectWithinFam]{selectWithinFam()}}
+}
+\concept{mating functions}
+\concept{selection functions}

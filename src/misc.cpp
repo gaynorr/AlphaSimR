@@ -1,13 +1,6 @@
 // These functions may be called by R, but are not listed in the package namespace
 #include "alphasimr.h"
-
-std::bitset<8> toBits(unsigned char byte){
-  return std::bitset<8>(byte);
-}
-
-unsigned char toByte(std::bitset<8> bits){
-  return bits.to_ulong(); 
-}
+#include <cstring>
 
 // Calculates population variance
 //' @title Population variance
@@ -32,44 +25,93 @@ arma::mat popVarCpp(const arma::mat& X) {
   }
 }
 
-// Merges geno objects, i.e. fields containing cubes of unsigned char
+// Allocates the raw array that holds one chromosome of packed genotypes,
+// with the dimensions nBins by ploidy by nInd that the rest of the package
+// expects. The contents are left for the caller to write.
+Rcpp::RawVector newChrGeno(arma::uword nBins, arma::uword ploidy,
+                           arma::uword nInd){
+  Rcpp::RawVector out(Rcpp::no_init(nBins*ploidy*nInd));
+  out.attr("dim") = Rcpp::IntegerVector::create(int(nBins), int(ploidy),
+                                                int(nInd));
+  return out;
+}
+
+// Merges geno objects, i.e. lists of raw arrays holding packed genotypes.
+// The genotypes are read in place and copied once, straight into the arrays
+// that are returned. Returning an arma::field would copy the merged
+// genotypes a second time on the way out.
 // [[Rcpp::export]]
-arma::field<arma::Cube<unsigned char> > mergeGeno(
-    const arma::field<arma::Cube<unsigned char> >& x, 
-    const arma::field<arma::Cube<unsigned char> >& y){
-  arma::uword nChr = x.n_elem;
-  arma::field<arma::Cube<unsigned char> > z(nChr);
+Rcpp::List mergeGeno(const Rcpp::List& x, const Rcpp::List& y){
+  PackedGeno gx(x);
+  PackedGeno gy(y);
+  arma::uword nChr = gx.chrPtr.size();
+  if(gy.chrPtr.size()!=nChr){
+    Rcpp::stop("mergeGeno: the genotypes do not have the same chromosomes");
+  }
+  // An individual's genotypes are a contiguous run of nBins*ploidy bytes
+  // and individuals follow each other, so merging is two copies per
+  // chromosome
+  Rcpp::List z(nChr);
   for(arma::uword i=0; i<nChr; ++i){
-    z(i) = arma::join_slices(x(i),y(i));
+    if((gx.nBins[i]!=gy.nBins[i]) || (gx.ploidy!=gy.ploidy)){
+      Rcpp::stop("mergeGeno: the genotypes do not have the same chromosomes");
+    }
+    arma::uword xBytes = gx.nBins[i]*gx.ploidy*gx.nInd;
+    arma::uword yBytes = gy.nBins[i]*gy.ploidy*gy.nInd;
+    Rcpp::RawVector chrGeno = newChrGeno(gx.nBins[i], gx.ploidy,
+                                         gx.nInd+gy.nInd);
+    unsigned char* out = RAW(chrGeno);
+    if(xBytes>0){
+      std::memcpy(out, gx.chrPtr[i], xBytes);
+    }
+    if(yBytes>0){
+      std::memcpy(out+xBytes, gy.chrPtr[i], yBytes);
+    }
+    z[i] = chrGeno;
   }
   return z;
 }
 
-// Merges multiple geno objects contained a list of Class-Pop
+// Merges multiple geno objects contained a list of Class-Pop.
+// As in mergeGeno, each population's genotypes are read in place and
+// copied once into the arrays that are returned.
 // [[Rcpp::export]]
-arma::field<arma::Cube<unsigned char> > mergeMultGeno(Rcpp::List& popList,
-                                                      arma::uvec nInd,
-                                                      arma::uvec nBin,
-                                                      arma::uword ploidy){
-  arma::field<arma::Cube<unsigned char> > output(nBin.n_elem);
+Rcpp::List mergeMultGeno(Rcpp::List& popList,
+                         arma::uvec nInd,
+                         arma::uvec nBin,
+                         arma::uword ploidy){
+  arma::uword nChr = nBin.n_elem;
   arma::uword nTot = sum(nInd);
   arma::uword nPop = nInd.n_elem;
+  if(arma::uword(popList.size())!=nPop){
+    Rcpp::stop("mergeMultGeno: nInd must have one value per population");
+  }
   // Allocate output
-  for(arma::uword chr=0; chr<nBin.n_elem; ++chr){
-    output(chr).set_size(nBin(chr),ploidy,nTot);
+  Rcpp::List output(nChr);
+  std::vector<unsigned char*> outPtr(nChr);
+  for(arma::uword chr=0; chr<nChr; ++chr){
+    Rcpp::RawVector chrGeno = newChrGeno(nBin(chr), ploidy, nTot);
+    outPtr[chr] = RAW(chrGeno);
+    output[chr] = chrGeno;
   }
   // Add individual genotypes
-  arma::uword startInd=0, endInd=0;
+  arma::uword startInd=0;
   for(arma::uword i=0; i<nPop; ++i){
     if(nInd(i)>0){
-      endInd += nInd(i)-1;
       Rcpp::S4 pop = popList[i];
-      arma::field<arma::Cube<unsigned char> >geno = pop.slot("geno");
-      for(arma::uword chr=0; chr<nBin.n_elem; ++chr){
-        output(chr).slices(startInd,endInd) = geno(chr);
+      PackedGeno g(pop);
+      if(g.chrPtr.size()!=nChr || g.ploidy!=ploidy || g.nInd!=nInd(i)){
+        Rcpp::stop("mergeMultGeno: a population does not match the others");
+      }
+      for(arma::uword chr=0; chr<nChr; ++chr){
+        if(g.nBins[chr]!=nBin(chr)){
+          Rcpp::stop("mergeMultGeno: a population does not match the others");
+        }
+        arma::uword indBytes = nBin(chr)*ploidy;
+        std::memcpy(outPtr[chr]+indBytes*startInd, g.chrPtr[chr],
+                    indBytes*nInd(i));
       }
       startInd += nInd(i);
-      endInd = startInd;
     }
   }
   return output;
@@ -83,9 +125,12 @@ arma::Mat<int> mergeMultIntMat(const arma::field<arma::Mat<int> >& X,
   arma::Mat<int> output(sum(nRow),nCol);
   arma::uword start=0, end=0;
   for(arma::uword i=0; i<nRow.n_elem; i++){
-    if(nRow(i)>0){
-      end += nRow(i)-1;
+    // A block with no rows contributes nothing. Without this the assignment
+    // below would copy a zero-row matrix into a one-row span.
+    if(nRow(i)==0){
+      continue;
     }
+    end += nRow(i)-1;
     output.rows(start,end) = X(i);
     start += nRow(i);
     end = start;
@@ -106,6 +151,27 @@ arma::uword mapIndex(arma::uword i, arma::uword j,
   return (n*(n-1)/2) - (n-i)*((n-i)-1)/2 + j-i-1;
 }
 
+// The number of blocks used for nItem work items. Blocks are never empty,
+// and there is always at least one, so that a function allocating one
+// accumulator per block always has somewhere to put its results.
+arma::uword countBlocks(arma::uword nItem){
+  if(nItem<1){
+    return 1;
+  }
+  if(nItem<nWorkBlocks){
+    return nItem;
+  }
+  return nWorkBlocks;
+}
+
+// The first work item of a block. Called with block and block+1 to get the
+// half open range a block covers. Any remainder is spread over the blocks
+// instead of landing entirely on the last one.
+arma::uword blockStart(arma::uword nItem, arma::uword nBlock,
+                       arma::uword block){
+  return (nItem*block)/nBlock;
+}
+
 // Find row given mapping index
 // k = mapping index
 // n = dimension of matrix
@@ -121,90 +187,6 @@ arma::uword mapCol(const arma::uword& row, const arma::uword& k, const arma::uwo
   return k+row+1 - n*(n-1)/2 + (n-row)*((n-row)-1)/2;
 }
 
-
-// Randomly samples integers without replacement
-// n number of integers to return
-// N number of integers to sample from
-// Returns an integer vector of length n with values ranging from 0 to N-1
-// Uses Jeffrey Scott Vitter's Method D
-// [[Rcpp::export]]
-arma::uvec sampleInt(arma::uword n, arma::uword N){
-  arma::uvec output;
-  output.set_size(n);
-  if(n == 0){
-    return output;
-  }
-  double q, v, x, y1, y2;
-  arma::uword threshold = 13*n;
-  arma::uword S, limit, top, bottom;
-  arma::vec u(1,arma::fill::randu);
-  v = exp(log(u(0))/double(n));
-  q = double(N-n+1);
-  while((n>1) & (threshold<N)){
-    while(true){
-      while(true){
-        x = double(N)*(1-v);
-        S = floor(x);
-        if(double(S)<q){
-          break;
-        }
-        u.randu();
-        v = exp(log(u(0))/double(n));
-      }
-      u.randu();
-      y1 = exp(log(u(0)*double(N)/q)/double(n-1));
-      v = y1*(1-x/double(N))*(q/(q-double(S)));
-      if(v <= 1){
-        break;
-      }
-      y2 = 1;
-      top = N-1;
-      if((n-1) > S){
-        bottom = N-n;
-        limit = N-S;
-      }else{
-        bottom = N-S-1;
-        limit = N-n+1;
-      }
-      for(arma::uword i=N-1; i>=limit; --i)
-        y2 *= double(top)/double(bottom);
-      u.randu();
-      if((double(N)/(double(N)-x)) >= (y1*exp(log(y2)/double(n-1)))){
-        v = exp(log(u(0))/double(n-1));
-        break;
-      }
-      v = exp(log(u(0))/double(n));
-    }
-    output(n-1) = S+1;
-    N = N-S-1;
-    --n;
-    q = double(N-n+1);
-    threshold -= 13;
-  }
-  if(n > 1){
-    top = N-n;
-    while(n >= 2){
-      u.randu();
-      S = 0;
-      q = double(top)/double(N);
-      while(q > u(0)){
-        ++S;
-        --top;
-        --N;
-        q = (q*double(top))/double(N);
-      }
-      output(n-1) = S+1;
-      --N;
-      --n;
-    }
-    u.randu();
-    output(0) = floor(u(0)*N);
-  }else{
-    output(0) = floor(v*N);
-  }
-  return cumsum(output);
-}
-
 // Samples random pairs without replacement from all possible combinations
 // nLevel1 = number of levels for the first column
 // nLevel2 = number of levels for the second column
@@ -214,6 +196,8 @@ arma::uvec sampleInt(arma::uword n, arma::uword N){
 // Returns an integer matrix with the sampled levels for each column
 // Values in column 1 range from 1 to nLevel1
 // Values in column 2 range from 1 to nLevel2
+// Uses alphasimrRng::sampleInt(), which is seeded from R's RNG.
+// Not safe for use inside OpenMP.
 // [[Rcpp::export]]
 arma::umat sampAllComb(arma::uword nLevel1, arma::uword nLevel2, 
                        arma::uword n){
@@ -223,7 +207,8 @@ arma::umat sampAllComb(arma::uword nLevel1, arma::uword nLevel2,
     n -= N;
     ++fullComb;
   }
-  arma::uvec samples = sampleInt(n,N);
+  // Sample n combinations from the full set of size N
+  arma::uvec samples = alphasimrRng::sampleInt(n,N);
   // Calculate selected combinations
   arma::umat output(n,2);
   for(arma::uword  i=0; i<n; ++i){
@@ -252,6 +237,8 @@ arma::umat sampAllComb(arma::uword nLevel1, arma::uword nLevel2,
 // then only n%N combinations are sampled and the rest are systematically assigned
 // Returns an integer matrix with the sampled levels for each combination
 // Returned values range from 1 to nLevel
+// Uses alphasimrRng::sampleInt(), which is seeded from R's RNG.
+// Not safe for use inside OpenMP.
 // [[Rcpp::export]]
 arma::umat sampHalfDialComb(arma::uword nLevel, arma::uword n){
   arma::uword N = nLevel*(nLevel-1)/2;
@@ -260,7 +247,8 @@ arma::umat sampHalfDialComb(arma::uword nLevel, arma::uword n){
     n -= N;
     ++fullComb;
   }
-  arma::uvec samples = sampleInt(n,N);
+  // Sample n combinations from the full set of size N
+  arma::uvec samples = alphasimrRng::sampleInt(n,N);
   // Calculate selected combinations
   arma::umat output(n,2);
   for(arma::uword i=0; i<n; ++i){
@@ -287,26 +275,34 @@ arma::mat calcCoef(arma::mat& X, arma::mat& Y){
   return arma::solve(X,Y);
 }
 
-// Knuth's algorithm for sampling from a Poisson distribution
-arma::uword samplePoisson(double lambda){
-  double p=1,L=exp(-lambda);
-  arma::uword k=0;
-  arma::vec u(1);
-  do{
-    k++;
-    u.randu();
-    p *= u(0);
-  }while(p>L);
-  return k-1;
-}
-
 // n choose k recursive formula
 double choose(double n, double k){ 
   if(k==0) return 1;
   return (n*choose(n-1,k-1))/k;
 }
 
-// Gets the number of available threads
+//' @title Check if OpenMP is available
+//'
+//' @description Checks if OpenMP is available
+//'
+//' @return logical
+//'
+//' @seealso \code{vignette("parallelization", package="AlphaSimR")}
+//'  for setup details and \code{\link{getNumThreads}}.
+//'
+//' @examples
+//' isOpenMPAvailable()
+//' getNumThreads()
+//'
+//' @export
+// [[Rcpp::export]]
+bool isOpenMPAvailable(){
+#ifdef _OPENMP
+  return true;
+#endif
+  return false;
+}
+
 //' @title Number of available threads
 //'
 //' @description
@@ -315,7 +311,11 @@ double choose(double n, double k){
 //'
 //' @return integer
 //'
+//' @seealso \code{vignette("parallelization", package="AlphaSimR")}
+//'  for setup details and \code{\link{isOpenMPAvailable}}.
+//'
 //' @examples
+//' isOpenMPAvailable()
 //' getNumThreads()
 //'
 //' @export
@@ -326,4 +326,3 @@ int getNumThreads(){
 #endif
   return 1;
 }
-

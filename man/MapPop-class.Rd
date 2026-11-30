@@ -3,33 +3,34 @@
 \docType{class}
 \name{MapPop-class}
 \alias{MapPop-class}
+\alias{[,MapPop,ANY,ANY,ANY-method}
 \alias{[,MapPop-method}
 \alias{c,MapPop-method}
 \alias{isMapPop}
 \title{Raw population with genetic map}
 \usage{
-\S4method{[}{MapPop}(x, i)
+\S4method{[}{MapPop,ANY,ANY,ANY}(x, i)
 
 \S4method{c}{MapPop}(x, ...)
 
 isMapPop(x)
 }
 \arguments{
-\item{x}{a 'MapPop' object}
+\item{x}{a \code{MapPop} object}
 
 \item{i}{index of individuals}
 
-\item{...}{additional 'MapPop' objects}
+\item{...}{additional \code{MapPop} objects}
 }
 \description{
-Extends \code{\link{RawPop-class}} to add a genetic map.
+Extends \code{\link{RawPop-class}} with a genetic map.
 This is the first object created in a simulation. It is used
 for creating initial populations and setting traits in the
 \code{\link{SimParam}}.
 }
 \section{Methods (by generic)}{
 \itemize{
-\item \code{[}: Extract MapPop by index
+\item \code{x = MapPop[i = ANY, j = ANY, drop = ANY]}: Extract MapPop by index
 
 \item \code{c(MapPop)}: Combine multiple MapPops
 
@@ -47,5 +48,10 @@ for creating initial populations and setting traits in the
 \item{\code{centromere}}{vector of centromere positions}
 
 \item{\code{inbred}}{indicates whether the individuals are fully inbred}
+
+\item{\code{genLen}}{vector of chromosome genetic lengths in Morgans. A
+chromosome runs from position 0 to its genetic length, which can lie
+past its last locus. An empty vector means each chromosome ends at its
+last locus.}
 }}
 

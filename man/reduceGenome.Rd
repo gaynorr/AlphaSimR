@@ -10,13 +10,18 @@ reduceGenome(
   useFemale = TRUE,
   keepParents = TRUE,
   simRecomb = TRUE,
-  simParam = NULL
+  simParam = NULL,
+  nThreads = NULL
 )
 }
 \arguments{
 \item{pop}{an object of 'Pop' superclass}
 
-\item{nProgeny}{total number of progeny per individual}
+\item{nProgeny}{total number of progeny per individual. May be a
+single value for all individuals or a vector with values for each
+individual. A value of zero produces no progeny for that individual,
+and if no individual produces any the function returns an empty
+population.}
 
 \item{useFemale}{should female recombination rates be used.}
 
@@ -25,7 +30,12 @@ father.}
 
 \item{simRecomb}{should genetic recombination be modeled.}
 
-\item{simParam}{an object of 'SimParam' class}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 }
 \value{
 Returns an object of \code{\link{Pop-class}}

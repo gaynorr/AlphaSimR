@@ -10,11 +10,12 @@ mendelianSampling(
   mothers = NULL,
   fathers = NULL,
   use = "gv",
-  simParam = NULL
+  simParam = NULL,
+  nThreads = NULL
 )
 }
 \arguments{
-\item{pop}{\code{\link{Pop-class}} with individuals whose parent average
+\item{pop}{\code{\link{Pop-class}} with individuals whose Mendelian samplings
 will be calculated}
 
 \item{parents}{\code{\link{Pop-class}} with mothers and fathers of individuals
@@ -26,10 +27,15 @@ if \code{NULL} must provide \code{parents}}
 \item{fathers}{\code{\link{Pop-class}} with fathers of individuals in \code{pop};
 if \code{NULL} must provide \code{parents}}
 
-\item{use}{character, calculate using \code{"\link{gv}"}, \code{"\link{bv}"},
+\item{use}{character, calculate using \code{"\link{gv}"},
 \code{"\link{ebv}"}, or \code{"\link{pheno}"}}
 
-\item{simParam}{\code{\link{SimParam}} object}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 }
 \value{
 a matrix of Mendelian samplings with dimensions nInd by nTraits

@@ -4,7 +4,7 @@
 \alias{editGenome}
 \title{Edit genome}
 \usage{
-editGenome(pop, ind, chr, segSites, allele, simParam = NULL)
+editGenome(pop, ind, chr, segSites, allele, simParam = NULL, nThreads = NULL)
 }
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
@@ -19,7 +19,12 @@ match length of chr.}
 
 \item{allele}{either 0 or 1 for desired allele}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 }
 \value{
 Returns an object of \code{\link{Pop-class}}
@@ -27,7 +32,7 @@ Returns an object of \code{\link{Pop-class}}
 \description{
 Edits selected loci of selected individuals to a homozygous
 state for either the 1 or 0 allele. The gv slot is recalculated to
-reflect the any changes due to editing, but other slots remain the same.
+reflect any changes due to editing, but other slots remain the same.
 }
 \examples{
 #Create founder haplotypes

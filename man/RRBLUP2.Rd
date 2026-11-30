@@ -16,6 +16,7 @@ RRBLUP2(
   useEM = TRUE,
   tol = 1e-06,
   simParam = NULL,
+  nThreads = NULL,
   ...
 )
 }
@@ -49,44 +50,81 @@ the initial values are considered true.}
 
 \item{tol}{tolerance for EM algorithm convergence}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 
 \item{...}{additional arguments if using a function for
 traits}
 }
 \description{
-Fits an RR-BLUP model for genomic predictions. This implementation is
-meant for situations where \code{\link{RRBLUP}} is too slow. Note that
-RRBLUP2 is only faster in certain situations, see details below. Most
-users should use \code{\link{RRBLUP}}.
+This function is deprecated. Use \code{\link{RRBLUP}}, which takes known
+variance components as Vu and Ve or as an earlier fit in varComp.
+
+Fits the single trait model of \code{\link{RRBLUP}} with variance
+components estimated by the EM algorithm, or taken as given. See details.
 }
 \details{
-The RRBLUP2 function works best when the number of markers is not
-too large. This is because it solves the RR-BLUP problem by setting
-up and solving Henderson's mixed model equations. Solving these equations
-involves a square matrix with dimensions equal to the number of fixed
-effects plus the number of random effects (markers). Whereas the \code{\link{RRBLUP}}
-function solves the RR-BLUP problem using the EMMA approach. This approach involves
-a square matrix with dimensions equal to the number of phenotypic records. This means
-that the RRBLUP2 function uses less memory than RRBLUP when the number of markers
-is approximately equal to or smaller than the number of phenotypic records.
+\subsection{The model}{
+The model is the single trait ridge regression model of
+\insertCite{whittaker2000Marker;textual}{AlphaSimR}, applied to
+genome-wide markers by
+\insertCite{meuwissen2001Prediction;textual}{AlphaSimR},
+\deqn{y = X\beta + Mu + e,}
+where y holds the records, X is the design matrix of the fixed effects,
+formed from the levels of the population's fixEff slot, M holds the
+marker dosages, \eqn{u \sim N(0, I\sigma^2_u)} the marker effects and
+\eqn{e \sim N(0, I\sigma^2_e)} the errors. The marker effects are the BLUPs
+\insertCite{henderson1975Best}{AlphaSimR} given the variance components.
+When useEM is TRUE, the variance components are estimated by EM-REML
+\insertCite{dempster1977Maximum,patterson1971Recovery}{AlphaSimR},
+starting from Vu and Ve and iterating until the change is below tol or
+maxIter is reached. When useEM is FALSE, Vu and Ve are taken as the true
+values. Only one trait can be modeled.
+}
 
-The RRBLUP2 function is not recommend for cases where the variance components are
-unknown. This is uses the EM algorithm to solve for unknown variance components,
-which is generally considerably slower than the EMMA approach of \code{\link{RRBLUP}}.
-The number of iterations for the EM algorithm is set by maxIter. The default value
-is typically too small for convergence. When the algorithm fails to converge a
-warning is displayed, but results are given for the last iteration. These results may
-be "good enough". However we make no claim to this effect, because we can not generalize
-to all possible use cases.
+\subsection{Replacing it}{
+RRBLUP2 was for retraining a model cheaply when the variance components
+are already known. \code{\link{RRBLUP}} now does the same: called with Vu
+and Ve, or with an earlier fit as varComp, estVarComp FALSE and solver
+"direct", it solves the mixed model equations directly and gives the same
+result, to rounding, as RRBLUP2 with useEM FALSE. With solver "cg" it
+does so for several traits as well.
 
-The RRBLUP2 function can quickly solve the mixed model equations without estimating variance
-components. The variance components are set by defining Vu and Ve. Estimation of components
-is suppressed by setting useEM to false. This may be useful if the model is being retrained
-multiple times during the simulation. You could run \code{\link{RRBLUP}} function the first
-time the model is trained, and then use the variance components from this output for all
-future runs with the RRBLUP2 functions. Again, we can make no claim to the general robustness
-of this approach.
+When the variance components are unknown, use \code{\link{RRBLUP}}
+without them. RRBLUP2 estimates them with the EM algorithm, which is
+generally far slower than the spectral REML approach of
+\code{\link{RRBLUP}}, and its default maxIter is typically too small for
+convergence. When the algorithm fails to converge a warning is displayed
+and the last iteration is returned.
+}
+
+\subsection{How the model is solved}{
+There are two ways to solve this model with the variance components
+fixed, and RRBLUP2, like \code{\link{RRBLUP}} given Vu and Ve, uses
+whichever is cheaper.
+
+Henderson's mixed model equations work with a square matrix whose
+dimensions are the number of fixed effects plus the number of markers.
+Written on the records instead, the model works with a square matrix whose
+dimensions are the number of records, which is the same shape the EMMA
+approach of \code{\link{RRBLUP}} works with. The two give the same answer.
+The cost of each is the cost of the other with the number of records and
+the number of markers exchanged, so the smaller of those two numbers names
+the cheaper method, and the crossover sits where they are equal. Memory
+crosses over at the same place.
+
+Estimating variance components needs a quantity that only Henderson's
+equations supply, so useEM = TRUE always uses the marker side, and there
+the old advice holds: it works best when the markers do not greatly
+outnumber the records. With useEM = FALSE the choice is free and the
+cheaper method is taken, so more markers than records is no longer a
+problem. \code{\link{RRBLUPMemUse}} takes a useEM argument for this reason
+and will tell you what either choice costs.
+}
 }
 \examples{
 #Create founder haplotypes
@@ -102,11 +140,16 @@ SP$addSnpChip(10)
 #Create population
 pop = newPop(founderPop, simParam=SP)
 
-#Run GS model and set EBV
-ans = RRBLUP2(pop, simParam=SP)
+#Run GS model, then refit with its variance components held fixed,
+#which replaces RRBLUP2 with useEM=FALSE
+ans = RRBLUP(pop, simParam=SP)
+ans = RRBLUP(pop, Vu=ans@Vu, Ve=ans@Ve, estVarComp=FALSE, simParam=SP)
 pop = setEBV(pop, ans, simParam=SP)
 
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 
+}
+\references{
+\insertAllCited{}
 }

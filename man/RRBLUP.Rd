@@ -12,14 +12,21 @@ RRBLUP(
   useQtl = FALSE,
   maxIter = 1000L,
   simParam = NULL,
-  ...
+  nThreads = NULL,
+  ...,
+  solver = c("cg", "direct"),
+  Vu = NULL,
+  Ve = NULL,
+  varComp = NULL,
+  estVarComp = TRUE
 )
 }
 \arguments{
 \item{pop}{a \code{\link{Pop-class}} to serve as the training population}
 
 \item{traits}{an integer indicating the trait or traits to model, a vector of trait names,
-or a function of the traits returning a single value.}
+or a function of the traits returning a single value. More than one trait
+gives a multiple trait model. See details.}
 
 \item{use}{train model using phenotypes "pheno", genetic values "gv",
 estimated breeding values "ebv", breeding values "bv", or randomly "rand"}
@@ -31,16 +38,166 @@ to use}
 If TRUE, snpChip specifies which trait's QTL to use, and thus these
 QTL may not match the QTL underlying the phenotype supplied in traits.}
 
-\item{maxIter}{maximum number of iterations. Only used
-when number of traits is greater than 1.}
+\item{maxIter}{maximum number of iterations. With solver "cg", it limits
+the iterations of the conjugate gradient solver. Otherwise it is only used
+when the number of traits is greater than 1, and limits the iterations of
+the REML fit of the multiple trait model.}
 
-\item{simParam}{an object of \code{\link{SimParam}}}
+\item{simParam}{an object of class \code{\link{SimParam}}. If
+\code{NULL}, the function uses the object named \code{SP} from the
+global environment.}
+
+\item{nThreads}{number of threads to use if OpenMP is available.
+If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 
 \item{...}{additional arguments if using a function for
 traits}
+
+\item{solver}{how the model is solved. The default, "cg", solves it by
+preconditioned conjugate gradient, which needs far less memory, and
+estimates the variance components by REML with Monte Carlo traces.
+"direct" fits it directly, from an eigendecomposition of the markers or
+the records, gives the exact REML estimates, and is the faster when the
+records far outnumber the markers. See details.}
+
+\item{Vu}{marker effect variance, or for several traits the covariance
+matrix of the marker effects among traits. Supplied with Ve, it is the
+value REML starts from, or with estVarComp FALSE the value held fixed. If
+value is NULL, REML uses its own starting values. See details.}
+
+\item{Ve}{error variance, or for several traits the covariance matrix of
+the errors among traits, which must be positive definite. It is supplied
+together with Vu; see Vu.}
+
+\item{varComp}{an earlier fit of this model, from which Vu and Ve are
+taken in place of supplying them. Not used together with Vu and Ve. The
+fit must be of RRBLUP or RRBLUP2, to the same number of traits, on the
+same markers. See Vu, estVarComp and the genomic selection vignette.}
+
+\item{estVarComp}{should the variance components be estimated by REML?
+TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
+when they are supplied. FALSE holds the supplied values fixed and solves
+only for the marker effects, so they must be supplied. See details.}
 }
 \description{
-Fits an RR-BLUP model for genomic predictions.
+Fits an additive ridge regression BLUP (RR-BLUP) model for genomic
+prediction. One trait is fitted with a single trait model and several
+traits with a multiple trait model; see details for both.
+}
+\details{
+\subsection{The model}{
+The model is the ridge regression model of
+\insertCite{whittaker2000Marker;textual}{AlphaSimR}, applied to
+genome-wide markers by
+\insertCite{meuwissen2001Prediction;textual}{AlphaSimR},
+\deqn{y = X\beta + Mu + e,}
+where y holds the records, X is the design matrix of the fixed effects,
+formed from the levels of the population's fixEff slot, M holds the
+marker dosages, u the marker effects and e the errors. The marker effects
+are the BLUPs \insertCite{henderson1975Best}{AlphaSimR} given variance
+components estimated by REML
+\insertCite{patterson1971Recovery}{AlphaSimR}. The estimated breeding
+values and genetic values use the same marker effects and differ only in
+their intercepts.
+}
+
+\subsection{One trait}{
+When traits gives a single trait, or is a function returning a single
+value, \eqn{u \sim N(0, I\sigma^2_u)} and \eqn{e \sim N(0, I\sigma^2_e)}.
+With solver "direct", REML is reduced to a one dimensional search over the
+ratio of the two variances using the spectral approach of FaST-LMM
+\insertCite{lippert2011FaST}{AlphaSimR}. One eigendecomposition, of
+whichever of the marker and record cross products is smaller, supplies
+the likelihood, the fixed effects and the marker effects, so the model is
+fitted without iteration and maxIter is not used. With solver "cg" it is
+fitted as described under conjugate gradient below.
+}
+
+\subsection{Several traits}{
+When traits gives more than one trait, the traits are fitted together as a
+multiple trait model. The effects of each marker on the traits have an
+unstructured covariance matrix \eqn{V_u}, the errors of each record have an
+unstructured covariance matrix \eqn{V_e}, and markers and records are
+independent of each other. With solver "direct", these matrices are estimated
+by REML using the
+algorithm of \insertCite{zhou2014Efficient;textual}{AlphaSimR}, which
+rotates the records by an eigendecomposition of the markers and the traits
+by a transformation that diagonalizes \eqn{V_u} and \eqn{V_e} together, so
+that each evaluation of the likelihood costs time linear in the number of
+records. Starting values come from single trait fits, and the estimates
+are refined by EM steps followed by Newton steps using the average
+information matrix \insertCite{gilmour1995Average}{AlphaSimR}, for at most
+maxIter iterations. The Vu and Ve slots of the result hold the two
+covariance matrices.
+}
+
+\subsection{Conjugate gradient}{
+With solver "cg", the default, the model is fitted fast and in little
+memory, also on training populations too large to fit directly. It fits
+the same model as solver "direct" does.
+The mixed model equations are then solved by preconditioned conjugate gradient,
+iterating over the genotypes rather than over a stored coefficient matrix
+\insertCite{stranden1999Solving}{AlphaSimR}. Neither the coefficient
+matrix nor a numeric copy of the genotypes is formed, so memory use stays
+close to the size of the genotypes, and the iteration is shared across
+nThreads.
+
+The preconditioner deflates the largest eigenvalues of the equations,
+without first scaling them by their diagonal, which took more iterations
+than no scaling at all on breeding populations. Relationships between
+individuals, above all the family structure of a breeding program, give
+the equations a few hundred to a few thousand eigenvalues far above the
+rest, and those set how many iterations conjugate gradient takes, as found
+for single-step SNP-BLUP \insertCite{vandenplas2018Deflated}{AlphaSimR}.
+Their eigenvectors are
+estimated from the genotypes of a subset of the records, evenly spaced
+through the population so that no random numbers are drawn, and the
+preconditioner moves the eigenvalues down to the level of the rest. This is
+the preconditioner of \insertCite{frangella2023Randomized;textual}{AlphaSimR},
+which estimates the eigenvectors from a random sketch instead. It changes
+how quickly the iteration converges, not the solution it converges to.
+
+For several traits, every trait must be recorded on every individual, and
+the effects of every trait are solved for together as one system.
+
+The model is fitted as \code{\link{RRBLUP_D}} fits its own with solver
+"cg", with a single additive term. Unless they are held fixed, the
+variance components are estimated by average information REML on every
+record, with every solve done by conjugate gradient. The traces REML needs
+are estimated by Monte Carlo from five sets of records simulated from the
+model, drawn once per fit from the simulation's random numbers, so a fit
+is repeated exactly by \code{set.seed}, whatever nThreads is. The
+estimates carry the Monte Carlo error of five samples, but the predictions
+barely do: on 5,000 to 50,000 records with 4,000 markers, and 5,000 with
+20,000, the estimated breeding values correlated with those of the
+direct fit above 0.99999. Solver "direct" is the faster when the records far
+outnumber the markers, as they do with 4,000 markers and 50,000 records,
+where it took 9 seconds and solver "cg" 14, but its memory grows with
+the square of the smaller of the two.
+
+The variance components can instead be estimated on a subset of the
+records, which costs less time on a large training population: fit the
+model to the subset, and then to every record with that fit as varComp
+and estVarComp FALSE.
+}
+
+\subsection{Starting from an earlier fit}{
+A model refitted to a population much like the one it was last fitted to,
+such as the next cycle of a breeding program, can be given the earlier
+fit as varComp, or its Vu and Ve. With estVarComp TRUE, the default, REML
+starts from those values instead of its own, and reaches the same
+estimates. With solver "direct" the REML of one trait searches over the ratio
+of the two variances and takes no starting value, so there the values are
+not used for one trait.
+
+With estVarComp FALSE the values are held fixed, and only the marker
+effects are solved for. With solver "cg" the solve is by conjugate
+gradient, for any number of traits. With solver "direct" the mixed model
+equations of one trait are solved directly, written on whichever of the
+markers and the records is the smaller, so the result is exact rather
+than to the tolerance of an iterative solver. This takes the place of
+\code{\link{RRBLUP2}} with useEM FALSE, which is deprecated.
+}
 }
 \examples{
 #Create founder haplotypes
@@ -63,4 +220,18 @@ pop = setEBV(pop, ans, simParam=SP)
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 
+#Run GS model directly
+ans = RRBLUP(pop, solver="direct", simParam=SP)
+
+#Refit by conjugate gradient with the variance components of that fit
+#held fixed
+ans = RRBLUP(pop, varComp=ans, estVarComp=FALSE, simParam=SP)
+
+#Refit directly with the same variance components held fixed
+ans = RRBLUP(pop, solver="direct", varComp=ans, estVarComp=FALSE,
+             simParam=SP)
+
+}
+\references{
+\insertAllCited{}
 }

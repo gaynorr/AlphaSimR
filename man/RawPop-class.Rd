@@ -3,13 +3,14 @@
 \docType{class}
 \name{RawPop-class}
 \alias{RawPop-class}
+\alias{[,RawPop,ANY,ANY,ANY-method}
 \alias{[,RawPop-method}
 \alias{c,RawPop-method}
 \alias{show,RawPop-method}
 \alias{isRawPop}
 \title{Raw Population}
 \usage{
-\S4method{[}{RawPop}(x, i)
+\S4method{[}{RawPop,ANY,ANY,ANY}(x, i)
 
 \S4method{c}{RawPop}(x, ...)
 
@@ -18,20 +19,20 @@
 isRawPop(x)
 }
 \arguments{
-\item{x}{a 'RawPop' object}
+\item{x}{a \code{RawPop} object}
 
 \item{i}{index of individuals}
 
-\item{...}{additional 'RawPop' objects}
+\item{...}{additional \code{RawPop} objects}
 
-\item{object}{a 'RawPop' object}
+\item{object}{a \code{RawPop} object}
 }
 \description{
 The raw population class contains only genotype data.
 }
 \section{Methods (by generic)}{
 \itemize{
-\item \code{[}: Extract RawPop by index
+\item \code{x = RawPop[i = ANY, j = ANY, drop = ANY]}: Extract RawPop by index
 
 \item \code{c(RawPop)}: Combine multiple RawPops
 
@@ -54,8 +55,8 @@ The raw population class contains only genotype data.
 
 \item{\code{nLoci}}{number of loci per chromosome}
 
-\item{\code{geno}}{list of nChr length containing chromosome genotypes.
+\item{\code{geno}}{list of \code{nChr} length containing chromosome genotypes.
 Each element is a three dimensional array of raw values.
-The array dimensions are nLoci by ploidy by nInd.}
+The array dimensions are \code{nLoci} by \code{ploidy} by \code{nInd}.}
 }}
 

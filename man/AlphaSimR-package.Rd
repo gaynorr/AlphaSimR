@@ -21,7 +21,7 @@ demographic history [Chen et al. (2009) <doi:10.1101/gr.083634.108>].
 
 Please see the introductory vignette for instructions for using this package.
 The vignette can be viewed using the following command:
-\code{vignette("intro",package="AlphaSimR")}
+\code{vignette("AlphaSimR",package="AlphaSimR")}
 }
 \seealso{
 Useful links:
@@ -35,6 +35,11 @@ Useful links:
 \author{
 \strong{Maintainer}: Chris Gaynor \email{gaynor.robert@hotmail.com} (\href{https://orcid.org/0000-0003-0558-6656}{ORCID})
 
+Authors:
+\itemize{
+  \item Chris Gaynor \email{gaynor.robert@hotmail.com} (\href{https://orcid.org/0000-0003-0558-6656}{ORCID})
+}
+
 Other contributors:
 \itemize{
   \item Gregor Gorjanc (\href{https://orcid.org/0000-0001-8008-2787}{ORCID}) [contributor]
@@ -46,6 +51,10 @@ Other contributors:
   \item Philip Greenspoon (\href{https://orcid.org/0000-0001-6284-7248}{ORCID}) [contributor]
   \item Ros Craddock (\href{https://orcid.org/0009-0004-1578-1580}{ORCID}) [contributor]
   \item Jana Obsteter (\href{https://orcid.org/0000-0003-1511-3916}{ORCID}) [contributor]
+  \item Masoud Ghaderi (\href{https://orcid.org/0000-0002-7656-2718}{ORCID}) [contributor]
+  \item Daniel Ariza Suarez (\href{https://orcid.org/0000-0002-1871-3514}{ORCID}) [contributor]
+  \item Chen-Yang Su [contributor]
+  \item Gary Chen (Author of the bundled MaCS software, see LICENSE.note) [contributor, copyright holder]
 }
 
 }
