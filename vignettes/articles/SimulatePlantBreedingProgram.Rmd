@@ -32,7 +32,7 @@ some intermediate steps provide invalid code, so you shouldn't run code
 for the intermediate steps. Only run the final, complete code.
 
 Step 7 then extends the simulation into the form most simulation studies
-take: a burn-in period, alternative scenarios run from the same burn-in,
+take: a burn-in period, alternative scenarios run in the years after it,
 and replicates, with the results collected for comparison.
 
 ## 1. Translate program description to code
@@ -319,11 +319,10 @@ have.
 - A **burn-in**: a period of breeding under the current program before
   the alternatives begin. The founders produced by `runMacs` have never
   been selected, so the first years of any program are atypical. The
-  burn-in puts the program into a realistic state, and starting every
-  scenario from the same burn-in means the scenarios differ only in what
-  happens afterward.
+  burn-in puts the program into a realistic state before the scenarios
+  start to differ.
 - **Scenarios**: the alternative programs being compared, each run
-  forward from the end of the burn-in.
+  forward for a number of future years after the burn-in.
 - **Replicates**: independent repeats of the whole process, each with
   new founders and a new burn-in. A simulation is a random draw, so a
   difference between scenarios means nothing until you know how much it
@@ -340,206 +339,211 @@ accuracy in Stage 2. Keeping the number of plots equal is what makes
 this a fair comparison: an alternative that simply tested more material
 would win by spending more.
 
-### A function for one year
+### Burn-in and future years within replicates
 
-When the same program is run under several settings, it is easier to
-keep the populations in a list and write the year as a function. The
-function below advances every stage by one year, exactly as the loop
-above does, with the number of crosses and the number of Stage 2 plots
-as arguments. It also returns the number of plots used, so that the cost
-of each scenario is recorded rather than assumed.
+The code below follows the layout used in the example simulations that
+accompany Bančič et al. (2025), [Plant breeding simulations with
+AlphaSimR](https://doi.org/10.1002/csc2.21312). Each replicate creates
+new founders, fills the pipeline as in step 4, and then runs two loops
+over years: a burn-in of 10 years under the current program, followed by
+10 future years under the scenario's program. The two loops advance the
+stages exactly as the loop in step 5 does, and the only difference
+between them is the number of crosses and the number of Stage 2 plots.
+Results for each year are stored in a data frame called `output`, with
+one row per year, and the data frame for each replicate is added to a
+list called `results`.
 
 ```{r}
 library(AlphaSimR)
-
-runYear = function(prog, nCrosses, nRepStage2){
-  # Year 5 (Stage 3)
-  prog$Stage3 = selectInd(prog$Stage2, nInd=10)
-  prog$Stage3 = setPheno(prog$Stage3, reps=8, varE=4)
-
-  # Year 4 (Stage 2)
-  prog$Stage2 = selectInd(prog$Stage1, nInd=50)
-  prog$Stage2 = setPheno(prog$Stage2, reps=nRepStage2, varE=4)
-
-  # Year 3 (Stage 1)
-  prog$Stage1 = setPheno(prog$Seedlings, reps=1, varE=4)
-
-  # Year 2 (Seedlings)
-  prog$Seedlings = prog$F1
-
-  # Year 1 (Crossing)
-  prog$F1 = randCross(c(prog$Stage3, prog$Stage2),
-                      nCrosses=nCrosses, nProgeny=10)
-
-  # Plots used this year across the three yield trial stages
-  prog$nPlots = nInd(prog$Stage1) +
-    nRepStage2*nInd(prog$Stage2) +
-    8*nInd(prog$Stage3)
-  return(prog)
-}
-```
-
-The functions called inside `runYear` find the simulation parameters by
-looking for an object called `SP` in the global environment, so `SP`
-must be created there, as it is below, or passed to each function
-through its `simParam` argument.
-
-### Scenarios within replicates
-
-Each replicate creates new founders, fills the pipeline, runs a burn-in
-of 10 years under the current program, and then runs each scenario for
-10 more years from the state the burn-in left. The results are collected
-as one row per replicate, scenario and year, which is the most
-convenient form for summarizing and plotting later. Year 0 records the
-end of the burn-in, which every scenario in a replicate shares.
-
-```{r}
 set.seed(1234)
 
+## Global parameters
 nReps = 5
 nBurnin = 10
 nFuture = 10
-scenarios = list(
-  Current = list(nCrosses=100, nRepStage2=4),
-  Alternative = list(nCrosses=80, nRepStage2=8)
-)
+nCycles = nBurnin + nFuture
 
 results = list()
-for(rep in 1:nReps){
-  ## New founders and simulation parameters for each replicate
-  founderPop = runMacs(nInd=60, nChr=4, segSites=1000)
-  SP = SimParam$
-    new(founderPop)$
-    addTraitA(1000)
-
-  ## Fill breeding program pipeline, as in step 4
-  Parents = newPop(founderPop)
-  prog = list()
-
-  # Year 5 (Stage 3)
-  Stage1 = setPheno(randCross(Parents, nCrosses=100, nProgeny=10),
-                    reps=1, varE=4)
-  Stage2 = setPheno(selectInd(Stage1, nInd=50), reps=4, varE=4)
-  prog$Stage3 = setPheno(selectInd(Stage2, nInd=10), reps=8, varE=4)
-
-  # Year 4 (Stage 2)
-  Stage1 = setPheno(randCross(Parents, nCrosses=100, nProgeny=10),
-                    reps=1, varE=4)
-  prog$Stage2 = setPheno(selectInd(Stage1, nInd=50), reps=4, varE=4)
-
-  # Year 3 (Stage 1)
-  prog$Stage1 = setPheno(randCross(Parents, nCrosses=100, nProgeny=10),
-                         reps=1, varE=4)
-
-  # Year 2 (Seedlings)
-  prog$Seedlings = randCross(Parents, nCrosses=100, nProgeny=10)
-
-  # Year 1 (Crossing)
-  prog$F1 = randCross(Parents, nCrosses=100, nProgeny=10)
-
-  ## Burn-in under the current program
-  for(year in 1:nBurnin){
-    prog = runYear(prog, nCrosses=100, nRepStage2=4)
+for(scenarioName in c("Current", "Alternative")){
+  ## Settings used in the future years
+  if(scenarioName == "Current"){
+    nCrosses = 100
+    nRepStage2 = 4
+  }else{
+    nCrosses = 80
+    nRepStage2 = 8
   }
-  burnin = prog
 
-  ## Run each scenario forward from the same burn-in
-  for(scenario in names(scenarios)){
-    prog = burnin
-    settings = scenarios[[scenario]]
-    for(year in 0:nFuture){
-      if(year > 0){
-        prog = runYear(prog, nCrosses=settings$nCrosses,
-                       nRepStage2=settings$nRepStage2)
-      }
-      results[[length(results) + 1]] = data.frame(
-        rep = rep,
-        scenario = scenario,
-        year = year,
-        meanG = unname(meanG(prog$Stage1)),
-        varG = c(varG(prog$Stage1)),
-        nPlots = if(year > 0) prog$nPlots else NA
-      )
+  for(REP in 1:nReps){
+    ## Data frame for this replicate's results
+    output = data.frame(year = 1:nCycles,
+                        rep = REP,
+                        scenario = scenarioName,
+                        meanG = numeric(nCycles),
+                        varG = numeric(nCycles))
+
+    ## Create founder haplotypes
+    founderPop = runMacs(nInd=60, nChr=4, segSites=1000)
+
+    ## Set simulation parameters
+    SP = SimParam$
+      new(founderPop)$
+      addTraitA(1000)
+
+    ## Fill breeding program pipeline
+    Parents = newPop(founderPop)
+
+    # Year 5 (Stage 3)
+    F1 = randCross(Parents, nCrosses=100, nProgeny=10)
+    Seedlings = F1
+    Stage1 = setPheno(Seedlings, reps=1, varE=4)
+    Stage2 = selectInd(Stage1, nInd=50)
+    Stage2 = setPheno(Stage2, reps=4, varE=4)
+    Stage3 = selectInd(Stage2, nInd=10)
+    Stage3 = setPheno(Stage3, reps=8, varE=4)
+
+    # Year 4 (Stage 2)
+    F1 = randCross(Parents, nCrosses=100, nProgeny=10)
+    Seedlings = F1
+    Stage1 = setPheno(Seedlings, reps=1, varE=4)
+    Stage2 = selectInd(Stage1, nInd=50)
+    Stage2 = setPheno(Stage2, reps=4, varE=4)
+
+    # Year 3 (Stage 1)
+    F1 = randCross(Parents, nCrosses=100, nProgeny=10)
+    Seedlings = F1
+    Stage1 = setPheno(Seedlings, reps=1, varE=4)
+
+    # Year 2 (Seedlings)
+    F1 = randCross(Parents, nCrosses=100, nProgeny=10)
+    Seedlings = F1
+
+    # Year 1 (Crossing)
+    F1 = randCross(Parents, nCrosses=100, nProgeny=10)
+
+    ## Burn-in years under the current program
+    for(year in 1:nBurnin){
+      # Year 5 (Stage 3)
+      Stage3 = selectInd(Stage2, nInd=10)
+      Stage3 = setPheno(Stage3, reps=8, varE=4)
+
+      # Year 4 (Stage 2)
+      Stage2 = selectInd(Stage1, nInd=50)
+      Stage2 = setPheno(Stage2, reps=4, varE=4)
+
+      # Year 3 (Stage 1)
+      Stage1 = setPheno(Seedlings, reps=1, varE=4)
+
+      # Year 2 (Seedlings)
+      Seedlings = F1
+
+      # Year 1 (Crossing)
+      Parents = c(Stage3, Stage2)
+      F1 = randCross(Parents, nCrosses=100, nProgeny=10)
+
+      # Report mean and variance
+      output$meanG[year] = meanG(Stage1)
+      output$varG[year] = varG(Stage1)
     }
+
+    ## Future years under the scenario's program
+    for(year in (nBurnin+1):nCycles){
+      # Year 5 (Stage 3)
+      Stage3 = selectInd(Stage2, nInd=10)
+      Stage3 = setPheno(Stage3, reps=8, varE=4)
+
+      # Year 4 (Stage 2)
+      Stage2 = selectInd(Stage1, nInd=50)
+      Stage2 = setPheno(Stage2, reps=nRepStage2, varE=4)
+
+      # Year 3 (Stage 1)
+      Stage1 = setPheno(Seedlings, reps=1, varE=4)
+
+      # Year 2 (Seedlings)
+      Seedlings = F1
+
+      # Year 1 (Crossing)
+      Parents = c(Stage3, Stage2)
+      F1 = randCross(Parents, nCrosses=nCrosses, nProgeny=10)
+
+      # Report mean and variance
+      output$meanG[year] = meanG(Stage1)
+      output$varG[year] = varG(Stage1)
+    }
+
+    ## Save this replicate's results
+    results = append(results, list(output))
   }
 }
 results = do.call(rbind, results)
 head(results)
 ```
 
-Copying `burnin` into `prog` before each scenario works because
-populations are ordinary R objects: changing `prog` leaves `burnin`
-untouched. `SP` is different. It is an R6 object with reference
-semantics, so every scenario shares the same one, and anything a
-scenario changes in it, such as the error variance set with
-`SP$setVarE()`, carries over into the scenarios run after it. Sharing it
-is safe here because no scenario changes it; the only state it
-accumulates is the counter used to assign IDs, which keeps IDs unique
-across scenarios. When scenarios do change the simulation parameters, or
-when they are run as separate jobs, save the burn-in to a file and have
-each scenario load its own copy.
-
-```{r eval=FALSE}
-# At the end of the burn-in
-saveRDS(list(prog=prog, SP=SP), paste0("burnin_", rep, ".rds"))
-
-# At the start of each scenario
-burnin = readRDS(paste0("burnin_", rep, ".rds"))
-prog = burnin$prog
-SP = burnin$SP
-```
+In a real study, this code is usually split into scripts that are run
+with `source`, as described under Miscellaneous comments below. The
+companion code for the paper keeps the global parameters, the creation
+of founders, the filling of the pipeline and the advancing of one year
+in separate scripts, and each scenario has its own main script that
+sources them. Both year loops then call the same script for advancing a
+year, and each scenario saves its `results` to a file with `saveRDS`, so
+that the scenarios can be run as separate jobs and combined afterward.
 
 ### Summarize the results
 
-First, check that the scenarios really did cost the same. The years just
-after the burn-in are a transition, because the pipeline still holds
-material from the old program, so look at the last year.
-
-```{r}
-aggregate(nPlots ~ scenario, data=results[results$year == nFuture, ],
-          FUN=mean)
-```
-
-Genetic gain is measured from the end of the burn-in, so the starting
-level of each replicate, which varies with its founders, drops out. The
-two scenarios match for the first two years, because Stage 1 then still
-holds clones from crosses made during the burn-in.
+Average the replicates within each scenario and year, and plot the mean
+and variance of genetic values in Stage 1 over the whole simulation. The
+dotted line marks the end of the burn-in. The two scenarios run the same
+program until then, so any difference before it is only random
+variation between replicates.
 
 ```{r fig.width=6, fig.height=4.5}
-start = results[results$year == 0, c("rep", "scenario", "meanG")]
-names(start)[3] = "startG"
-results = merge(results, start)
-results$gain = results$meanG - results$startG
+avg = aggregate(cbind(meanG, varG) ~ scenario + year, data=results,
+                FUN=mean)
 
-avgGain = aggregate(gain ~ scenario + year, data=results, FUN=mean)
-plot(gain ~ year, data=avgGain[avgGain$scenario == "Current", ],
-     type="l", ylim=range(avgGain$gain), xlab="Year after burn-in",
-     ylab="Gain in mean genetic value", main="Stage 1")
-lines(gain ~ year, data=avgGain[avgGain$scenario == "Alternative", ],
-      lty=2)
-legend("bottomright", legend=c("Current", "Alternative"), lty=1:2)
+plot(meanG ~ year, data=avg[avg$scenario == "Current", ],
+     type="l", ylim=range(avg$meanG), xlab="Year", ylab="Mean",
+     main="Mean Stage 1")
+lines(meanG ~ year, data=avg[avg$scenario == "Alternative", ], lty=2)
+abline(v=nBurnin, lty=3)
+legend("topleft", legend=c("Current", "Alternative"), lty=1:2)
+
+plot(varG ~ year, data=avg[avg$scenario == "Current", ],
+     type="l", ylim=range(avg$varG), xlab="Year", ylab="Variance",
+     main="Variance Stage 1")
+lines(varG ~ year, data=avg[avg$scenario == "Alternative", ], lty=2)
+abline(v=nBurnin, lty=3)
+legend("topright", legend=c("Current", "Alternative"), lty=1:2)
 ```
 
-The scenarios in each replicate share a burn-in, so compare them within
-replicates. Taking the difference in final gain for each replicate and
-summarizing those differences removes the variation that comes from the
-founders and gives a much more precise comparison than the two averages
-alone.
+To compare the scenarios, measure each replicate's gain over the future
+years, from the end of the burn-in to the final year. This removes the
+part of the variation between replicates that comes from the burn-in.
+The mean and its standard error for each scenario then show whether the
+difference between them is larger than the variation between
+replicates.
 
 ```{r}
-final = results[results$year == nFuture, ]
-final = final[order(final$rep), ]
-diffGain = final$gain[final$scenario == "Alternative"] -
-  final$gain[final$scenario == "Current"]
-c(mean=mean(diffGain), se=sd(diffGain)/sqrt(nReps))
+burnin = results[results$year == nBurnin, ]
+final = results[results$year == nCycles, ]
+final$gain = final$meanG - burnin$meanG
+aggregate(gain ~ scenario, data=final,
+          FUN=function(x) c(mean=mean(x), se=sd(x)/sqrt(length(x))))
 ```
 
 Five replicates keep this article quick to build, but they are too few
 for a reliable conclusion. A real study would use enough replicates for
-the standard error of the difference to be small next to the difference
-itself, and would look at the genetic variance in `results` as well as
-the gain, because a scenario that gains faster by using up genetic
-variance may fall behind over a longer horizon.
+the standard errors to be small next to the difference between the
+scenarios, and would look at the genetic variance as well as the gain,
+because a scenario that gains faster by using up genetic variance may
+fall behind over a longer horizon.
+
+Here, each scenario runs its own burn-in from its own founders, so the
+two scenarios are compared as independent samples. A more precise
+comparison is possible by saving the state of the simulation at the end
+of each replicate's burn-in, including `SP`, with `saveRDS`, and starting
+every scenario from that saved state. The scenarios in a replicate then
+share their founders and burn-in, and the difference between them can be
+taken within each replicate.
 
 ## Miscellaneous comments
 
