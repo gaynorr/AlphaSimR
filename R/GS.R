@@ -1260,7 +1260,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #'
 #' @examples
 #' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=20)
+#' founderPop = quickHaplo(nInd=100, nChr=1, segSites=20)
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
