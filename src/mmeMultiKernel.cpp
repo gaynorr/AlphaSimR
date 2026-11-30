@@ -2274,13 +2274,15 @@ Rcpp::List solveRRBLUPMKStart(const arma::mat& y, const arma::mat& X,
 //' \insertAllCited{}
 //'
 //' @examples
+//' #Two kernels from two sets of markers
 //' set.seed(1)
-//' n = 50
-//' M = matrix(rnorm(n*20), n)
-//' K = tcrossprod(M)/20
-//' y = M%*%rnorm(20, sd=0.3) + rnorm(n)
+//' n = 16
+//' M1 = matrix(rnorm(n*20), n)
+//' M2 = matrix(rnorm(n*20), n)
+//' y = M1%*%rnorm(20, sd=0.3) + M2%*%rnorm(20, sd=0.3) + rnorm(n)
 //' Z = diag(n)
-//' ans = solveMKM(y, matrix(1, n, 1), list(Z, Z), list(K, diag(n)))
+//' K = list(tcrossprod(M1)/20, tcrossprod(M2)/20)
+//' ans = solveMKM(y, matrix(1, n, 1), list(Z, Z), K)
 //' ans$Vu
 //'
 //' @export
