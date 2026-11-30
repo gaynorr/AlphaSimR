@@ -295,9 +295,9 @@ mergeGenome = function(females,males,crossPlan,simParam=NULL,nThreads=NULL){
     }
   }
   
-  if((max(crossPlan[,1])>nInd(females)) | 
-     (max(crossPlan[,2])>nInd(males)) |
-     (min(crossPlan)<1L)){
+  # any() rather than max() and min(), which warn on an empty cross plan
+  if(any(crossPlan[,1]>nInd(females) | crossPlan[,2]>nInd(males) |
+         crossPlan<1L)){
     stop("Invalid crossPlan")
   }
   

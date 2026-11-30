@@ -64,8 +64,9 @@ makeCross = function(pop, crossPlan, nProgeny=1,
     }
   }
   
-  if((max(crossPlan)>nInd(pop)) |
-     (min(crossPlan)<1L)){
+  # any() rather than max() and min(), which warn on the empty cross plan
+  # that zero crosses or zero progeny legitimately produce
+  if(any(crossPlan>nInd(pop) | crossPlan<1L)){
     stop("Invalid crossPlan")
   }
   
@@ -227,7 +228,9 @@ randCross = function(pop, nCrosses, nProgeny=1,
         take = nMale - (i:(nMale+i-1))%%nMale
         male = c(male, tmp[take])
       }
-      male = male[1:nCrosses]
+      # seq_len, because 1:0 would keep one male and cbind would then drop
+      # the empty female column
+      male = male[seq_len(nCrosses)]
       crossPlan = cbind(female,male)
     }else{
       crossPlan = sampAllComb(nFemale,
@@ -490,9 +493,10 @@ makeCross2 = function(females, males, crossPlan, nProgeny=1, simParam=NULL,
     }
   }
   
-  if((max(crossPlan[,1])>nInd(females)) |
-     (max(crossPlan[,2])>nInd(males)) |
-     (min(crossPlan)<1L)){
+  # any() rather than max() and min(), which warn on the empty cross plan
+  # that zero crosses or zero progeny legitimately produce
+  if(any(crossPlan[,1]>nInd(females) | crossPlan[,2]>nInd(males) |
+         crossPlan<1L)){
     stop("Invalid crossPlan")
   }
   
@@ -665,7 +669,9 @@ randCross2 = function(females, males, nCrosses, nProgeny=1,
       take = nMale - (i:(nMale+i-1))%%nMale
       male = c(male, tmp[take])
     }
-    male = male[1:nCrosses]
+    # seq_len, because 1:0 would keep one male and cbind would then drop
+    # the empty female column
+    male = male[seq_len(nCrosses)]
     crossPlan = cbind(female,male)
   }else{
     crossPlan = sampAllComb(nFemale,

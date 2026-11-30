@@ -532,6 +532,41 @@ test_that("REFUSE self parents outside the population",{
   expect_equal(unname(SP$pedigree[-(1:2),1L]),c(2L,2L,1L,1L))
 })
 
+test_that("EMPTY cross plans give an empty population without warnings",{
+  SP = SimParam$new(founderPop=founderPop)
+  SP$nThreads = 1L
+  pop = newPop(founderPop,simParam=SP)
+  empty = matrix(integer(0), ncol=2)
+  for(out in list(
+    expect_silent(randCross(pop,nCrosses=0,simParam=SP)),
+    expect_silent(randCross2(pop,pop,nCrosses=0,simParam=SP)),
+    expect_silent(makeCross(pop,matrix(1:2,1),nProgeny=0,simParam=SP)),
+    expect_silent(makeCross(pop,empty,simParam=SP)),
+    expect_silent(makeCross2(pop,pop,empty,simParam=SP)),
+    expect_silent(mergeGenome(pop,pop,empty,simParam=SP)))){
+    expect_equal(out@nInd,0L)
+  }
+  # With sexes, randCross and randCross2 balance the crosses by another path
+  SP2 = SimParam$new(founderPop=founderPop)
+  SP2$nThreads = 1L
+  SP2$setSexes("yes_sys")
+  pop2 = newPop(founderPop,simParam=SP2)
+  for(out in list(
+    expect_silent(randCross(pop2,nCrosses=0,simParam=SP2)),
+    expect_silent(randCross2(pop2,pop2,nCrosses=0,simParam=SP2)),
+    expect_silent(randCross2(pop2,pop2,nCrosses=0,balance=FALSE,
+                             simParam=SP2)))){
+    expect_equal(out@nInd,0L)
+  }
+  # The rewritten checks still refuse parents outside the populations
+  expect_error(makeCross(pop,matrix(c(1,3),1),simParam=SP),
+               regexp = "Invalid crossPlan")
+  expect_error(makeCross2(pop,pop[1],matrix(c(1,2),1),simParam=SP),
+               regexp = "Invalid crossPlan")
+  expect_error(mergeGenome(pop,pop,matrix(c(0,1),1),simParam=SP),
+               regexp = "Invalid crossPlan")
+})
+
 test_that("REFUSE invalid parents in the C++ crossing code",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
