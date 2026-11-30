@@ -493,8 +493,8 @@ that the scenarios can be run as separate jobs and combined afterward.
 Average the replicates within each scenario and year, and plot the mean
 and variance of genetic values in Stage 1 over the whole simulation. The
 dotted line marks the end of the burn-in. The two scenarios run the same
-program until then, so any difference before it is only random
-variation between replicates.
+program until then, so any difference before it is only random variation
+between replicates.
 
 ```{r fig.width=6, fig.height=4.5}
 avg = aggregate(cbind(meanG, varG) ~ scenario + year, data=results,
@@ -519,8 +519,7 @@ To compare the scenarios, measure each replicate's gain over the future
 years, from the end of the burn-in to the final year. This removes the
 part of the variation between replicates that comes from the burn-in.
 The mean and its standard error for each scenario then show whether the
-difference between them is larger than the variation between
-replicates.
+difference between them is larger than the variation between replicates.
 
 ```{r}
 burnin = results[results$year == nBurnin, ]
@@ -540,10 +539,10 @@ fall behind over a longer horizon.
 Here, each scenario runs its own burn-in from its own founders, so the
 two scenarios are compared as independent samples. A more precise
 comparison is possible by saving the state of the simulation at the end
-of each replicate's burn-in, including `SP`, with `saveRDS`, and starting
-every scenario from that saved state. The scenarios in a replicate then
-share their founders and burn-in, and the difference between them can be
-taken within each replicate.
+of each replicate's burn-in, including `SP`, with `saveRDS`, and
+starting every scenario from that saved state. The scenarios in a
+replicate then share their founders and burn-in, and the difference
+between them can be taken within each replicate.
 
 ## Miscellaneous comments
 
