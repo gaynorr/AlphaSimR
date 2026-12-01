@@ -2248,11 +2248,14 @@ private:
 // The tolerance the simulated records are solved to is
 // max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change, and
 // the records are solved the same way with recTolScale. The working
-// variates are solved to aiTol.
+// variates are solved to aiTol. The augmented solve holds its records'
+// part to max(pcgTol, min(augTolMax, augTolScale*change)), see solveAug.
 const double mcTolMax = 1.0e-3;
 const double mcTolScale = 1.0e-3;
 const double recTolScale = 1.0e-4;
 const double aiTol = 1.0e-2;
+const double augTolMax = 1.0e-2;
+const double augTolScale = 1.0e-2;
 // The largest step of the REML, see fastMKReml
 const double maxRemlStep = 0.3;
 const double pcgTol = 1.0e-8;
@@ -3038,9 +3041,22 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       // information. A test on the whole residual is decided by the
       // records, which start close to their solution, and stopped with
       // the step still unresolved.
+      //
+      // The test of the step passes within a product or two, because the
+      // preconditioner solves its block almost exactly, so it is the
+      // records' part that sets the length of the solve. That part is held
+      // only as tightly as the step needs, not to the records' tolerance of
+      // the main solve: s is not used, and the step is small by the time
+      // the tolerance matters. On RRBLUP_D and RRBLUP_SCA with 20,000 to
+      // 50,000 records, min(1e-2, 1e-2*change) rather than
+      // min(1e-3, 1e-4*change) took 35 to 40 percent fewer iterations and
+      // moved the variances by 4e-4 or less, against Monte Carlo error of a
+      // few percent, while a fixed 1e-2 moved them by up to 8 percent and a
+      // fixed 1e-1 took more REML iterations.
       const double topNorm = std::sqrt(arma::accu(arma::square(rTop)));
       const double botNorm0 = arma::norm(rd);
-      double tolA = adaptiveTol(recTolScale);
+      double tolA = std::max(pcgTol, std::min(augTolMax,
+                                              augTolScale*lastChange));
       arma::mat zs;
       arma::vec zd;
       precAug(rs, rd, zs, zd);

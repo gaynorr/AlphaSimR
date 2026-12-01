@@ -60,9 +60,9 @@ seededExpected = list(
                   addEff = 1.767693000817629, domEff = 1.083219799295067),
   polyploid = list(cross = 9981662, reduced = 168515, doubled = 673660),
   prediction = list(
-    varComp = c(0.010876358324147826, 0.0063920533017258786,
-                0.67543180228229416),
-    addEff = 1.0228657755076318, domEff = 0.82221126277945045)
+    varComp = c(0.010875476419231313, 0.0063956563602321041,
+                0.67534592638766144),
+    addEff = 1.0227951706815319, domEff = 0.82220672500097125)
 )
 
 # Observations that are real numbers rather than exact

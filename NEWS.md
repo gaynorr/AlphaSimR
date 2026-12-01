@@ -1,3 +1,13 @@
+# AlphaSimR (development version)
+
+## Changes to results from a seed
+
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different estimates of the variance components, and so of the marker effects, when they estimate the components, because the step of each REML iteration is solved to a looser tolerance. The estimates typically move by less than 0.1 percent, well within their Monte Carlo error.
+
+## Performance
+
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` estimate the variance components about 10 percent faster.
+
 # AlphaSimR 3.0.1
 
 * Fixed the help pages of the `SimParam` methods, which the development version of R reports for documenting arguments without a usage section.
