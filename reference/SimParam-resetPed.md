@@ -5,9 +5,15 @@ in use) to the supplied lastId. Be careful using this function because
 it may introduce a bug if you use individuals from the deleted portion
 of the pedigree.
 
+## Usage
+
+    SP$resetPed(
+      lastId = 0L
+    )
+
 ## Arguments
 
-- lastId:
+- `lastId`:
 
   last ID to include in pedigree
 
@@ -15,12 +21,6 @@ of the pedigree.
 
 [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
 which lists every method
-
-## Usage
-
-    SP$resetPed(
-      lastId = 0L
-    )
 
 ## Examples
 

@@ -3,9 +3,15 @@
 Defines a correlation structure for default error variances. You must
 call `setVarE` first to define the default error variances.
 
+## Usage
+
+    SP$setCorE(
+      corE
+    )
+
 ## Arguments
 
-- corE:
+- `corE`:
 
   a correlation matrix for the error variances
 
@@ -13,12 +19,6 @@ call `setVarE` first to define the default error variances.
 
 [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
 which lists every method
-
-## Usage
-
-    SP$setCorE(
-      corE
-    )
 
 ## Examples
 

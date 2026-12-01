@@ -4,9 +4,15 @@ Set the relative recombination rates between males and females. This
 allows for sex-specific recombination rates, under the assumption of
 equivalent recombination landscapes.
 
+## Usage
+
+    SP$setRecombRatio(
+      femaleRatio
+    )
+
 ## Arguments
 
-- femaleRatio:
+- `femaleRatio`:
 
   relative ratio of recombination in females compared to males. A value
   of 2 indicates twice as much recombination in females. The value must
@@ -16,12 +22,6 @@ equivalent recombination landscapes.
 
 [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
 which lists every method
-
-## Usage
-
-    SP$setRecombRatio(
-      femaleRatio
-    )
 
 ## Examples
 

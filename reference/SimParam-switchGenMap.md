@@ -2,20 +2,28 @@
 
 Replaces existing genetic map.
 
+## Usage
+
+    SP$switchGenMap(
+      genMap,
+      centromere = NULL,
+      genLen = NULL
+    )
+
 ## Arguments
 
-- genMap:
+- `genMap`:
 
   a list of length nChr containing numeric vectors for the absolute
   position of each segregating site on a chromosome.
 
-- centromere:
+- `centromere`:
 
   a numeric vector of centromere positions. If NULL, the centromeres are
   assumed to be metacentric, sitting at half of each chromosome's
   genetic length.
 
-- genLen:
+- `genLen`:
 
   an optional vector of chromosome genetic lengths in Morgans, either
   one value or one per chromosome. Each must be at least the position of
@@ -26,11 +34,3 @@ Replaces existing genetic map.
 
 [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
 which lists every method
-
-## Usage
-
-    SP$switchGenMap(
-      genMap,
-      centromere = NULL,
-      genLen = NULL
-    )

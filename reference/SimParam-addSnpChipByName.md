@@ -6,13 +6,20 @@ excluded QTL for the purpose of avoiding overlap between SNPs and QTL.
 Excluding these SNPs from being used as QTL can be accomplished using
 the excludeQtl argument in SimParam's restrSegSites function.
 
+## Usage
+
+    SP$addSnpChipByName(
+      markers,
+      name = NULL
+    )
+
 ## Arguments
 
-- markers:
+- `markers`:
 
   a vector of names for the markers
 
-- name:
+- `name`:
 
   optional name for chip
 
@@ -20,13 +27,6 @@ the excludeQtl argument in SimParam's restrSegSites function.
 
 [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
 which lists every method
-
-## Usage
-
-    SP$addSnpChipByName(
-      markers,
-      name = NULL
-    )
 
 ## Examples
 

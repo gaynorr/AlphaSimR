@@ -6,54 +6,6 @@ create a trait matching user defined values for number of QTL,
 inbreeding depression, additive genetic variance and dominance genetic
 variance.
 
-## Arguments
-
-- nQtlPerChr:
-
-  number of QTLs per chromosome. Can be a single value or nChr values.
-
-- mean:
-
-  requested founder mean (mean genetic value) of the trait
-
-- varA:
-
-  desired additive variance
-
-- varD:
-
-  desired dominance variance
-
-- inbrDepr:
-
-  desired inbreeding depression, see details
-
-- limMeanDD:
-
-  limits for meanDD, see details
-
-- limVarDD:
-
-  limits for varDD, see details
-
-- silent:
-
-  should summary details be printed to the console
-
-- force:
-
-  should the check for a running simulation be ignored. Only set to TRUE
-  if you know what you are doing.
-
-- name:
-
-  optional name for trait
-
-- nThreads:
-
-  number of threads to use if OpenMP is available. If `NULL`, the number
-  is obtained from `self$nThreads`.
-
 ## Details
 
 This function will always add a trait to 'SimParam', unless an error
@@ -93,11 +45,6 @@ silent=FALSE. The summary information reports the inbreeding depression
 and dominance variance for the population as well as the dominance
 degree mean and variance applied to the trait.
 
-## See also
-
-[`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
-which lists every method
-
 ## Usage
 
     SP$altAddTraitAD(
@@ -113,6 +60,59 @@ which lists every method
       name = NULL,
       nThreads = NULL
     )
+
+## Arguments
+
+- `nQtlPerChr`:
+
+  number of QTLs per chromosome. Can be a single value or nChr values.
+
+- `mean`:
+
+  requested founder mean (mean genetic value) of the trait
+
+- `varA`:
+
+  desired additive variance
+
+- `varD`:
+
+  desired dominance variance
+
+- `inbrDepr`:
+
+  desired inbreeding depression, see details
+
+- `limMeanDD`:
+
+  limits for meanDD, see details
+
+- `limVarDD`:
+
+  limits for varDD, see details
+
+- `silent`:
+
+  should summary details be printed to the console
+
+- `force`:
+
+  should the check for a running simulation be ignored. Only set to TRUE
+  if you know what you are doing.
+
+- `name`:
+
+  optional name for trait
+
+- `nThreads`:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `self$nThreads`.
+
+## See also
+
+[`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
+which lists every method
 
 ## Examples
 

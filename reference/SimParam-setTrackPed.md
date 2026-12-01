@@ -7,13 +7,20 @@ will be tracked, except those created by
 Turning off pedigree tracking will turn off recombination tracking if it
 is turned on.
 
+## Usage
+
+    SP$setTrackPed(
+      isTrackPed,
+      force = FALSE
+    )
+
 ## Arguments
 
-- isTrackPed:
+- `isTrackPed`:
 
   should pedigree tracking be on.
 
-- force:
+- `force`:
 
   should the check for a running simulation be ignored. Only set to TRUE
   if you know what you are doing.
@@ -22,13 +29,6 @@ is turned on.
 
 [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
 which lists every method
-
-## Usage
-
-    SP$setTrackPed(
-      isTrackPed,
-      force = FALSE
-    )
 
 ## Examples
 

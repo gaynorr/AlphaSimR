@@ -11,7 +11,7 @@ with correlated effects."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,88 +67,10 @@ with correlated effects.</p>
 
 
     <div class="section level2">
-    <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
-
-
-<dl><dt id="arg-nqtlperchr">nQtlPerChr<a class="anchor" aria-label="anchor" href="#arg-nqtlperchr"></a></dt>
-<dd><p>number of QTLs per chromosome. Can be a single value or nChr values.</p></dd>
-
-
-<dt id="arg-mean">mean<a class="anchor" aria-label="anchor" href="#arg-mean"></a></dt>
-<dd><p>a vector of requested founder means (mean genetic values) for one or more traits</p></dd>
-
-
-<dt id="arg-var">var<a class="anchor" aria-label="anchor" href="#arg-var"></a></dt>
-<dd><p>a vector of desired genetic variances in the founder
-population for one or more traits</p></dd>
-
-
-<dt id="arg-meandd">meanDD<a class="anchor" aria-label="anchor" href="#arg-meandd"></a></dt>
-<dd><p>mean dominance degree</p></dd>
-
-
-<dt id="arg-vardd">varDD<a class="anchor" aria-label="anchor" href="#arg-vardd"></a></dt>
-<dd><p>variance of dominance degree</p></dd>
-
-
-<dt id="arg-relaa">relAA<a class="anchor" aria-label="anchor" href="#arg-relaa"></a></dt>
-<dd><p>ratio of additive-by-additive epistatic genetic variance
-to additive genetic variance used to sample epistatic genotypic effects,
-assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-with allele frequencies of 0.5.
-The realized variance ratio in the founder population can differ.</p></dd>
-
-
-<dt id="arg-cora">corA<a class="anchor" aria-label="anchor" href="#arg-cora"></a></dt>
-<dd><p>a matrix of correlations between additive genotypic effects</p></dd>
-
-
-<dt id="arg-cordd">corDD<a class="anchor" aria-label="anchor" href="#arg-cordd"></a></dt>
-<dd><p>a matrix of correlations between dominance degrees</p></dd>
-
-
-<dt id="arg-coraa">corAA<a class="anchor" aria-label="anchor" href="#arg-coraa"></a></dt>
-<dd><p>a matrix of correlations between additive-by-additive epistatic genotypic effects</p></dd>
-
-
-<dt id="arg-usevara">useVarA<a class="anchor" aria-label="anchor" href="#arg-usevara"></a></dt>
-<dd><p>if <code>TRUE</code>, scale genotypic effects to achieve
-the requested additive genetic variance (variance of breeding values)
-in the founder population.
-If <code>FALSE</code>, use total genetic variance (variance of genetic values).</p></dd>
-
-
-<dt id="arg-gamma">gamma<a class="anchor" aria-label="anchor" href="#arg-gamma"></a></dt>
-<dd><p>should a gamma distribution be used instead of normal</p></dd>
-
-
-<dt id="arg-shape">shape<a class="anchor" aria-label="anchor" href="#arg-shape"></a></dt>
-<dd><p>the shape parameter for the gamma distribution
-(the rate/scale parameter of the gamma distribution is accounted
-for via the desired level of genetic variance, the var argument)</p></dd>
-
-
-<dt id="arg-force">force<a class="anchor" aria-label="anchor" href="#arg-force"></a></dt>
-<dd><p>should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing.</p></dd>
-
-
-<dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
-<dd><p>optional name for trait(s)</p></dd>
-
-
-<dt id="arg-nthreads">nThreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
-<dd><p>number of threads to use if OpenMP is available.
-If <code>NULL</code>, the number is obtained from <code>self$nThreads</code>.</p></dd>
-
-</dl></div>
-    <div class="section level2">
-    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="SimParam.html">SimParam</a></code>, which lists every method</p></div>
-    </div>
-    <div class="section level2">
     <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h2>
-    <div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">addTraitADE</span><span class="op">(</span></span>
+
+
+<div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">addTraitADE</span><span class="op">(</span></span>
 <span>  <span class="va">nQtlPerChr</span>,</span>
 <span>  mean <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  var <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -165,6 +87,74 @@ If <code>NULL</code>, the number is obtained from <code>self$nThreads</code>.</p
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nThreads <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+
+    </div>
+    <div class="section level2">
+    <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
+
+
+<dl><dt><code>nQtlPerChr</code></dt>
+<dd><p>number of QTLs per chromosome. Can be a single value or nChr values.</p></dd>
+
+  <dt><code>mean</code></dt>
+<dd><p>a vector of requested founder means (mean genetic values) for one or more traits</p></dd>
+
+  <dt><code>var</code></dt>
+<dd><p>a vector of desired genetic variances in the founder
+    population for one or more traits</p></dd>
+
+  <dt><code>meanDD</code></dt>
+<dd><p>mean dominance degree</p></dd>
+
+  <dt><code>varDD</code></dt>
+<dd><p>variance of dominance degree</p></dd>
+
+  <dt><code>relAA</code></dt>
+<dd><p>ratio of additive-by-additive epistatic genetic variance
+    to additive genetic variance used to sample epistatic genotypic effects,
+    assuming a diploid population in Hardy-Weinberg and linkage equilibrium
+    with allele frequencies of 0.5.
+    The realized variance ratio in the founder population can differ.</p></dd>
+
+  <dt><code>corA</code></dt>
+<dd><p>a matrix of correlations between additive genotypic effects</p></dd>
+
+  <dt><code>corDD</code></dt>
+<dd><p>a matrix of correlations between dominance degrees</p></dd>
+
+  <dt><code>corAA</code></dt>
+<dd><p>a matrix of correlations between additive-by-additive epistatic genotypic effects</p></dd>
+
+  <dt><code>useVarA</code></dt>
+<dd><p>if <code>TRUE</code>, scale genotypic effects to achieve
+    the requested additive genetic variance (variance of breeding values)
+    in the founder population.
+    If <code>FALSE</code>, use total genetic variance (variance of genetic values).</p></dd>
+
+  <dt><code>gamma</code></dt>
+<dd><p>should a gamma distribution be used instead of normal</p></dd>
+
+  <dt><code>shape</code></dt>
+<dd><p>the shape parameter for the gamma distribution
+    (the rate/scale parameter of the gamma distribution is accounted
+    for via the desired level of genetic variance, the var argument)</p></dd>
+
+  <dt><code>force</code></dt>
+<dd><p>should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing.</p></dd>
+
+  <dt><code>name</code></dt>
+<dd><p>optional name for trait(s)</p></dd>
+
+  <dt><code>nThreads</code></dt>
+<dd><p>number of threads to use if OpenMP is available.
+    If <code>NULL</code>, the number is obtained from <code>self$nThreads</code>.</p></dd>
+
+
+</dl></div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="SimParam.html">SimParam</a></code>, which lists every method</p></div>
     </div>
 
     <div class="section level2">

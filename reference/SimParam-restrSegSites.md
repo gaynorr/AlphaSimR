@@ -20,42 +20,6 @@ option is useful when simulating multiple traits and/or SNP chips,
 because it can be used to guarantee that enough eligible sites are
 available when running addTrait and or addSnpChip functions.
 
-## Arguments
-
-- minQtlPerChr:
-
-  the minimum number of segregating sites for QTLs. Can be a single
-  value or a vector of values for each chromosome.
-
-- minSnpPerChr:
-
-  the minimum number of segregating sites for SNPs. Can be a single
-  value or a vector of values for each chromosome.
-
-- excludeQtl:
-
-  an optional vector of segregating site names to exclude from
-  consideration as a viable QTL.
-
-- excludeSnp:
-
-  an optional vector of segregating site names to exclude from
-  consideration as a viable SNP.
-
-- overlap:
-
-  should SNP and QTL sites be allowed to overlap.
-
-- minSnpFreq:
-
-  minimum allowable frequency for SNP loci. No minimum SNP frequency is
-  used if value is NULL.
-
-## See also
-
-[`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
-which lists every method
-
 ## Usage
 
     SP$restrSegSites(
@@ -66,6 +30,42 @@ which lists every method
       overlap = FALSE,
       minSnpFreq = NULL
     )
+
+## Arguments
+
+- `minQtlPerChr`:
+
+  the minimum number of segregating sites for QTLs. Can be a single
+  value or a vector of values for each chromosome.
+
+- `minSnpPerChr`:
+
+  the minimum number of segregating sites for SNPs. Can be a single
+  value or a vector of values for each chromosome.
+
+- `excludeQtl`:
+
+  an optional vector of segregating site names to exclude from
+  consideration as a viable QTL.
+
+- `excludeSnp`:
+
+  an optional vector of segregating site names to exclude from
+  consideration as a viable SNP.
+
+- `overlap`:
+
+  should SNP and QTL sites be allowed to overlap.
+
+- `minSnpFreq`:
+
+  minimum allowable frequency for SNP loci. No minimum SNP frequency is
+  used if value is NULL.
+
+## See also
+
+[`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
+which lists every method
 
 ## Examples
 

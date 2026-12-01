@@ -8,13 +8,20 @@ as first male and then female. Populations with an odd number of
 individuals will have one more male than female. The value "yes_rand"
 will randomly assign a sex to each individual.
 
+## Usage
+
+    SP$setSexes(
+      sexes,
+      force = FALSE
+    )
+
 ## Arguments
 
-- sexes:
+- `sexes`:
 
   acceptable values are "no", "yes_sys", or "yes_rand"
 
-- force:
+- `force`:
 
   should the check for a running simulation be ignored. Only set to TRUE
   if you know what you are doing.
@@ -23,13 +30,6 @@ will randomly assign a sex to each individual.
 
 [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
 which lists every method
-
-## Usage
-
-    SP$setSexes(
-      sexes,
-      force = FALSE
-    )
 
 ## Examples
 

@@ -7,13 +7,20 @@ individuals created, except those created by
 [`hybridCross`](https://gaynorr.github.io/AlphaSimR/reference/hybridCross.md),
 because their pedigree is not tracked.
 
+## Usage
+
+    SP$setTrackRec(
+      isTrackRec,
+      force = FALSE
+    )
+
 ## Arguments
 
-- isTrackRec:
+- `isTrackRec`:
 
   should recombination tracking be on.
 
-- force:
+- `force`:
 
   should the check for a running simulation be ignored. Only set to TRUE
   if you know what you are doing.
@@ -22,13 +29,6 @@ because their pedigree is not tracked.
 
 [`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
 which lists every method
-
-## Usage
-
-    SP$setTrackRec(
-      isTrackRec,
-      force = FALSE
-    )
 
 ## Examples
 

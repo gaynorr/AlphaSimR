@@ -1,5 +1,11 @@
 # Changelog
 
+## AlphaSimR 3.0.1
+
+- Fixed the help pages of the `SimParam` methods, which the development
+  version of R reports for documenting arguments without a usage
+  section.
+
 ## AlphaSimR 3.0.0
 
 ### Changes to results from a seed

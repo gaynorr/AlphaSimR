@@ -13,13 +13,6 @@ without explicitly supplying a `simParam` argument with every call.
 The object is then changed through its methods, such as
 `SP$addTraitA()`, each of which has its own help page.
 
-## Arguments
-
-- founderPop:
-
-  an object of
-  [`MapPop-class`](https://gaynorr.github.io/AlphaSimR/reference/MapPop-class.md)
-
 ## Details
 
 ### Methods by task
@@ -307,6 +300,13 @@ The methods `addToRec()`, `ibdHaplo()`, `updateLastId()` and
     SimParam$new(
       founderPop
     )
+
+## Arguments
+
+- `founderPop`:
+
+  an object of
+  [`MapPop-class`](https://gaynorr.github.io/AlphaSimR/reference/MapPop-class.md)
 
 ## Examples
 

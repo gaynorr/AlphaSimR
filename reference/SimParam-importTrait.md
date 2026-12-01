@@ -7,58 +7,6 @@ The formatting is performed automatically for the user, with more user
 friendly data.frames or matrices taken as inputs. This function works
 for A, AD, AE and ADE trait types.
 
-## Arguments
-
-- markerNames:
-
-  a vector of unique names for the QTL
-
-- addEff:
-
-  a matrix of additive genotypic effects (nLoci x nTraits).
-  Alternatively, a vector of length nLoci can be supplied for a single
-  trait.
-
-- domEff:
-
-  optional dominance genotypic effects for each locus (nLoci x nTraits,
-  or a vector of length nLoci for a single trait)
-
-- intercept:
-
-  optional trait intercepts in the genotypic parameterization
-
-- name:
-
-  optional name(s) for the trait(s)
-
-- varE:
-
-  default error variance for phenotype, optional
-
-- force:
-
-  should the check for a running simulation be ignored. Only set to TRUE
-  if you know what you are doing
-
-- nThreads:
-
-  number of threads to use if OpenMP is available. If `NULL`, the number
-  is obtained from `self$nThreads`.
-
-- epiPairs:
-
-  optional two-column matrix or data.frame of marker names, with one row
-  for each pair of loci that interact through additive-by-additive
-  epistasis. Must be supplied with `epiEff`.
-
-- epiEff:
-
-  optional additive-by-additive epistatic genotypic effects, a matrix
-  with one row for each row of `epiPairs` and one column for each trait.
-  Alternatively, a vector of length `nrow(epiPairs)` can be supplied for
-  a single trait.
-
 ## Details
 
 See
@@ -75,11 +23,6 @@ effects taken from the corresponding column of `epiEff`. Markers do not
 need to be given in map order; the pairs are matched to the loci by name
 after the loci are put in map order.
 
-## See also
-
-[`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
-which lists every method
-
 ## Usage
 
     SP$importTrait(
@@ -94,6 +37,63 @@ which lists every method
       epiPairs = NULL,
       epiEff = NULL
     )
+
+## Arguments
+
+- `markerNames`:
+
+  a vector of unique names for the QTL
+
+- `addEff`:
+
+  a matrix of additive genotypic effects (nLoci x nTraits).
+  Alternatively, a vector of length nLoci can be supplied for a single
+  trait.
+
+- `domEff`:
+
+  optional dominance genotypic effects for each locus (nLoci x nTraits,
+  or a vector of length nLoci for a single trait)
+
+- `intercept`:
+
+  optional trait intercepts in the genotypic parameterization
+
+- `name`:
+
+  optional name(s) for the trait(s)
+
+- `varE`:
+
+  default error variance for phenotype, optional
+
+- `force`:
+
+  should the check for a running simulation be ignored. Only set to TRUE
+  if you know what you are doing
+
+- `nThreads`:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `self$nThreads`.
+
+- `epiPairs`:
+
+  optional two-column matrix or data.frame of marker names, with one row
+  for each pair of loci that interact through additive-by-additive
+  epistasis. Must be supplied with `epiEff`.
+
+- `epiEff`:
+
+  optional additive-by-additive epistatic genotypic effects, a matrix
+  with one row for each row of `epiPairs` and one column for each trait.
+  Alternatively, a vector of length `nrow(epiPairs)` can be supplied for
+  a single trait.
+
+## See also
+
+[`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
+which lists every method
 
 ## Examples
 

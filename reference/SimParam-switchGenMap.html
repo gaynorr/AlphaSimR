@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,40 +61,42 @@
 
 
     <div class="section level2">
+    <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h2>
+
+
+<div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">switchGenMap</span><span class="op">(</span></span>
+<span>  <span class="va">genMap</span>,</span>
+<span>  centromere <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  genLen <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+
+    </div>
+    <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-genmap">genMap<a class="anchor" aria-label="anchor" href="#arg-genmap"></a></dt>
+<dl><dt><code>genMap</code></dt>
 <dd><p>a list of length nChr containing
-numeric vectors for the absolute position of each segregating
-site on a chromosome.</p></dd>
+    numeric vectors for the absolute position of each segregating
+    site on a chromosome.</p></dd>
 
-
-<dt id="arg-centromere">centromere<a class="anchor" aria-label="anchor" href="#arg-centromere"></a></dt>
+  <dt><code>centromere</code></dt>
 <dd><p>a numeric vector of centromere
-positions. If NULL, the centromeres are assumed to
-be metacentric, sitting at half of each chromosome's
-genetic length.</p></dd>
+    positions. If NULL, the centromeres are assumed to
+    be metacentric, sitting at half of each chromosome's
+    genetic length.</p></dd>
 
-
-<dt id="arg-genlen">genLen<a class="anchor" aria-label="anchor" href="#arg-genlen"></a></dt>
+  <dt><code>genLen</code></dt>
 <dd><p>an optional vector of chromosome genetic
-lengths in Morgans, either one value or one per chromosome.
-Each must be at least the position of the chromosome's
-last locus. If NULL, each chromosome ends at its last locus.</p></dd>
+    lengths in Morgans, either one value or one per chromosome.
+    Each must be at least the position of the chromosome's
+    last locus. If NULL, each chromosome ends at its last locus.</p></dd>
+
 
 </dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="SimParam.html">SimParam</a></code>, which lists every method</p></div>
-    </div>
-    <div class="section level2">
-    <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h2>
-    <div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">switchGenMap</span><span class="op">(</span></span>
-<span>  <span class="va">genMap</span>,</span>
-<span>  centromere <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  genLen <span class="op">=</span> <span class="cn">NULL</span></span>
-<span><span class="op">)</span></span></code></pre></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

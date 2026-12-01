@@ -11,7 +11,7 @@ trait is not already formatted, consider using importTrait."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,40 +67,41 @@ trait is not already formatted, consider using importTrait.</p>
 
 
     <div class="section level2">
-    <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
-
-
-<dl><dt id="arg-locimap">lociMap<a class="anchor" aria-label="anchor" href="#arg-locimap"></a></dt>
-<dd><p>a new object descended from
-<code><a href="LociMap-class.html">LociMap-class</a></code></p></dd>
-
-
-<dt id="arg-vare">varE<a class="anchor" aria-label="anchor" href="#arg-vare"></a></dt>
-<dd><p>default error variance for phenotype, optional</p></dd>
-
-
-<dt id="arg-force">force<a class="anchor" aria-label="anchor" href="#arg-force"></a></dt>
-<dd><p>should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing</p></dd>
-
-
-<dt id="arg-nthreads">nThreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
-<dd><p>number of threads to use if OpenMP is available.
-If <code>NULL</code>, the number is obtained from <code>self$nThreads</code>.</p></dd>
-
-</dl></div>
-    <div class="section level2">
-    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="SimParam.html">SimParam</a></code>, which lists every method</p></div>
-    </div>
-    <div class="section level2">
     <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h2>
-    <div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">manAddTrait</span><span class="op">(</span></span>
+
+
+<div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">manAddTrait</span><span class="op">(</span></span>
 <span>  <span class="va">lociMap</span>,</span>
 <span>  varE <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
 <span>  force <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  nThreads <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+
+    </div>
+    <div class="section level2">
+    <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
+
+
+<dl><dt><code>lociMap</code></dt>
+<dd><p>a new object descended from
+    <code><a href="LociMap-class.html">LociMap-class</a></code></p></dd>
+
+  <dt><code>varE</code></dt>
+<dd><p>default error variance for phenotype, optional</p></dd>
+
+  <dt><code>force</code></dt>
+<dd><p>should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing</p></dd>
+
+  <dt><code>nThreads</code></dt>
+<dd><p>number of threads to use if OpenMP is available.
+    If <code>NULL</code>, the number is obtained from <code>self$nThreads</code>.</p></dd>
+
+
+</dl></div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="SimParam.html">SimParam</a></code>, which lists every method</p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

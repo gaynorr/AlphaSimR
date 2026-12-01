@@ -3,36 +3,6 @@
 Linearly scales all traits to achieve desired values of means and
 variances in the founder population.
 
-## Arguments
-
-- mean:
-
-  a vector of requested mean genetic values in the founder population
-
-- var:
-
-  a vector of requested genetic variances in the founder population
-
-- varEnv:
-
-  a vector of new environmental variances
-
-- varGxE:
-
-  a vector of new GxE variances
-
-- useVarA:
-
-  if `TRUE`, scale genotypic effects to achieve the requested additive
-  genetic variance (variance of breeding values) in the founder
-  population. If `FALSE`, use total genetic variance (variance of
-  genetic values).
-
-- nThreads:
-
-  number of threads to use if OpenMP is available. If `NULL`, the number
-  is obtained from `self$nThreads`.
-
 ## Note
 
 By default the founder population is the population used to initialize
@@ -44,11 +14,6 @@ variances are not rescaled, so set them again with
 [`setVarE`](https://gaynorr.github.io/AlphaSimR/reference/SimParam-setVarE.md)
 before generating phenotypes.
 
-## See also
-
-[`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
-which lists every method
-
 ## Usage
 
     SP$rescaleTraits(
@@ -59,6 +24,41 @@ which lists every method
       useVarA = TRUE,
       nThreads = NULL
     )
+
+## Arguments
+
+- `mean`:
+
+  a vector of requested mean genetic values in the founder population
+
+- `var`:
+
+  a vector of requested genetic variances in the founder population
+
+- `varEnv`:
+
+  a vector of new environmental variances
+
+- `varGxE`:
+
+  a vector of new GxE variances
+
+- `useVarA`:
+
+  if `TRUE`, scale genotypic effects to achieve the requested additive
+  genetic variance (variance of breeding values) in the founder
+  population. If `FALSE`, use total genetic variance (variance of
+  genetic values).
+
+- `nThreads`:
+
+  number of threads to use if OpenMP is available. If `NULL`, the number
+  is obtained from `self$nThreads`.
+
+## See also
+
+[`SimParam`](https://gaynorr.github.io/AlphaSimR/reference/SimParam.md),
+which lists every method
 
 ## Examples
 

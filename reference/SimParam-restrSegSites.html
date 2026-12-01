@@ -41,7 +41,7 @@ available when running addTrait and or addSnpChip functions."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -112,45 +112,10 @@ available when running addTrait and or addSnpChip functions.</p>
 
 
     <div class="section level2">
-    <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
-
-
-<dl><dt id="arg-minqtlperchr">minQtlPerChr<a class="anchor" aria-label="anchor" href="#arg-minqtlperchr"></a></dt>
-<dd><p>the minimum number of segregating sites for
-QTLs. Can be a single value or a vector of values for each chromosome.</p></dd>
-
-
-<dt id="arg-minsnpperchr">minSnpPerChr<a class="anchor" aria-label="anchor" href="#arg-minsnpperchr"></a></dt>
-<dd><p>the minimum number of segregating sites for SNPs.
-Can be a single value or a vector of values for each chromosome.</p></dd>
-
-
-<dt id="arg-excludeqtl">excludeQtl<a class="anchor" aria-label="anchor" href="#arg-excludeqtl"></a></dt>
-<dd><p>an optional vector of segregating site names to
-exclude from consideration as a viable QTL.</p></dd>
-
-
-<dt id="arg-excludesnp">excludeSnp<a class="anchor" aria-label="anchor" href="#arg-excludesnp"></a></dt>
-<dd><p>an optional vector of segregating site names to
-exclude from consideration as a viable SNP.</p></dd>
-
-
-<dt id="arg-overlap">overlap<a class="anchor" aria-label="anchor" href="#arg-overlap"></a></dt>
-<dd><p>should SNP and QTL sites be allowed to overlap.</p></dd>
-
-
-<dt id="arg-minsnpfreq">minSnpFreq<a class="anchor" aria-label="anchor" href="#arg-minsnpfreq"></a></dt>
-<dd><p>minimum allowable frequency for SNP loci.
-No minimum SNP frequency is used if value is NULL.</p></dd>
-
-</dl></div>
-    <div class="section level2">
-    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="SimParam.html">SimParam</a></code>, which lists every method</p></div>
-    </div>
-    <div class="section level2">
     <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h2>
-    <div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">restrSegSites</span><span class="op">(</span></span>
+
+
+<div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">restrSegSites</span><span class="op">(</span></span>
 <span>  minQtlPerChr <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  minSnpPerChr <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  excludeQtl <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -158,6 +123,40 @@ No minimum SNP frequency is used if value is NULL.</p></dd>
 <span>  overlap <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  minSnpFreq <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+
+    </div>
+    <div class="section level2">
+    <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
+
+
+<dl><dt><code>minQtlPerChr</code></dt>
+<dd><p>the minimum number of segregating sites for
+    QTLs. Can be a single value or a vector of values for each chromosome.</p></dd>
+
+  <dt><code>minSnpPerChr</code></dt>
+<dd><p>the minimum number of segregating sites for SNPs.
+    Can be a single value or a vector of values for each chromosome.</p></dd>
+
+  <dt><code>excludeQtl</code></dt>
+<dd><p>an optional vector of segregating site names to
+    exclude from consideration as a viable QTL.</p></dd>
+
+  <dt><code>excludeSnp</code></dt>
+<dd><p>an optional vector of segregating site names to
+    exclude from consideration as a viable SNP.</p></dd>
+
+  <dt><code>overlap</code></dt>
+<dd><p>should SNP and QTL sites be allowed to overlap.</p></dd>
+
+  <dt><code>minSnpFreq</code></dt>
+<dd><p>minimum allowable frequency for SNP loci.
+    No minimum SNP frequency is used if value is NULL.</p></dd>
+
+
+</dl></div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="SimParam.html">SimParam</a></code>, which lists every method</p></div>
     </div>
 
     <div class="section level2">
