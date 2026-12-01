@@ -37,7 +37,8 @@ jobs:
       # DESCRIPTION pins rather than the latest
       - name: Read the pinned roxygen2 version
         id: roxygen
-        run: echo "version=$(sed -n 's/^Config\/roxygen2\/version: *//p' DESCRIPTION)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(sed -n 's/^Config\/roxygen2\/version: *//p' DESCRIPTION)" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         uses: r-lib/actions/setup-r-dependencies@v2
