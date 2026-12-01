@@ -415,25 +415,25 @@ for (i in seq_along(mutationRates)) {
 #> Mutation rate: 9.4e-09 
 #> Expected: 262600.5 
 #> Realized: 265292 262125 262870 
-#> Mean time per chr: 9.831 s
+#> Mean time per chr: 5.519 s
 #> Object size: 80584168 bytes
 #> 
 #> Mutation rate: 3.579582e-10 
 #> Expected: 10000 
 #> Realized: 10382 10114 10188 
-#> Mean time per chr: 8.558667 s
+#> Mean time per chr: 4.558667 s
 #> Object size: 2980432 bytes
 #> 
 #> Mutation rate: 3.579582e-11 
 #> Expected: 1000 
 #> Realized: 1020 943 958 
-#> Mean time per chr: 8.219333 s
+#> Mean time per chr: 4.344333 s
 #> Object size: 287296 bytes
 #> 
 #> Mutation rate: 3.579582e-12 
 #> Expected: 100 
 #> Realized: 123 95 110 
-#> Mean time per chr: 8.331 s
+#> Mean time per chr: 4.380667 s
 #> Object size: 35800 bytes
 ```
 
