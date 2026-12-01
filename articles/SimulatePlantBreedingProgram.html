@@ -386,13 +386,19 @@ program are atypical. The burn-in puts the program into a realistic
 state before the scenarios start to differ.</li>
 <li>
 <strong>Scenarios</strong>: the alternative programs being compared,
-each run forward for a number of future years after the burn-in.</li>
+each run forward for a number of future years from the end of the
+burn-in.</li>
 <li>
 <strong>Replicates</strong>: independent repeats of the whole
 process, each with new founders and a new burn-in. A simulation is a
 random draw, so a difference between scenarios means nothing until you
 know how much it varies between replicates.</li>
 </ul>
+<p>The burn-in is shared: within a replicate, it is run once, and every
+scenario starts from the state it ends in. The scenarios in a replicate
+therefore start from the same founders and the same breeding program, so
+a difference between them comes from the scenarios themselves rather
+than from differences in their starting points.</p>
 <p>As an example, we will compare the program above with an alternative
 that uses the same number of plots each year. The current program tests
 1000 Stage 1 clones in one plot each, 50 Stage 2 clones in four plots
@@ -404,31 +410,153 @@ accuracy in Stage 2. Keeping the number of plots equal is what makes
 this a fair comparison: an alternative that simply tested more material
 would win by spending more.</p>
 <div class="section level3">
-<h3 id="burn-in-and-future-years-within-replicates">Burn-in and future years within replicates<a class="anchor" aria-label="anchor" href="#burn-in-and-future-years-within-replicates"></a>
+<h3 id="run-the-burn-in-and-save-it">Run the burn-in and save it<a class="anchor" aria-label="anchor" href="#run-the-burn-in-and-save-it"></a>
 </h3>
 <p>The code below follows the layout used in the example simulations
 that accompany Bančič et al. (2025), <a href="https://doi.org/10.1002/csc2.21312" class="external-link">Plant breeding simulations
-with AlphaSimR</a>. Each replicate creates new founders, fills the
-pipeline as in step 4, and then runs two loops over years: a burn-in of
-10 years under the current program, followed by 10 future years under
-the scenario’s program. The two loops advance the stages exactly as the
+with AlphaSimR</a>. The work is split in two. The burn-in is run first:
+each replicate creates new founders, fills the pipeline as in step 4,
+runs 10 years under the current program, and saves the state of the
+simulation at the end to a file of its own. Each scenario then loads
+those files, one replicate at a time, and runs 10 future years under its
+own program. Both loops over years advance the stages exactly as the
 loop in step 5 does, and the only difference between them is the number
-of crosses and the number of Stage 2 plots. Results for each year are
-stored in a data frame called <code>output</code>, with one row per
-year, and the data frame for each replicate is added to a list called
-<code>results</code>.</p>
+of crosses and the number of Stage 2 plots.</p>
+<p>Keeping the burn-in in files means it is run only once, however many
+scenarios use it. The scenarios can be run as separate jobs, in separate
+R sessions or on a computing cluster, and a scenario added later starts
+from the same burn-in without repeating it.</p>
+<p>First, choose a folder for the files. In a real study, this is
+usually the working folder, so <code>simDir</code> could simply be
+<code>"."</code>, or another folder set aside for the study. This
+article uses a temporary folder, which R deletes when the session
+ends.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">## Folder for the burn-in and results files</span></span>
+<span><span class="va">simDir</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"BreedingSim"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">simDir</span>, showWarnings<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<p>The burn-in results for each year are stored in a data frame called
+<code>burninOutput</code>, with one row per year. At the end of the
+burn-in, <code>save</code> writes this data frame, every population
+still in the pipeline and <code>SP</code> to a file named for the
+replicate, such as <code>BurnIn_1.RData</code>. Naming the objects to
+save keeps the file small; <code>save.image</code> would also work, but
+it saves everything in the workspace, including populations no longer
+needed.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/gaynorr/AlphaSimR" class="external-link">AlphaSimR</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1234</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co">## Global parameters</span></span>
-<span><span class="va">nReps</span> <span class="op">=</span> <span class="fl">5</span></span>
+<span><span class="va">nReps</span> <span class="op">=</span> <span class="fl">10</span></span>
 <span><span class="va">nBurnin</span> <span class="op">=</span> <span class="fl">10</span></span>
 <span><span class="va">nFuture</span> <span class="op">=</span> <span class="fl">10</span></span>
 <span><span class="va">nCycles</span> <span class="op">=</span> <span class="va">nBurnin</span> <span class="op">+</span> <span class="va">nFuture</span></span>
 <span></span>
-<span><span class="va">results</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="kw">for</span><span class="op">(</span><span class="va">scenarioName</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Current"</span>, <span class="st">"Alternative"</span><span class="op">)</span><span class="op">)</span><span class="op">{</span></span>
+<span><span class="kw">for</span><span class="op">(</span><span class="va">REP</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">nReps</span><span class="op">)</span><span class="op">{</span></span>
+<span>  <span class="co">## Data frame for this replicate's burn-in results</span></span>
+<span>  <span class="va">burninOutput</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="va">nBurnin</span>,</span>
+<span>                            rep <span class="op">=</span> <span class="va">REP</span>,</span>
+<span>                            meanStage1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">nBurnin</span><span class="op">)</span>,</span>
+<span>                            varStage1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">nBurnin</span><span class="op">)</span>,</span>
+<span>                            meanStage3 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">nBurnin</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co">## Create founder haplotypes</span></span>
+<span>  <span class="va">founderPop</span> <span class="op">=</span> <span class="fu"><a href="../reference/runMacs.html">runMacs</a></span><span class="op">(</span>nInd<span class="op">=</span><span class="fl">60</span>, nChr<span class="op">=</span><span class="fl">4</span>, segSites<span class="op">=</span><span class="fl">1000</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co">## Set simulation parameters</span></span>
+<span>  <span class="va">SP</span> <span class="op">=</span> <span class="va"><a href="../reference/SimParam.html">SimParam</a></span><span class="op">$</span></span>
+<span>    <span class="fu">new</span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span><span class="op">$</span></span>
+<span>    <span class="fu">addTraitA</span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co">## Fill breeding program pipeline</span></span>
+<span>  <span class="va">Parents</span> <span class="op">=</span> <span class="fu"><a href="../reference/newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># Year 5 (Stage 3)</span></span>
+<span>  <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
+<span>  <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
+<span>  <span class="va">Stage1</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Seedlings</span>, reps<span class="op">=</span><span class="fl">1</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span>  <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage1</span>, nInd<span class="op">=</span><span class="fl">50</span><span class="op">)</span></span>
+<span>  <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage2</span>, reps<span class="op">=</span><span class="fl">4</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span>  <span class="va">Stage3</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage2</span>, nInd<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
+<span>  <span class="va">Stage3</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage3</span>, reps<span class="op">=</span><span class="fl">8</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># Year 4 (Stage 2)</span></span>
+<span>  <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
+<span>  <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
+<span>  <span class="va">Stage1</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Seedlings</span>, reps<span class="op">=</span><span class="fl">1</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span>  <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage1</span>, nInd<span class="op">=</span><span class="fl">50</span><span class="op">)</span></span>
+<span>  <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage2</span>, reps<span class="op">=</span><span class="fl">4</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># Year 3 (Stage 1)</span></span>
+<span>  <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
+<span>  <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
+<span>  <span class="va">Stage1</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Seedlings</span>, reps<span class="op">=</span><span class="fl">1</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># Year 2 (Seedlings)</span></span>
+<span>  <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
+<span>  <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
+<span></span>
+<span>  <span class="co"># Year 1 (Crossing)</span></span>
+<span>  <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co">## Burn-in years under the current program</span></span>
+<span>  <span class="kw">for</span><span class="op">(</span><span class="va">year</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">nBurnin</span><span class="op">)</span><span class="op">{</span></span>
+<span>    <span class="co"># Year 5 (Stage 3)</span></span>
+<span>    <span class="va">Stage3</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage2</span>, nInd<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
+<span>    <span class="va">Stage3</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage3</span>, reps<span class="op">=</span><span class="fl">8</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span></span>
+<span>    <span class="co"># Year 4 (Stage 2)</span></span>
+<span>    <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage1</span>, nInd<span class="op">=</span><span class="fl">50</span><span class="op">)</span></span>
+<span>    <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage2</span>, reps<span class="op">=</span><span class="fl">4</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span></span>
+<span>    <span class="co"># Year 3 (Stage 1)</span></span>
+<span>    <span class="va">Stage1</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Seedlings</span>, reps<span class="op">=</span><span class="fl">1</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
+<span></span>
+<span>    <span class="co"># Year 2 (Seedlings)</span></span>
+<span>    <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
+<span></span>
+<span>    <span class="co"># Year 1 (Crossing)</span></span>
+<span>    <span class="va">Parents</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">Stage3</span>, <span class="va">Stage2</span><span class="op">)</span></span>
+<span>    <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
+<span></span>
+<span>    <span class="co"># Report mean and variance</span></span>
+<span>    <span class="va">burninOutput</span><span class="op">$</span><span class="va">meanStage1</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/meanG.html">meanG</a></span><span class="op">(</span><span class="va">Stage1</span><span class="op">)</span></span>
+<span>    <span class="va">burninOutput</span><span class="op">$</span><span class="va">varStage1</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/varG.html">varG</a></span><span class="op">(</span><span class="va">Stage1</span><span class="op">)</span></span>
+<span>    <span class="va">burninOutput</span><span class="op">$</span><span class="va">meanStage3</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/meanG.html">meanG</a></span><span class="op">(</span><span class="va">Stage3</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span></span>
+<span>  <span class="co">## Save the state at the end of the burn-in</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/save.html" class="external-link">save</a></span><span class="op">(</span><span class="va">SP</span>, <span class="va">F1</span>, <span class="va">Seedlings</span>, <span class="va">Stage1</span>, <span class="va">Stage2</span>, <span class="va">Stage3</span>, <span class="va">burninOutput</span>,</span>
+<span>       file<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">simDir</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"BurnIn_"</span>, <span class="va">REP</span>, <span class="st">".RData"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">simDir</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  [1] "BurnIn_1.RData"  "BurnIn_10.RData" "BurnIn_2.RData"  "BurnIn_3.RData" </span></span>
+<span><span class="co">#&gt;  [5] "BurnIn_4.RData"  "BurnIn_5.RData"  "BurnIn_6.RData"  "BurnIn_7.RData" </span></span>
+<span><span class="co">#&gt;  [9] "BurnIn_8.RData"  "BurnIn_9.RData"</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="run-the-scenarios-from-the-saved-burn-in">Run the scenarios from the saved burn-in<a class="anchor" aria-label="anchor" href="#run-the-scenarios-from-the-saved-burn-in"></a>
+</h3>
+<p>Each scenario loads the burn-in file for a replicate with
+<code>load</code>, which puts the saved objects back into the workspace
+under their saved names, replacing any objects of the same name. The
+scenario then runs the future years and records them in a data frame
+called <code>output</code>, which starts with the replicate’s burn-in
+results. When every replicate is done, the scenario saves its results to
+a file of its own with <code>saveRDS</code>.</p>
+<p>Loading a file also gives each scenario its own copy of
+<code>SP</code>. That matters because <code>SimParam</code> is an R6
+object, which is not copied when it is assigned: a scenario that changed
+<code>SP</code>, even only by moving on its count of individuals, would
+otherwise change it for every scenario after it. If you keep the state
+in memory instead of in a file, copy it with
+<code>SP$clone(deep=TRUE)</code> before each scenario.</p>
+<p>In a real study, each scenario usually has a script of its own, so
+that the scenarios can run as separate jobs. Here, each pass of the loop
+over scenarios does what one such script would do.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">for</span><span class="op">(</span><span class="va">scenarioName</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Current"</span>, <span class="st">"Alternative"</span><span class="op">)</span><span class="op">)</span><span class="op">{</span></span>
 <span>  <span class="co">## Settings used in the future years</span></span>
 <span>  <span class="kw">if</span><span class="op">(</span><span class="va">scenarioName</span> <span class="op">==</span> <span class="st">"Current"</span><span class="op">)</span><span class="op">{</span></span>
 <span>    <span class="va">nCrosses</span> <span class="op">=</span> <span class="fl">100</span></span>
@@ -438,77 +566,21 @@ year, and the data frame for each replicate is added to a list called
 <span>    <span class="va">nRepStage2</span> <span class="op">=</span> <span class="fl">8</span></span>
 <span>  <span class="op">}</span></span>
 <span></span>
+<span>  <span class="va">results</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>  <span class="kw">for</span><span class="op">(</span><span class="va">REP</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">nReps</span><span class="op">)</span><span class="op">{</span></span>
-<span>    <span class="co">## Data frame for this replicate's results</span></span>
+<span>    <span class="co">## Load the state at the end of this replicate's burn-in</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/load.html" class="external-link">load</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">simDir</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"BurnIn_"</span>, <span class="va">REP</span>, <span class="st">".RData"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>    <span class="co">## Data frame for this replicate's results, starting with the burn-in</span></span>
 <span>    <span class="va">output</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="va">nCycles</span>,</span>
 <span>                        rep <span class="op">=</span> <span class="va">REP</span>,</span>
 <span>                        scenario <span class="op">=</span> <span class="va">scenarioName</span>,</span>
-<span>                        meanG <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">nCycles</span><span class="op">)</span>,</span>
-<span>                        varG <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">nCycles</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co">## Create founder haplotypes</span></span>
-<span>    <span class="va">founderPop</span> <span class="op">=</span> <span class="fu"><a href="../reference/runMacs.html">runMacs</a></span><span class="op">(</span>nInd<span class="op">=</span><span class="fl">60</span>, nChr<span class="op">=</span><span class="fl">4</span>, segSites<span class="op">=</span><span class="fl">1000</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co">## Set simulation parameters</span></span>
-<span>    <span class="va">SP</span> <span class="op">=</span> <span class="va"><a href="../reference/SimParam.html">SimParam</a></span><span class="op">$</span></span>
-<span>      <span class="fu">new</span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span><span class="op">$</span></span>
-<span>      <span class="fu">addTraitA</span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co">## Fill breeding program pipeline</span></span>
-<span>    <span class="va">Parents</span> <span class="op">=</span> <span class="fu"><a href="../reference/newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co"># Year 5 (Stage 3)</span></span>
-<span>    <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span>    <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
-<span>    <span class="va">Stage1</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Seedlings</span>, reps<span class="op">=</span><span class="fl">1</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span>    <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage1</span>, nInd<span class="op">=</span><span class="fl">50</span><span class="op">)</span></span>
-<span>    <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage2</span>, reps<span class="op">=</span><span class="fl">4</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span>    <span class="va">Stage3</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage2</span>, nInd<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span>    <span class="va">Stage3</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage3</span>, reps<span class="op">=</span><span class="fl">8</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co"># Year 4 (Stage 2)</span></span>
-<span>    <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span>    <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
-<span>    <span class="va">Stage1</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Seedlings</span>, reps<span class="op">=</span><span class="fl">1</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span>    <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage1</span>, nInd<span class="op">=</span><span class="fl">50</span><span class="op">)</span></span>
-<span>    <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage2</span>, reps<span class="op">=</span><span class="fl">4</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co"># Year 3 (Stage 1)</span></span>
-<span>    <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span>    <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
-<span>    <span class="va">Stage1</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Seedlings</span>, reps<span class="op">=</span><span class="fl">1</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co"># Year 2 (Seedlings)</span></span>
-<span>    <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span>    <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
-<span></span>
-<span>    <span class="co"># Year 1 (Crossing)</span></span>
-<span>    <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co">## Burn-in years under the current program</span></span>
-<span>    <span class="kw">for</span><span class="op">(</span><span class="va">year</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">nBurnin</span><span class="op">)</span><span class="op">{</span></span>
-<span>      <span class="co"># Year 5 (Stage 3)</span></span>
-<span>      <span class="va">Stage3</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage2</span>, nInd<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span>      <span class="va">Stage3</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage3</span>, reps<span class="op">=</span><span class="fl">8</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span></span>
-<span>      <span class="co"># Year 4 (Stage 2)</span></span>
-<span>      <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/selectInd.html">selectInd</a></span><span class="op">(</span><span class="va">Stage1</span>, nInd<span class="op">=</span><span class="fl">50</span><span class="op">)</span></span>
-<span>      <span class="va">Stage2</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Stage2</span>, reps<span class="op">=</span><span class="fl">4</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span></span>
-<span>      <span class="co"># Year 3 (Stage 1)</span></span>
-<span>      <span class="va">Stage1</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">Seedlings</span>, reps<span class="op">=</span><span class="fl">1</span>, varE<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span>
-<span></span>
-<span>      <span class="co"># Year 2 (Seedlings)</span></span>
-<span>      <span class="va">Seedlings</span> <span class="op">=</span> <span class="va">F1</span></span>
-<span></span>
-<span>      <span class="co"># Year 1 (Crossing)</span></span>
-<span>      <span class="va">Parents</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">Stage3</span>, <span class="va">Stage2</span><span class="op">)</span></span>
-<span>      <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="fl">100</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span></span>
-<span>      <span class="co"># Report mean and variance</span></span>
-<span>      <span class="va">output</span><span class="op">$</span><span class="va">meanG</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/meanG.html">meanG</a></span><span class="op">(</span><span class="va">Stage1</span><span class="op">)</span></span>
-<span>      <span class="va">output</span><span class="op">$</span><span class="va">varG</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/varG.html">varG</a></span><span class="op">(</span><span class="va">Stage1</span><span class="op">)</span></span>
-<span>    <span class="op">}</span></span>
+<span>                        meanStage1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">nCycles</span><span class="op">)</span>,</span>
+<span>                        varStage1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">nCycles</span><span class="op">)</span>,</span>
+<span>                        meanStage3 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">nCycles</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">output</span><span class="op">$</span><span class="va">meanStage1</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="va">nBurnin</span><span class="op">]</span> <span class="op">=</span> <span class="va">burninOutput</span><span class="op">$</span><span class="va">meanStage1</span></span>
+<span>    <span class="va">output</span><span class="op">$</span><span class="va">varStage1</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="va">nBurnin</span><span class="op">]</span> <span class="op">=</span> <span class="va">burninOutput</span><span class="op">$</span><span class="va">varStage1</span></span>
+<span>    <span class="va">output</span><span class="op">$</span><span class="va">meanStage3</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="va">nBurnin</span><span class="op">]</span> <span class="op">=</span> <span class="va">burninOutput</span><span class="op">$</span><span class="va">meanStage3</span></span>
 <span></span>
 <span>    <span class="co">## Future years under the scenario's program</span></span>
 <span>    <span class="kw">for</span><span class="op">(</span><span class="va">year</span> <span class="kw">in</span> <span class="op">(</span><span class="va">nBurnin</span><span class="op">+</span><span class="fl">1</span><span class="op">)</span><span class="op">:</span><span class="va">nCycles</span><span class="op">)</span><span class="op">{</span></span>
@@ -531,89 +603,137 @@ year, and the data frame for each replicate is added to a list called
 <span>      <span class="va">F1</span> <span class="op">=</span> <span class="fu"><a href="../reference/randCross.html">randCross</a></span><span class="op">(</span><span class="va">Parents</span>, nCrosses<span class="op">=</span><span class="va">nCrosses</span>, nProgeny<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
 <span></span>
 <span>      <span class="co"># Report mean and variance</span></span>
-<span>      <span class="va">output</span><span class="op">$</span><span class="va">meanG</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/meanG.html">meanG</a></span><span class="op">(</span><span class="va">Stage1</span><span class="op">)</span></span>
-<span>      <span class="va">output</span><span class="op">$</span><span class="va">varG</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/varG.html">varG</a></span><span class="op">(</span><span class="va">Stage1</span><span class="op">)</span></span>
+<span>      <span class="va">output</span><span class="op">$</span><span class="va">meanStage1</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/meanG.html">meanG</a></span><span class="op">(</span><span class="va">Stage1</span><span class="op">)</span></span>
+<span>      <span class="va">output</span><span class="op">$</span><span class="va">varStage1</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/varG.html">varG</a></span><span class="op">(</span><span class="va">Stage1</span><span class="op">)</span></span>
+<span>      <span class="va">output</span><span class="op">$</span><span class="va">meanStage3</span><span class="op">[</span><span class="va">year</span><span class="op">]</span> <span class="op">=</span> <span class="fu"><a href="../reference/meanG.html">meanG</a></span><span class="op">(</span><span class="va">Stage3</span><span class="op">)</span></span>
 <span>    <span class="op">}</span></span>
 <span></span>
 <span>    <span class="co">## Save this replicate's results</span></span>
 <span>    <span class="va">results</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/append.html" class="external-link">append</a></span><span class="op">(</span><span class="va">results</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">output</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">results</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">results</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">results</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   year rep scenario       meanG      varG</span></span>
-<span><span class="co">#&gt; 1    1   1  Current -0.09274229 1.0624931</span></span>
-<span><span class="co">#&gt; 2    2   1  Current -0.02655426 0.8474687</span></span>
-<span><span class="co">#&gt; 3    3   1  Current  0.91732504 0.6363464</span></span>
-<span><span class="co">#&gt; 4    4   1  Current  0.99483335 0.8068788</span></span>
-<span><span class="co">#&gt; 5    5   1  Current  0.90321451 0.8085924</span></span>
-<span><span class="co">#&gt; 6    6   1  Current  1.68286422 0.7582465</span></span></code></pre></div>
-<p>In a real study, this code is usually split into scripts that are run
-with <code>source</code>, as described under Miscellaneous comments
-below. The companion code for the paper keeps the global parameters, the
-creation of founders, the filling of the pipeline and the advancing of
-one year in separate scripts, and each scenario has its own main script
-that sources them. Both year loops then call the same script for
-advancing a year, and each scenario saves its <code>results</code> to a
-file with <code>saveRDS</code>, so that the scenarios can be run as
-separate jobs and combined afterward.</p>
+<span></span>
+<span>  <span class="co">## Save this scenario's results</span></span>
+<span>  <span class="va">results</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">results</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">results</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">simDir</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">scenarioName</span>, <span class="st">".rds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>In the companion code for the paper, the pieces of this code are also
+split into scripts that are run with <code>source</code>, as described
+under Miscellaneous comments below: the global parameters, the creation
+of founders, the filling of the pipeline and the advancing of one year
+each have a script, so the burn-in and the future years call the same
+code for advancing a year.</p>
 </div>
 <div class="section level3">
 <h3 id="summarize-the-results">Summarize the results<a class="anchor" aria-label="anchor" href="#summarize-the-results"></a>
 </h3>
-<p>Average the replicates within each scenario and year, and plot the
-mean and variance of genetic values in Stage 1 over the whole
-simulation. The dotted line marks the end of the burn-in. The two
-scenarios run the same program until then, so any difference before it
-is only random variation between replicates.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">avg</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">meanG</span>, <span class="va">varG</span><span class="op">)</span> <span class="op">~</span> <span class="va">scenario</span> <span class="op">+</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">results</span>,</span>
-<span>                FUN<span class="op">=</span><span class="va">mean</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">meanG</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Current"</span>, <span class="op">]</span>,</span>
-<span>     type<span class="op">=</span><span class="st">"l"</span>, ylim<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">avg</span><span class="op">$</span><span class="va">meanG</span><span class="op">)</span>, xlab<span class="op">=</span><span class="st">"Year"</span>, ylab<span class="op">=</span><span class="st">"Mean"</span>,</span>
-<span>     main<span class="op">=</span><span class="st">"Mean Stage 1"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">meanG</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Alternative"</span>, <span class="op">]</span>, lty<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v<span class="op">=</span><span class="va">nBurnin</span>, lty<span class="op">=</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Current"</span>, <span class="st">"Alternative"</span><span class="op">)</span>, lty<span class="op">=</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p><img src="SimulatePlantBreedingProgram_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="576"></p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">varG</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Current"</span>, <span class="op">]</span>,</span>
-<span>     type<span class="op">=</span><span class="st">"l"</span>, ylim<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">avg</span><span class="op">$</span><span class="va">varG</span><span class="op">)</span>, xlab<span class="op">=</span><span class="st">"Year"</span>, ylab<span class="op">=</span><span class="st">"Variance"</span>,</span>
-<span>     main<span class="op">=</span><span class="st">"Variance Stage 1"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">varG</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Alternative"</span>, <span class="op">]</span>, lty<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v<span class="op">=</span><span class="va">nBurnin</span>, lty<span class="op">=</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, legend<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Current"</span>, <span class="st">"Alternative"</span><span class="op">)</span>, lty<span class="op">=</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p><img src="SimulatePlantBreedingProgram_files/figure-html/unnamed-chunk-11-2.png" class="r-plt" alt="" width="576"></p>
-<p>To compare the scenarios, measure each replicate’s gain over the
-future years, from the end of the burn-in to the final year. This
-removes the part of the variation between replicates that comes from the
-burn-in. The mean and its standard error for each scenario then show
-whether the difference between them is larger than the variation between
-replicates.</p>
+<p>Once every scenario has finished, read their results files and
+combine them into one data frame.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">burnin</span> <span class="op">=</span> <span class="va">results</span><span class="op">[</span><span class="va">results</span><span class="op">$</span><span class="va">year</span> <span class="op">==</span> <span class="va">nBurnin</span>, <span class="op">]</span></span>
-<span><span class="va">final</span> <span class="op">=</span> <span class="va">results</span><span class="op">[</span><span class="va">results</span><span class="op">$</span><span class="va">year</span> <span class="op">==</span> <span class="va">nCycles</span>, <span class="op">]</span></span>
-<span><span class="va">final</span><span class="op">$</span><span class="va">gain</span> <span class="op">=</span> <span class="va">final</span><span class="op">$</span><span class="va">meanG</span> <span class="op">-</span> <span class="va">burnin</span><span class="op">$</span><span class="va">meanG</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">gain</span> <span class="op">~</span> <span class="va">scenario</span>, data<span class="op">=</span><span class="va">final</span>,</span>
-<span>          FUN<span class="op">=</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>mean<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, se<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      scenario gain.mean   gain.se</span></span>
-<span><span class="co">#&gt; 1 Alternative 3.0219351 0.3570040</span></span>
-<span><span class="co">#&gt; 2     Current 2.4177459 0.2344825</span></span></code></pre></div>
-<p>Five replicates keep this article quick to build, but they are too
-few for a reliable conclusion. A real study would use enough replicates
-for the standard errors to be small next to the difference between the
-scenarios, and would look at the genetic variance as well as the gain,
-because a scenario that gains faster by using up genetic variance may
-fall behind over a longer horizon.</p>
-<p>Here, each scenario runs its own burn-in from its own founders, so
-the two scenarios are compared as independent samples. A more precise
-comparison is possible by saving the state of the simulation at the end
-of each replicate’s burn-in, including <code>SP</code>, with
-<code>saveRDS</code>, and starting every scenario from that saved state.
-The scenarios in a replicate then share their founders and burn-in, and
-the difference between them can be taken within each replicate.</p>
+<code class="sourceCode R"><span><span class="va">results</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Current"</span>, <span class="st">"Alternative"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">simDir</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">s</span>, <span class="st">".rds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">results</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   year rep scenario  meanStage1 varStage1 meanStage3</span></span>
+<span><span class="co">#&gt; 1    1   1  Current -0.09274229 1.0624931   1.183718</span></span>
+<span><span class="co">#&gt; 2    2   1  Current -0.02655426 0.8474687   1.318144</span></span>
+<span><span class="co">#&gt; 3    3   1  Current  0.91732504 0.6363464   1.562563</span></span>
+<span><span class="co">#&gt; 4    4   1  Current  0.99483335 0.8068788   1.337990</span></span>
+<span><span class="co">#&gt; 5    5   1  Current  0.90321451 0.8085924   2.247885</span></span>
+<span><span class="co">#&gt; 6    6   1  Current  1.68286422 0.7582465   2.156072</span></span></code></pre></div>
+<p>Before plotting, put every replicate on the same footing. Number the
+years from the end of the burn-in, so that its last year is year 0 and
+the future years are 1 to 10, and subtract each replicate’s mean in year
+0 from its means in every year, so that every replicate starts the
+future years at zero. The plots then show the change from the end of the
+burn-in. The replicates are blocks in the design of this experiment:
+each has its own founders and burn-in, and its scenarios share them.
+Removing each block’s starting level removes the differences between
+replicates in where they start, which would otherwise blur the
+difference between the scenarios. The variance is left as it is.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">## Number the years from the last year of the burn-in</span></span>
+<span><span class="va">results</span><span class="op">$</span><span class="va">year</span> <span class="op">=</span> <span class="va">results</span><span class="op">$</span><span class="va">year</span> <span class="op">-</span> <span class="va">nBurnin</span></span>
+<span></span>
+<span><span class="co">## Subtract each replicate's mean in year 0</span></span>
+<span><span class="va">base</span> <span class="op">=</span> <span class="va">results</span><span class="op">[</span><span class="va">results</span><span class="op">$</span><span class="va">year</span> <span class="op">==</span> <span class="fl">0</span>, <span class="op">]</span></span>
+<span><span class="va">i</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">scenario</span>, <span class="va">results</span><span class="op">$</span><span class="va">rep</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">base</span><span class="op">$</span><span class="va">scenario</span>, <span class="va">base</span><span class="op">$</span><span class="va">rep</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">results</span><span class="op">$</span><span class="va">meanStage1</span> <span class="op">=</span> <span class="va">results</span><span class="op">$</span><span class="va">meanStage1</span> <span class="op">-</span> <span class="va">base</span><span class="op">$</span><span class="va">meanStage1</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
+<span><span class="va">results</span><span class="op">$</span><span class="va">meanStage3</span> <span class="op">=</span> <span class="va">results</span><span class="op">$</span><span class="va">meanStage3</span> <span class="op">-</span> <span class="va">base</span><span class="op">$</span><span class="va">meanStage3</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span></code></pre></div>
+<p>Average the replicates within each scenario and year, and plot the
+mean of genetic values in Stage 1 and Stage 3 and the variance of
+genetic values in Stage 1 over the future years. The two scenarios share
+the burn-in, so they start from the same point in year 0.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">avg</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">meanStage1</span>, <span class="va">varStage1</span>, <span class="va">meanStage3</span><span class="op">)</span> <span class="op">~</span> <span class="va">scenario</span> <span class="op">+</span> <span class="va">year</span>,</span>
+<span>                data<span class="op">=</span><span class="va">results</span><span class="op">[</span><span class="va">results</span><span class="op">$</span><span class="va">year</span> <span class="op">&gt;=</span> <span class="fl">0</span>, <span class="op">]</span>, FUN<span class="op">=</span><span class="va">mean</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">meanStage1</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Current"</span>, <span class="op">]</span>,</span>
+<span>     type<span class="op">=</span><span class="st">"l"</span>, ylim<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">avg</span><span class="op">$</span><span class="va">meanStage1</span><span class="op">)</span>, xlab<span class="op">=</span><span class="st">"Year"</span>,</span>
+<span>     ylab<span class="op">=</span><span class="st">"Change in mean"</span>, main<span class="op">=</span><span class="st">"Mean Stage 1"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">meanStage1</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Alternative"</span>, <span class="op">]</span>, lty<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Current"</span>, <span class="st">"Alternative"</span><span class="op">)</span>, lty<span class="op">=</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p><img src="SimulatePlantBreedingProgram_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="576"></p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">meanStage3</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Current"</span>, <span class="op">]</span>,</span>
+<span>     type<span class="op">=</span><span class="st">"l"</span>, ylim<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">avg</span><span class="op">$</span><span class="va">meanStage3</span><span class="op">)</span>, xlab<span class="op">=</span><span class="st">"Year"</span>,</span>
+<span>     ylab<span class="op">=</span><span class="st">"Change in mean"</span>, main<span class="op">=</span><span class="st">"Mean Stage 3"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">meanStage3</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Alternative"</span>, <span class="op">]</span>, lty<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, legend<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Current"</span>, <span class="st">"Alternative"</span><span class="op">)</span>, lty<span class="op">=</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p><img src="SimulatePlantBreedingProgram_files/figure-html/unnamed-chunk-15-2.png" class="r-plt" alt="" width="576"></p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">varStage1</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Current"</span>, <span class="op">]</span>,</span>
+<span>     type<span class="op">=</span><span class="st">"l"</span>, ylim<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">avg</span><span class="op">$</span><span class="va">varStage1</span><span class="op">)</span>, xlab<span class="op">=</span><span class="st">"Year"</span>, ylab<span class="op">=</span><span class="st">"Variance"</span>,</span>
+<span>     main<span class="op">=</span><span class="st">"Variance Stage 1"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">varStage1</span> <span class="op">~</span> <span class="va">year</span>, data<span class="op">=</span><span class="va">avg</span><span class="op">[</span><span class="va">avg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Alternative"</span>, <span class="op">]</span>, lty<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, legend<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Current"</span>, <span class="st">"Alternative"</span><span class="op">)</span>, lty<span class="op">=</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p><img src="SimulatePlantBreedingProgram_files/figure-html/unnamed-chunk-15-3.png" class="r-plt" alt="" width="576"></p>
+<p>The two stages respond differently. The alternative’s advantage is a
+more accurate Stage 2 trial, and that decides directly which clones
+reach Stage 3, so Stage 3 is better from year 2, when the first clones
+tested under the alternative’s Stage 2 reach it. Stage 1 benefits only
+through the parents, and only partly. The 10 Stage 3 clones are a sixth
+of the 60 parents, and the other 50, the Stage 2 clones, are chosen by
+the Stage 1 trial, which the alternative does not improve. So the
+advantage that reaches Stage 1 is a fraction of the one in Stage 3, and
+small next to the variation between replicates. A scenario can look
+little better in one stage and clearly better in another, so it is worth
+recording more than one stage.</p>
+<p>To compare the scenarios, average each replicate’s results over the
+future years, and take the difference between the scenarios within each
+replicate. The mean of a stage in a single year is noisy, particularly
+for Stage 3, which holds only 10 clones, and averaging over the future
+years reduces that noise. Taking the difference within each replicate
+accounts for the replicates as blocks, as setting year 0 to zero does
+for the plots: the scenarios in a replicate share its starting level, so
+it cancels from their difference. The standard error of the difference
+then shows whether the difference between the scenarios is larger than
+the variation that remains.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">## Average over the future years for each scenario and replicate</span></span>
+<span><span class="va">future</span> <span class="op">=</span> <span class="va">results</span><span class="op">[</span><span class="va">results</span><span class="op">$</span><span class="va">year</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span></span>
+<span><span class="va">futureAvg</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">meanStage1</span>, <span class="va">meanStage3</span><span class="op">)</span> <span class="op">~</span> <span class="va">scenario</span> <span class="op">+</span> <span class="va">rep</span>,</span>
+<span>                      data<span class="op">=</span><span class="va">future</span>, FUN<span class="op">=</span><span class="va">mean</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co">## Difference between the scenarios within each replicate</span></span>
+<span><span class="va">current</span> <span class="op">=</span> <span class="va">futureAvg</span><span class="op">[</span><span class="va">futureAvg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Current"</span>,</span>
+<span>                    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"meanStage1"</span>, <span class="st">"meanStage3"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">alternative</span> <span class="op">=</span> <span class="va">futureAvg</span><span class="op">[</span><span class="va">futureAvg</span><span class="op">$</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"Alternative"</span>,</span>
+<span>                        <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"meanStage1"</span>, <span class="st">"meanStage3"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">diffScenario</span> <span class="op">=</span> <span class="va">alternative</span> <span class="op">-</span> <span class="va">current</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>mean<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">diffScenario</span><span class="op">)</span>,</span>
+<span>      se<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">diffScenario</span>, <span class="fl">2</span>, <span class="va">sd</span><span class="op">)</span><span class="op">/</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">nReps</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      meanStage1 meanStage3</span></span>
+<span><span class="co">#&gt; mean 0.05062770 0.16026415</span></span>
+<span><span class="co">#&gt; se   0.02580158 0.03588961</span></span></code></pre></div>
+<p>Ten replicates keep this article quick to build, but they are too few
+for a reliable conclusion; with five, the difference in Stage 3 does not
+show at all. A real study would use enough replicates for the standard
+errors to be small next to the difference between the scenarios, and
+would look at the genetic variance as well as the mean, because a
+scenario that gains faster by using up genetic variance may fall behind
+over a longer horizon.</p>
 </div>
 </div>
 <div class="section level2">
@@ -626,7 +746,7 @@ shown in this example.</p>
 <p>You may also consider defining your own functions to produce tidier
 code. See this help document for an example of how to write a
 function:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="op">?</span><span class="va">`function`</span></span></code></pre></div>
 <p>A convenient way to avoid overwriting populations is saving them to a
 list. This requires more memory and makes coding a bit more complicated,
@@ -634,7 +754,7 @@ so I rarely use this approach. However, it does let you save all data
 from your simulation which can come in handy when you forget to measure
 something that you realize you need later. Below is a brief
 demonstration:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/gaynorr/AlphaSimR" class="external-link">AlphaSimR</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">founderPop</span> <span class="op">=</span> <span class="fu"><a href="../reference/quickHaplo.html">quickHaplo</a></span><span class="op">(</span>nInd<span class="op">=</span><span class="fl">50</span>, nChr<span class="op">=</span><span class="fl">4</span>, segSites<span class="op">=</span><span class="fl">1000</span>, inbred<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span>
@@ -660,43 +780,43 @@ demonstration:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">Pop</span>, <span class="va">varG</span><span class="op">)</span> </span>
 <span><span class="co">#&gt; [[1]]</span></span>
 <span><span class="co">#&gt;              Trait1</span></span>
-<span><span class="co">#&gt; Trait1 1.201973e-30</span></span>
+<span><span class="co">#&gt; Trait1 2.985944e-33</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[2]]</span></span>
 <span><span class="co">#&gt;           Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.2291505</span></span>
+<span><span class="co">#&gt; Trait1 0.2226239</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[3]]</span></span>
-<span><span class="co">#&gt;         Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.34273</span></span>
+<span><span class="co">#&gt;           Trait1</span></span>
+<span><span class="co">#&gt; Trait1 0.3416949</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[4]]</span></span>
 <span><span class="co">#&gt;           Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.3898571</span></span>
+<span><span class="co">#&gt; Trait1 0.3864036</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[5]]</span></span>
-<span><span class="co">#&gt;           Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.4280466</span></span>
+<span><span class="co">#&gt;          Trait1</span></span>
+<span><span class="co">#&gt; Trait1 0.413633</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[6]]</span></span>
 <span><span class="co">#&gt;           Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.4556548</span></span>
+<span><span class="co">#&gt; Trait1 0.4305148</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[7]]</span></span>
 <span><span class="co">#&gt;           Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.4573949</span></span>
+<span><span class="co">#&gt; Trait1 0.4412737</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[8]]</span></span>
 <span><span class="co">#&gt;           Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.4627719</span></span>
+<span><span class="co">#&gt; Trait1 0.4428282</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[9]]</span></span>
 <span><span class="co">#&gt;           Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.4654528</span></span>
+<span><span class="co">#&gt; Trait1 0.4442569</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; [[10]]</span></span>
-<span><span class="co">#&gt;           Trait1</span></span>
-<span><span class="co">#&gt; Trait1 0.4634352</span></span></code></pre></div>
+<span><span class="co">#&gt;          Trait1</span></span>
+<span><span class="co">#&gt; Trait1 0.444045</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

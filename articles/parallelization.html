@@ -171,11 +171,11 @@ on <code>CRAN</code>; replace <code>min(2L, getNumThreads())</code> with
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/runMacs.html">runMacs</a></span><span class="op">(</span>nInd <span class="op">=</span> <span class="fl">50</span>, nChr <span class="op">=</span> <span class="fl">10</span>, nThreads <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   0.933   0.000   0.933</span></span></code></pre>
+<span><span class="co">##   1.696   0.000   1.696</span></span></code></pre>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/runMacs.html">runMacs</a></span><span class="op">(</span>nInd <span class="op">=</span> <span class="fl">50</span>, nChr <span class="op">=</span> <span class="fl">10</span>, nThreads <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fu"><a href="../reference/getNumThreads.html">getNumThreads</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   0.866   0.001   0.456</span></span></code></pre>
+<span><span class="co">##   1.608   0.002   0.841</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="how-to-get-openmp-support">How to get OpenMP support<a class="anchor" aria-label="anchor" href="#how-to-get-openmp-support"></a>
