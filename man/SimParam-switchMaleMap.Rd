@@ -4,29 +4,35 @@
 \alias{SimParam-switchMaleMap}
 \alias{SimParam$switchMaleMap}
 \title{Replace the male genetic map}
-\arguments{
-\item{genMap}{a list of length nChr containing
-numeric vectors for the absolute position of each segregating
-site on a chromosome.}
-
-\item{centromere}{a numeric vector of centromere
-positions. If NULL, the centromeres are assumed to
-be metacentric, sitting at half of each chromosome's
-genetic length.}
-
-\item{genLen}{an optional vector of chromosome genetic
-lengths in Morgans, either one value or one per chromosome.
-Each must be at least the position of the chromosome's
-last locus. If NULL, each chromosome ends at its last locus.}
-}
 \description{
 Replaces existing male genetic map.
 }
-\seealso{
-\code{\link{SimParam}}, which lists every method
-}
-\section{Usage}{\preformatted{SP$switchMaleMap(
+\section{Usage}{
+
+\preformatted{SP$switchMaleMap(
   genMap,
   centromere = NULL,
   genLen = NULL
-)}}
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{genMap}}{a list of length nChr containing
+    numeric vectors for the absolute position of each segregating
+    site on a chromosome.}
+  \item{\code{centromere}}{a numeric vector of centromere
+    positions. If NULL, the centromeres are assumed to
+    be metacentric, sitting at half of each chromosome's
+    genetic length.}
+  \item{\code{genLen}}{an optional vector of chromosome genetic
+    lengths in Morgans, either one value or one per chromosome.
+    Each must be at least the position of the chromosome's
+    last locus. If NULL, each chromosome ends at its last locus.}
+}
+}
+
+\seealso{
+\code{\link{SimParam}}, which lists every method
+}

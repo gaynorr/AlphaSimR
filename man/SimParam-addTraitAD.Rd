@@ -4,60 +4,14 @@
 \alias{SimParam-addTraitAD}
 \alias{SimParam$addTraitAD}
 \title{Add additive and dominance traits}
-\arguments{
-\item{nQtlPerChr}{number of QTLs per chromosome. Can be a single value or nChr values.}
-
-\item{mean}{a vector of requested founder means (mean genetic values) for one or more traits}
-
-\item{var}{a vector of desired genetic variances in the founder
-population for one or more traits}
-
-\item{meanDD}{mean dominance degree}
-
-\item{varDD}{variance of dominance degree}
-
-\item{corA}{a matrix of correlations between additive genotypic effects}
-
-\item{corDD}{a matrix of correlations between dominance degrees}
-
-\item{useVarA}{if \code{TRUE}, scale genotypic effects to achieve
-the requested additive genetic variance (variance of breeding values)
-in the founder population.
-If \code{FALSE}, use total genetic variance (variance of genetic values).}
-
-\item{gamma}{should a gamma distribution be used instead of normal}
-
-\item{shape}{the shape parameter for the gamma distribution
-(the rate/scale parameter of the gamma distribution is accounted
-for via the desired level of genetic variance, the var argument)}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing.}
-
-\item{name}{optional name for trait(s)}
-
-\item{nThreads}{number of threads to use if OpenMP is available.
-If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-}
 \description{
 Randomly assigns eligible QTLs for one or more traits with dominance.
 If simulating more than one trait, all traits will be pleiotropic
 with correlated effects.
 }
-\examples{
-#Create founder haplotypes
-founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+\section{Usage}{
 
-#Set simulation parameters
-SP = SimParam$new(founderPop)
-\dontshow{SP$nThreads = 1L}
-SP$addTraitAD(10, meanDD=0.5)
-
-}
-\seealso{
-\code{\link{SimParam}}, which lists every method
-}
-\section{Usage}{\preformatted{SP$addTraitAD(
+\preformatted{SP$addTraitAD(
   nQtlPerChr,
   mean = 0,
   var = 1,
@@ -71,4 +25,46 @@ SP$addTraitAD(10, meanDD=0.5)
   force = FALSE,
   name = NULL,
   nThreads = NULL
-)}}
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+  \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+  \item{\code{var}}{a vector of desired genetic variances in the founder
+    population for one or more traits}
+  \item{\code{meanDD}}{mean dominance degree}
+  \item{\code{varDD}}{variance of dominance degree}
+  \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+  \item{\code{corDD}}{a matrix of correlations between dominance degrees}
+  \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+    the requested additive genetic variance (variance of breeding values)
+    in the founder population.
+    If \code{FALSE}, use total genetic variance (variance of genetic values).}
+  \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+  \item{\code{shape}}{the shape parameter for the gamma distribution
+    (the rate/scale parameter of the gamma distribution is accounted
+    for via the desired level of genetic variance, the var argument)}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing.}
+  \item{\code{name}}{optional name for trait(s)}
+  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+}
+}
+
+\examples{
+#Create founder haplotypes
+founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+
+#Set simulation parameters
+SP = SimParam$new(founderPop)
+\dontshow{SP$nThreads = 1L}
+SP$addTraitAD(10, meanDD=0.5)
+
+}
+\seealso{
+\code{\link{SimParam}}, which lists every method
+}

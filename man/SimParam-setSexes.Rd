@@ -4,13 +4,6 @@
 \alias{SimParam-setSexes}
 \alias{SimParam$setSexes}
 \title{Set how sexes are assigned}
-\arguments{
-\item{sexes}{acceptable values are "no", "yes_sys", or
-"yes_rand"}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing.}
-}
 \description{
 Changes how sexes are determined in the simulation.
 The default value is "no", indicating all individuals are hermaphrodites.
@@ -21,6 +14,24 @@ Populations with an odd number of individuals will have one more male than
 female. The value "yes_rand" will randomly assign a sex to each
 individual.
 }
+\section{Usage}{
+
+\preformatted{SP$setSexes(
+  sexes,
+  force = FALSE
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{sexes}}{acceptable values are "no", "yes_sys", or
+    "yes_rand"}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing.}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -34,7 +45,3 @@ SP$setSexes("yes_sys")
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$setSexes(
-  sexes,
-  force = FALSE
-)}}

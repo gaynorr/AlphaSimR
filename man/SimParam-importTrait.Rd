@@ -4,37 +4,6 @@
 \alias{SimParam-importTrait}
 \alias{SimParam$importTrait}
 \title{Import traits from QTL effects}
-\arguments{
-\item{markerNames}{a vector of unique names for the QTL}
-
-\item{addEff}{a matrix of additive genotypic effects (nLoci x nTraits).
-Alternatively, a vector of length nLoci can be supplied for
-a single trait.}
-
-\item{domEff}{optional dominance genotypic effects for each locus
-(nLoci x nTraits, or a vector of length nLoci for a single trait)}
-
-\item{intercept}{optional trait intercepts in the genotypic parameterization}
-
-\item{name}{optional name(s) for the trait(s)}
-
-\item{varE}{default error variance for phenotype, optional}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing}
-
-\item{nThreads}{number of threads to use if OpenMP is available.
-If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-
-\item{epiPairs}{optional two-column matrix or data.frame of marker
-names, with one row for each pair of loci that interact through
-additive-by-additive epistasis. Must be supplied with \code{epiEff}.}
-
-\item{epiEff}{optional additive-by-additive epistatic genotypic
-effects, a matrix with one row for each row of \code{epiPairs} and
-one column for each trait. Alternatively, a vector of length
-\code{nrow(epiPairs)} can be supplied for a single trait.}
-}
 \description{
 Manually add a new trait(s) to the simulation. Unlike the
 manAddTrait function, this function does not require
@@ -58,6 +27,48 @@ the corresponding column of \code{epiEff}. Markers do not need to be
 given in map order; the pairs are matched to the loci by name after
 the loci are put in map order.
 }
+\section{Usage}{
+
+\preformatted{SP$importTrait(
+  markerNames,
+  addEff,
+  domEff = NULL,
+  intercept = NULL,
+  name = NULL,
+  varE = NULL,
+  force = FALSE,
+  nThreads = NULL,
+  epiPairs = NULL,
+  epiEff = NULL
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{markerNames}}{a vector of unique names for the QTL}
+  \item{\code{addEff}}{a matrix of additive genotypic effects (nLoci x nTraits).
+    Alternatively, a vector of length nLoci can be supplied for
+    a single trait.}
+  \item{\code{domEff}}{optional dominance genotypic effects for each locus
+    (nLoci x nTraits, or a vector of length nLoci for a single trait)}
+  \item{\code{intercept}}{optional trait intercepts in the genotypic parameterization}
+  \item{\code{name}}{optional name(s) for the trait(s)}
+  \item{\code{varE}}{default error variance for phenotype, optional}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing}
+  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+  \item{\code{epiPairs}}{optional two-column matrix or data.frame of marker
+    names, with one row for each pair of loci that interact through
+    additive-by-additive epistasis. Must be supplied with \code{epiEff}.}
+  \item{\code{epiEff}}{optional additive-by-additive epistatic genotypic
+    effects, a matrix with one row for each row of \code{epiPairs} and
+    one column for each trait. Alternatively, a vector of length
+    \code{nrow(epiPairs)} can be supplied for a single trait.}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=2, segSites=10)
@@ -87,15 +98,3 @@ SP$importTrait(markerNames=c("1_2","1_4","2_1","2_6"),
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$importTrait(
-  markerNames,
-  addEff,
-  domEff = NULL,
-  intercept = NULL,
-  name = NULL,
-  varE = NULL,
-  force = FALSE,
-  nThreads = NULL,
-  epiPairs = NULL,
-  epiEff = NULL
-)}}

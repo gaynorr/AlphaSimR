@@ -15,9 +15,12 @@
 #' The object is then changed through its methods, such as
 #' \code{SP$addTraitA()}, each of which has its own help page.
 #'
-#' @evalRd .simParamUsage("initialize", call="SimParam$new")
+#' @eval .simParamUsage("initialize", call="SimParam$new")
 #'
-#' @param founderPop an object of \code{\link{MapPop-class}}
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{founderPop}}{an object of \code{\link{MapPop-class}}}
+#' }
 #'
 #' @details
 #' \subsection{Methods by task}{

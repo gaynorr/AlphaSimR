@@ -4,12 +4,6 @@
 \alias{SimParam-setTrackPed}
 \alias{SimParam$setTrackPed}
 \title{Turn pedigree tracking on or off}
-\arguments{
-\item{isTrackPed}{should pedigree tracking be on.}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing.}
-}
 \description{
 Sets pedigree tracking for the simulation.
 By default pedigree tracking is turned off. When turned on,
@@ -18,6 +12,23 @@ except those created by \code{\link{hybridCross}}. Turning
 off pedigree tracking will turn off recombination tracking
 if it is turned on.
 }
+\section{Usage}{
+
+\preformatted{SP$setTrackPed(
+  isTrackPed,
+  force = FALSE
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{isTrackPed}}{should pedigree tracking be on.}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing.}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -31,7 +42,3 @@ SP$setTrackPed(TRUE)
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$setTrackPed(
-  isTrackPed,
-  force = FALSE
-)}}

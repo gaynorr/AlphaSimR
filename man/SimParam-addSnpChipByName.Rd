@@ -4,11 +4,6 @@
 \alias{SimParam-addSnpChipByName}
 \alias{SimParam$addSnpChipByName}
 \title{Add a SNP chip by marker name}
-\arguments{
-\item{markers}{a vector of names for the markers}
-
-\item{name}{optional name for chip}
-}
 \description{
 Assigns SNPs to a SNP chip by supplying marker names. This function does
 check against excluded SNPs and will not add the SNPs to the list of
@@ -16,6 +11,22 @@ excluded QTL for the purpose of avoiding overlap between SNPs and QTL.
 Excluding these SNPs from being used as QTL can be accomplished using
 the excludeQtl argument in SimParam's restrSegSites function.
 }
+\section{Usage}{
+
+\preformatted{SP$addSnpChipByName(
+  markers,
+  name = NULL
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{markers}}{a vector of names for the markers}
+  \item{\code{name}}{optional name for chip}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -29,7 +40,3 @@ SP$addSnpChipByName(c("1_1","1_3"))
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$addSnpChipByName(
-  markers,
-  name = NULL
-)}}

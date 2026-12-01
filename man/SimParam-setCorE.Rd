@@ -4,14 +4,25 @@
 \alias{SimParam-setCorE}
 \alias{SimParam$setCorE}
 \title{Set default error correlations}
-\arguments{
-\item{corE}{a correlation matrix for the error variances}
-}
 \description{
 Defines a correlation structure for default
 error variances. You must call \code{setVarE} first to define
 the default error variances.
 }
+\section{Usage}{
+
+\preformatted{SP$setCorE(
+  corE
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{corE}}{a correlation matrix for the error variances}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -28,6 +39,3 @@ SP$setCorE(E)
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$setCorE(
-  corE
-)}}
