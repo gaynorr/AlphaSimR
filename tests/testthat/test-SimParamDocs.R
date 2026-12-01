@@ -2,7 +2,8 @@ context("SimParamDocs")
 
 # Each user-facing method of SimParam has a help page of its own, written
 # in R/SimParam-methods.R. Those pages cannot have a \usage section, so
-# R CMD check does not compare their arguments with the code, and a
+# their arguments are listed in a section named Arguments rather than in
+# \arguments, and R CMD check does not compare them with the code. A
 # method that gained or renamed an argument, or a new method without a
 # page, would otherwise go unnoticed. These tests take that check's place.
 
@@ -31,11 +32,21 @@ simParamRd = function(){
   db
 }
 
+# The argument names listed by \item{\code{name}}{...} in the \describe
+# list of a page's Arguments section
 rdArgNames = function(rd){
   tags = vapply(rd, attr, character(1), "Rd_tag")
-  if(!any(tags=="\\arguments")) return(character())
-  args = rd[[which(tags=="\\arguments")]]
-  items = Filter(function(x) identical(attr(x, "Rd_tag"), "\\item"), args)
+  # A page with \arguments would be reported by R CMD check in R 4.7
+  expect_false(any(tags=="\\arguments"))
+  isArgs = vapply(seq_along(rd), function(i){
+    tags[i]=="\\section" &&
+      trimws(paste(unlist(rd[[i]][[1]]), collapse=""))=="Arguments"
+  }, logical(1))
+  if(!any(isArgs)) return(character())
+  body = rd[[which(isArgs)]][[2]]
+  desc = Filter(function(x) identical(attr(x, "Rd_tag"), "\\describe"), body)
+  if(length(desc)==0L) return(character())
+  items = Filter(function(x) identical(attr(x, "Rd_tag"), "\\item"), desc[[1]])
   nms = vapply(items, function(x) paste(unlist(x[[1]]), collapse=""),
                character(1))
   trimws(unlist(strsplit(nms, ",")))

@@ -4,16 +4,27 @@
 \alias{SimParam-setRecombRatio}
 \alias{SimParam$setRecombRatio}
 \title{Set the female to male recombination ratio}
-\arguments{
-\item{femaleRatio}{relative ratio of recombination in females compared to
-males. A value of 2 indicates twice as much recombination in females. The
-value must be greater than 0. (default is 1)}
-}
 \description{
 Set the relative recombination rates between males
 and females. This allows for sex-specific recombination rates,
 under the assumption of equivalent recombination landscapes.
 }
+\section{Usage}{
+
+\preformatted{SP$setRecombRatio(
+  femaleRatio
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{femaleRatio}}{relative ratio of recombination in females compared to
+    males. A value of 2 indicates twice as much recombination in females. The
+    value must be greater than 0. (default is 1)}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -27,6 +38,3 @@ SP$setRecombRatio(2) #Twice as much recombination in females
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$setRecombRatio(
-  femaleRatio
-)}}

@@ -4,17 +4,25 @@
 \alias{SimParam-setFounderHap}
 \alias{SimParam$setFounderHap}
 \title{Set founder haplotypes}
-\arguments{
-\item{hapMap}{a list of founder haplotypes, one per individual in
-the order of their internal IDs, or named by internal ID}
-}
 \description{
 Allows for the manual setting of founder haplotypes. This functionality
 is not fully documented, because it is still experimental.
 }
+\section{Usage}{
+
+\preformatted{SP$setFounderHap(
+  hapMap
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{hapMap}}{a list of founder haplotypes, one per individual in
+    the order of their internal IDs, or named by internal ID}
+}
+}
+
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$setFounderHap(
-  hapMap
-)}}

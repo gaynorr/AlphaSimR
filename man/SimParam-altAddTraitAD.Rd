@@ -4,32 +4,6 @@
 \alias{SimParam-altAddTraitAD}
 \alias{SimParam$altAddTraitAD}
 \title{Add an additive and dominance trait by an alternative method}
-\arguments{
-\item{nQtlPerChr}{number of QTLs per chromosome.
-Can be a single value or nChr values.}
-
-\item{mean}{requested founder mean (mean genetic value) of the trait}
-
-\item{varA}{desired additive variance}
-
-\item{varD}{desired dominance variance}
-
-\item{inbrDepr}{desired inbreeding depression, see details}
-
-\item{limMeanDD}{limits for meanDD, see details}
-
-\item{limVarDD}{limits for varDD, see details}
-
-\item{silent}{should summary details be printed to the console}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing.}
-
-\item{name}{optional name for trait}
-
-\item{nThreads}{number of threads to use if OpenMP is available.
-If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-}
 \description{
 An alternative method for adding a trait with additive and dominance genotypic effects
 to an AlphaSimR simulation. The function attempts to create a trait matching
@@ -71,6 +45,43 @@ The summary information reports the inbreeding depression and dominance
 variance for the population as well as the dominance degree mean and variance
 applied to the trait.
 }
+\section{Usage}{
+
+\preformatted{SP$altAddTraitAD(
+  nQtlPerChr,
+  mean = 0,
+  varA = 1,
+  varD = 0,
+  inbrDepr = 0,
+  limMeanDD = c(0, 1.5),
+  limVarDD = c(0, 0.5),
+  silent = FALSE,
+  force = FALSE,
+  name = NULL,
+  nThreads = NULL
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{nQtlPerChr}}{number of QTLs per chromosome.
+    Can be a single value or nChr values.}
+  \item{\code{mean}}{requested founder mean (mean genetic value) of the trait}
+  \item{\code{varA}}{desired additive variance}
+  \item{\code{varD}}{desired dominance variance}
+  \item{\code{inbrDepr}}{desired inbreeding depression, see details}
+  \item{\code{limMeanDD}}{limits for meanDD, see details}
+  \item{\code{limVarDD}}{limits for varDD, see details}
+  \item{\code{silent}}{should summary details be printed to the console}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing.}
+  \item{\code{name}}{optional name for trait}
+  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=100, nChr=1, segSites=100)
@@ -84,16 +95,3 @@ SP$altAddTraitAD(nQtlPerChr=10, mean=0, varA=1, varD=0.05, inbrDepr=0.2)
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$altAddTraitAD(
-  nQtlPerChr,
-  mean = 0,
-  varA = 1,
-  varD = 0,
-  inbrDepr = 0,
-  limMeanDD = c(0, 1.5),
-  limVarDD = c(0, 0.5),
-  silent = FALSE,
-  force = FALSE,
-  name = NULL,
-  nThreads = NULL
-)}}

@@ -3,9 +3,6 @@
 \name{SimParam}
 \alias{SimParam}
 \title{Simulation parameters}
-\arguments{
-\item{founderPop}{an object of \code{\link{MapPop-class}}}
-}
 \description{
 Container for global simulation parameters. Saving this object
 as SP will allow it to be accessed by function defaults.
@@ -214,6 +211,20 @@ internal ID}
 relative to all active QTL}
 }}
 
+\section{Usage}{
+
+\preformatted{SimParam$new(
+  founderPop
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{founderPop}}{an object of \code{\link{MapPop-class}}}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=20)
@@ -254,6 +265,3 @@ pop = newPop(founderPop, simParam=SP)
 meanP(pop)
 
 }
-\section{Usage}{\preformatted{SimParam$new(
-  founderPop
-)}}

@@ -9,15 +9,22 @@
 # their formals by .simParamUsage, so it cannot drift from the code. The
 # test in tests/testthat/test-SimParamDocs.R checks that every method a
 # user can call has a page whose arguments match its formals.
-
-# Returns an Rd usage section for a SimParam method. A call such as
+#
+# The pages have no \usage or \arguments sections. A call such as
 # SP$addTraitA() is not one R CMD check can match to a function in the
 # package, and pkgdown cannot read it from a \usage section at all: it
 # fails on any usage whose function is itself a call, such as SP$addTraitA,
-# even inside \special, which stops the whole site build. The usage is
-# therefore a section of its own named Usage, which neither tool parses as
-# code, at the cost of appearing after the details rather than ahead of
-# the arguments.
+# even inside \special, which stops the whole site build. And R CMD check
+# in R 4.7 reports \arguments without \usage, because it cannot compare
+# them with the code. So the usage and the arguments are each a section of
+# their own, named Usage and Arguments, which neither tool parses as code,
+# at the cost of appearing after the details. The arguments are written as
+# a \describe list under @section Arguments, the layout roxygen2 itself
+# uses for the methods of an R6 class.
+
+# Returns the roxygen lines of the Usage section of a SimParam method, for
+# @eval. It is a roxygen section rather than raw Rd so that it comes
+# before the Arguments section that follows it in each block.
 .simParamUsage = function(method, call=paste0("SP$", method)){
   args = formals(SimParam$public_methods[[method]])
   txt = vapply(names(args), function(n){
@@ -31,7 +38,7 @@
   }else{
     usage = paste0(call, "(\n  ", paste(txt, collapse=",\n  "), "\n)")
   }
-  paste0("\\section{Usage}{\\preformatted{", usage, "}}")
+  c("@section Usage:", paste0("\\preformatted{", usage, "}"))
 }
 
 #' Set how sexes are assigned
@@ -45,12 +52,15 @@
 #' female. The value "yes_rand" will randomly assign a sex to each
 #' individual.
 #'
-#' @evalRd .simParamUsage("setSexes")
+#' @eval .simParamUsage("setSexes")
 #'
-#' @param sexes acceptable values are "no", "yes_sys", or
-#' "yes_rand"
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{sexes}}{acceptable values are "no", "yes_sys", or
+#'     "yes_rand"}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -76,11 +86,14 @@ NULL
 #' off pedigree tracking will turn off recombination tracking
 #' if it is turned on.
 #'
-#' @evalRd .simParamUsage("setTrackPed")
+#' @eval .simParamUsage("setTrackPed")
 #'
-#' @param isTrackPed should pedigree tracking be on.
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{isTrackPed}}{should pedigree tracking be on.}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -106,11 +119,14 @@ NULL
 #' except those created by \code{\link{hybridCross}}, because their
 #' pedigree is not tracked.
 #'
-#' @evalRd .simParamUsage("setTrackRec")
+#' @eval .simParamUsage("setTrackRec")
 #'
-#' @param isTrackRec should recombination tracking be on.
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{isTrackRec}}{should recombination tracking be on.}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -135,9 +151,12 @@ NULL
 #' it may introduce a bug if you use individuals from
 #' the deleted portion of the pedigree.
 #'
-#' @evalRd .simParamUsage("resetPed")
+#' @eval .simParamUsage("resetPed")
 #'
-#' @param lastId last ID to include in pedigree
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{lastId}}{last ID to include in pedigree}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -169,22 +188,25 @@ NULL
 #' If simulating more than one trait, all traits will be pleiotropic
 #' with correlated additive genotypic effects.
 #'
-#' @evalRd .simParamUsage("addTraitA")
+#' @eval .simParamUsage("addTraitA")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome. Can be a single value or nChr values.
-#' @param mean a vector of requested founder means (mean genetic values) for one or more traits
-#' @param var a vector of desired genetic variances in the founder
-#'   population for one or more traits
-#' @param corA a matrix of correlations between additive genotypic effects
-#' @param gamma should a gamma distribution be used instead of normal
-#' @param shape the shape parameter for the gamma distribution
-#'   (the rate/scale parameter of the gamma distribution is accounted
-#'   for via the desired level of genetic variance, the var argument)
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait(s)
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -208,29 +230,32 @@ NULL
 #' If simulating more than one trait, all traits will be pleiotropic
 #' with correlated effects.
 #'
-#' @evalRd .simParamUsage("addTraitAD")
+#' @eval .simParamUsage("addTraitAD")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome. Can be a single value or nChr values.
-#' @param mean a vector of requested founder means (mean genetic values) for one or more traits
-#' @param var a vector of desired genetic variances in the founder
-#'   population for one or more traits
-#' @param meanDD mean dominance degree
-#' @param varDD variance of dominance degree
-#' @param corA a matrix of correlations between additive genotypic effects
-#' @param corDD a matrix of correlations between dominance degrees
-#' @param useVarA if \code{TRUE}, scale genotypic effects to achieve
-#'   the requested additive genetic variance (variance of breeding values)
-#'   in the founder population.
-#'   If \code{FALSE}, use total genetic variance (variance of genetic values).
-#' @param gamma should a gamma distribution be used instead of normal
-#' @param shape the shape parameter for the gamma distribution
-#'   (the rate/scale parameter of the gamma distribution is accounted
-#'   for via the desired level of genetic variance, the var argument)
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait(s)
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{meanDD}}{mean dominance degree}
+#'   \item{\code{varDD}}{variance of dominance degree}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -254,32 +279,35 @@ NULL
 #' traits. If simulating more than one trait, all traits will be pleiotropic
 #' with correlated additive genotypic effects.
 #'
-#' @evalRd .simParamUsage("addTraitAE")
+#' @eval .simParamUsage("addTraitAE")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome. Can be a single value or nChr values.
-#' @param mean a vector of requested founder means (mean genetic values) for one or more traits
-#' @param var a vector of desired genetic variances in the founder
-#'   population for one or more traits
-#' @param relAA ratio of additive-by-additive epistatic genetic variance
-#'   to additive genetic variance used to sample epistatic genotypic effects,
-#'   assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'   with allele frequencies of 0.5.
-#'   The realized variance ratio in the founder population can differ.
-#' @param corA a matrix of correlations between additive genotypic effects
-#' @param corAA a matrix of correlations between additive-by-additive epistatic genotypic effects
-#' @param useVarA if \code{TRUE}, scale genotypic effects to achieve
-#'   the requested additive genetic variance (variance of breeding values)
-#'   in the founder population.
-#'   If \code{FALSE}, use total genetic variance (variance of genetic values).
-#' @param gamma should a gamma distribution be used instead of normal
-#' @param shape the shape parameter for the gamma distribution
-#'   (the rate/scale parameter of the gamma distribution is accounted
-#'   for via the desired level of genetic variance, the var argument)
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait(s)
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
+#'     to additive genetic variance used to sample epistatic genotypic effects,
+#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
+#'     with allele frequencies of 0.5.
+#'     The realized variance ratio in the founder population can differ.}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -303,35 +331,38 @@ NULL
 #' epistasis. If simulating more than one trait, all traits will be pleiotropic
 #' with correlated effects.
 #'
-#' @evalRd .simParamUsage("addTraitADE")
+#' @eval .simParamUsage("addTraitADE")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome. Can be a single value or nChr values.
-#' @param mean a vector of requested founder means (mean genetic values) for one or more traits
-#' @param var a vector of desired genetic variances in the founder
-#'   population for one or more traits
-#' @param meanDD mean dominance degree
-#' @param varDD variance of dominance degree
-#' @param relAA ratio of additive-by-additive epistatic genetic variance
-#'   to additive genetic variance used to sample epistatic genotypic effects,
-#'   assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'   with allele frequencies of 0.5.
-#'   The realized variance ratio in the founder population can differ.
-#' @param corA a matrix of correlations between additive genotypic effects
-#' @param corDD a matrix of correlations between dominance degrees
-#' @param corAA a matrix of correlations between additive-by-additive epistatic genotypic effects
-#' @param useVarA if \code{TRUE}, scale genotypic effects to achieve
-#'   the requested additive genetic variance (variance of breeding values)
-#'   in the founder population.
-#'   If \code{FALSE}, use total genetic variance (variance of genetic values).
-#' @param gamma should a gamma distribution be used instead of normal
-#' @param shape the shape parameter for the gamma distribution
-#'   (the rate/scale parameter of the gamma distribution is accounted
-#'   for via the desired level of genetic variance, the var argument)
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait(s)
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{meanDD}}{mean dominance degree}
+#'   \item{\code{varDD}}{variance of dominance degree}
+#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
+#'     to additive genetic variance used to sample epistatic genotypic effects,
+#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
+#'     with allele frequencies of 0.5.
+#'     The realized variance ratio in the founder population can differ.}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
+#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -355,25 +386,28 @@ NULL
 #' If simulating more than one trait, all traits will be pleiotropic
 #' with correlated effects.
 #'
-#' @evalRd .simParamUsage("addTraitAG")
+#' @eval .simParamUsage("addTraitAG")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome. Can be a single value or nChr values.
-#' @param mean a vector of requested founder means (mean genetic values) for one or more traits
-#' @param var a vector of desired genetic variances in the founder
-#'   population for one or more traits
-#' @param varGxE a vector of total genotype-by-environment variances for the traits
-#' @param varEnv a vector of environmental variances for one or more traits
-#' @param corA a matrix of correlations between additive genotypic effects
-#' @param corGxE a matrix of correlations between genotype-by-environment genotypic effects
-#' @param gamma should a gamma distribution be used instead of normal
-#' @param shape the shape parameter for the gamma distribution
-#'   (the rate/scale parameter of the gamma distribution is accounted
-#'   for via the desired level of genetic variance, the var argument)
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait(s)
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
+#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -395,33 +429,36 @@ NULL
 #' @description
 #' Randomly assigns eligible QTLs for a trait with dominance and GxE.
 #'
-#' @evalRd .simParamUsage("addTraitADG")
+#' @eval .simParamUsage("addTraitADG")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome. Can be a single
-#' value or nChr values.
-#' @param mean a vector of requested founder means (mean genetic values) for one or more traits
-#' @param var a vector of desired genetic variances in the founder
-#'   population for one or more traits
-#' @param varGxE a vector of total genotype-by-environment variances for the traits
-#' @param varEnv a vector of environmental variances for one or more traits
-#' @param meanDD mean dominance degree
-#' @param varDD variance of dominance degree
-#' @param corA a matrix of correlations between additive genotypic effects
-#' @param corDD a matrix of correlations between dominance degrees
-#' @param corGxE a matrix of correlations between genotype-by-environment genotypic effects
-#' @param useVarA if \code{TRUE}, scale genotypic effects to achieve
-#'   the requested additive genetic variance (variance of breeding values)
-#'   in the founder population.
-#'   If \code{FALSE}, use total genetic variance (variance of genetic values).
-#' @param gamma should a gamma distribution be used instead of normal
-#' @param shape the shape parameter for the gamma distribution
-#'   (the rate/scale parameter of the gamma distribution is accounted
-#'   for via the desired level of genetic variance, the var argument)
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait(s)
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single
+#'     value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
+#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
+#'   \item{\code{meanDD}}{mean dominance degree}
+#'   \item{\code{varDD}}{variance of dominance degree}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
+#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -445,35 +482,38 @@ NULL
 #' GxE traits. If simulating more than one trait, all traits will be pleiotropic
 #' with correlated effects.
 #'
-#' @evalRd .simParamUsage("addTraitAEG")
+#' @eval .simParamUsage("addTraitAEG")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome. Can be a single value or nChr values.
-#' @param mean a vector of requested founder means (mean genetic values) for one or more traits
-#' @param var a vector of desired genetic variances in the founder
-#'   population for one or more traits
-#' @param relAA ratio of additive-by-additive epistatic genetic variance
-#'   to additive genetic variance used to sample epistatic genotypic effects,
-#'   assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'   with allele frequencies of 0.5.
-#'   The realized variance ratio in the founder population can differ.
-#' @param varGxE a vector of total genotype-by-environment variances for the traits
-#' @param varEnv a vector of environmental variances for one or more traits
-#' @param corA a matrix of correlations between additive genotypic effects
-#' @param corAA a matrix of correlations between additive-by-additive epistatic genotypic effects
-#' @param corGxE a matrix of correlations between genotype-by-environment genotypic effects
-#' @param useVarA if \code{TRUE}, scale genotypic effects to achieve
-#'   the requested additive genetic variance (variance of breeding values)
-#'   in the founder population.
-#'   If \code{FALSE}, use total genetic variance (variance of genetic values).
-#' @param gamma should a gamma distribution be used instead of normal
-#' @param shape the shape parameter for the gamma distribution
-#'   (the rate/scale parameter of the gamma distribution is accounted
-#'   for via the desired level of genetic variance, the var argument)
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait(s)
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
+#'     to additive genetic variance used to sample epistatic genotypic effects,
+#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
+#'     with allele frequencies of 0.5.
+#'     The realized variance ratio in the founder population can differ.}
+#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
+#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
+#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -496,39 +536,42 @@ NULL
 #' Randomly assigns eligible QTLs for a trait with dominance,
 #' epistasis and GxE.
 #'
-#' @evalRd .simParamUsage("addTraitADEG")
+#' @eval .simParamUsage("addTraitADEG")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome. Can be a single
-#' value or nChr values.
-#' @param mean a vector of requested founder means (mean genetic values) for one or more traits
-#' @param var a vector of desired genetic variances in the founder
-#'   population for one or more traits
-#' @param varGxE a vector of total genotype-by-environment variances for the traits
-#' @param varEnv a vector of environmental variances for one or more traits
-#' @param meanDD mean dominance degree
-#' @param varDD variance of dominance degree
-#' @param relAA ratio of additive-by-additive epistatic genetic variance
-#'   to additive genetic variance used to sample epistatic genotypic effects,
-#'   assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'   with allele frequencies of 0.5.
-#'   The realized variance ratio in the founder population can differ.
-#' @param corA a matrix of correlations between additive genotypic effects
-#' @param corDD a matrix of correlations between dominance degrees
-#' @param corAA a matrix of correlations between additive-by-additive epistatic genotypic effects
-#' @param corGxE a matrix of correlations between genotype-by-environment genotypic effects
-#' @param useVarA if \code{TRUE}, scale genotypic effects to achieve
-#'   the requested additive genetic variance (variance of breeding values)
-#'   in the founder population.
-#'   If \code{FALSE}, use total genetic variance (variance of genetic values).
-#' @param gamma should a gamma distribution be used instead of normal
-#' @param shape the shape parameter for the gamma distribution
-#'   (the rate/scale parameter of the gamma distribution is accounted
-#'   for via the desired level of genetic variance, the var argument)
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait(s)
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single
+#'     value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
+#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
+#'   \item{\code{meanDD}}{mean dominance degree}
+#'   \item{\code{varDD}}{variance of dominance degree}
+#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
+#'     to additive genetic variance used to sample epistatic genotypic effects,
+#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
+#'     with allele frequencies of 0.5.
+#'     The realized variance ratio in the founder population can differ.}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
+#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
+#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -553,22 +596,25 @@ NULL
 #' user defined values for number of QTL, inbreeding depression, additive genetic
 #' variance and dominance genetic variance.
 #'
-#' @evalRd .simParamUsage("altAddTraitAD")
+#' @eval .simParamUsage("altAddTraitAD")
 #'
-#' @param nQtlPerChr number of QTLs per chromosome.
-#' Can be a single value or nChr values.
-#' @param mean requested founder mean (mean genetic value) of the trait
-#' @param varA desired additive variance
-#' @param varD desired dominance variance
-#' @param inbrDepr desired inbreeding depression, see details
-#' @param limMeanDD limits for meanDD, see details
-#' @param limVarDD limits for varDD, see details
-#' @param silent should summary details be printed to the console
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
-#' @param name optional name for trait
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome.
+#'     Can be a single value or nChr values.}
+#'   \item{\code{mean}}{requested founder mean (mean genetic value) of the trait}
+#'   \item{\code{varA}}{desired additive variance}
+#'   \item{\code{varD}}{desired dominance variance}
+#'   \item{\code{inbrDepr}}{desired inbreeding depression, see details}
+#'   \item{\code{limMeanDD}}{limits for meanDD, see details}
+#'   \item{\code{limVarDD}}{limits for varDD, see details}
+#'   \item{\code{silent}}{should summary details be printed to the console}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @details
 #' This function will always add a trait to 'SimParam', unless an error occurs
@@ -627,15 +673,18 @@ NULL
 #' be formatted as a \code{\link{LociMap-class}}. If the
 #' trait is not already formatted, consider using importTrait.
 #'
-#' @evalRd .simParamUsage("manAddTrait")
+#' @eval .simParamUsage("manAddTrait")
 #'
-#' @param lociMap a new object descended from
-#' \code{\link{LociMap-class}}
-#' @param varE default error variance for phenotype, optional
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{lociMap}}{a new object descended from
+#'     \code{\link{LociMap-class}}}
+#'   \item{\code{varE}}{default error variance for phenotype, optional}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
@@ -653,28 +702,31 @@ NULL
 #' with more user friendly data.frames or matrices taken as
 #' inputs. This function works for A, AD, AE and ADE trait types.
 #'
-#' @evalRd .simParamUsage("importTrait")
+#' @eval .simParamUsage("importTrait")
 #'
-#' @param markerNames a vector of unique names for the QTL
-#' @param addEff a matrix of additive genotypic effects (nLoci x nTraits).
-#' Alternatively, a vector of length nLoci can be supplied for
-#' a single trait.
-#' @param domEff optional dominance genotypic effects for each locus
-#' (nLoci x nTraits, or a vector of length nLoci for a single trait)
-#' @param intercept optional trait intercepts in the genotypic parameterization
-#' @param name optional name(s) for the trait(s)
-#' @param varE default error variance for phenotype, optional
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
-#' @param epiPairs optional two-column matrix or data.frame of marker
-#' names, with one row for each pair of loci that interact through
-#' additive-by-additive epistasis. Must be supplied with \code{epiEff}.
-#' @param epiEff optional additive-by-additive epistatic genotypic
-#' effects, a matrix with one row for each row of \code{epiPairs} and
-#' one column for each trait. Alternatively, a vector of length
-#' \code{nrow(epiPairs)} can be supplied for a single trait.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{markerNames}}{a vector of unique names for the QTL}
+#'   \item{\code{addEff}}{a matrix of additive genotypic effects (nLoci x nTraits).
+#'     Alternatively, a vector of length nLoci can be supplied for
+#'     a single trait.}
+#'   \item{\code{domEff}}{optional dominance genotypic effects for each locus
+#'     (nLoci x nTraits, or a vector of length nLoci for a single trait)}
+#'   \item{\code{intercept}}{optional trait intercepts in the genotypic parameterization}
+#'   \item{\code{name}}{optional name(s) for the trait(s)}
+#'   \item{\code{varE}}{default error variance for phenotype, optional}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#'   \item{\code{epiPairs}}{optional two-column matrix or data.frame of marker
+#'     names, with one row for each pair of loci that interact through
+#'     additive-by-additive epistasis. Must be supplied with \code{epiEff}.}
+#'   \item{\code{epiEff}}{optional additive-by-additive epistatic genotypic
+#'     effects, a matrix with one row for each row of \code{epiPairs} and
+#'     one column for each trait. Alternatively, a vector of length
+#'     \code{nrow(epiPairs)} can be supplied for a single trait.}
+#' }
 #'
 #' @details See \code{vignette("traits", package = "AlphaSimR")} for the
 #' implemented trait model and genotypic effects.
@@ -730,12 +782,15 @@ NULL
 #' for more information about each argument and how they
 #' should be used.
 #'
-#' @evalRd .simParamUsage("setVarE")
+#' @eval .simParamUsage("setVarE")
 #'
-#' @param h2 a vector of desired narrow-sense heritabilities
-#' @param H2 a vector of desired broad-sense heritabilities
-#' @param varE a vector or matrix of error variances
-#' @param corE an optional matrix of error correlations
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{h2}}{a vector of desired narrow-sense heritabilities}
+#'   \item{\code{H2}}{a vector of desired broad-sense heritabilities}
+#'   \item{\code{varE}}{a vector or matrix of error variances}
+#'   \item{\code{corE}}{an optional matrix of error correlations}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -759,9 +814,12 @@ NULL
 #' error variances. You must call \code{setVarE} first to define
 #' the default error variances.
 #'
-#' @evalRd .simParamUsage("setCorE")
+#' @eval .simParamUsage("setCorE")
 #'
-#' @param corE a correlation matrix for the error variances
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{corE}}{a correlation matrix for the error variances}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -804,19 +862,22 @@ NULL
 #' because it can be used to guarantee that enough eligible sites are
 #' available when running addTrait and or addSnpChip functions.
 #'
-#' @evalRd .simParamUsage("restrSegSites")
+#' @eval .simParamUsage("restrSegSites")
 #'
-#' @param minQtlPerChr the minimum number of segregating sites for
-#' QTLs. Can be a single value or a vector of values for each chromosome.
-#' @param minSnpPerChr the minimum number of segregating sites for SNPs.
-#' Can be a single value or a vector of values for each chromosome.
-#' @param excludeQtl an optional vector of segregating site names to
-#' exclude from consideration as a viable QTL.
-#' @param excludeSnp an optional vector of segregating site names to
-#' exclude from consideration as a viable SNP.
-#' @param overlap should SNP and QTL sites be allowed to overlap.
-#' @param minSnpFreq minimum allowable frequency for SNP loci.
-#' No minimum SNP frequency is used if value is NULL.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{minQtlPerChr}}{the minimum number of segregating sites for
+#'     QTLs. Can be a single value or a vector of values for each chromosome.}
+#'   \item{\code{minSnpPerChr}}{the minimum number of segregating sites for SNPs.
+#'     Can be a single value or a vector of values for each chromosome.}
+#'   \item{\code{excludeQtl}}{an optional vector of segregating site names to
+#'     exclude from consideration as a viable QTL.}
+#'   \item{\code{excludeSnp}}{an optional vector of segregating site names to
+#'     exclude from consideration as a viable SNP.}
+#'   \item{\code{overlap}}{should SNP and QTL sites be allowed to overlap.}
+#'   \item{\code{minSnpFreq}}{minimum allowable frequency for SNP loci.
+#'     No minimum SNP frequency is used if value is NULL.}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -838,15 +899,18 @@ NULL
 #' @description
 #' Randomly assigns eligible SNPs to a SNP chip
 #'
-#' @evalRd .simParamUsage("addSnpChip")
+#' @eval .simParamUsage("addSnpChip")
 #'
-#' @param nSnpPerChr number of SNPs per chromosome.
-#' Can be a single value or nChr values.
-#' @param minSnpFreq minimum allowable frequency for SNP loci.
-#' If NULL, no minimum frequency is used.
-#' @param refPop reference population for calculating SNP
-#' frequency. If NULL, the founder population is used.
-#' @param name optional name for chip
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nSnpPerChr}}{number of SNPs per chromosome.
+#'     Can be a single value or nChr values.}
+#'   \item{\code{minSnpFreq}}{minimum allowable frequency for SNP loci.
+#'     If NULL, no minimum frequency is used.}
+#'   \item{\code{refPop}}{reference population for calculating SNP
+#'     frequency. If NULL, the founder population is used.}
+#'   \item{\code{name}}{optional name for chip}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -872,10 +936,13 @@ NULL
 #' Excluding these SNPs from being used as QTL can be accomplished using
 #' the excludeQtl argument in SimParam's restrSegSites function.
 #'
-#' @evalRd .simParamUsage("addSnpChipByName")
+#' @eval .simParamUsage("addSnpChipByName")
 #'
-#' @param markers a vector of names for the markers
-#' @param name optional name for chip
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{markers}}{a vector of names for the markers}
+#'   \item{\code{name}}{optional name for chip}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -898,14 +965,17 @@ NULL
 #' Randomly selects the number of snps in structure and then
 #' assigns them to chips based on structure
 #'
-#' @evalRd .simParamUsage("addStructuredSnpChip")
+#' @eval .simParamUsage("addStructuredSnpChip")
 #'
-#' @param nSnpPerChr number of SNPs per chromosome.
-#' Can be a single value or nChr values.
-#' @param structure a matrix.  Rows are snp chips, columns are chips.
-#' If value is true then that snp is on that chip.
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nSnpPerChr}}{number of SNPs per chromosome.
+#'     Can be a single value or nChr values.}
+#'   \item{\code{structure}}{a matrix.  Rows are snp chips, columns are chips.
+#'     If value is true then that snp is on that chip.}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#' }
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
@@ -919,10 +989,13 @@ NULL
 #' Allows for the manual setting of founder haplotypes. This functionality
 #' is not fully documented, because it is still experimental.
 #'
-#' @evalRd .simParamUsage("setFounderHap")
+#' @eval .simParamUsage("setFounderHap")
 #'
-#' @param hapMap a list of founder haplotypes, one per individual in
-#' the order of their internal IDs, or named by internal ID
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{hapMap}}{a list of founder haplotypes, one per individual in
+#'     the order of their internal IDs, or named by internal ID}
+#' }
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
@@ -936,11 +1009,14 @@ NULL
 #' and females. This allows for sex-specific recombination rates,
 #' under the assumption of equivalent recombination landscapes.
 #'
-#' @evalRd .simParamUsage("setRecombRatio")
+#' @eval .simParamUsage("setRecombRatio")
 #'
-#' @param femaleRatio relative ratio of recombination in females compared to
-#' males. A value of 2 indicates twice as much recombination in females. The
-#' value must be greater than 0. (default is 1)
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{femaleRatio}}{relative ratio of recombination in females compared to
+#'     males. A value of 2 indicates twice as much recombination in females. The
+#'     value must be greater than 0. (default is 1)}
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -962,19 +1038,22 @@ NULL
 #' @description
 #' Replaces existing genetic map.
 #'
-#' @evalRd .simParamUsage("switchGenMap")
+#' @eval .simParamUsage("switchGenMap")
 #'
-#' @param genMap a list of length nChr containing
-#' numeric vectors for the absolute position of each segregating
-#' site on a chromosome.
-#' @param centromere a numeric vector of centromere
-#' positions. If NULL, the centromeres are assumed to
-#' be metacentric, sitting at half of each chromosome's
-#' genetic length.
-#' @param genLen an optional vector of chromosome genetic
-#' lengths in Morgans, either one value or one per chromosome.
-#' Each must be at least the position of the chromosome's
-#' last locus. If NULL, each chromosome ends at its last locus.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{genMap}}{a list of length nChr containing
+#'     numeric vectors for the absolute position of each segregating
+#'     site on a chromosome.}
+#'   \item{\code{centromere}}{a numeric vector of centromere
+#'     positions. If NULL, the centromeres are assumed to
+#'     be metacentric, sitting at half of each chromosome's
+#'     genetic length.}
+#'   \item{\code{genLen}}{an optional vector of chromosome genetic
+#'     lengths in Morgans, either one value or one per chromosome.
+#'     Each must be at least the position of the chromosome's
+#'     last locus. If NULL, each chromosome ends at its last locus.}
+#' }
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
@@ -987,19 +1066,22 @@ NULL
 #' @description
 #' Replaces existing female genetic map.
 #'
-#' @evalRd .simParamUsage("switchFemaleMap")
+#' @eval .simParamUsage("switchFemaleMap")
 #'
-#' @param genMap a list of length nChr containing
-#' numeric vectors for the absolute position of each segregating
-#' site on a chromosome.
-#' @param centromere a numeric vector of centromere
-#' positions. If NULL, the centromeres are assumed to
-#' be metacentric, sitting at half of each chromosome's
-#' genetic length.
-#' @param genLen an optional vector of chromosome genetic
-#' lengths in Morgans, either one value or one per chromosome.
-#' Each must be at least the position of the chromosome's
-#' last locus. If NULL, each chromosome ends at its last locus.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{genMap}}{a list of length nChr containing
+#'     numeric vectors for the absolute position of each segregating
+#'     site on a chromosome.}
+#'   \item{\code{centromere}}{a numeric vector of centromere
+#'     positions. If NULL, the centromeres are assumed to
+#'     be metacentric, sitting at half of each chromosome's
+#'     genetic length.}
+#'   \item{\code{genLen}}{an optional vector of chromosome genetic
+#'     lengths in Morgans, either one value or one per chromosome.
+#'     Each must be at least the position of the chromosome's
+#'     last locus. If NULL, each chromosome ends at its last locus.}
+#' }
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
@@ -1012,19 +1094,22 @@ NULL
 #' @description
 #' Replaces existing male genetic map.
 #'
-#' @evalRd .simParamUsage("switchMaleMap")
+#' @eval .simParamUsage("switchMaleMap")
 #'
-#' @param genMap a list of length nChr containing
-#' numeric vectors for the absolute position of each segregating
-#' site on a chromosome.
-#' @param centromere a numeric vector of centromere
-#' positions. If NULL, the centromeres are assumed to
-#' be metacentric, sitting at half of each chromosome's
-#' genetic length.
-#' @param genLen an optional vector of chromosome genetic
-#' lengths in Morgans, either one value or one per chromosome.
-#' Each must be at least the position of the chromosome's
-#' last locus. If NULL, each chromosome ends at its last locus.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{genMap}}{a list of length nChr containing
+#'     numeric vectors for the absolute position of each segregating
+#'     site on a chromosome.}
+#'   \item{\code{centromere}}{a numeric vector of centromere
+#'     positions. If NULL, the centromeres are assumed to
+#'     be metacentric, sitting at half of each chromosome's
+#'     genetic length.}
+#'   \item{\code{genLen}}{an optional vector of chromosome genetic
+#'     lengths in Morgans, either one value or one per chromosome.
+#'     Each must be at least the position of the chromosome's
+#'     last locus. If NULL, each chromosome ends at its last locus.}
+#' }
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
@@ -1037,17 +1122,20 @@ NULL
 #' @description
 #' Switch a trait in the simulation.
 #'
-#' @evalRd .simParamUsage("switchTrait")
+#' @eval .simParamUsage("switchTrait")
 #'
-#' @param traitPos an integer or a trait name indicating which trait
-#' to switch
-#' @param lociMap a new object descended from
-#' \code{\link{LociMap-class}}
-#' @param varE default error variance for phenotype, optional
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{traitPos}}{an integer or a trait name indicating which trait
+#'     to switch}
+#'   \item{\code{lociMap}}{a new object descended from
+#'     \code{\link{LociMap-class}}}
+#'   \item{\code{varE}}{default error variance for phenotype, optional}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
@@ -1060,12 +1148,15 @@ NULL
 #' @description
 #' Remove a trait from the simulation
 #'
-#' @evalRd .simParamUsage("removeTrait")
+#' @eval .simParamUsage("removeTrait")
 #'
-#' @param traits an integer vector or a character vector of trait
-#' names indicating which traits to remove
-#' @param force should the check for a running simulation be
-#' ignored. Only set to TRUE if you know what you are doing
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{traits}}{an integer vector or a character vector of trait
+#'     names indicating which traits to remove}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing}
+#' }
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
@@ -1079,18 +1170,21 @@ NULL
 #' Linearly scales all traits to achieve desired
 #' values of means and variances in the founder population.
 #'
-#' @evalRd .simParamUsage("rescaleTraits")
+#' @eval .simParamUsage("rescaleTraits")
 #'
-#' @param mean a vector of requested mean genetic values in the founder population
-#' @param var a vector of requested genetic variances in the founder population
-#' @param varEnv a vector of new environmental variances
-#' @param varGxE a vector of new GxE variances
-#' @param useVarA if \code{TRUE}, scale genotypic effects to achieve
-#'   the requested additive genetic variance (variance of breeding values)
-#'   in the founder population.
-#'   If \code{FALSE}, use total genetic variance (variance of genetic values).
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{self$nThreads}.
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{mean}}{a vector of requested mean genetic values in the founder population}
+#'   \item{\code{var}}{a vector of requested genetic variances in the founder population}
+#'   \item{\code{varEnv}}{a vector of new environmental variances}
+#'   \item{\code{varGxE}}{a vector of new GxE variances}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
 #'
 #' @note
 #' By default the founder population is the population used to

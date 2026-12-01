@@ -4,15 +4,6 @@
 \alias{SimParam-setVarE}
 \alias{SimParam$setVarE}
 \title{Set default error variances}
-\arguments{
-\item{h2}{a vector of desired narrow-sense heritabilities}
-
-\item{H2}{a vector of desired broad-sense heritabilities}
-
-\item{varE}{a vector or matrix of error variances}
-
-\item{corE}{an optional matrix of error correlations}
-}
 \description{
 Defines default values for error
 variances used in \code{\link{setPheno}}. These defaults
@@ -21,6 +12,26 @@ populations are created. See the details section of \code{\link{setPheno}}
 for more information about each argument and how they
 should be used.
 }
+\section{Usage}{
+
+\preformatted{SP$setVarE(
+  h2 = NULL,
+  H2 = NULL,
+  varE = NULL,
+  corE = NULL
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{h2}}{a vector of desired narrow-sense heritabilities}
+  \item{\code{H2}}{a vector of desired broad-sense heritabilities}
+  \item{\code{varE}}{a vector or matrix of error variances}
+  \item{\code{corE}}{an optional matrix of error correlations}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -35,9 +46,3 @@ SP$setVarE(h2=0.5)
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$setVarE(
-  h2 = NULL,
-  H2 = NULL,
-  varE = NULL,
-  corE = NULL
-)}}

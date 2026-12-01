@@ -4,9 +4,6 @@
 \alias{SimParam-resetPed}
 \alias{SimParam$resetPed}
 \title{Reset the pedigree}
-\arguments{
-\item{lastId}{last ID to include in pedigree}
-}
 \description{
 Resets the internal lastId, the pedigree
 and recombination tracking (if in use) to the
@@ -14,6 +11,20 @@ supplied lastId. Be careful using this function because
 it may introduce a bug if you use individuals from
 the deleted portion of the pedigree.
 }
+\section{Usage}{
+
+\preformatted{SP$resetPed(
+  lastId = 0L
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{lastId}}{last ID to include in pedigree}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -35,6 +46,3 @@ pop2@id # 1:10
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$resetPed(
-  lastId = 0L
-)}}

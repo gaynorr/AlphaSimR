@@ -70,7 +70,8 @@ and `HybridPop`, in `R/Class-HybridPop.R`, is separate from all of them.
   rather than from R.
 - `.github/workflows/` holds `R-CMD-check.yaml`, `pkgdown.yaml`,
   `test-coverage.yaml`, `document.yaml` and `rhub.yaml`. `document.yaml`
-  commits to the branch it runs on; see Generated files. `pkgdown.yaml`
+  checks the generated documentation and commits nothing; see Generated
+  files. `pkgdown.yaml`
   builds the site for pushes and pull requests to `devel` and `master`, but
   deploys it to `gh-pages` only from `master` and releases. `R-CMD-check.yaml`
   includes a job on the oldest R allowed by `Depends` in `DESCRIPTION`, so a
@@ -241,15 +242,19 @@ consistent with each other.
 
 ## Generated files
 
-`man/*.Rd` and `NAMESPACE` are generated from roxygen comments, and
-`.github/workflows/document.yaml` regenerates them on every push that
-touches `R/**`, committing `man/`, `NAMESPACE` and `DESCRIPTION` back to
-the branch. So `man/` in a working tree may lag behind the roxygen above
-it, and that is normal rather than something to fix by hand. The workflow
-installs whatever roxygen is current, so it can rewrite the
-`Config/roxygen2/version` pin in `DESCRIPTION` even though nothing else
-should edit that file. If you document locally, use the pinned version; a
-different one rewrites every `.Rd` and buries the real change in the diff.
+`man/*.Rd` and `NAMESPACE` are generated from roxygen comments, and they
+are committed together with the roxygen change that produces them.
+`.github/workflows/document.yaml` runs roxygen, at the version pinned by
+`Config/roxygen2/version` in `DESCRIPTION`, on pushes and pull requests
+that touch `R/`, `man/`, `NAMESPACE` or `DESCRIPTION`, and fails with
+the difference when the committed files are not what it generates. It
+does not commit them itself: `devel` and `master` accept changes only
+through pull requests, so GitHub refuses a push from a workflow. So after
+changing roxygen comments, including adding an internal function with
+roxygen of its own, regenerate the documentation and commit it. Use the
+pinned version; a different one rewrites every `.Rd` and buries the real
+change in the diff. Use roxygen's default loader, as the workflow does,
+not `load_installed`, for the reason given in the next paragraph.
 
 The `[` and `[<-` methods of the population classes in `R/Class-Pop.R`
 and `R/Class-HybridPop.R` carry an explicit `@aliases` in the short form,

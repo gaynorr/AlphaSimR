@@ -4,68 +4,14 @@
 \alias{SimParam-addTraitAEG}
 \alias{SimParam$addTraitAEG}
 \title{Add additive and epistatic traits with GxE}
-\arguments{
-\item{nQtlPerChr}{number of QTLs per chromosome. Can be a single value or nChr values.}
-
-\item{mean}{a vector of requested founder means (mean genetic values) for one or more traits}
-
-\item{var}{a vector of desired genetic variances in the founder
-population for one or more traits}
-
-\item{relAA}{ratio of additive-by-additive epistatic genetic variance
-to additive genetic variance used to sample epistatic genotypic effects,
-assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-with allele frequencies of 0.5.
-The realized variance ratio in the founder population can differ.}
-
-\item{varGxE}{a vector of total genotype-by-environment variances for the traits}
-
-\item{varEnv}{a vector of environmental variances for one or more traits}
-
-\item{corA}{a matrix of correlations between additive genotypic effects}
-
-\item{corAA}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
-
-\item{corGxE}{a matrix of correlations between genotype-by-environment genotypic effects}
-
-\item{useVarA}{if \code{TRUE}, scale genotypic effects to achieve
-the requested additive genetic variance (variance of breeding values)
-in the founder population.
-If \code{FALSE}, use total genetic variance (variance of genetic values).}
-
-\item{gamma}{should a gamma distribution be used instead of normal}
-
-\item{shape}{the shape parameter for the gamma distribution
-(the rate/scale parameter of the gamma distribution is accounted
-for via the desired level of genetic variance, the var argument)}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing.}
-
-\item{name}{optional name for trait(s)}
-
-\item{nThreads}{number of threads to use if OpenMP is available.
-If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-}
 \description{
 Randomly assigns eligible QTLs for one or more additive and epistasis
 GxE traits. If simulating more than one trait, all traits will be pleiotropic
 with correlated effects.
 }
-\examples{
-#Create founder haplotypes
-founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+\section{Usage}{
 
-#Set simulation parameters
-SP = SimParam$new(founderPop)
-\dontshow{SP$nThreads = 1L}
-SP$addTraitAEG(10, varGxE=2)
-
-}
-\seealso{
-\code{\link{SimParam}}, which lists every method
-}
-\section{Usage}{\preformatted{SP$addTraitAEG(
+\preformatted{SP$addTraitAEG(
   nQtlPerChr,
   mean = 0,
   var = 1,
@@ -81,4 +27,52 @@ SP$addTraitAEG(10, varGxE=2)
   force = FALSE,
   name = NULL,
   nThreads = NULL
-)}}
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+  \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+  \item{\code{var}}{a vector of desired genetic variances in the founder
+    population for one or more traits}
+  \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
+    to additive genetic variance used to sample epistatic genotypic effects,
+    assuming a diploid population in Hardy-Weinberg and linkage equilibrium
+    with allele frequencies of 0.5.
+    The realized variance ratio in the founder population can differ.}
+  \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
+  \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
+  \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+  \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
+  \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
+  \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+    the requested additive genetic variance (variance of breeding values)
+    in the founder population.
+    If \code{FALSE}, use total genetic variance (variance of genetic values).}
+  \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+  \item{\code{shape}}{the shape parameter for the gamma distribution
+    (the rate/scale parameter of the gamma distribution is accounted
+    for via the desired level of genetic variance, the var argument)}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing.}
+  \item{\code{name}}{optional name for trait(s)}
+  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+}
+}
+
+\examples{
+#Create founder haplotypes
+founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+
+#Set simulation parameters
+SP = SimParam$new(founderPop)
+\dontshow{SP$nThreads = 1L}
+SP$addTraitAEG(10, varGxE=2)
+
+}
+\seealso{
+\code{\link{SimParam}}, which lists every method
+}

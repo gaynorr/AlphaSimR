@@ -4,20 +4,27 @@
 \alias{SimParam-removeTrait}
 \alias{SimParam$removeTrait}
 \title{Remove a trait}
-\arguments{
-\item{traits}{an integer vector or a character vector of trait
-names indicating which traits to remove}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing}
-}
 \description{
 Remove a trait from the simulation
 }
+\section{Usage}{
+
+\preformatted{SP$removeTrait(
+  traits,
+  force = FALSE
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{traits}}{an integer vector or a character vector of trait
+    names indicating which traits to remove}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing}
+}
+}
+
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$removeTrait(
-  traits,
-  force = FALSE
-)}}

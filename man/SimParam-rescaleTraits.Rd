@@ -4,23 +4,6 @@
 \alias{SimParam-rescaleTraits}
 \alias{SimParam$rescaleTraits}
 \title{Rescale traits}
-\arguments{
-\item{mean}{a vector of requested mean genetic values in the founder population}
-
-\item{var}{a vector of requested genetic variances in the founder population}
-
-\item{varEnv}{a vector of new environmental variances}
-
-\item{varGxE}{a vector of new GxE variances}
-
-\item{useVarA}{if \code{TRUE}, scale genotypic effects to achieve
-the requested additive genetic variance (variance of breeding values)
-in the founder population.
-If \code{FALSE}, use total genetic variance (variance of genetic values).}
-
-\item{nThreads}{number of threads to use if OpenMP is available.
-If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-}
 \description{
 Linearly scales all traits to achieve desired
 values of means and variances in the founder population.
@@ -34,6 +17,34 @@ new trait values. The error variances are not rescaled, so set them
 again with \code{\link[=SimParam-setVarE]{setVarE}} before generating
 phenotypes.
 }
+\section{Usage}{
+
+\preformatted{SP$rescaleTraits(
+  mean = 0,
+  var = 1,
+  varEnv = 0,
+  varGxE = 1e-06,
+  useVarA = TRUE,
+  nThreads = NULL
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{mean}}{a vector of requested mean genetic values in the founder population}
+  \item{\code{var}}{a vector of requested genetic variances in the founder population}
+  \item{\code{varEnv}}{a vector of new environmental variances}
+  \item{\code{varGxE}}{a vector of new GxE variances}
+  \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+    the requested additive genetic variance (variance of breeding values)
+    in the founder population.
+    If \code{FALSE}, use total genetic variance (variance of genetic values).}
+  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -57,11 +68,3 @@ meanG(pop)
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$rescaleTraits(
-  mean = 0,
-  var = 1,
-  varEnv = 0,
-  varGxE = 1e-06,
-  useVarA = TRUE,
-  nThreads = NULL
-)}}

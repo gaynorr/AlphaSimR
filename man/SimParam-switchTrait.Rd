@@ -4,31 +4,35 @@
 \alias{SimParam-switchTrait}
 \alias{SimParam$switchTrait}
 \title{Replace a trait}
-\arguments{
-\item{traitPos}{an integer or a trait name indicating which trait
-to switch}
-
-\item{lociMap}{a new object descended from
-\code{\link{LociMap-class}}}
-
-\item{varE}{default error variance for phenotype, optional}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing}
-
-\item{nThreads}{number of threads to use if OpenMP is available.
-If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-}
 \description{
 Switch a trait in the simulation.
 }
-\seealso{
-\code{\link{SimParam}}, which lists every method
-}
-\section{Usage}{\preformatted{SP$switchTrait(
+\section{Usage}{
+
+\preformatted{SP$switchTrait(
   traitPos,
   lociMap,
   varE = NA_real_,
   force = FALSE,
   nThreads = NULL
-)}}
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{traitPos}}{an integer or a trait name indicating which trait
+    to switch}
+  \item{\code{lociMap}}{a new object descended from
+    \code{\link{LociMap-class}}}
+  \item{\code{varE}}{default error variance for phenotype, optional}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing}
+  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+}
+}
+
+\seealso{
+\code{\link{SimParam}}, which lists every method
+}

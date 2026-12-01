@@ -4,24 +4,6 @@
 \alias{SimParam-restrSegSites}
 \alias{SimParam$restrSegSites}
 \title{Restrict which segregating sites can be SNPs or QTL}
-\arguments{
-\item{minQtlPerChr}{the minimum number of segregating sites for
-QTLs. Can be a single value or a vector of values for each chromosome.}
-
-\item{minSnpPerChr}{the minimum number of segregating sites for SNPs.
-Can be a single value or a vector of values for each chromosome.}
-
-\item{excludeQtl}{an optional vector of segregating site names to
-exclude from consideration as a viable QTL.}
-
-\item{excludeSnp}{an optional vector of segregating site names to
-exclude from consideration as a viable SNP.}
-
-\item{overlap}{should SNP and QTL sites be allowed to overlap.}
-
-\item{minSnpFreq}{minimum allowable frequency for SNP loci.
-No minimum SNP frequency is used if value is NULL.}
-}
 \description{
 Sets restrictions on which segregating sites can
 serve as a SNP and/or QTL. The default behavior of AlphaSimR is
@@ -44,6 +26,35 @@ option is useful when simulating multiple traits and/or SNP chips,
 because it can be used to guarantee that enough eligible sites are
 available when running addTrait and or addSnpChip functions.
 }
+\section{Usage}{
+
+\preformatted{SP$restrSegSites(
+  minQtlPerChr = NULL,
+  minSnpPerChr = NULL,
+  excludeQtl = NULL,
+  excludeSnp = NULL,
+  overlap = FALSE,
+  minSnpFreq = NULL
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{minQtlPerChr}}{the minimum number of segregating sites for
+    QTLs. Can be a single value or a vector of values for each chromosome.}
+  \item{\code{minSnpPerChr}}{the minimum number of segregating sites for SNPs.
+    Can be a single value or a vector of values for each chromosome.}
+  \item{\code{excludeQtl}}{an optional vector of segregating site names to
+    exclude from consideration as a viable QTL.}
+  \item{\code{excludeSnp}}{an optional vector of segregating site names to
+    exclude from consideration as a viable SNP.}
+  \item{\code{overlap}}{should SNP and QTL sites be allowed to overlap.}
+  \item{\code{minSnpFreq}}{minimum allowable frequency for SNP loci.
+    No minimum SNP frequency is used if value is NULL.}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -57,11 +68,3 @@ SP$restrSegSites(minQtlPerChr=5, minSnpPerChr=5)
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$restrSegSites(
-  minQtlPerChr = NULL,
-  minSnpPerChr = NULL,
-  excludeQtl = NULL,
-  excludeSnp = NULL,
-  overlap = FALSE,
-  minSnpFreq = NULL
-)}}

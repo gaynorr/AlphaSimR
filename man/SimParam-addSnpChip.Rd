@@ -4,21 +4,32 @@
 \alias{SimParam-addSnpChip}
 \alias{SimParam$addSnpChip}
 \title{Add a SNP chip}
-\arguments{
-\item{nSnpPerChr}{number of SNPs per chromosome.
-Can be a single value or nChr values.}
-
-\item{minSnpFreq}{minimum allowable frequency for SNP loci.
-If NULL, no minimum frequency is used.}
-
-\item{refPop}{reference population for calculating SNP
-frequency. If NULL, the founder population is used.}
-
-\item{name}{optional name for chip}
-}
 \description{
 Randomly assigns eligible SNPs to a SNP chip
 }
+\section{Usage}{
+
+\preformatted{SP$addSnpChip(
+  nSnpPerChr,
+  minSnpFreq = NULL,
+  refPop = NULL,
+  name = NULL
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{nSnpPerChr}}{number of SNPs per chromosome.
+    Can be a single value or nChr values.}
+  \item{\code{minSnpFreq}}{minimum allowable frequency for SNP loci.
+    If NULL, no minimum frequency is used.}
+  \item{\code{refPop}}{reference population for calculating SNP
+    frequency. If NULL, the founder population is used.}
+  \item{\code{name}}{optional name for chip}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -32,9 +43,3 @@ SP$addSnpChip(10)
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$addSnpChip(
-  nSnpPerChr,
-  minSnpFreq = NULL,
-  refPop = NULL,
-  name = NULL
-)}}

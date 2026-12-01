@@ -4,12 +4,6 @@
 \alias{SimParam-setTrackRec}
 \alias{SimParam$setTrackRec}
 \title{Turn recombination tracking on or off}
-\arguments{
-\item{isTrackRec}{should recombination tracking be on.}
-
-\item{force}{should the check for a running simulation be
-ignored. Only set to TRUE if you know what you are doing.}
-}
 \description{
 Sets recombination tracking for the simulation.
 By default recombination tracking is turned off. When turned
@@ -18,6 +12,23 @@ Recombination tracking keeps records of all individuals created,
 except those created by \code{\link{hybridCross}}, because their
 pedigree is not tracked.
 }
+\section{Usage}{
+
+\preformatted{SP$setTrackRec(
+  isTrackRec,
+  force = FALSE
+)}
+}
+
+\section{Arguments}{
+
+\describe{
+  \item{\code{isTrackRec}}{should recombination tracking be on.}
+  \item{\code{force}}{should the check for a running simulation be
+    ignored. Only set to TRUE if you know what you are doing.}
+}
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -31,7 +42,3 @@ SP$setTrackRec(TRUE)
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
-\section{Usage}{\preformatted{SP$setTrackRec(
-  isTrackRec,
-  force = FALSE
-)}}
