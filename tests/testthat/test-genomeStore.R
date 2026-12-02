@@ -942,3 +942,100 @@ test_that("SAVE functions given a MapPop store genotypes densely", {
   SP = AlphaSimR:::mapSimParam(map, list(), 1L)
   expect_identical(SP$genoStorage, "dense")
 })
+
+# 14. Fixes from review -----------------------------------------------------------
+
+test_that("REVIEW traits with separate male and female effects", {
+  # A TraitA2 reads its own loci rather than the active QTL, so it has to
+  # be renumbered with them. Its loci are chosen away from the first sites
+  # so that renumbering moves them.
+  run = function(genoStorage){
+    set.seed(12401)
+    founderPop = quickHaplo(nInd=10, nChr=2, segSites=40)
+    SP = SimParam$new(founderPop, genoStorage=genoStorage)
+    SP$nThreads = 1L
+    SP$addTraitA(nQtlPerChr=4)
+    SP$manAddTrait(new("TraitA2", nLoci=5L, lociPerChr=c(3L, 2L),
+                       lociLoc=c(5L, 17L, 33L, 9L, 38L),
+                       addEff=c(0.5, -1, 0.3, 0.8, -0.2),
+                       addEffMale=c(-0.4, 0.6, 1, -0.7, 0.1),
+                       intercept=1), varE=1)
+    SP$setVarE(varE=c(1, 1))
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=15, simParam=SP)
+    list(pop@gv, p1@gv, resetPop(p1, simParam=SP)@gv,
+         pullQtlGeno(p1, trait=2, simParam=SP))
+  }
+  expect_identical(run("founder"), run("dense"))
+})
+
+test_that("REVIEW hybrids of keyed and dense parents are refused", {
+  s = storeSP()
+  pop = newPop(s$map, simParam=s$SP)
+  dense = densifyPop(pop[4:6], simParam=s$SP)
+  expect_error(hybridCross(pop[1:3], dense, returnHybridPop=TRUE,
+                           simParam=s$SP),
+               "cannot be crossed")
+  expect_error(hybridCross(dense, pop[1:3], returnHybridPop=TRUE,
+                           simParam=s$SP),
+               "cannot be crossed")
+})
+
+test_that("REVIEW pruning refuses a foreign population sharing keys", {
+  s = storeSP()
+  other = storeSP()
+  own = newPop(s$map, simParam=s$SP)
+  foreign = newPop(other$map, simParam=other$SP)
+  # The same keys, made by different SimParams
+  expect_identical(foreign@geno$key, own@geno$key)
+  expect_error(s$SP$pruneGenomes(own, foreign), "not made by this SimParam")
+  expect_error(s$SP$pruneGenomes(foreign, own), "not made by this SimParam")
+  # Nothing was pruned
+  newPop(s$map, simParam=s$SP)
+  expect_length(storePrivate(s$SP)$.genomes[[7]], 2L+3L*4L)
+})
+
+test_that("REVIEW pruning works with a dense population as founderPop", {
+  s = storeSP()
+  pop = randCross(newPop(s$map, simParam=s$SP), nCrosses=10,
+                  simParam=s$SP)
+  s$SP$founderPop = densifyPop(pop, simParam=s$SP)
+  s$SP$pruneGenomes(pop[1:3])
+  expect_error(decoded(pop[4], s$SP), "pruneGenomes")
+  expect_identical(decoded(pop[1:3], s$SP),
+                   lapply(s$SP$founderPop@geno,
+                          function(x) x[, , 1:3, drop=FALSE]))
+})
+
+test_that("REVIEW a SimParam saved by an earlier version still works", {
+  # A SimParam read back from a file saved by an earlier version keeps the
+  # bindings it was saved with, so it has no genoStorage field. One is
+  # built here from a copy of the class without that field.
+  Legacy = R6::R6Class("SimParam",
+    public=c(SimParam$public_fields,
+             SimParam$public_methods[names(SimParam$public_methods)!="clone"]),
+    private=c(SimParam$private_fields, SimParam$private_methods),
+    active=SimParam$active[setdiff(names(SimParam$active), "genoStorage")],
+    parent_env=SimParam$parent_env)
+  run = function(gen){
+    set.seed(12402)
+    founderPop = quickHaplo(nInd=8, nChr=2, segSites=30)
+    SP = gen$new(founderPop)
+    SP$nThreads = 1L
+    SP$setTrackRec(TRUE)
+    SP$addTraitAD(nQtlPerChr=4, meanDD=0.2)
+    SP$setVarE(h2=0.5)
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=12, simParam=SP)
+    p2 = makeDH(p1[1:4], simParam=SP)
+    p3 = mergeGenome(p2[1:2], p2[3:4], cbind(1:2, 1:2), simParam=SP)
+    p4 = reduceGenome(doubleGenome(p1[1:3], simParam=SP), simParam=SP)
+    p5 = mutate(editGenome(p1, 1, 1, 3, 1L, simParam=SP), mutRate=0.02,
+                simParam=SP)
+    list(p1, p2, p3, p4, p5, resetPop(p1, simParam=SP),
+         newEmptyPop(simParam=SP), pullSegSiteGeno(p5, simParam=SP))
+  }
+  legacy = run(Legacy)
+  expect_null(Legacy$new(quickHaplo(nInd=2, nChr=1, segSites=5))$genoStorage)
+  expect_identical(legacy, run(SimParam))
+})

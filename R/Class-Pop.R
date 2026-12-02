@@ -57,7 +57,10 @@ setOldClass(c("GenomeKeys", "list"))
 
 # Collects the genome keys of populations, given in a list that may also
 # hold MultiPops, lists of populations and GenomeKeys objects, into one
-# GenomeKeys object without repeats. Used by SimParam$pruneGenomes.
+# GenomeKeys object without repeats. Used by SimParam$pruneGenomes. A
+# repeat is the same key with the same tag: the same key with another tag
+# comes from another SimParam, and has to be kept for the SimParam's check
+# to refuse it.
 .collectGenomeKeys = function(x){
   keyList = list()
   addKeys = function(y){
@@ -83,7 +86,7 @@ setOldClass(c("GenomeKeys", "list"))
   }
   addKeys(x)
   keys = .mergeGenomeKeys(keyList)
-  take = !duplicated(keys$key)
+  take = !duplicated(cbind(keys$key, keys$tag))
   .genomeKeys(keys$key[take], keys$tag[take])
 }
 
@@ -989,10 +992,12 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
 
   if(simParam$nTraits>=1){
     # Genetic values are read from the QTL, which are decoded first if the
-    # new individuals are stored by founder haplotype
-    gvRead = .decodedPop(rawPop, list(simParam$activeQtl), simParam,
-                         nThreads)
-    tmp = getGvIndex(gvRead$pop, simParam$traits, gvRead$maps[[1]],
+    # new individuals are stored by founder haplotype. The traits are
+    # renumbered along with the active QTL, because traits with separate
+    # male and female effects read their own loci.
+    gvRead = .decodedPop(rawPop, c(list(simParam$activeQtl), simParam$traits),
+                         simParam, nThreads)
+    tmp = getGvIndex(gvRead$pop, gvRead$maps[-1L], gvRead$maps[[1L]],
                      simParam$qtlIndex, simParam$nTraits, nThreads)
 
     gv = tmp[[1]]
@@ -1010,7 +1015,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
   }
 
   geno = rawPop@geno
-  if(simParam$genoStorage=="founder" && !.isGenomeKeys(geno)){
+  if(.isFounderStorage(simParam) && !.isGenomeKeys(geno)){
     # Genotypes given directly, as from a MapPop, are those of new
     # founders. They go to the SimParam's store, after the genetic values
     # have been read from them above, and the population keeps their keys.
@@ -1127,8 +1132,10 @@ resetPop = function(pop,simParam=NULL,nThreads=NULL){
   # in the last few bits from the one chosen for a trait on its own, so going
   # trait by trait through getGv would not reproduce the values newPop gives.
   if(simParam$nTraits>=1){
-    gvRead = .decodedPop(pop, list(simParam$activeQtl), simParam, nThreads)
-    tmp = getGvIndex(gvRead$pop, simParam$traits, gvRead$maps[[1]],
+    # Decoded and renumbered as in .newPop
+    gvRead = .decodedPop(pop, c(list(simParam$activeQtl), simParam$traits),
+                         simParam, nThreads)
+    tmp = getGvIndex(gvRead$pop, gvRead$maps[-1L], gvRead$maps[[1L]],
                      simParam$qtlIndex, simParam$nTraits, nThreads)
     pop@gv[] = tmp[[1]]
     gxeTmp = tmp[[2]]
@@ -1221,7 +1228,7 @@ newEmptyPop = function(ploidy=2L, simParam=NULL){
 
   # Create empty geno list
   nLoci = unname(sapply(simParam$genMap, length))
-  if(simParam$genoStorage=="founder"){
+  if(.isFounderStorage(simParam)){
     geno = .genomeKeys(integer(), integer())
   }else{
     geno = vector("list", simParam$nChr)

@@ -1720,7 +1720,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
 .crossMeiosis = function(females, mother, males, father, simParam, nThreads){
   mother = as.integer(mother)
   father = as.integer(father)
-  if(simParam$genoStorage=="founder"){
+  if(.isFounderStorage(simParam)){
     tmp = crossHist(females@nInd,
                     mother,
                     males@nInd,
@@ -1773,7 +1773,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
     genMap = simParam$maleMap
     genLen = .simGenLen(simParam, female=FALSE)
   }
-  if(simParam$genoStorage=="founder"){
+  if(.isFounderStorage(simParam)){
     tmp = createDH2Hist(pop@ploidy, nDH, genMap, genLen,
                         simParam$v, simParam$p, nThreads)
     parent = rep(seq_len(pop@nInd), times=nDH)
@@ -1792,7 +1792,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
 # map, genetic lengths and centromeres given
 .reducedMeiosis = function(pop, nProgeny, genMap, genLen, centromere,
                            simParam, nThreads){
-  if(simParam$genoStorage=="founder"){
+  if(.isFounderStorage(simParam)){
     tmp = createReducedGenomeHist(nProgeny, genMap, genLen,
                                   simParam$v, simParam$p, pop@ploidy,
                                   centromere, simParam$quadProb, nThreads)

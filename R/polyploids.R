@@ -176,7 +176,7 @@ doubleGenome = function(pop, keepParents=TRUE,
   
   # The history is also how genomes stored by founder haplotype are built,
   # so it is made whenever either needs it
-  isFounderMode = simParam$genoStorage=="founder"
+  isFounderMode = .isFounderStorage(simParam)
   if(simParam$isTrackRec || isFounderMode){
     # Match haplotypes according to original ploidy
     hist = vector("list", pop@ploidy)
@@ -302,7 +302,7 @@ mergeGenome = function(females,males,crossPlan,simParam=NULL,nThreads=NULL){
   
   # The history is also how genomes stored by founder haplotype are built,
   # so it is made whenever either needs it
-  isFounderMode = simParam$genoStorage=="founder"
+  isFounderMode = .isFounderStorage(simParam)
   
   if(isFounderMode){
     geno = NULL # Built from the history below

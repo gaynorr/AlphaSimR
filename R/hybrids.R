@@ -235,7 +235,13 @@ hybridCross = function(females, males,
   gxe = vector("list",simParam$nTraits)
   # The parents' QTL are decoded first if they are stored by founder
   # haplotype. Both are decoded at the same loci, so the traits renumbered
-  # for one serve for the other.
+  # for one serve for the other, but only if both are decoded: the traits
+  # renumbered for a decoded parent would read the wrong loci of a parent
+  # holding its own genotypes.
+  if(.isGenomeKeys(females@geno)!=.isGenomeKeys(males@geno)){
+    stop("populations stored by founder haplotype cannot be crossed with ",
+         "populations that hold their own genotypes")
+  }
   femaleRead = .decodedPop(females, simParam$traits, simParam, nThreads)
   maleRead = .decodedPop(males, simParam$traits, simParam, nThreads)
   i = 0L

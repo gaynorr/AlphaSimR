@@ -330,13 +330,15 @@ SimParam = R6Class(
     },
 
     pruneGenomes = function(...){
-      if(self$genoStorage!="founder"){
+      if(!.isFounderStorage(self)){
         stop("pruneGenomes is only used when genoStorage is \"founder\"")
       }
       keep = .collectGenomeKeys(list(...))
       # founderPop may have been replaced by a population of this
-      # simulation, which traits are scaled against, so it is always kept
-      if(is(self$founderPop, "Pop")){
+      # simulation, which traits are scaled against, so it is always kept.
+      # One that holds its own genotypes, as densifyPop gives, needs
+      # nothing kept in the store.
+      if(is(self$founderPop, "Pop") && .isGenomeKeys(self$founderPop@geno)){
         keep = .collectGenomeKeys(list(keep, self$founderPop))
       }
       # Refuse anything this SimParam did not make, rather than pruning
@@ -2029,7 +2031,7 @@ SimParam = R6Class(
     # founder's genome is those haplotypes from the first site on. The
     # genotypes are kept as they are, so storing them copies nothing.
     addFounderGenomes = function(geno){
-      stopifnot(self$genoStorage=="founder")
+      stopifnot(.isFounderStorage(self))
       nChr = length(geno)
       stopifnot(nChr==length(private$.femaleMap))
       ploidy = dim(geno[[1L]])[2L]
@@ -2061,7 +2063,7 @@ SimParam = R6Class(
     # removed by pruneGenomes has no record. Either is an error, because
     # reading on would give another individual's genotypes.
     genomes = function(key, tag){
-      stopifnot(self$genoStorage=="founder",
+      stopifnot(.isFounderStorage(self),
                 length(key)==length(tag))
       nKey = length(private$.genomes)
       if(anyNA(key) || any(key<1L | key>nKey) ||
@@ -2084,7 +2086,7 @@ SimParam = R6Class(
     # composeGenomes returns, and returns the keys that refer to them;
     # called by the crossing functions when genoStorage is "founder".
     addGenomes = function(records){
-      stopifnot(self$genoStorage=="founder")
+      stopifnot(.isFounderStorage(self))
       nInd = length(records)
       if(nInd==0L){
         return(.genomeKeys(integer(), integer()))
@@ -2107,7 +2109,7 @@ SimParam = R6Class(
     # population still holding its key reads what it read before. Genomes
     # the edit did not change keep their keys.
     addEditedGenomes = function(key, tag, before, after){
-      stopifnot(self$genoStorage=="founder")
+      stopifnot(.isFounderStorage(self))
       records = self$genomes(key, tag)
       nChr = length(after)
       ploidy = dim(after[[1L]])[2L]

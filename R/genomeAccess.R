@@ -26,6 +26,14 @@
 # genetic map, so it must never be returned to the user or passed to
 # anything that would store it.
 
+# Does simParam store genotypes by founder haplotype? A SimParam saved by an
+# earlier version of AlphaSimR and read back keeps the bindings it was saved
+# with, so it has no genoStorage field at all, and its populations hold
+# their own genotypes.
+.isFounderStorage = function(simParam){
+  identical(simParam$genoStorage, "founder")
+}
+
 # The number of loci per chromosome and the loci of a locus map, given
 # either as a LociMap or as a list with elements lociPerChr and lociLoc
 .mapLociPerChr = function(map){
