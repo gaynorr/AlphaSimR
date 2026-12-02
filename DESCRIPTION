@@ -54,4 +54,4 @@ Suggests: knitr, rmarkdown, testthat
 VignetteBuilder: knitr
 NeedsCompilation: true
 Roxygen: list(r6 = FALSE)
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
