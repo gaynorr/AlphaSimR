@@ -76,8 +76,9 @@
 #' }
 #' The methods \code{addToRec()}, \code{ibdHaplo()},
 #' \code{updateLastId()}, \code{addToPed()}, \code{addFounderGenomes()},
-#' \code{addGenomes()}, \code{genomes()} and \code{decodeGeno()} are for
-#' use by AlphaSimR itself and are not documented.
+#' \code{addGenomes()}, \code{addEditedGenomes()}, \code{genomes()} and
+#' \code{decodeGeno()} are for use by AlphaSimR itself and are not
+#' documented.
 #' }
 #'
 #' @examples
@@ -342,6 +343,10 @@ SimParam = R6Class(
           oldCol = private$.hapCol[used]
           private$.hapChunks[[chunk]] = lapply(private$.hapChunks[[chunk]],
                                                function(x){
+            # A chunk made by an edit holds alleles on one chromosome only
+            if(length(x)==0L){
+              return(x)
+            }
             nBytes = dim(x)[1]
             dim(x) = c(nBytes, length(x)%/%nBytes)
             x[, oldCol, drop=FALSE]
@@ -2065,6 +2070,66 @@ SimParam = R6Class(
       return(.genomeKeys(key, tag))
     },
 
+    # For internal use only. Stores the results of editing genotypes in
+    # place, as editGenome, mutate and setMarkerHaplo do, and returns keys
+    # for the edited genomes; called by .editGenomeKeys. before and after
+    # hold the genotypes of the genomes named by key and tag, fully
+    # decoded, before and after the edit. Each chromosome copy that the
+    # edit changed becomes a founder haplotype of its own, recording the
+    # genome it was made from, and each genome with such a copy becomes a
+    # new genome with a new key. The old genome is left as it was, so a
+    # population still holding its key reads what it read before. Genomes
+    # the edit did not change keep their keys.
+    addEditedGenomes = function(key, tag, before, after){
+      stopifnot(self$genoStorage=="founder")
+      records = self$genomes(key, tag)
+      nChr = length(after)
+      ploidy = dim(after[[1L]])[2L]
+      nInd = dim(after[[1L]])[3L]
+      editInd = editBlock = editHap = integer()
+      for(chr in seq_len(nChr)){
+        changed = apply(before[[chr]]!=after[[chr]], c(2L,3L), any)
+        if(!any(changed)){
+          next
+        }
+        # The changed copies, ordered by individual and then by copy
+        idx = which(changed)
+        copy = (idx-1L)%%ploidy + 1L
+        ind = (idx-1L)%/%ploidy + 1L
+        nNew = length(idx)
+        x = after[[chr]]
+        dim(x) = c(dim(x)[1L], ploidy*nInd)
+        # A chunk of its own, holding alleles only on this chromosome. Its
+        # arrays for the other chromosomes have no columns, since none of
+        # its haplotypes is used on them.
+        chunk = lapply(seq_len(nChr), function(k){
+          if(k==chr){
+            x[, idx, drop=FALSE]
+          }else{
+            matrix(raw(0L), nrow=dim(after[[k]])[1L], ncol=0L)
+          }
+        })
+        firstHap = length(private$.hapChunk) + 1L
+        chunkId = length(private$.hapChunks) + 1L
+        private$.hapChunks[[chunkId]] = chunk
+        private$.hapChunk = c(private$.hapChunk, rep(chunkId, nNew))
+        private$.hapCol = c(private$.hapCol, seq_len(nNew))
+        private$.hapOrigin = c(private$.hapOrigin, key[ind])
+        editInd = c(editInd, ind)
+        editBlock = c(editBlock, (chr-1L)*ploidy + copy)
+        editHap = c(editHap, firstHap - 1L + seq_len(nNew))
+      }
+      if(length(editInd)==0L){
+        return(.genomeKeys(key, tag))
+      }
+      edited = sort(unique(editInd))
+      newRecords = replaceGenomeCopies(records, editInd, editBlock, editHap)
+      newKeys = self$addGenomes(newRecords[edited])
+      key[edited] = newKeys$key
+      tag[edited] = newKeys$tag
+      return(.genomeKeys(key, tag))
+    },
+
     # For internal use only. Returns the genotypes that genome keys refer
     # to, in the layout of a population's geno slot: a list of one raw
     # array per chromosome of bytes by ploidy by individuals. bytes, if
@@ -2121,8 +2186,11 @@ SimParam = R6Class(
     # haplotypes are numbered from one in the order they are stored.
     # .hapChunks holds their alleles, in chunks that are each a list of
     # one raw array per chromosome, and haplotype h is column .hapCol[h]
-    # of chunk .hapChunk[h]. .hapOrigin[h] is the haplotype h was made
-    # from by an edit, or zero for a founder's own. A genome key indexes
+    # of chunk .hapChunk[h]. A founder's haplotypes are stored on every
+    # chromosome, while one made by an edit is stored only on the
+    # chromosome it was edited on, its chunk having no columns on the
+    # others. .hapOrigin[h] is the key of the genome whose chromosome copy
+    # was edited to make h, or zero for a founder's own. A genome key indexes
     # .genomes, which holds each individual's packed record (see
     # src/ibd.h) of founder haplotype segments, and .genomeTag, which
     # holds the tag of the batch that made it (see newGenomeTag).

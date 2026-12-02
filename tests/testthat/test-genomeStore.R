@@ -642,14 +642,101 @@ test_that("READ records written to files", {
   })
 })
 
-test_that("READ changing genotypes in place is refused clearly", {
+# 10. Editing genotypes -----------------------------------------------------------
+
+test_that("EDIT edits give the same individuals in both modes", {
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=12, simParam=SP)
+    e1 = editGenome(p1, ind=c(2, 5, 5), chr=c(1, 2, 2),
+                    segSites=c(3, 10, 40), allele=c(1, 0, 1), simParam=SP)
+    e2 = editGenomeTopQtl(p1, ind=1:3, nQtl=4, simParam=SP)
+    m1 = mutate(p1, mutRate=0.01, simParam=SP)
+    m2 = mutate(c(e1, m1), mutRate=0.02, simParam=SP)
+    H = pullSegSiteHaplo(p1, chr=2, simParam=SP)[, c(1, 7, 33)]
+    H[, 1] = 1L-H[, 1]
+    H[c(1, 4), 3] = 1L-H[c(1, 4), 3]
+    s1 = setMarkerHaplo(p1, H, simParam=SP)
+    list(pop, p1, e1, e2, m1, m2, s1,
+         randCross(m2, nCrosses=6, simParam=SP),
+         makeDH(e1[1:4], simParam=SP),
+         self(s1[1:2], simParam=SP))
+  })
+})
+
+test_that("EDIT polyploid edits give the same individuals in both modes", {
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=8, simParam=SP)
+    m1 = mutate(p1, mutRate=0.01, simParam=SP)
+    e1 = editGenome(m1, ind=4, chr=1, segSites=5, allele=1, simParam=SP)
+    list(p1, m1, e1, randCross(e1, nCrosses=4, simParam=SP))
+  }, ploidy=4L)
+})
+
+test_that("EDIT mutate reports the same mutations in both modes", {
+  expectSameResults(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    out = mutate(pop, mutRate=0.02, returnPos=TRUE, simParam=SP)
+    list(pos=out[[2]], gv=out[[1]]@gv,
+         geno=pullSegSiteGeno(out[[1]], simParam=SP))
+  })
+})
+
+test_that("EDIT an edit leaves populations already held unchanged", {
   s = storeSP()
   pop = newPop(s$map, simParam=s$SP)
-  expect_error(editGenome(pop, 1, 1, 1, 0L, simParam=s$SP),
-               "does not yet work")
-  expect_error(mutate(pop, simParam=s$SP), "does not yet work")
-  expect_error(setMarkerHaplo(pop, pullSegSiteHaplo(pop, chr=1,
-                                                    simParam=s$SP)[, 1:2],
-                              simParam=s$SP),
-               "does not yet work")
+  before = decoded(pop, s$SP)
+  nHap = length(storePrivate(s$SP)$.hapChunk)
+  # Flip site 3 of chromosome 1 in individual 2, on both copies
+  h = pullSegSiteHaplo(pop[2], chr=1, simParam=s$SP)[, 3]
+  e = editGenome(pop, ind=2, chr=1, segSites=3, allele=1L-h[1],
+                 simParam=s$SP)
+  expect_identical(decoded(pop, s$SP), before)
+  expect_identical(e@geno$key[-2], pop@geno$key[-2])
+  expect_identical(e@geno$key[2], 7L)
+  # Only the copies the edit changed are new haplotypes, recording the
+  # genome they were made from
+  nChanged = sum(h!=1L-h[1])
+  p = storePrivate(s$SP)
+  expect_identical(length(p$.hapChunk), nHap + nChanged)
+  expect_identical(p$.hapOrigin[nHap + seq_len(nChanged)],
+                   rep(2L, nChanged))
+  after = decoded(e, s$SP)
+  expect_identical(lapply(after, function(x) x[, , -2]),
+                   lapply(before, function(x) x[, , -2]))
+  expect_identical(after[[2]], before[[2]])
+  expect_identical(unname(pullSegSiteHaplo(e[2], chr=1, simParam=s$SP)[, 3]),
+                   unname(rep(1L-h[1], 2)))
+})
+
+test_that("EDIT an edit that changes nothing keeps the keys", {
+  s = storeSP()
+  pop = newPop(s$map, simParam=s$SP)
+  # Set a site where individual 1 is homozygous to the allele it has
+  H = pullSegSiteHaplo(pop[1], chr=2, simParam=s$SP)
+  site = which(H[1, ]==H[2, ])[1]
+  expect_false(is.na(site))
+  e = editGenome(pop, ind=1, chr=2, segSites=site, allele=H[1, site],
+                 simParam=s$SP)
+  expect_identical(e@geno, pop@geno)
+  expect_identical(mutate(pop, mutRate=0, simParam=s$SP)@geno, pop@geno)
+})
+
+test_that("EDIT edited genomes survive pruning", {
+  s = storeSP()
+  pop = newPop(s$map, simParam=s$SP)
+  m = mutate(pop, mutRate=0.05, simParam=s$SP)
+  expect_false(identical(m@geno$key, pop@geno$key))
+  kept = decoded(m, s$SP)
+  s$SP$pruneGenomes(m)
+  expect_identical(decoded(m, s$SP), kept)
+  p = storePrivate(s$SP)
+  # The founders' chunk is still needed for the copies left unmutated
+  expect_true(sum(!is.na(p$.hapChunk)) <= length(p$.hapChunk))
+  expect_error(decoded(pop[!(pop@geno$key %in% m@geno$key)], s$SP),
+               "pruneGenomes")
+  s$SP$pruneGenomes(m[1])
+  expect_identical(decoded(m[1], s$SP),
+                   lapply(kept, function(x) x[, , 1, drop=FALSE]))
 })

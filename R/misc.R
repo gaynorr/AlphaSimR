@@ -328,7 +328,6 @@ editGenome = function (pop, ind, chr, segSites, allele, simParam = NULL,
   }else{
     nThreads = as.integer(nThreads)
   }
-  .stopIfGenomeKeys(pop, "editGenome")
   ind = unique(as.integer(ind))
   stopifnot("ind must index individuals in pop"=all(ind %in% (1:pop@nInd)))
   chr = as.integer(chr)
@@ -343,22 +342,26 @@ editGenome = function (pop, ind, chr, segSites, allele, simParam = NULL,
   }
   stopifnot("allele must have length 1 or the same length as segSites"=
               length(allele) == length(segSites))
+  # Genotypes in the dense layout, decoded first for the individuals to be
+  # edited if pop is stored by founder haplotype
+  edit = .editableGeno(pop, ind, simParam, nThreads)
   for (selChr in unique(chr)) {
     sel = which(chr == selChr)
     for (i in sel) {
       BYTE = (segSites[i] - 1L)%/%8L + 1L
       BIT = (segSites[i] - 1L)%%8L + 1L
-      for (selInd in ind) {
+      for (selInd in edit$pos[ind]) {
         for (j in seq_len(pop@ploidy)) {
-          TMP = pop@geno[[selChr]][BYTE, j, selInd]
+          TMP = edit$geno[[selChr]][BYTE, j, selInd]
           TMP = rawToBits(TMP)
           TMP[BIT] = allele[i]
           TMP = packBits(TMP)
-          pop@geno[[selChr]][BYTE, j, selInd] = TMP
+          edit$geno[[selChr]][BYTE, j, selInd] = TMP
         }
       }
     }
   }
+  pop = .storeEditedGeno(pop, edit, simParam)
   PHENO = pop@pheno
   EBV = pop@ebv
   pop = resetPop(pop = pop, simParam = simParam, nThreads=nThreads)
@@ -711,7 +714,6 @@ setMethod("mutate",
   }else{
     nThreads = as.integer(nThreads)
   }
-  .stopIfGenomeKeys(pop, "mutate")
 
   # Mutation history variable
   IND=NULL; CHR=NULL; HAP=NULL; SITE=NULL
@@ -726,6 +728,10 @@ setMethod("mutate",
   nMut = rbinom(nHap, s, mutRate)
 
   if(any(nMut>0L)){
+    # Genotypes in the dense layout, decoded first for the individuals to
+    # be mutated if pop is stored by founder haplotype
+    edit = .editableGeno(pop, (which(nMut>0L)-1L)%/%pop@ploidy + 1L,
+                         simParam, nThreads)
     for(take in which(nMut>0L)){
       # Determine haplotype and individual
       ind = (take-1L)%/%pop@ploidy + 1L
@@ -758,11 +764,11 @@ setMethod("mutate",
         # Create mutation
         BYTE = (site-1L)%/%8L + 1L
         BIT = (site-1L)%%8L + 1L
-        TMP = pop@geno[[chr]][BYTE,hap,ind]
+        TMP = edit$geno[[chr]][BYTE,hap,edit$pos[ind]]
         TMP = rawToBits(TMP)
         TMP[BIT] = ifelse(TMP[BIT], as.raw(0L), as.raw(1L))
         TMP = packBits(TMP)
-        pop@geno[[chr]][BYTE,hap,ind] = TMP
+        edit$geno[[chr]][BYTE,hap,edit$pos[ind]] = TMP
 
         # Record results
         if(returnPos){
@@ -773,6 +779,8 @@ setMethod("mutate",
         }
       }
     }
+
+    pop = .storeEditedGeno(pop, edit, simParam)
 
     # Reset population
     PHENO = pop@pheno

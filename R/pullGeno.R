@@ -1993,13 +1993,15 @@ setMarkerHaplo = function(pop, haplo, simParam=NULL, nThreads=NULL){
   # Matching the other way round produces the inverse permutation.
   haplo = haplo[,match(orderedMapNames, markers), drop=FALSE]
   
-  # Set haplotypes
-  .stopIfGenomeKeys(pop, "setMarkerHaplo")
-  geno = setHaplo(pop@geno, haplo, lociMap$lociPerChr, 
+  # Set haplotypes, on genotypes decoded first if pop is stored by founder
+  # haplotype
+  edit = .editableGeno(pop, seq_len(pop@nInd), simParam, nThreads)
+  geno = setHaplo(edit$geno, haplo, lociMap$lociPerChr, 
                   lociMap$lociLoc, nThreads)
   dim(geno) = NULL # Account for matrix bug in RcppArmadillo
-  pop@geno = geno
-  
+  edit$geno = geno
+  pop = .storeEditedGeno(pop, edit, simParam)
+
   if(is(pop, "Pop")){
     PHENO = pop@pheno
     EBV = pop@ebv

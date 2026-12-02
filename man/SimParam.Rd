@@ -62,8 +62,9 @@ The object is then changed through its methods, such as
     \code{\link[=SimParam-rescaleTraits]{rescaleTraits()}}}
 }
 The methods \code{addToRec()}, \code{ibdHaplo()},
-\code{updateLastId()}, \code{addToPed()}, \code{addFounderGenomes()}
-and \code{genomes()} are for use by AlphaSimR itself and are not
+\code{updateLastId()}, \code{addToPed()}, \code{addFounderGenomes()},
+\code{addGenomes()}, \code{addEditedGenomes()}, \code{genomes()} and
+\code{decodeGeno()} are for use by AlphaSimR itself and are not
 documented.
 }
 }

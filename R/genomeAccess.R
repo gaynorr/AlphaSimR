@@ -136,12 +136,49 @@
   return(list(pop=read$pop, lociLoc=.mapLociLoc(read$maps[[1]])))
 }
 
-# Stops a function that changes genotypes in place, which populations
-# stored by founder haplotype do not yet support
-.stopIfGenomeKeys = function(pop, fun){
-  if(.isGenomeKeys(pop@geno)){
-    stop(fun, " does not yet work with populations stored by founder ",
-         "haplotype (genoStorage = \"founder\")", call.=FALSE)
+# Editing genotypes --------------------------------------------------------------
+#
+# editGenome, mutate and setMarkerHaplo change genotypes in place. They do
+# so on genotypes in the dense layout, through .editableGeno and
+# .storeEditedGeno, whichever way the population stores them. For a
+# population that holds its own genotypes, the genotypes edited are its
+# own. For one stored by founder haplotype, they are the decoded genotypes
+# of the individuals to be edited, and storing the result gives each
+# edited genome a new key, see SimParam$addEditedGenomes. The edits, and
+# any random draws that choose them, are the same either way.
+
+# Returns a list holding geno, genotypes in the dense layout that are safe
+# to edit, and pos, which gives for each individual of pop its index in
+# geno, or 0 for an individual not decoded. ind names the individuals that
+# may be edited; every individual of a population holding its own
+# genotypes may be.
+.editableGeno = function(pop, ind, simParam, nThreads){
+  if(!.isGenomeKeys(pop@geno)){
+    return(list(geno=pop@geno, pos=seq_len(pop@nInd)))
   }
-  invisible(NULL)
+  ind = sort(unique(as.integer(ind)))
+  geno = simParam$decodeGeno(.genomeKeys(pop@geno$key[ind],
+                                         pop@geno$tag[ind]),
+                             pop@ploidy, nThreads)
+  pos = integer(pop@nInd)
+  pos[ind] = seq_along(ind)
+  return(list(geno=geno, pos=pos, ind=ind, before=geno))
+}
+
+# Returns pop holding the genotypes of edit, as returned by .editableGeno
+# with its geno element edited
+.storeEditedGeno = function(pop, edit, simParam){
+  if(!.isGenomeKeys(pop@geno)){
+    pop@geno = edit$geno
+    return(pop)
+  }
+  ind = edit$ind
+  keys = simParam$addEditedGenomes(pop@geno$key[ind], pop@geno$tag[ind],
+                                   edit$before, edit$geno)
+  key = pop@geno$key
+  tag = pop@geno$tag
+  key[ind] = keys$key
+  tag[ind] = keys$tag
+  pop@geno = .genomeKeys(key, tag)
+  return(pop)
 }

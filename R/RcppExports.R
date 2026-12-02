@@ -272,6 +272,10 @@ composeGenomes <- function(recHist, mother, father) {
     .Call(`_AlphaSimR_composeGenomes`, recHist, mother, father)
 }
 
+replaceGenomeCopies <- function(records, ind, block, hap) {
+    .Call(`_AlphaSimR_replaceGenomeCopies`, records, ind, block, hap)
+}
+
 createIbdMat <- function(ibd, chr, nLoci, ploidy, nThreads) {
     .Call(`_AlphaSimR_createIbdMat`, ibd, chr, nLoci, ploidy, nThreads)
 }

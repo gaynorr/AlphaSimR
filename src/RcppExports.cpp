@@ -658,6 +658,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// replaceGenomeCopies
+Rcpp::List replaceGenomeCopies(const Rcpp::List& records, const Rcpp::IntegerVector& ind, const Rcpp::IntegerVector& block, const Rcpp::IntegerVector& hap);
+RcppExport SEXP _AlphaSimR_replaceGenomeCopies(SEXP recordsSEXP, SEXP indSEXP, SEXP blockSEXP, SEXP hapSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type records(recordsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type ind(indSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type block(blockSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type hap(hapSEXP);
+    rcpp_result_gen = Rcpp::wrap(replaceGenomeCopies(records, ind, block, hap));
+    return rcpp_result_gen;
+END_RCPP
+}
 // createIbdMat
 arma::Mat<int> createIbdMat(const Rcpp::List& ibd, arma::uvec chr, arma::uvec nLoci, arma::uword ploidy, arma::uword nThreads);
 RcppExport SEXP _AlphaSimR_createIbdMat(SEXP ibdSEXP, SEXP chrSEXP, SEXP nLociSEXP, SEXP ploidySEXP, SEXP nThreadsSEXP) {
@@ -1287,6 +1301,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_unpackHist", (DL_FUNC) &_AlphaSimR_unpackHist, 1},
     {"_AlphaSimR_computeIbd", (DL_FUNC) &_AlphaSimR_computeIbd, 7},
     {"_AlphaSimR_composeGenomes", (DL_FUNC) &_AlphaSimR_composeGenomes, 3},
+    {"_AlphaSimR_replaceGenomeCopies", (DL_FUNC) &_AlphaSimR_replaceGenomeCopies, 4},
     {"_AlphaSimR_createIbdMat", (DL_FUNC) &_AlphaSimR_createIbdMat, 5},
     {"_AlphaSimR_cross", (DL_FUNC) &_AlphaSimR_cross, 17},
     {"_AlphaSimR_crossHist", (DL_FUNC) &_AlphaSimR_crossHist, 16},
