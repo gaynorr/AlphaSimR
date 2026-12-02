@@ -188,6 +188,18 @@ calcGenParamMulti <- function(traitList, pop, nThreads, locusTables = FALSE) {
     .Call(`_AlphaSimR_calcGenParamMulti`, traitList, pop, nThreads, locusTables)
 }
 
+newGenomeTag <- function() {
+    .Call(`_AlphaSimR_newGenomeTag`)
+}
+
+founderGenomes <- function(firstHap, nInd, ploidy, nChr) {
+    .Call(`_AlphaSimR_founderGenomes`, firstHap, nInd, ploidy, nChr)
+}
+
+genomeHaps <- function(records) {
+    .Call(`_AlphaSimR_genomeHaps`, records)
+}
+
 getGeno <- function(geno, lociPerChr, lociLoc, nThreads) {
     .Call(`_AlphaSimR_getGeno`, geno, lociPerChr, lociLoc, nThreads)
 }

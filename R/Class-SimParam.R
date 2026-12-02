@@ -20,6 +20,15 @@
 #' @section Arguments:
 #' \describe{
 #'   \item{\code{founderPop}}{an object of \code{\link{MapPop-class}}}
+#'   \item{\code{genoStorage}}{how populations store their genotypes, fixed
+#'     for the life of the simulation. With \code{"dense"}, the default,
+#'     each population holds its own genotypes. With \code{"founder"},
+#'     which is experimental, the SimParam holds the founders' haplotypes
+#'     and, for every individual, the founder haplotype segments its
+#'     chromosomes are made of, and a population holds only a key to each
+#'     of its individuals. Such a population can only be used with the
+#'     SimParam that created it; see
+#'     \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}}.}
 #' }
 #'
 #' @details
@@ -29,7 +38,8 @@
 #'     \code{\link[=SimParam-setSexes]{setSexes()}},
 #'     \code{\link[=SimParam-setTrackPed]{setTrackPed()}},
 #'     \code{\link[=SimParam-setTrackRec]{setTrackRec()}},
-#'     \code{\link[=SimParam-resetPed]{resetPed()}}}
+#'     \code{\link[=SimParam-resetPed]{resetPed()}},
+#'     \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}}}
 #'   \item{Adding traits}{
 #'     \code{\link[=SimParam-addTraitA]{addTraitA()}},
 #'     \code{\link[=SimParam-addTraitAD]{addTraitAD()}},
@@ -65,8 +75,9 @@
 #'     \code{\link[=SimParam-rescaleTraits]{rescaleTraits()}}}
 #' }
 #' The methods \code{addToRec()}, \code{ibdHaplo()},
-#' \code{updateLastId()} and \code{addToPed()} are for use by
-#' AlphaSimR itself and are not documented.
+#' \code{updateLastId()}, \code{addToPed()}, \code{addFounderGenomes()}
+#' and \code{genomes()} are for use by AlphaSimR itself and are not
+#' documented.
 #' }
 #'
 #' @examples
@@ -175,9 +186,10 @@ SimParam = R6Class(
     #' See \code{\link{asCategorical}} for an example.
     finalizePheno = "function",
 
-    initialize = function(founderPop){
+    initialize = function(founderPop, genoStorage=c("dense","founder")){
       stopifnot("founderPop must be a MapPop, such as one made by runMacs, quickHaplo or importHaplo"=
                   is(founderPop, "MapPop"))
+      genoStorage = match.arg(genoStorage)
 
       # Public items
       self$nThreads = getNumThreads()
@@ -222,6 +234,16 @@ SimParam = R6Class(
       private$.pedResets = integer()
       private$.activeQtl = NULL
       private$.qtlIndex = list()
+      # The genome store, used only when genoStorage is "founder". It is
+      # chosen here and never changed, because populations made under one
+      # setting cannot be read under the other.
+      private$.genoStorage = genoStorage
+      private$.hapChunks = list()
+      private$.hapChunk = integer()
+      private$.hapCol = integer()
+      private$.hapOrigin = integer()
+      private$.genomes = list()
+      private$.genomeTag = integer()
 
       invisible(self)
     },
@@ -273,6 +295,62 @@ SimParam = R6Class(
       if(lastId==0L){
         private$.lastHaplo = 0L
       }
+      # The genome store is left alone. Its keys are never handed out
+      # twice, so a population made before the reset still reads its own
+      # genotypes after it. Freeing the store's memory is the job of
+      # pruneGenomes, which is told which populations are still wanted.
+      invisible(self)
+    },
+
+    pruneGenomes = function(...){
+      if(self$genoStorage!="founder"){
+        stop("pruneGenomes is only used when genoStorage is \"founder\"")
+      }
+      keep = .collectGenomeKeys(list(...))
+      # founderPop may have been replaced by a population of this
+      # simulation, which traits are scaled against, so it is always kept
+      if(is(self$founderPop, "Pop")){
+        keep = .collectGenomeKeys(list(keep, self$founderPop))
+      }
+      # Refuse anything this SimParam did not make, rather than pruning
+      # and leaving the caller to believe it was kept
+      self$genomes(keep$key, keep$tag)
+
+      # Genomes no longer wanted. They are set to NULL rather than removed,
+      # because a key is the genome's index in the list.
+      isKept = logical(length(private$.genomes))
+      isKept[keep$key] = TRUE
+      private$.genomes[!isKept] = list(NULL)
+
+      # Founder haplotypes no longer used by any kept genome
+      isUsed = logical(length(private$.hapChunk))
+      isUsed[genomeHaps(private$.genomes[isKept])] = TRUE
+      for(chunk in seq_along(private$.hapChunks)){
+        if(is.null(private$.hapChunks[[chunk]])){
+          next
+        }
+        inChunk = which(private$.hapChunk %in% chunk)
+        used = inChunk[isUsed[inChunk]]
+        if(length(used)==0L){
+          private$.hapChunks[chunk] = list(NULL)
+        }else if(length(used)<length(inChunk)){
+          # Copy the haplotypes still in use into a smaller chunk. Each
+          # chromosome of a chunk is a raw array whose first dimension is
+          # the number of bytes in a haplotype, and its haplotypes are the
+          # columns of that array taken as a matrix, whether it was stored
+          # as one or as genotypes of nBytes by ploidy by nInd.
+          oldCol = private$.hapCol[used]
+          private$.hapChunks[[chunk]] = lapply(private$.hapChunks[[chunk]],
+                                               function(x){
+            nBytes = dim(x)[1]
+            dim(x) = c(nBytes, length(x)%/%nBytes)
+            x[, oldCol, drop=FALSE]
+          })
+          private$.hapCol[used] = seq_along(used)
+        }
+      }
+      private$.hapChunk[!isUsed] = NA_integer_
+      private$.hapCol[!isUsed] = NA_integer_
       invisible(self)
     },
 
@@ -1908,6 +1986,63 @@ SimParam = R6Class(
     # it was fitted to still exist.
     pedResets = function(){
       private$.pedResets
+    },
+
+    # For internal use only. Stores the genotypes of new founders, given
+    # as a population's geno list, and returns the keys that refer to them;
+    # called by .newPop when genoStorage is "founder". Each chromosome copy
+    # of each founder becomes a founder haplotype of its own, and each
+    # founder's genome is those haplotypes from the first site on. The
+    # genotypes are kept as they are, so storing them copies nothing.
+    addFounderGenomes = function(geno){
+      stopifnot(self$genoStorage=="founder")
+      nChr = length(geno)
+      stopifnot(nChr==length(private$.femaleMap))
+      ploidy = dim(geno[[1L]])[2L]
+      nInd = dim(geno[[1L]])[3L]
+      if(nInd==0L){
+        return(.genomeKeys(integer(), integer()))
+      }
+      nHap = nInd*ploidy
+      firstHap = length(private$.hapChunk) + 1L
+      chunk = length(private$.hapChunks) + 1L
+      private$.hapChunks[[chunk]] = geno
+      private$.hapChunk = c(private$.hapChunk, rep(chunk, nHap))
+      private$.hapCol = c(private$.hapCol, seq_len(nHap))
+      private$.hapOrigin = c(private$.hapOrigin, integer(nHap))
+
+      # A tag shared by this batch of keys; see newGenomeTag
+      tag = rep(newGenomeTag(), nInd)
+      key = length(private$.genomes) + seq_len(nInd)
+      private$.genomes = c(private$.genomes,
+                           founderGenomes(firstHap, nInd, ploidy, nChr))
+      private$.genomeTag = c(private$.genomeTag, tag)
+      return(.genomeKeys(key, tag))
+    },
+
+    # For internal use only. Returns the packed genome records of the
+    # given keys, after checking that this SimParam made them. A key from
+    # another SimParam, or from a copy of this one that has since handed
+    # out keys of its own, carries a tag that does not match, and a key
+    # removed by pruneGenomes has no record. Either is an error, because
+    # reading on would give another individual's genotypes.
+    genomes = function(key, tag){
+      stopifnot(self$genoStorage=="founder",
+                length(key)==length(tag))
+      nKey = length(private$.genomes)
+      if(anyNA(key) || any(key<1L | key>nKey) ||
+         any(private$.genomeTag[key]!=tag)){
+        stop("these genotypes were not made by this SimParam, ",
+             "or by a copy of it that has since diverged; a population ",
+             "stored by founder haplotype can only be used with the ",
+             "SimParam that created it", call.=FALSE)
+      }
+      output = private$.genomes[key]
+      if(any(vapply(output, is.null, logical(1)))){
+        stop("these genotypes were removed by pruneGenomes, which keeps ",
+             "only the populations it is given", call.=FALSE)
+      }
+      return(output)
     }
 
   ),
@@ -1943,6 +2078,22 @@ SimParam = R6Class(
     .pedResets="integer",
     .activeQtl = "LociMap",
     .qtlIndex = "list",
+    # The genome store, used when genoStorage is "founder". Founder
+    # haplotypes are numbered from one in the order they are stored.
+    # .hapChunks holds their alleles, in chunks that are each a list of
+    # one raw array per chromosome, and haplotype h is column .hapCol[h]
+    # of chunk .hapChunk[h]. .hapOrigin[h] is the haplotype h was made
+    # from by an edit, or zero for a founder's own. A genome key indexes
+    # .genomes, which holds each individual's packed record (see
+    # src/ibd.h) of founder haplotype segments, and .genomeTag, which
+    # holds the tag of the batch that made it (see newGenomeTag).
+    .genoStorage = "character",
+    .hapChunks = "list",
+    .hapChunk = "integer",
+    .hapCol = "integer",
+    .hapOrigin = "integer",
+    .genomes = "list",
+    .genomeTag = "integer",
 
     # Determines whether not a simulation has started using lastId as an indicator
     .isRunning = function(){
@@ -2402,6 +2553,18 @@ SimParam = R6Class(
         private$.pedigree
       }else{
         stop("`$pedigree` is read only",call.=FALSE)
+      }
+    },
+
+    #' @field genoStorage how populations store their genotypes, either
+    #' "dense" or "founder"; set by \code{SimParam$new}
+    genoStorage=function(value){
+      if(missing(value)){
+        # A SimParam saved before the setting existed has no value for
+        # it, and its populations hold their own genotypes
+        if(is.null(private$.genoStorage)) "dense" else private$.genoStorage
+      }else{
+        stop("`$genoStorage` is read only",call.=FALSE)
       }
     },
 

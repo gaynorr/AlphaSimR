@@ -368,6 +368,41 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// newGenomeTag
+int newGenomeTag();
+RcppExport SEXP _AlphaSimR_newGenomeTag() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(newGenomeTag());
+    return rcpp_result_gen;
+END_RCPP
+}
+// founderGenomes
+Rcpp::List founderGenomes(int firstHap, int nInd, int ploidy, int nChr);
+RcppExport SEXP _AlphaSimR_founderGenomes(SEXP firstHapSEXP, SEXP nIndSEXP, SEXP ploidySEXP, SEXP nChrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type firstHap(firstHapSEXP);
+    Rcpp::traits::input_parameter< int >::type nInd(nIndSEXP);
+    Rcpp::traits::input_parameter< int >::type ploidy(ploidySEXP);
+    Rcpp::traits::input_parameter< int >::type nChr(nChrSEXP);
+    rcpp_result_gen = Rcpp::wrap(founderGenomes(firstHap, nInd, ploidy, nChr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// genomeHaps
+Rcpp::IntegerVector genomeHaps(const Rcpp::List& records);
+RcppExport SEXP _AlphaSimR_genomeHaps(SEXP recordsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type records(recordsSEXP);
+    rcpp_result_gen = Rcpp::wrap(genomeHaps(records));
+    return rcpp_result_gen;
+END_RCPP
+}
 // getGeno
 arma::Mat<unsigned char> getGeno(const Rcpp::List& geno, const arma::Col<int>& lociPerChr, arma::uvec lociLoc, int nThreads);
 RcppExport SEXP _AlphaSimR_getGeno(SEXP genoSEXP, SEXP lociPerChrSEXP, SEXP lociLocSEXP, SEXP nThreadsSEXP) {
@@ -1138,6 +1173,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_finAltAD", (DL_FUNC) &_AlphaSimR_finAltAD, 2},
     {"_AlphaSimR_calcGenParam", (DL_FUNC) &_AlphaSimR_calcGenParam, 3},
     {"_AlphaSimR_calcGenParamMulti", (DL_FUNC) &_AlphaSimR_calcGenParamMulti, 4},
+    {"_AlphaSimR_newGenomeTag", (DL_FUNC) &_AlphaSimR_newGenomeTag, 0},
+    {"_AlphaSimR_founderGenomes", (DL_FUNC) &_AlphaSimR_founderGenomes, 4},
+    {"_AlphaSimR_genomeHaps", (DL_FUNC) &_AlphaSimR_genomeHaps, 1},
     {"_AlphaSimR_getGeno", (DL_FUNC) &_AlphaSimR_getGeno, 4},
     {"_AlphaSimR_getMaternalGeno", (DL_FUNC) &_AlphaSimR_getMaternalGeno, 4},
     {"_AlphaSimR_getPaternalGeno", (DL_FUNC) &_AlphaSimR_getPaternalGeno, 4},

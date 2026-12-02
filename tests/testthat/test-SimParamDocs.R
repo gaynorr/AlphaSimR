@@ -11,6 +11,7 @@ context("SimParamDocs")
 # and the constructor, which is documented on the SimParam page itself
 undocumented = c("addToRec", "ibdHaplo", "updateLastId", "addToPed",
                  "pedInbreeding", "pedResets",
+                 "addFounderGenomes", "genomes",
                  "clone", "initialize")
 
 # Read the help pages from the source tree when the tests run from one,

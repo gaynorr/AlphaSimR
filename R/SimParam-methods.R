@@ -181,6 +181,48 @@ NULL
 #' @aliases SimParam$resetPed
 NULL
 
+#' Free genotypes no longer needed
+#'
+#' @description Experimental. When \code{genoStorage} is \code{"founder"}
+#' (see \code{\link{SimParam}}), the SimParam keeps the genotypes of every
+#' individual the simulation has created, because it cannot tell which
+#' populations are still held in R. This method keeps the genotypes of the
+#' populations it is given and frees all others, along with any founder
+#' haplotypes that only they used. A population not given here can no
+#' longer be used afterward: reading its genotypes is an error. The
+#' population in \code{founderPop}, if it has been replaced by one from
+#' the simulation, is always kept.
+#'
+#' @eval .simParamUsage("pruneGenomes")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{...}}{the populations to keep: objects of
+#'     \code{\link{Pop-class}} or \code{\link{MultiPop-class}}, or lists
+#'     of them}
+#' }
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop, genoStorage="founder")
+#' \dontshow{SP$nThreads = 1L}
+#'
+#' #Create populations
+#' pop = newPop(founderPop, simParam=SP)
+#' pop2 = newPop(founderPop, simParam=SP)
+#'
+#' #Keep only pop
+#' SP$pruneGenomes(pop)
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-pruneGenomes
+#' @aliases SimParam$pruneGenomes
+NULL
+
 #' Add additive traits
 #'
 #' @description

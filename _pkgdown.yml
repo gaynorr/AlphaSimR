@@ -21,6 +21,7 @@ reference:
   - SimParam-setTrackPed
   - SimParam-setTrackRec
   - SimParam-resetPed
+  - SimParam-pruneGenomes
   - SimParam-addTraitA
   - SimParam-addTraitAD
   - SimParam-addTraitAE
