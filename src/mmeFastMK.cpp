@@ -2247,12 +2247,30 @@ private:
 
 // The tolerance the simulated records are solved to is
 // max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change, and
-// the records are solved the same way with recTolScale. The working
-// variates are solved to aiTol. The augmented solve holds its records'
-// part to max(pcgTol, min(augTolMax, augTolScale*change)), scaled down
-// with the step it is solving for, see solveAug.
-const double mcTolMax = 1.0e-3;
-const double mcTolScale = 1.0e-3;
+// the records are solved the same way with recTolMax and recTolScale. The
+// working variates are solved to aiTol. The augmented solve holds its
+// records' part to max(pcgTol, min(augTolMax, augTolScale*change)), scaled
+// down with the step it is solving for, see solveAug.
+//
+// The simulated records set the length of the main solve: they are solved
+// together with the records in passes of all their rows, and the records
+// go on alone only in cheap passes of one row for a few iterations more.
+// They are held loosely because they only estimate the traces, whose Monte
+// Carlo error with five samples is a few percent, and because the
+// tolerance follows the change it is already tight in the last iterations,
+// which decide the fixed point. Over RRBLUP, RRBLUP_D and RRBLUP_SCA with
+// 1,000 to 100,000 records, 4,000 or 20,000 markers, h2 from 0.1 to 0.6
+// and one or two traits, 3e-2 rather than 1e-3 for both took 13 to 20
+// percent less REML time with the same number of REML iterations in every
+// case, and moved the variances by 2e-4 or less, against 2 to 10 percent
+// between seeds. 1e-1 took 17 to 27 percent less, still with no more
+// iterations, but moved the variances by up to 5e-4; 3e-2 leaves a margin
+// below a setting not yet seen to fail. Holding the records themselves
+// more loosely saved only 2 to 4 percent, since it only shortens their
+// passes of one row.
+const double mcTolMax = 3.0e-2;
+const double mcTolScale = 3.0e-2;
+const double recTolMax = 1.0e-3;
 const double recTolScale = 1.0e-4;
 const double aiTol = 1.0e-2;
 const double augTolMax = 1.0e-3;
@@ -2567,12 +2585,12 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       Tt.rows(t, nB*t-1) = Ts;
     }
     std::vector<arma::mat> B = sys.rhsBlocks(Tt);
-    auto adaptiveTol = [&](double scale){
-      return std::max(pcgTol, std::min(mcTolMax, scale*lastChange));
+    auto adaptiveTol = [&](double scale, double cap){
+      return std::max(pcgTol, std::min(cap, scale*lastChange));
     };
     arma::vec tol(nB);
-    tol.fill(adaptiveTol(mcTolScale));
-    tol(0) = adaptiveTol(recTolScale);
+    tol.fill(adaptiveTol(mcTolScale, mcTolMax));
+    tol(0) = adaptiveTol(recTolScale, recTolMax);
     // Start from the last solutions: the records' marker effects kept where
     // they were, on the new whitened scale, and the simulated ones as they
     // were

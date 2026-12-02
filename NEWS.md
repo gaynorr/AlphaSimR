@@ -2,11 +2,11 @@
 
 ## Changes to results from a seed
 
-* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different estimates of the variance components, and so of the marker effects, when they estimate the components, because the step of each REML iteration is solved to a tolerance that follows the size of the step. The estimates move by less than 0.02 percent, well within their Monte Carlo error.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different estimates of the variance components, and so of the marker effects, when they estimate the components, because the simulated records of each REML iteration are solved to a looser tolerance and its step to one that follows the size of the step. The estimates move by less than 0.05 percent, well within their Monte Carlo error.
 
 ## Performance
 
-* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` estimate the variance components about 5 percent faster.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` estimate the variance components about 20 percent faster.
 
 # AlphaSimR 3.0.1
 
