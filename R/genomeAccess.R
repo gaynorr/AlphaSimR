@@ -182,3 +182,77 @@
   pop@geno = .genomeKeys(key, tag)
   return(pop)
 }
+
+# Making genotypes dense ---------------------------------------------------------
+
+#' @title Give a population its own genotypes
+#'
+#' @description
+#' Returns a population that holds its own genotypes. A population made
+#' with \code{genoStorage = "founder"} (see \code{\link{SimParam}}) holds
+#' only keys to genotypes kept by the SimParam that created it, so it can
+#' only be used with that SimParam, and only until
+#' \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}} removes its
+#' genotypes. The population returned here holds its genotypes itself, as
+#' every population does with the default \code{genoStorage = "dense"}.
+#'
+#' Use it for a population that has to stand on its own: one saved by
+#' itself, one combined with populations from another worker or replicate,
+#' or one passed to code that reads the genotypes in its \code{geno} slot.
+#' The result cannot be crossed or merged with the populations of a
+#' simulation that stores genotypes by founder haplotype, which hold keys.
+#' A population that already holds its own genotypes is returned
+#' unchanged.
+#'
+#' @param pop an object of \code{\link{Pop-class}} or
+#' \code{\link{MultiPop-class}}
+#' @param simParam an object of class \code{\link{SimParam}}. If
+#' \code{NULL}, the function uses the object named \code{SP} from the
+#' global environment.
+#' @param nThreads number of threads to use if OpenMP is available.
+#' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#'
+#' @return Returns an object of the same class as \code{pop}
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters, storing genotypes by founder haplotype
+#' SP = SimParam$new(founderPop, genoStorage="founder")
+#' \dontshow{SP$nThreads = 1L}
+#' SP$addTraitA(10)
+#'
+#' #Create a population and give it its own genotypes
+#' pop = newPop(founderPop, simParam=SP)
+#' pop2 = densifyPop(pop, simParam=SP)
+#'
+#' #The two hold the same genotypes
+#' identical(pullSegSiteGeno(pop, simParam=SP),
+#'           pullSegSiteGeno(pop2, simParam=SP))
+#'
+#' @export
+densifyPop = function(pop, simParam=NULL, nThreads=NULL){
+  if(isMultiPop(pop)){
+    pop@pops = lapply(pop@pops, densifyPop, simParam=simParam,
+                      nThreads=nThreads)
+    return(pop)
+  }
+  if(!isPop(pop)){
+    stop("pop must be a Pop or a MultiPop")
+  }
+  if(!.isGenomeKeys(pop@geno)){
+    return(pop)
+  }
+  simParam = getSimParam(simParam)
+  if(is.null(nThreads)){
+    nThreads = simParam$nThreads
+  }else{
+    nThreads = as.integer(nThreads)
+  }
+  # Every locus is decoded, so the population keeps the loci of the genetic
+  # map and is a valid population in its own right
+  pop@geno = .decodedPop(pop, list(), simParam, nThreads)$pop@geno
+  validObject(pop)
+  return(pop)
+}

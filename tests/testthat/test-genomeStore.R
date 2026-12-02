@@ -740,3 +740,45 @@ test_that("EDIT edited genomes survive pruning", {
   expect_identical(decoded(m[1], s$SP),
                    lapply(kept, function(x) x[, , 1, drop=FALSE]))
 })
+
+# 11. Making genotypes dense ------------------------------------------------------
+
+test_that("DENSE densifyPop gives the population dense storage would", {
+  expectSameResults(function(SP, founderPop){
+    pop = randCross(newPop(founderPop, simParam=SP), nCrosses=20,
+                    simParam=SP)
+    m = mutate(pop, mutRate=0.02, simParam=SP)
+    multi = newMultiPop(pop[1:3], newMultiPop(m[4:6], m[7]))
+    list(pop=densifyPop(pop, simParam=SP),
+         m=densifyPop(m, simParam=SP),
+         multi=densifyPop(multi, simParam=SP),
+         empty=densifyPop(pop[integer()], simParam=SP))
+  })
+})
+
+test_that("DENSE a population holding its own genotypes is returned as is", {
+  d = storeSP("dense")
+  pop = randCross(newPop(d$map, simParam=d$SP), nCrosses=5, simParam=d$SP)
+  expect_identical(densifyPop(pop, simParam=d$SP), pop)
+  multi = newMultiPop(pop, pop[1:2])
+  expect_identical(densifyPop(multi, simParam=d$SP), multi)
+})
+
+test_that("DENSE a densified population stands on its own", {
+  s = storeSP()
+  pop = randCross(newPop(s$map, simParam=s$SP), nCrosses=10,
+                  simParam=s$SP)
+  d = densifyPop(pop, simParam=s$SP)
+  expect_false(AlphaSimR:::.isGenomeKeys(d@geno))
+  expect_true(validObject(d))
+  expect_identical(d@geno, decoded(pop, s$SP))
+  geno = pullSegSiteGeno(pop, simParam=s$SP)
+  # It is still readable once the store has dropped its genotypes
+  s$SP$pruneGenomes(newEmptyPop(simParam=s$SP))
+  expect_error(pullSegSiteGeno(pop, simParam=s$SP), "pruneGenomes")
+  expect_identical(pullSegSiteGeno(d, simParam=s$SP), geno)
+  # And it is merged with dense populations, not with keyed ones
+  expect_identical(nInd(c(d, d)), 20L)
+  expect_error(c(d, newPop(s$map, simParam=s$SP)), "cannot be merged")
+  expect_error(densifyPop(s$map, simParam=s$SP), "Pop or a MultiPop")
+})

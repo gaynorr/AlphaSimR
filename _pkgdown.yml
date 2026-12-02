@@ -80,6 +80,7 @@ reference:
   - flattenMultiPop
   - unnameMultiPop
   - resetPop
+  - densifyPop
   - attrition
   - isPop
   - nInd
