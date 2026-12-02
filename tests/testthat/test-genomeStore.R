@@ -336,21 +336,35 @@ test_that("DECODE refuses genomes it cannot read", {
 # values and phenotypes, and genotypes that decode to the dense mode's,
 # byte for byte. scenario takes a SimParam and the founder population, and
 # returns a list of populations.
+#
+# founders, if given, is a function of no arguments returning the founder
+# population, used in place of quickHaplo. setup, if given, is a function
+# of the SimParam called before traits are added. founderThreads is the
+# thread count of the founder mode run; the dense run always uses one, so
+# that a different value also checks that results do not depend on it.
 expectSameModes = function(scenario, nInd=10, nChr=2, segSites=40,
                            ploidy=2L, trackRec=FALSE, quadProb=0,
-                           sexes="yes_sys", seed=12101){
+                           sexes="yes_sys", seed=12101, founders=NULL,
+                           setup=NULL, nQtlPerChr=10, founderThreads=1L){
   run = function(genoStorage){
     set.seed(seed)
-    founderPop = quickHaplo(nInd=nInd, nChr=nChr, segSites=segSites,
-                            ploidy=ploidy)
+    if(is.null(founders)){
+      founderPop = quickHaplo(nInd=nInd, nChr=nChr, segSites=segSites,
+                              ploidy=ploidy)
+    }else{
+      founderPop = founders()
+    }
     SP = SimParam$new(founderPop, genoStorage=genoStorage)
-    SP$nThreads = 1L
+    SP$nThreads = if(genoStorage=="founder") founderThreads else 1L
     SP$quadProb = quadProb
     SP$setSexes(sexes)
     if(trackRec){
       SP$setTrackRec(TRUE)
     }
-    SP$addTraitAD(nQtlPerChr=10, meanDD=0.2)
+    if(!is.null(setup)){
+      setup(SP)
+    }
+    SP$addTraitAD(nQtlPerChr=nQtlPerChr, meanDD=0.2)
     SP$setVarE(h2=0.4)
     pops = scenario(SP, founderPop)
     list(SP=SP, pops=pops, seed=runif(1))
@@ -576,7 +590,10 @@ test_that("READ genomic selection models and their estimates", {
     ans = RRBLUP(pop, simParam=SP)
     ansDirect = RRBLUP(pop, traits=1:2, solver="direct", simParam=SP)
     ansD = RRBLUP_D(pop, simParam=SP)
-    ans2 = RRBLUP2(pop, simParam=SP)
+    # Deprecated, but its fit reads genotypes by a route of its own
+    ans2 = suppressWarnings(RRBLUP2(pop, Vu=0.5, Ve=1, useEM=FALSE,
+                                    simParam=SP),
+                            classes="deprecatedWarning")
     ansGCA = RRBLUP_GCA(pop, simParam=SP)
     ansSCA = RRBLUP_SCA(pop, simParam=SP)
     ansQtl = RRBLUP(pop, useQtl=TRUE, snpChip=2, simParam=SP)
@@ -781,4 +798,147 @@ test_that("DENSE a densified population stands on its own", {
   expect_identical(nInd(c(d, d)), 20L)
   expect_error(c(d, newPop(s$map, simParam=s$SP)), "cannot be merged")
   expect_error(densifyPop(s$map, simParam=s$SP), "Pop or a MultiPop")
+})
+
+# 12. Maps, chromosome sizes and founders ----------------------------------------
+
+test_that("EDGE MaCS founders, sex-specific maps and crossover interference", {
+  skip_on_cran()
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=20, nProgeny=2, simParam=SP)
+    p2 = makeDH(p1[1:6], simParam=SP)
+    p3 = makeDH(p1[7:9], useFemale=FALSE, simParam=SP)
+    list(pop, p1, p2, p3, selectCross(p1, nInd=10, nCrosses=8,
+                                      simParam=SP))
+  }, founders=function(){
+    runMacs(nInd=12, nChr=2, segSites=c(37, 101), nThreads=1L)
+  }, setup=function(SP){
+    SP$setRecombRatio(2)
+    SP$v = 4
+    SP$p = 0.2
+  })
+})
+
+test_that("EDGE a genetic map that does not start at zero", {
+  # Crossovers before the first locus change which chromosome a gamete
+  # starts on, and are recorded at site 1
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=30, simParam=SP)
+    list(pop, p1, makeDH(p1[1:10], simParam=SP),
+         randCross(p1, nCrosses=20, simParam=SP))
+  }, founders=function(){
+    genMap = list(seq(0.6, 1.1, length.out=13),
+                  seq(1.2, 2.9, length.out=30))
+    genMap = lapply(seq_along(genMap), function(i){
+      names(genMap[[i]]) = paste(i, seq_along(genMap[[i]]), sep="_")
+      genMap[[i]]
+    })
+    haplo = lapply(genMap, function(m){
+      matrix(sample(0:1, 16*length(m), replace=TRUE), nrow=16)
+    })
+    newMapPop(genMap, haplo)
+  }, sexes="no", nQtlPerChr=5)
+})
+
+test_that("EDGE chromosomes of one locus and of sizes not a multiple of 8", {
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=20, simParam=SP)
+    p2 = mutate(p1, mutRate=0.02, simParam=SP)
+    list(pop, p1, p2, makeDH(p2[1:5], simParam=SP),
+         randCross(p2, nCrosses=10, simParam=SP))
+  }, nChr=4, segSites=c(1, 9, 16, 23), nQtlPerChr=c(1, 3, 4, 5))
+})
+
+test_that("EDGE inbred founders and founders from several populations", {
+  expectSameModes(function(SP, founderPop){
+    pop1 = newPop(founderPop, simParam=SP)
+    other = quickHaplo(nInd=6, nChr=2, segSites=40, inbred=TRUE)
+    pop2 = newPop(other, simParam=SP)
+    # A population made from a population of the simulation shares its
+    # genomes
+    pop3 = newPop(pop1[c(2, 4)], simParam=SP)
+    p1 = randCross(c(pop1, pop2, pop3), nCrosses=15, simParam=SP)
+    list(pop1, pop2, pop3, p1, makeDH(p1[1:4], simParam=SP))
+  }, founders=function(){
+    quickHaplo(nInd=8, nChr=2, segSites=40, inbred=TRUE)
+  })
+})
+
+test_that("EDGE results do not depend on the thread count", {
+  skip_if(getNumThreads() < 2)
+  # More than 64 individuals, so meiosis and decoding use several work
+  # blocks; the founder run uses two threads and the dense run one
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=150, simParam=SP)
+    p2 = makeDH(p1[1:80], simParam=SP)
+    p3 = mutate(p2, mutRate=0.005, simParam=SP)
+    list(pop, p1, p2, p3, self(p3[1:70], simParam=SP),
+         randCross(p3, nCrosses=100, simParam=SP))
+  }, nInd=40, founderThreads=2L)
+})
+
+test_that("EDGE populations made before resetPed are still crossed", {
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=10, simParam=SP)
+    SP$resetPed()
+    p2 = randCross(p1, nCrosses=10, simParam=SP)
+    list(pop, p1, p2, randCross(c(p1, p2), nCrosses=6, simParam=SP))
+  })
+})
+
+# 13. Saving and resuming --------------------------------------------------------
+
+test_that("SAVE a saved simulation is resumed from where it stopped", {
+  s = storeSP()
+  pop = randCross(newPop(s$map, simParam=s$SP), nCrosses=20,
+                  simParam=s$SP)
+  file = tempfile(fileext=".rds")
+  saveRDS(list(SP=s$SP, pop=pop), file)
+  loaded = readRDS(file)
+  unlink(file)
+  SP2 = loaded$SP
+  expect_identical(SP2$genoStorage, "founder")
+  expect_identical(decoded(loaded$pop, SP2), decoded(pop, s$SP))
+
+  # Both copies carry on alike from a seed, but each refuses the other's
+  # new populations, since they hand out the same keys
+  set.seed(12301)
+  a = randCross(pop, nCrosses=10, simParam=s$SP)
+  set.seed(12301)
+  b = randCross(loaded$pop, nCrosses=10, simParam=SP2)
+  expect_identical(decoded(b, SP2), decoded(a, s$SP))
+  expect_identical(b@gv, a@gv)
+  expect_error(decoded(a, SP2), "not made by this SimParam")
+  expect_error(decoded(b, s$SP), "not made by this SimParam")
+
+  # The loaded copy prunes and densifies as the original does
+  SP2$pruneGenomes(b)
+  expect_identical(densifyPop(b, simParam=SP2)@geno, decoded(a, s$SP))
+  expect_error(decoded(loaded$pop, SP2), "pruneGenomes")
+})
+
+test_that("SAVE a densified population is saved and read on its own", {
+  s = storeSP()
+  pop = randCross(newPop(s$map, simParam=s$SP), nCrosses=10,
+                  simParam=s$SP)
+  file = tempfile(fileext=".rds")
+  saveRDS(densifyPop(pop, simParam=s$SP), file)
+  d = readRDS(file)
+  unlink(file)
+  expect_false(AlphaSimR:::.isGenomeKeys(d@geno))
+  expect_identical(d@geno, decoded(pop, s$SP))
+})
+
+test_that("SAVE functions given a MapPop store genotypes densely", {
+  # pedigreeCross and hybridCross build a temporary SimParam for a MapPop
+  # and return the genotypes it makes in a MapPop, which has to hold them
+  # itself, whatever the default storage
+  map = quickHaplo(nInd=4, nChr=1, segSites=10)
+  SP = AlphaSimR:::mapSimParam(map, list(), 1L)
+  expect_identical(SP$genoStorage, "dense")
 })

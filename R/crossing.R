@@ -1036,7 +1036,10 @@ checkRecombArgs = function(dots){
 # traits, is never written to the global environment, and goes out of scope
 # when the caller returns.
 mapSimParam = function(mapPop, dots, nThreads){
-  simParam = SimParam$new(mapPop)
+  # Dense storage, whatever the default, because the caller returns the
+  # genotypes in a MapPop, which holds them itself, and this SimParam goes
+  # out of scope with any genotypes it stored
+  simParam = SimParam$new(mapPop, genoStorage="dense")
   # Anything not supplied keeps SimParam's own default, so the defaults
   # are never written down twice
   if(!is.null(dots[["v"]])){
