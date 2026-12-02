@@ -404,8 +404,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // decodeGenomes
-Rcpp::List decodeGenomes(const Rcpp::List& records, int ploidy, const Rcpp::List& hapChunks, const Rcpp::IntegerVector& hapChunk, const Rcpp::IntegerVector& hapCol, const Rcpp::IntegerVector& nLoci, int nThreads);
-RcppExport SEXP _AlphaSimR_decodeGenomes(SEXP recordsSEXP, SEXP ploidySEXP, SEXP hapChunksSEXP, SEXP hapChunkSEXP, SEXP hapColSEXP, SEXP nLociSEXP, SEXP nThreadsSEXP) {
+Rcpp::List decodeGenomes(const Rcpp::List& records, int ploidy, const Rcpp::List& hapChunks, const Rcpp::IntegerVector& hapChunk, const Rcpp::IntegerVector& hapCol, const Rcpp::IntegerVector& nLoci, const Rcpp::List& bytes, int nThreads);
+RcppExport SEXP _AlphaSimR_decodeGenomes(SEXP recordsSEXP, SEXP ploidySEXP, SEXP hapChunksSEXP, SEXP hapChunkSEXP, SEXP hapColSEXP, SEXP nLociSEXP, SEXP bytesSEXP, SEXP nThreadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -415,8 +415,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type hapChunk(hapChunkSEXP);
     Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type hapCol(hapColSEXP);
     Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type nLoci(nLociSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type bytes(bytesSEXP);
     Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(decodeGenomes(records, ploidy, hapChunks, hapChunk, hapCol, nLoci, nThreads));
+    rcpp_result_gen = Rcpp::wrap(decodeGenomes(records, ploidy, hapChunks, hapChunk, hapCol, nLoci, bytes, nThreads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1268,7 +1269,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_newGenomeTag", (DL_FUNC) &_AlphaSimR_newGenomeTag, 0},
     {"_AlphaSimR_founderGenomes", (DL_FUNC) &_AlphaSimR_founderGenomes, 4},
     {"_AlphaSimR_genomeHaps", (DL_FUNC) &_AlphaSimR_genomeHaps, 1},
-    {"_AlphaSimR_decodeGenomes", (DL_FUNC) &_AlphaSimR_decodeGenomes, 7},
+    {"_AlphaSimR_decodeGenomes", (DL_FUNC) &_AlphaSimR_decodeGenomes, 8},
     {"_AlphaSimR_getGeno", (DL_FUNC) &_AlphaSimR_getGeno, 4},
     {"_AlphaSimR_getMaternalGeno", (DL_FUNC) &_AlphaSimR_getMaternalGeno, 4},
     {"_AlphaSimR_getPaternalGeno", (DL_FUNC) &_AlphaSimR_getPaternalGeno, 4},

@@ -328,6 +328,7 @@ editGenome = function (pop, ind, chr, segSites, allele, simParam = NULL,
   }else{
     nThreads = as.integer(nThreads)
   }
+  .stopIfGenomeKeys(pop, "editGenome")
   ind = unique(as.integer(ind))
   stopifnot("ind must index individuals in pop"=all(ind %in% (1:pop@nInd)))
   chr = as.integer(chr)
@@ -710,6 +711,7 @@ setMethod("mutate",
   }else{
     nThreads = as.integer(nThreads)
   }
+  .stopIfGenomeKeys(pop, "mutate")
 
   # Mutation history variable
   IND=NULL; CHR=NULL; HAP=NULL; SITE=NULL

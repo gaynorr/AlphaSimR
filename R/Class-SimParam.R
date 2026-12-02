@@ -603,7 +603,7 @@ SimParam = R6Class(
                     addEff=addEff[,i],
                     intercept=0,
                     name=name[i])
-        tmp = calcGenParam(trait, self$founderPop, nThreads)
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
         scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         trait@addEff = trait@addEff*scale
         trait@intercept = mean[i]-mean(tmp$gv*scale)
@@ -655,7 +655,7 @@ SimParam = R6Class(
                     domEff=domEff[,i],
                     intercept=0,
                     name=name[i])
-        tmp = calcGenParam(trait, self$founderPop, nThreads)
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
         if(useVarA){
           scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         }else{
@@ -696,8 +696,11 @@ SimParam = R6Class(
       qtlLoci = private$.pickLoci(nQtlPerChr)
 
       # Create list of arguments for optimization
-      argsList = argAltAD(LociMap = qtlLoci,
-                          Pop = self$founderPop,
+      # Read the founders' genotypes at the QTL, decoding them first if
+      # founderPop is a population stored by founder haplotype
+      qtlRead = .decodedPop(self$founderPop, list(qtlLoci), self, nThreads)
+      argsList = argAltAD(LociMap = qtlRead$maps[[1]],
+                          Pop = qtlRead$pop,
                           mean = mean,
                           varA = varA,
                           varD = varD,
@@ -780,7 +783,7 @@ SimParam = R6Class(
                     addEff=addEff[,i],
                     intercept=0,
                     name=name[i])
-        tmp = calcGenParam(trait, self$founderPop, nThreads)
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
         scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         trait@addEff = trait@addEff*scale
         trait@intercept = mean[i]-mean(tmp$gv*scale)
@@ -790,7 +793,7 @@ SimParam = R6Class(
                      qtlLoci,
                      addEff=gxeEff[,i],
                      intercept=0)
-        tmpG = calcGenParam(traitG, self$founderPop, nThreads)
+        tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
         if(varEnv[i]==0){
           scaleG = sqrt(varGxE[i])/sqrt(popVar(tmpG$gv)[1])
           trait = new("TraitAG",
@@ -864,7 +867,7 @@ SimParam = R6Class(
                     domEff=domEff[,i],
                     intercept=0,
                     name=name[i])
-        tmp = calcGenParam(trait, self$founderPop, nThreads)
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
         if(useVarA){
           scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         }else{
@@ -879,7 +882,7 @@ SimParam = R6Class(
                      qtlLoci,
                      addEff=gxeEff[,i],
                      intercept=0)
-        tmpG = calcGenParam(traitG, self$founderPop, nThreads)
+        tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
         if(varEnv[i]==0){
           scaleG = sqrt(varGxE[i])/sqrt(popVar(tmpG$gv)[1])
           trait = new("TraitADG",
@@ -953,7 +956,7 @@ SimParam = R6Class(
                     epiEff=cbind(E,epiEff[,i]),
                     intercept=0,
                     name=name[i])
-        tmp = calcGenParam(trait, self$founderPop, nThreads)
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
         if(useVarA){
           scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         }else{
@@ -1027,7 +1030,7 @@ SimParam = R6Class(
                     epiEff=cbind(E,epiEff[,i]),
                     intercept=0,
                     name=name[i])
-        tmp = calcGenParam(trait, self$founderPop, nThreads)
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
         if(useVarA){
           scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         }else{
@@ -1103,7 +1106,7 @@ SimParam = R6Class(
                     epiEff=cbind(E,epiEff[,i]),
                     intercept=0,
                     name=name[i])
-        tmp = calcGenParam(trait, self$founderPop, nThreads)
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
         if(useVarA){
           scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         }else{
@@ -1118,7 +1121,7 @@ SimParam = R6Class(
                      qtlLoci,
                      addEff=gxeEff[,i],
                      intercept=0)
-        tmpG = calcGenParam(traitG, self$founderPop, nThreads)
+        tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
         if(varEnv[i]==0){
           scaleG = sqrt(varGxE[i])/sqrt(popVar(tmpG$gv)[1])
           trait = new("TraitAEG",
@@ -1210,7 +1213,7 @@ SimParam = R6Class(
                     epiEff=cbind(E,epiEff[,i]),
                     intercept=0,
                     name=name[i])
-        tmp = calcGenParam(trait, self$founderPop, nThreads)
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
         if(useVarA){
           scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         }else{
@@ -1226,7 +1229,7 @@ SimParam = R6Class(
                      qtlLoci,
                      addEff=gxeEff[,i],
                      intercept=0)
-        tmpG = calcGenParam(traitG, self$founderPop, nThreads)
+        tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
         if(varEnv[i]==0){
           scaleG = sqrt(varGxE[i])/sqrt(popVar(tmpG$gv)[1])
           trait = new("TraitADEG",
@@ -1263,7 +1266,7 @@ SimParam = R6Class(
       }
       stopifnot("lociMap must be a LociMap, such as a TraitA object"=
                   is(lociMap,"LociMap"))
-      tmp = calcGenParam(lociMap, self$founderPop, nThreads)
+      tmp = .calcGenParam(lociMap, self$founderPop, self, nThreads)
       varA = popVar(tmp$bv)[1]
       varG = popVar(tmp$gv)[1]
       private$.addTrait(lociMap,varA,varG,varE)
@@ -1507,7 +1510,7 @@ SimParam = R6Class(
                   length(traitPos)==1L,
                 "traitPos must be between 1 and nTraits"=
                   traitPos<=self$nTraits && traitPos>0)
-      tmp = calcGenParam(lociMap, self$founderPop, nThreads)
+      tmp = .calcGenParam(lociMap, self$founderPop, self, nThreads)
       private$.traits[[traitPos]] = lociMap
       private$.varA[traitPos] = popVar(tmp$bv)[1]
       private$.varG[traitPos] = popVar(tmp$gv)[1]
@@ -1644,8 +1647,8 @@ SimParam = R6Class(
       for(i in seq_len(self$nTraits)){
         trait = private$.traits[[i]]
         trait@intercept = 0
-        tmp = calcGenParam(trait,
-                           self$founderPop,
+        tmp = .calcGenParam(trait,
+                           self$founderPop, self,
                            nThreads)
         if(useVarA){
           scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
@@ -1674,8 +1677,8 @@ SimParam = R6Class(
                        lociLoc = trait@lociLoc,
                        addEff = trait@gxeEff,
                        intercept = 0)
-          tmpG = calcGenParam(traitG,
-                              self$founderPop,
+          tmpG = .calcGenParam(traitG,
+                              self$founderPop, self,
                               nThreads)
 
           if(varEnv[i]==0){
@@ -2064,8 +2067,10 @@ SimParam = R6Class(
 
     # For internal use only. Returns the genotypes that genome keys refer
     # to, in the layout of a population's geno slot: a list of one raw
-    # array per chromosome of bytes by ploidy by individuals.
-    decodeGeno = function(geno, ploidy, nThreads=NULL){
+    # array per chromosome of bytes by ploidy by individuals. bytes, if
+    # given, is a list holding the sorted bytes of each chromosome's packed
+    # genotypes to decode, and only those are decoded; see .decodedPop.
+    decodeGeno = function(geno, ploidy, nThreads=NULL, bytes=list()){
       if(is.null(nThreads)){
         nThreads = self$nThreads
       }
@@ -2074,6 +2079,7 @@ SimParam = R6Class(
                              private$.hapChunks, private$.hapChunk,
                              private$.hapCol,
                              lengths(private$.femaleMap),
+                             lapply(bytes, as.integer),
                              as.integer(nThreads))
       return(output)
     }
@@ -2205,6 +2211,9 @@ SimParam = R6Class(
         if(is.null(refPop)){
           refPop = self$founderPop
         }
+        # Every site is read, so a population stored by founder
+        # haplotype is decoded in full
+        refPop = .decodedPop(refPop, list(), self)$pop
         for(chr in seq_len(self$nChr)){
           q = calcChrFreq(refPop@geno[[chr]])
           q = 0.5-abs(q-0.5) #Convert to minor allele frequency

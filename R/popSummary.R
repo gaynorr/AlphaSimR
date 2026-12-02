@@ -1179,7 +1179,9 @@ genParam = function(pop,simParam=NULL,nThreads=NULL){
   # Traits sharing loci, such as correlated traits, are worked out together
   # so their genotypes are only counted and read once. The per-locus tables
   # for genic covariances are only needed when there is more than one trait.
-  allTmp = calcGenParamMulti(simParam$traits,pop,nThreads,
+  # The traits' loci are decoded first if pop is stored by founder haplotype
+  gpRead = .decodedPop(pop, simParam$traits, simParam, nThreads)
+  allTmp = calcGenParamMulti(gpRead$maps,gpRead$pop,nThreads,
                              locusTables=nTraits>1)
 
   #Loop through trait calculations

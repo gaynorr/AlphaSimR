@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <climits>
+#include <cstring>
 #include <cstdint>
 #include <random>
 #include <vector>
@@ -136,6 +137,19 @@ Rcpp::IntegerVector genomeHaps(const Rcpp::List& records){
 // haplotype; see the SimParam's private fields. nLoci gives the number of
 // loci on each chromosome.
 //
+// bytes, when it is not empty, holds for each chromosome the bytes of its
+// packed genotypes to decode, counted from one, sorted and without repeats,
+// and only those are decoded: chromosome chr of the output then holds
+// length(bytes[[chr]]) bytes, which are bytes[[chr]] of the full genotypes
+// in that order. Most reads need only the QTL or a SNP chip, and decoding
+// every site would cost as much memory as storing the genotypes densely.
+// Whole bytes are decoded, rather than just the wanted sites, so that every
+// locus keeps its bit within its byte and shares that byte with the same
+// loci as in the full genotypes. Genetic values and other quantities are
+// worked out from the packed bytes in groups of loci that share a byte, so
+// a different packing would change the order of their sums, and with it
+// the last few bits of the results.
+//
 // The individuals are split into a fixed number of work blocks, as in
 // meiosis, so that the work is divided the same way whatever the thread
 // count. Nothing here is random and every byte of the output is written by
@@ -148,6 +162,7 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
                          const Rcpp::IntegerVector& hapChunk,
                          const Rcpp::IntegerVector& hapCol,
                          const Rcpp::IntegerVector& nLoci,
+                         const Rcpp::List& bytes,
                          int nThreads){
   arma::uword nInd = records.size();
   arma::uword nChr = nLoci.size();
@@ -163,6 +178,33 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
       Rcpp::stop("Every chromosome needs at least one locus");
     }
     nBins[chr] = arma::uword(nLoci[chr]/8 + (nLoci[chr]%8 > 0));
+  }
+
+  // The bytes to decode, when only some are wanted, and the size of each
+  // chromosome of the output
+  const bool subset = (bytes.size()>0);
+  std::vector<const int*> bytePtr(nChr, nullptr);
+  std::vector<arma::uword> outBins(nBins);
+  if(subset){
+    if(arma::uword(bytes.size())!=nChr){
+      Rcpp::stop("bytes must have one element per chromosome");
+    }
+    for(arma::uword chr=0; chr<nChr; ++chr){
+      SEXP x = bytes[chr];
+      if(TYPEOF(x)!=INTSXP){
+        Rcpp::stop("bytes must be integer vectors");
+      }
+      int n = int(Rf_xlength(x));
+      const int* b = INTEGER(x);
+      for(int k=0; k<n; ++k){
+        if((b[k]<1) || (arma::uword(b[k])>nBins[chr]) ||
+           ((k>0) && (b[k]<=b[k-1]))){
+          Rcpp::stop("bytes must be sorted, unique and on the chromosome");
+        }
+      }
+      bytePtr[chr] = b;
+      outBins[chr] = arma::uword(n);
+    }
   }
 
   // The chunks' genotypes, looked up once here because R objects cannot be
@@ -270,7 +312,7 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
     }
   }
 
-  NewGeno output(nBins, arma::uword(ploidy), nInd);
+  NewGeno output(outBins, arma::uword(ploidy), nInd);
   arma::uword nIndBlocks = countBlocks(nInd);
   arma::uword nWork = nChr*nIndBlocks;
   if(nWork < static_cast<arma::uword>(nThreads)){
@@ -293,9 +335,44 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
       for(int k=0; k<ploidy; ++k){
         const Block& blk = blocks[ind][chr*arma::uword(ploidy)+k];
         unsigned char* o = out.slice_colptr(ind, k);
-        for(int s=0; s<blk.n; ++s){
-          int stop = (s+1<blk.n) ? blk.site[s+1] : endSite;
-          transferGeno(blk.hap[s], o, nBins[chr], blk.site[s], stop);
+        if(!subset){
+          for(int s=0; s<blk.n; ++s){
+            int stop = (s+1<blk.n) ? blk.site[s+1] : endSite;
+            transferGeno(blk.hap[s], o, nBins[chr], blk.site[s], stop);
+          }
+        }else{
+          // Copy the wanted bytes, walking the segments alongside them since
+          // both are in order. Byte b holds sites 8*(b-1)+1 to 8*b. A byte
+          // that one segment covers is copied whole, and one where segments
+          // meet is put together bit by bit, site i (counting from zero)
+          // being bit i%8 of byte i/8, as transferGeno packs them. Bits past
+          // the last locus are read from the last segment, as they are when
+          // every site is decoded.
+          const int* want = bytePtr[chr];
+          int seg = 0;
+          for(arma::uword w=0; w<outBins[chr]; ++w){
+            int byte = want[w]-1;
+            int first = 8*byte+1; // First site of the byte
+            while((seg+1<blk.n) && (blk.site[seg+1]<=first)){
+              ++seg;
+            }
+            if((seg+1>=blk.n) || (blk.site[seg+1]>first+7)){
+              o[w] = blk.hap[seg][byte];
+            }else{
+              unsigned char out = 0;
+              int s = seg;
+              for(int k=0; k<8; ++k){
+                int site = first+k;
+                while((s+1<blk.n) && (blk.site[s+1]<=site)){
+                  ++s;
+                }
+                if((blk.hap[s][byte] >> k) & 1){
+                  out |= static_cast<unsigned char>(1 << k);
+                }
+              }
+              o[w] = out;
+            }
+          }
         }
       }
     }

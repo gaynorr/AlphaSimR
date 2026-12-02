@@ -579,7 +579,10 @@ pullSegSiteGeno = function(
 
       tmp = selectLoci(chr, lociTot, allLoci)
 
-      output = getGeno(pop@geno, tmp$lociPerChr, tmp$lociLoc, nThreads)
+      genoRead = .decodedGeno(pop, tmp$lociPerChr, tmp$lociLoc,
+                              simParam, nThreads)
+      output = getGeno(genoRead$geno, genoRead$lociPerChr,
+                       genoRead$lociLoc, nThreads)
 
       if (!asRaw) {
         output = convToImat(output)
@@ -648,7 +651,10 @@ pullQtlGeno = function(
         simParam$traits[[trait]]@lociLoc
       )
 
-      output = getGeno(pop@geno, tmp$lociPerChr, tmp$lociLoc, nThreads)
+      genoRead = .decodedGeno(pop, tmp$lociPerChr, tmp$lociLoc,
+                              simParam, nThreads)
+      output = getGeno(genoRead$geno, genoRead$lociPerChr,
+                       genoRead$lociLoc, nThreads)
 
       if (!asRaw) {
         output = convToImat(output)
@@ -722,7 +728,10 @@ pullSnpGeno = function(
         simParam$snpChips[[snpChip]]@lociLoc
       )
 
-      output = getGeno(pop@geno, tmp$lociPerChr, tmp$lociLoc, nThreads)
+      genoRead = .decodedGeno(pop, tmp$lociPerChr, tmp$lociLoc,
+                              simParam, nThreads)
+      output = getGeno(genoRead$geno, genoRead$lociPerChr,
+                       genoRead$lociLoc, nThreads)
 
       if (!asRaw) {
         output = convToImat(output)
@@ -794,7 +803,10 @@ pullMarkerGeno = function(
       lociMap = mapLoci(markers, genMap)
 
       # Get genotypes
-      output = getGeno(pop@geno, lociMap$lociPerChr, lociMap$lociLoc, nThreads)
+      genoRead = .decodedGeno(pop, lociMap$lociPerChr, lociMap$lociLoc,
+                              simParam, nThreads)
+      output = getGeno(genoRead$geno, genoRead$lociPerChr,
+                       genoRead$lociLoc, nThreads)
 
       if (!asRaw) {
         output = convToImat(output)
@@ -1021,7 +1033,9 @@ pullSegSiteHaplo = function(
       }
       haplo = checkHaplo(haplo, pop@ploidy)
       if (haplo == "all") {
-        output = getHaplo(pop@geno, lociTot, allLoci, nThreads)
+        genoRead = .decodedGeno(pop, lociTot, allLoci, simParam, nThreads)
+        output = getHaplo(genoRead$geno, genoRead$lociPerChr,
+                          genoRead$lociLoc, nThreads)
         if (!asRaw) {
           output = convToImat(output)
         }
@@ -1040,7 +1054,9 @@ pullSegSiteHaplo = function(
           )
         }
       } else {
-        output = getOneHaplo(pop@geno, lociTot, allLoci, haplo, nThreads)
+        genoRead = .decodedGeno(pop, lociTot, allLoci, simParam, nThreads)
+        output = getOneHaplo(genoRead$geno, genoRead$lociPerChr,
+                             genoRead$lociLoc, haplo, nThreads)
 
         if (!asRaw) {
           output = convToImat(output)
@@ -1117,7 +1133,9 @@ pullQtlHaplo = function(
 
       haplo = checkHaplo(haplo, pop@ploidy)
       if (haplo == "all") {
-        output = getHaplo(pop@geno, lociPerChr, lociLoc, nThreads)
+        genoRead = .decodedGeno(pop, lociPerChr, lociLoc, simParam, nThreads)
+        output = getHaplo(genoRead$geno, genoRead$lociPerChr,
+                          genoRead$lociLoc, nThreads)
 
         if (!asRaw) {
           output = convToImat(output)
@@ -1137,7 +1155,9 @@ pullQtlHaplo = function(
           )
         }
       } else {
-        output = getOneHaplo(pop@geno, lociPerChr, lociLoc, haplo, nThreads)
+        genoRead = .decodedGeno(pop, lociPerChr, lociLoc, simParam, nThreads)
+        output = getOneHaplo(genoRead$geno, genoRead$lociPerChr,
+                             genoRead$lociLoc, haplo, nThreads)
 
         if (!asRaw) {
           output = convToImat(output)
@@ -1220,7 +1240,9 @@ pullSnpHaplo = function(
 
       haplo = checkHaplo(haplo, pop@ploidy)
       if (haplo == "all") {
-        output = getHaplo(pop@geno, lociPerChr, lociLoc, nThreads)
+        genoRead = .decodedGeno(pop, lociPerChr, lociLoc, simParam, nThreads)
+        output = getHaplo(genoRead$geno, genoRead$lociPerChr,
+                          genoRead$lociLoc, nThreads)
 
         if (!asRaw) {
           output = convToImat(output)
@@ -1240,7 +1262,9 @@ pullSnpHaplo = function(
           )
         }
       } else {
-        output = getOneHaplo(pop@geno, lociPerChr, lociLoc, haplo, nThreads)
+        genoRead = .decodedGeno(pop, lociPerChr, lociLoc, simParam, nThreads)
+        output = getOneHaplo(genoRead$geno, genoRead$lociPerChr,
+                             genoRead$lociLoc, haplo, nThreads)
 
         if (!asRaw) {
           output = convToImat(output)
@@ -1317,10 +1341,12 @@ pullMarkerHaplo = function(
 
       haplo = checkHaplo(haplo, pop@ploidy)
       if (haplo == "all") {
+        genoRead = .decodedGeno(pop, lociMap$lociPerChr, lociMap$lociLoc,
+                                simParam, nThreads)
         output = getHaplo(
-          pop@geno,
-          lociMap$lociPerChr,
-          lociMap$lociLoc,
+          genoRead$geno,
+          genoRead$lociPerChr,
+          genoRead$lociLoc,
           nThreads
         )
 
@@ -1342,10 +1368,12 @@ pullMarkerHaplo = function(
           )
         }
       } else {
+        genoRead = .decodedGeno(pop, lociMap$lociPerChr, lociMap$lociLoc,
+                                simParam, nThreads)
         output = getOneHaplo(
-          pop@geno,
-          lociMap$lociPerChr,
-          lociMap$lociLoc,
+          genoRead$geno,
+          genoRead$lociPerChr,
+          genoRead$lociLoc,
           haplo,
           nThreads
         )
@@ -1655,10 +1683,12 @@ pullSegSiteAf = function(
       }
 
       lociMap = selectLoci(chr, lociTot, allLoci)
+      genoRead = .decodedGeno(pop, lociMap$lociPerChr, lociMap$lociLoc,
+                              simParam, nThreads)
       output = calcGenoFreq(
-        pop@geno,
-        lociMap$lociPerChr,
-        lociMap$lociLoc,
+        genoRead$geno,
+        genoRead$lociPerChr,
+        genoRead$lociLoc,
         nThreads
       )
       colnames(output) = getLociNames(lociMap$lociPerChr, lociMap$lociLoc, map)
@@ -1721,10 +1751,12 @@ pullQtlAf = function(
       )
       map = simParam$genMap
 
+      genoRead = .decodedGeno(pop, lociMap$lociPerChr, lociMap$lociLoc,
+                              simParam, nThreads)
       output = calcGenoFreq(
-        pop@geno,
-        lociMap$lociPerChr,
-        lociMap$lociLoc,
+        genoRead$geno,
+        genoRead$lociPerChr,
+        genoRead$lociLoc,
         nThreads
       )
       colnames(output) = getLociNames(lociMap$lociPerChr, lociMap$lociLoc, map)
@@ -1788,10 +1820,12 @@ pullSnpAf = function(
       )
       map = simParam$genMap
 
+      genoRead = .decodedGeno(pop, lociMap$lociPerChr, lociMap$lociLoc,
+                              simParam, nThreads)
       output = calcGenoFreq(
-        pop@geno,
-        lociMap$lociPerChr,
-        lociMap$lociLoc,
+        genoRead$geno,
+        genoRead$lociPerChr,
+        genoRead$lociLoc,
         nThreads
       )
       colnames(output) = getLociNames(lociMap$lociPerChr, lociMap$lociLoc, map)
@@ -1853,10 +1887,12 @@ pullMarkerAf = function(
       # Map markers to genetic map
       lociMap = mapLoci(markers, map)
 
+      genoRead = .decodedGeno(pop, lociMap$lociPerChr, lociMap$lociLoc,
+                              simParam, nThreads)
       output = calcGenoFreq(
-        pop@geno,
-        lociMap$lociPerChr,
-        lociMap$lociLoc,
+        genoRead$geno,
+        genoRead$lociPerChr,
+        genoRead$lociLoc,
         nThreads
       )
       colnames(output) = getLociNames(lociMap$lociPerChr, lociMap$lociLoc, map)
@@ -1958,6 +1994,7 @@ setMarkerHaplo = function(pop, haplo, simParam=NULL, nThreads=NULL){
   haplo = haplo[,match(orderedMapNames, markers), drop=FALSE]
   
   # Set haplotypes
+  .stopIfGenomeKeys(pop, "setMarkerHaplo")
   geno = setHaplo(pop@geno, haplo, lociMap$lociPerChr, 
                   lociMap$lociLoc, nThreads)
   dim(geno) = NULL # Account for matrix bug in RcppArmadillo

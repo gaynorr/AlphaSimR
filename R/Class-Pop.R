@@ -988,15 +988,11 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
   pheno = gv
 
   if(simParam$nTraits>=1){
-    if(.isGenomeKeys(rawPop@geno)){
-      # Genetic values are read from genotypes, so new individuals stored
-      # by founder haplotype are decoded first
-      gvPop = rawPop
-      gvPop@geno = simParam$decodeGeno(rawPop@geno, rawPop@ploidy, nThreads)
-    }else{
-      gvPop = rawPop
-    }
-    tmp = getGvIndex(gvPop, simParam$traits, simParam$activeQtl,
+    # Genetic values are read from the QTL, which are decoded first if the
+    # new individuals are stored by founder haplotype
+    gvRead = .decodedPop(rawPop, list(simParam$activeQtl), simParam,
+                         nThreads)
+    tmp = getGvIndex(gvRead$pop, simParam$traits, gvRead$maps[[1]],
                      simParam$qtlIndex, simParam$nTraits, nThreads)
 
     gv = tmp[[1]]
@@ -1131,7 +1127,8 @@ resetPop = function(pop,simParam=NULL,nThreads=NULL){
   # in the last few bits from the one chosen for a trait on its own, so going
   # trait by trait through getGv would not reproduce the values newPop gives.
   if(simParam$nTraits>=1){
-    tmp = getGvIndex(pop, simParam$traits, simParam$activeQtl,
+    gvRead = .decodedPop(pop, list(simParam$activeQtl), simParam, nThreads)
+    tmp = getGvIndex(gvRead$pop, simParam$traits, gvRead$maps[[1]],
                      simParam$qtlIndex, simParam$nTraits, nThreads)
     pop@gv[] = tmp[[1]]
     gxeTmp = tmp[[2]]

@@ -186,10 +186,13 @@ test_that("VALIDITY keys must match the number of individuals", {
   expect_error(validObject(pop), "genome keys")
 })
 
-test_that("VALIDITY code expecting genotypes fails on keys", {
+test_that("VALIDITY code reading genotypes directly fails on keys", {
+  # Code that reads the slot instead of going through .decodedPop gets an
+  # error, not something else read as genotypes
   s = storeSP()
   pop = newPop(s$map, simParam=s$SP)
-  expect_error(pullSegSiteGeno(pop, simParam=s$SP))
+  expect_error(AlphaSimR:::getGeno(pop@geno, c(1L, 1L), c(1L, 1L), 1L))
+  expect_error(AlphaSimR:::getGv(s$SP$traits[[1]], pop, 1L))
 })
 
 # 4. Checking keys against the SimParam -----------------------------------------
@@ -485,4 +488,168 @@ test_that("CROSS pruned populations can still be crossed", {
   p2 = makeCross(keep, cbind(c(1, 2), c(3, 1)), simParam=s$SP)
   expect_identical(nInd(p2), 2L)
   expect_identical(dim(decoded(p2, s$SP)[[1]])[3], 2L)
+})
+
+# 9. Reading genotypes -----------------------------------------------------------
+
+# Runs a seeded scenario under both modes and checks that everything it
+# returns is identical. scenario takes the SimParam and founder population
+# and returns a named list of results.
+expectSameResults = function(scenario, nInd=12, nChr=2, segSites=50,
+                             ploidy=2L, seed=12201){
+  run = function(genoStorage){
+    set.seed(seed)
+    founderPop = quickHaplo(nInd=nInd, nChr=nChr, segSites=segSites,
+                            ploidy=ploidy)
+    SP = SimParam$new(founderPop, genoStorage=genoStorage)
+    SP$nThreads = 1L
+    SP$addSnpChip(15)
+    SP$addTraitA(nQtlPerChr=8)
+    SP$addTraitADG(nQtlPerChr=6, meanDD=0.3, varGxE=0.5)
+    SP$setVarE(h2=c(0.5, 0.4))
+    list(SP=SP, out=scenario(SP, founderPop), seed=runif(1))
+  }
+  d = run("dense")
+  f = run("founder")
+  expect_identical(f$seed, d$seed)
+  expect_identical(names(f$out), names(d$out))
+  for(nm in names(d$out)){
+    expect_identical(f$out[[nm]], d$out[[nm]], info=nm)
+  }
+  invisible(list(dense=d, founder=f))
+}
+
+test_that("READ genotypes and haplotypes pulled from a population", {
+  expectSameResults(function(SP, founderPop){
+    pop = randCross(newPop(founderPop, simParam=SP), nCrosses=30,
+                    simParam=SP)
+    markers = getSnpMap(simParam=SP)$id[c(3, 9, 12)]
+    list(segGeno=pullSegSiteGeno(pop, simParam=SP),
+         segGenoChr=pullSegSiteGeno(pop, chr=2, simParam=SP),
+         segHaplo=pullSegSiteHaplo(pop, simParam=SP),
+         segHaplo2=pullSegSiteHaplo(pop, haplo=2, chr=1, simParam=SP),
+         qtlGeno=pullQtlGeno(pop, trait=2, simParam=SP),
+         qtlHaplo=pullQtlHaplo(pop, simParam=SP),
+         qtlHaplo1=pullQtlHaplo(pop, haplo=1, simParam=SP),
+         snpGeno=pullSnpGeno(pop, simParam=SP),
+         snpHaplo=pullSnpHaplo(pop, simParam=SP),
+         snpHaplo2=pullSnpHaplo(pop, haplo=2, simParam=SP),
+         markerGeno=pullMarkerGeno(pop, markers, simParam=SP),
+         markerHaplo=pullMarkerHaplo(pop, markers, simParam=SP),
+         markerHaplo1=pullMarkerHaplo(pop, markers, haplo=1, simParam=SP),
+         subsetGeno=pullSnpGeno(pop[c(30, 2, 2)], simParam=SP))
+  })
+})
+
+test_that("READ polyploid genotypes", {
+  expectSameResults(function(SP, founderPop){
+    pop = randCross(newPop(founderPop, simParam=SP), nCrosses=20,
+                    simParam=SP)
+    list(segGeno=pullSegSiteGeno(pop, simParam=SP),
+         snpHaplo=pullSnpHaplo(pop, simParam=SP),
+         genParam=genParam(pop, simParam=SP))
+  }, ploidy=4L)
+})
+
+test_that("READ genetic parameters, resetPop and hybrids", {
+  expectSameResults(function(SP, founderPop){
+    pop = randCross(newPop(founderPop, simParam=SP), nCrosses=30,
+                    simParam=SP)
+    reset = resetPop(pop, simParam=SP)
+    hyb = hybridCross(pop[1:4], pop[5:7], returnHybridPop=TRUE,
+                      simParam=SP)
+    list(genParam=genParam(pop, simParam=SP),
+         varA=varA(pop, simParam=SP),
+         resetGv=reset@gv,
+         resetGxe=reset@gxe,
+         hybGv=hyb@gv,
+         hybPheno=hyb@pheno,
+         hybGxe=hyb@gxe)
+  })
+})
+
+test_that("READ genomic selection models and their estimates", {
+  r = expectSameResults(function(SP, founderPop){
+    pop = randCross(newPop(founderPop, simParam=SP), nCrosses=60,
+                    simParam=SP)
+    target = randCross(pop, nCrosses=10, simParam=SP)
+    ans = RRBLUP(pop, simParam=SP)
+    ansDirect = RRBLUP(pop, traits=1:2, solver="direct", simParam=SP)
+    ansD = RRBLUP_D(pop, simParam=SP)
+    ans2 = RRBLUP2(pop, simParam=SP)
+    ansGCA = RRBLUP_GCA(pop, simParam=SP)
+    ansSCA = RRBLUP_SCA(pop, simParam=SP)
+    ansQtl = RRBLUP(pop, useQtl=TRUE, snpChip=2, simParam=SP)
+    list(ans=ans, ansDirect=ansDirect, ansD=ansD, ans2=ans2,
+         ansGCA=ansGCA, ansSCA=ansSCA, ansQtl=ansQtl,
+         ebv=ebv(setEBV(target, ans, simParam=SP)),
+         ebvBv=setEBV(target, ansD, value="bv", onlyValues=TRUE,
+                      simParam=SP),
+         ebvBvTarget=setEBV(target, ansD, value="bv", targetPop=pop,
+                            onlyValues=TRUE, simParam=SP),
+         ebvFemale=setEBV(target, ansGCA, value="female",
+                          onlyValues=TRUE, simParam=SP),
+         ebvFemaleTarget=setEBV(target, ansD, value="female",
+                                targetPop=pop, onlyValues=TRUE,
+                                simParam=SP),
+         ebvMaleTarget=setEBV(target, ansD, value="male", targetPop=pop,
+                              onlyValues=TRUE, simParam=SP),
+         ebvSca=setEBV(target, ansSCA, onlyValues=TRUE, simParam=SP))
+  }, nInd=20)
+})
+
+test_that("READ populations given estimates still refer to the store", {
+  s = storeSP()
+  pop = randCross(newPop(s$map, simParam=s$SP), nCrosses=20,
+                  simParam=s$SP)
+  s$SP$addSnpChip(5)
+  pop = setEBV(pop, RRBLUP(pop, simParam=s$SP), simParam=s$SP)
+  expect_true(AlphaSimR:::.isGenomeKeys(pop@geno))
+  expect_identical(pop@nLoci, s$map@nLoci)
+  expect_true(AlphaSimR:::.isGenomeKeys(resetPop(pop, simParam=s$SP)@geno))
+})
+
+test_that("READ traits and chips set from a population of the simulation", {
+  expectSameResults(function(SP, founderPop){
+    pop = randCross(newPop(founderPop, simParam=SP), nCrosses=40,
+                    simParam=SP)
+    SP$addSnpChip(6, minSnpFreq=0.2, refPop=pop)
+    SP$founderPop = pop
+    # Traits cannot be added once the simulation has started, but they
+    # can be rescaled against a population of it
+    SP$rescaleTraits(mean=c(1, 2), var=c(1, 2), varEnv=c(0, 1),
+                     varGxE=c(0, 0.5))
+    list(chip=SP$snpChips[[2]], traits=SP$traits)
+  })
+})
+
+test_that("READ records written to files", {
+  r = expectSameResults(function(SP, founderPop){
+    pop = randCross(newPop(founderPop, simParam=SP), nCrosses=10,
+                    simParam=SP)
+    dir = tempfile("records")
+    dir.create(dir)
+    writeRecords(pop, dir, includeHaplo=TRUE, simParam=SP)
+    writeRecords(pop, dir, includeHaplo=TRUE, simParam=SP)
+    base = file.path(tempfile("plink"), "plink")
+    dir.create(dirname(base))
+    writePlink(pop, base, simParam=SP)
+    files = c(list.files(dir, full.names=TRUE),
+              paste0(base, c(".ped", ".map")))
+    out = lapply(files, readLines)
+    names(out) = basename(files)
+    out
+  })
+})
+
+test_that("READ changing genotypes in place is refused clearly", {
+  s = storeSP()
+  pop = newPop(s$map, simParam=s$SP)
+  expect_error(editGenome(pop, 1, 1, 1, 0L, simParam=s$SP),
+               "does not yet work")
+  expect_error(mutate(pop, simParam=s$SP), "does not yet work")
+  expect_error(setMarkerHaplo(pop, pullSegSiteHaplo(pop, chr=1,
+                                                    simParam=s$SP)[, 1:2],
+                              simParam=s$SP),
+               "does not yet work")
 })

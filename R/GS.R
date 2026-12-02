@@ -193,7 +193,8 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
     checkVarComp(mk$Vu, mk$Ve)
   }
   precond = fastDeflation(nrow(y))
-  ans = callFastRRBLUP(y, fixEff, pop, lociPerChr, lociLoc, mk$Vu, mk$Ve,
+  fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+  ans = callFastRRBLUP(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc, mk$Vu, mk$Ve,
                        maxIter, estVarComp, given, precond$nRecords,
                        precond$maxRank, fastRemlControl(), nThreads)
   alpha = as.matrix(ans$alpha)
@@ -831,10 +832,12 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
   #Fit model
   if(ncol(y)>1){
     VuStart = if(length(start$Vu)>0) start$Vu[[1]] else matrix(0, 0, 0)
-    ans = callRRBLUP_MV(y, fixEff, pop, lociPerChr,
-                        lociLoc, maxIter, nThreads, VuStart, start$Ve)
+    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+    ans = callRRBLUP_MV(y, fixEff, fitRead$pop, lociPerChr,
+                        fitRead$lociLoc, maxIter, nThreads, VuStart, start$Ve)
   }else{
-    ans = callRRBLUP(y, fixEff, pop, lociPerChr, lociLoc,
+    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+    ans = callRRBLUP(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc,
                      nThreads, fixedVc)
   }
 
@@ -1052,8 +1055,9 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   #Fit model
-  ans = callRRBLUP2(y, fixEff, pop, lociPerChr,
-                    lociLoc, Vu, Ve, tol, maxIter, useEM,
+  fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+  ans = callRRBLUP2(y, fixEff, fitRead$pop, lociPerChr,
+                    fitRead$lociLoc, Vu, Ve, tol, maxIter, useEM,
                     nThreads)
 
   bv = new("TraitA",
@@ -1344,7 +1348,8 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
       checkVarComp(mk$Vu, mk$Ve)
     }
     precond = fastDeflation(nrow(y))
-    ans = callFastRRBLUP_D(y, fixEff, pop, lociPerChr, lociLoc,
+    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+    ans = callFastRRBLUP_D(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc,
                            mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
                            precond$nRecords, precond$maxRank,
                            fastRemlControl(), nThreads)
@@ -1354,8 +1359,9 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
       fixedVc = directVarComp(vc$Vu, vc$Ve, 2L, nTraits)
     }
     start = directStart(vc, 2L, nTraits, estVarComp)
-    ans = callRRBLUP_D(y, fixEff, pop, lociPerChr,
-                       lociLoc, maxIter, nThreads, fixedVc, start$Vu,
+    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+    ans = callRRBLUP_D(y, fixEff, fitRead$pop, lociPerChr,
+                       fitRead$lociLoc, maxIter, nThreads, fixedVc, start$Vu,
                        start$Ve)
   }
 
@@ -1568,8 +1574,9 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
   #Fit model
   stopifnot("this model fits a single trait, so the response must have one column"=
               ncol(y)==1)
-  ans = callRRBLUP_D2(y, fixEff, pop, lociPerChr,
-                      lociLoc, maxIter, Va, Vd, Ve, tol, useEM,
+  fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+  ans = callRRBLUP_D2(y, fixEff, fitRead$pop, lociPerChr,
+                      fitRead$lociLoc, maxIter, Va, Vd, Ve, tol, useEM,
                       nThreads)
 
   bv = new("TraitA",
@@ -1862,7 +1869,8 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
       checkVarComp(mk$Vu, mk$Ve)
     }
     precond = fastDeflation(nrow(y))
-    ans = callFastRRBLUP_GCA(y, fixEff, pop, lociPerChr, lociLoc,
+    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+    ans = callFastRRBLUP_GCA(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc,
                              mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
                              precond$nRecords, precond$maxRank,
                              fastRemlControl(), nThreads)
@@ -1872,8 +1880,9 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
       fixedVc = directVarComp(vc$Vu, vc$Ve, 2L, nTraits)
     }
     start = directStart(vc, 2L, nTraits, estVarComp)
-    ans = callRRBLUP_GCA(y, fixEff, pop,
-                         lociPerChr, lociLoc, maxIter,
+    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+    ans = callRRBLUP_GCA(y, fixEff, fitRead$pop,
+                         lociPerChr, fitRead$lociLoc, maxIter,
                          nThreads, fixedVc, start$Vu, start$Ve)
   }
 
@@ -2100,8 +2109,9 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
   stopifnot("this model fits a single trait, so the response must have one column"=
               ncol(y)==1)
 
-  ans = callRRBLUP_GCA2(y, fixEff, pop,
-                        lociPerChr, lociLoc, maxIter,
+  fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+  ans = callRRBLUP_GCA2(y, fixEff, fitRead$pop,
+                        lociPerChr, fitRead$lociLoc, maxIter,
                         VuF, VuM, Ve, tol, useEM,
                         nThreads)
 
@@ -2411,7 +2421,8 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
       checkVarComp(mk$Vu, mk$Ve)
     }
     precond = fastDeflation(nrow(y))
-    ans = callFastRRBLUP_SCA(y, fixEff, pop, lociPerChr, lociLoc,
+    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+    ans = callFastRRBLUP_SCA(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc,
                              mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
                              precond$nRecords, precond$maxRank,
                              fastRemlControl(), nThreads)
@@ -2421,8 +2432,9 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
       fixedVc = directVarComp(vc$Vu, vc$Ve, 3L, nTraits)
     }
     start = directStart(vc, 3L, nTraits, estVarComp)
-    ans = callRRBLUP_SCA(y, fixEff, pop,
-                         lociPerChr, lociLoc, maxIter,
+    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+    ans = callRRBLUP_SCA(y, fixEff, fitRead$pop,
+                         lociPerChr, fitRead$lociLoc, maxIter,
                          nThreads, fixedVc, start$Vu, start$Ve)
   }
 
@@ -2671,8 +2683,9 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
   #Fit model
   stopifnot("this model fits a single trait, so the response must have one column"=
               ncol(y)==1)
-  ans = callRRBLUP_SCA2(y, fixEff, pop,
-                        lociPerChr, lociLoc, maxIter,
+  fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+  ans = callRRBLUP_SCA2(y, fixEff, fitRead$pop,
+                        lociPerChr, fitRead$lociLoc, maxIter,
                         VuF, VuM, VuD, Ve, tol, useEM,
                         nThreads)
 
@@ -2816,7 +2829,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 
   if(value=="gv"){
     for(i in seq_len(nTraits)){
-      tmp = getGv(solution@gv[[i]],pop,nThreads)
+      tmp = .getGv(solution@gv[[i]], pop, simParam, nThreads)
       ebv[,i] = tmp[[1]]
       colnames(ebv)[i] = solution@gv[[i]]@name
     }
@@ -2830,7 +2843,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
       }
       
       for(i in seq_len(nTraits)){
-        tmp = getGv(solution@bv[[i]],pop,nThreads)
+        tmp = .getGv(solution@bv[[i]], pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
         colnames(ebv)[i] = solution@bv[[i]]@name
       }
@@ -2843,10 +2856,10 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
           stop("This genomic selection model does not produce breeding value estimates. Try value='male' or value='female' instead.")
         }
 
-        p = calcGenoFreq(targetPop@geno,
+        p = .calcGenoFreq(targetPop,
                          trait@lociPerChr,
                          trait@lociLoc,
-                         nThreads)
+                         simParam, nThreads)
         p = c(p)
         q = 1-p
 
@@ -2866,7 +2879,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
                     addEff=alpha,
                     intercept=intercept)
 
-        tmp = getGv(trait, pop, nThreads)
+        tmp = .getGv(trait, pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
 
         # changing original name from "est_GV_..." to "est_BV_..."
@@ -2887,7 +2900,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
       }
 
       for(i in seq_len(nTraits)){
-        tmp = getGv(solution@female[[i]],pop,nThreads)
+        tmp = .getGv(solution@female[[i]], pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
         colnames(ebv)[i] = solution@female[[i]]@name
       }
@@ -2896,10 +2909,10 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 
       for(i in seq_len(nTraits)){
         trait = solution@gv[[i]]
-        p = calcGenoFreq(targetPop@geno,
+        p = .calcGenoFreq(targetPop,
                          trait@lociPerChr,
                          trait@lociLoc,
-                         nThreads)
+                         simParam, nThreads)
         p = c(p)
         q = 1-p
 
@@ -2919,7 +2932,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
                     addEff=alpha,
                     intercept=intercept)
 
-        tmp = getGv(trait, pop, nThreads)
+        tmp = .getGv(trait, pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
 
         # changing original name from "est_GV_..." to "est_female_..."
@@ -2940,7 +2953,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
       }
       
       for(i in seq_len(nTraits)){
-        tmp = getGv(solution@male[[i]],pop,nThreads)
+        tmp = .getGv(solution@male[[i]], pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
         colnames(ebv)[i] = solution@male[[i]]@name
       }
@@ -2949,10 +2962,10 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 
       for(i in seq_len(nTraits)){
         trait = solution@gv[[i]]
-        p = calcGenoFreq(targetPop@geno,
+        p = .calcGenoFreq(targetPop,
                          trait@lociPerChr,
                          trait@lociLoc,
-                         nThreads)
+                         simParam, nThreads)
         p = c(p)
         q = 1-p
 
@@ -2976,7 +2989,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
                     addEff=alpha,
                     intercept=intercept)
 
-        tmp = getGv(trait, pop, nThreads)
+        tmp = .getGv(trait, pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
 
         # changing original name from "est_BV_..." to "est_male_..."

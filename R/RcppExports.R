@@ -200,8 +200,8 @@ genomeHaps <- function(records) {
     .Call(`_AlphaSimR_genomeHaps`, records)
 }
 
-decodeGenomes <- function(records, ploidy, hapChunks, hapChunk, hapCol, nLoci, nThreads) {
-    .Call(`_AlphaSimR_decodeGenomes`, records, ploidy, hapChunks, hapChunk, hapCol, nLoci, nThreads)
+decodeGenomes <- function(records, ploidy, hapChunks, hapChunk, hapCol, nLoci, bytes, nThreads) {
+    .Call(`_AlphaSimR_decodeGenomes`, records, ploidy, hapChunks, hapChunk, hapCol, nLoci, bytes, nThreads)
 }
 
 getGeno <- function(geno, lociPerChr, lociLoc, nThreads) {

@@ -1,0 +1,147 @@
+# Reading genotypes -------------------------------------------------------------
+#
+# A population stored by founder haplotype (genoStorage = "founder") holds
+# genome keys rather than genotypes, see .genomeKeys. Code that reads
+# genotypes gets them through .decodedPop or .decodedGeno, which return
+# what the code would have read from a population that held its own: a
+# population whose geno slot holds packed genotypes. For a population that
+# does hold its own, they return it untouched, so the dense mode pays
+# nothing for this.
+#
+# Most reads need only some loci, the QTL of the traits or the SNPs of a
+# chip, and decoding a whole chromosome at sequence scale would cost as much
+# memory as storing it densely. So the caller names the loci it needs, as
+# locus maps, and only the bytes of packed genotypes that hold them are
+# decoded. The decoded population then has only those bytes, in order, and
+# the maps come back renumbered to match. A locus keeps its bit within its
+# byte and shares the byte with the same loci as before, because the C++
+# code works out genetic values, frequencies and the like in groups of loci
+# that share a byte: packing the loci any other way would change the order
+# of its sums, and so the last bits of its results, which would then differ
+# between the two ways of storing genotypes. Renumbering also keeps the
+# loci in order, so code that relies on their order, or on two maps sharing
+# loci, works unchanged.
+#
+# The decoded population is for reading only. It has fewer loci than the
+# genetic map, so it must never be returned to the user or passed to
+# anything that would store it.
+
+# The number of loci per chromosome and the loci of a locus map, given
+# either as a LociMap or as a list with elements lociPerChr and lociLoc
+.mapLociPerChr = function(map){
+  if(isS4(map)) map@lociPerChr else map$lociPerChr
+}
+.mapLociLoc = function(map){
+  if(isS4(map)) map@lociLoc else map$lociLoc
+}
+
+# The bytes of each chromosome's packed genotypes that hold the loci of any
+# of a list of locus maps, counted from one, sorted and without repeats
+.mapBytes = function(maps, nChr){
+  sites = rep(list(integer()), nChr)
+  for(map in maps){
+    lociPerChr = as.integer(.mapLociPerChr(map))
+    if(length(lociPerChr)!=nChr){
+      stop("a locus map does not have one entry per chromosome")
+    }
+    byChr = split(as.integer(.mapLociLoc(map)),
+                  factor(rep.int(seq_len(nChr), lociPerChr),
+                         levels=seq_len(nChr)))
+    for(chr in seq_len(nChr)){
+      sites[[chr]] = c(sites[[chr]], byChr[[chr]])
+    }
+  }
+  lapply(sites, function(x) sort(unique((x-1L)%/%8L+1L)))
+}
+
+# Renumbers a locus map's loci to their positions in the decoded bytes. A
+# locus in the k-th decoded byte of its chromosome, at bit b of the byte,
+# becomes locus 8*(k-1)+b+1.
+.remapLoci = function(map, bytes){
+  lociPerChr = as.integer(.mapLociPerChr(map))
+  lociLoc = as.integer(.mapLociLoc(map))
+  chrOf = rep.int(seq_along(bytes), lociPerChr)
+  newLoc = integer(length(lociLoc))
+  for(chr in seq_along(bytes)){
+    take = which(chrOf==chr)
+    loc = lociLoc[take]-1L
+    newLoc[take] = 8L*(match(loc%/%8L+1L, bytes[[chr]])-1L) + loc%%8L + 1L
+  }
+  if(isS4(map)){
+    map@lociLoc = newLoc
+  }else{
+    map$lociLoc = newLoc
+  }
+  return(map)
+}
+
+# Returns a list holding pop, with its genotypes decoded if it is stored by
+# founder haplotype, and maps, the locus maps renumbered to match. With no
+# maps, every locus is decoded. pop is any population class with a geno
+# slot; only a Pop can be stored by founder haplotype.
+.decodedPop = function(pop, maps=list(), simParam, nThreads=NULL){
+  if(!.isGenomeKeys(pop@geno)){
+    return(list(pop=pop, maps=maps))
+  }
+  if(is.null(nThreads)){
+    nThreads = simParam$nThreads
+  }
+  if(length(maps)==0L){
+    pop@geno = simParam$decodeGeno(pop@geno, pop@ploidy, nThreads)
+    return(list(pop=pop, maps=maps))
+  }
+  bytes = .mapBytes(maps, pop@nChr)
+  pop@geno = simParam$decodeGeno(pop@geno, pop@ploidy, nThreads, bytes)
+  pop@nLoci = 8L*lengths(bytes)
+  return(list(pop=pop, maps=lapply(maps, .remapLoci, bytes=bytes)))
+}
+
+# The genotypes of pop at the loci given by lociPerChr and lociLoc, for the
+# functions that take a geno list. Returns a list holding geno, lociPerChr
+# and lociLoc, ready to be passed on.
+.decodedGeno = function(pop, lociPerChr, lociLoc, simParam, nThreads=NULL){
+  tmp = .decodedPop(pop, list(list(lociPerChr=lociPerChr, lociLoc=lociLoc)),
+                    simParam, nThreads)
+  return(list(geno=tmp$pop@geno,
+              lociPerChr=lociPerChr,
+              lociLoc=.mapLociLoc(tmp$maps[[1]])))
+}
+
+# calcGenParam for a trait in a population that may be stored by founder
+# haplotype
+.calcGenParam = function(trait, pop, simParam, nThreads){
+  read = .decodedPop(pop, list(trait), simParam, nThreads)
+  return(calcGenParam(read$maps[[1]], read$pop, nThreads))
+}
+
+# getGv for a trait in a population that may be stored by founder haplotype
+.getGv = function(trait, pop, simParam, nThreads){
+  read = .decodedPop(pop, list(trait), simParam, nThreads)
+  return(getGv(read$maps[[1]], read$pop, nThreads))
+}
+
+# calcGenoFreq for loci of a population that may be stored by founder
+# haplotype
+.calcGenoFreq = function(pop, lociPerChr, lociLoc, simParam, nThreads){
+  read = .decodedGeno(pop, lociPerChr, lociLoc, simParam, nThreads)
+  return(calcGenoFreq(read$geno, read$lociPerChr, read$lociLoc, nThreads))
+}
+
+# The population and loci to pass to a model fitted to markers. The
+# solution the model returns is built from the caller's own lociLoc, which
+# must stay as it is, so these are kept apart from it.
+.fitLoci = function(pop, lociPerChr, lociLoc, simParam, nThreads){
+  read = .decodedPop(pop, list(list(lociPerChr=lociPerChr, lociLoc=lociLoc)),
+                     simParam, nThreads)
+  return(list(pop=read$pop, lociLoc=.mapLociLoc(read$maps[[1]])))
+}
+
+# Stops a function that changes genotypes in place, which populations
+# stored by founder haplotype do not yet support
+.stopIfGenomeKeys = function(pop, fun){
+  if(.isGenomeKeys(pop@geno)){
+    stop(fun, " does not yet work with populations stored by founder ",
+         "haplotype (genoStorage = \"founder\")", call.=FALSE)
+  }
+  invisible(NULL)
+}

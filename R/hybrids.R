@@ -233,13 +233,18 @@ hybridCross = function(females, males,
               nrow=length(id),
               ncol=simParam$nTraits)
   gxe = vector("list",simParam$nTraits)
+  # The parents' QTL are decoded first if they are stored by founder
+  # haplotype. Both are decoded at the same loci, so the traits renumbered
+  # for one serve for the other.
+  femaleRead = .decodedPop(females, simParam$traits, simParam, nThreads)
+  maleRead = .decodedPop(males, simParam$traits, simParam, nThreads)
   i = 0L
-  for(trait in simParam$traits){
+  for(trait in femaleRead$maps){
     i = i+1L
     tmp = getHybridGv(trait=trait,
-                      females=females,
+                      females=femaleRead$pop,
                       femaleParents=crossPlan[,1],
-                      males=males,
+                      males=maleRead$pop,
                       maleParents=crossPlan[,2],
                       nThreads=nThreads)
     gv[,i] = tmp[[1]]
