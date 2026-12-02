@@ -1,4 +1,4 @@
-# AlphaSimR (development version)
+# AlphaSimR 3.0.1.9001
 
 ## Changes to results from a seed
 
