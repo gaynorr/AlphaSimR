@@ -438,6 +438,33 @@ Rcpp::List computeIbd(const Rcpp::IntegerVector& uid,
   return out;
 }
 
+// Builds the genomes of new individuals, when genotypes are stored by
+// founder haplotype, from their recombination histories and their parents'
+// genomes. A genome record has the layout of an IBD record, with founder
+// haplotypes from the SimParam's store as its sources, so the progeny's
+// records are composed exactly as computeIbd composes IBD. mother and
+// father hold one parent's record for each individual, and give the same
+// record twice where the individual has one parent, as a doubled haploid or
+// a reduced genome does.
+// [[Rcpp::export]]
+Rcpp::List composeGenomes(const Rcpp::List& recHist,
+                          const Rcpp::List& mother,
+                          const Rcpp::List& father){
+  R_xlen_t n = recHist.size();
+  if((mother.size()!=n) || (father.size()!=n)){
+    Rcpp::stop("recHist, mother and father must have the same length");
+  }
+  Rcpp::List out(n);
+  for(R_xlen_t i=0; i<n; ++i){
+    PackedView rec = viewR(recHist[i]);
+    PackedView m = viewR(mother[i]);
+    PackedView f = viewR(father[i]);
+    std::vector<int> r = nonFounderIbd(rec, m, f);
+    out[i] = Rcpp::IntegerVector(r.begin(), r.end());
+  }
+  return out;
+}
+
 // Expands packed IBD haplotypes into a matrix of founder haplotypes, with
 // one row per haplotype and one column per locus
 // [[Rcpp::export]]

@@ -75,9 +75,9 @@
 #'     \code{\link[=SimParam-rescaleTraits]{rescaleTraits()}}}
 #' }
 #' The methods \code{addToRec()}, \code{ibdHaplo()},
-#' \code{updateLastId()}, \code{addToPed()}, \code{addFounderGenomes()}
-#' and \code{genomes()} are for use by AlphaSimR itself and are not
-#' documented.
+#' \code{updateLastId()}, \code{addToPed()}, \code{addFounderGenomes()},
+#' \code{addGenomes()}, \code{genomes()} and \code{decodeGeno()} are for
+#' use by AlphaSimR itself and are not documented.
 #' }
 #'
 #' @examples
@@ -2042,6 +2042,39 @@ SimParam = R6Class(
         stop("these genotypes were removed by pruneGenomes, which keeps ",
              "only the populations it is given", call.=FALSE)
       }
+      return(output)
+    },
+
+    # For internal use only. Stores the genomes of new individuals, given
+    # as packed records of founder haplotype segments such as
+    # composeGenomes returns, and returns the keys that refer to them;
+    # called by the crossing functions when genoStorage is "founder".
+    addGenomes = function(records){
+      stopifnot(self$genoStorage=="founder")
+      nInd = length(records)
+      if(nInd==0L){
+        return(.genomeKeys(integer(), integer()))
+      }
+      tag = rep(newGenomeTag(), nInd)
+      key = length(private$.genomes) + seq_len(nInd)
+      private$.genomes = c(private$.genomes, unname(records))
+      private$.genomeTag = c(private$.genomeTag, tag)
+      return(.genomeKeys(key, tag))
+    },
+
+    # For internal use only. Returns the genotypes that genome keys refer
+    # to, in the layout of a population's geno slot: a list of one raw
+    # array per chromosome of bytes by ploidy by individuals.
+    decodeGeno = function(geno, ploidy, nThreads=NULL){
+      if(is.null(nThreads)){
+        nThreads = self$nThreads
+      }
+      records = self$genomes(geno$key, geno$tag)
+      output = decodeGenomes(records, as.integer(ploidy),
+                             private$.hapChunks, private$.hapChunk,
+                             private$.hapCol,
+                             lengths(private$.femaleMap),
+                             as.integer(nThreads))
       return(output)
     }
 

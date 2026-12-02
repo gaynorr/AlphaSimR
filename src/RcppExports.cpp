@@ -403,6 +403,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// decodeGenomes
+Rcpp::List decodeGenomes(const Rcpp::List& records, int ploidy, const Rcpp::List& hapChunks, const Rcpp::IntegerVector& hapChunk, const Rcpp::IntegerVector& hapCol, const Rcpp::IntegerVector& nLoci, int nThreads);
+RcppExport SEXP _AlphaSimR_decodeGenomes(SEXP recordsSEXP, SEXP ploidySEXP, SEXP hapChunksSEXP, SEXP hapChunkSEXP, SEXP hapColSEXP, SEXP nLociSEXP, SEXP nThreadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type records(recordsSEXP);
+    Rcpp::traits::input_parameter< int >::type ploidy(ploidySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type hapChunks(hapChunksSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type hapChunk(hapChunkSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type hapCol(hapColSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type nLoci(nLociSEXP);
+    Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(decodeGenomes(records, ploidy, hapChunks, hapChunk, hapCol, nLoci, nThreads));
+    return rcpp_result_gen;
+END_RCPP
+}
 // getGeno
 arma::Mat<unsigned char> getGeno(const Rcpp::List& geno, const arma::Col<int>& lociPerChr, arma::uvec lociLoc, int nThreads);
 RcppExport SEXP _AlphaSimR_getGeno(SEXP genoSEXP, SEXP lociPerChrSEXP, SEXP lociLocSEXP, SEXP nThreadsSEXP) {
@@ -627,6 +644,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// composeGenomes
+Rcpp::List composeGenomes(const Rcpp::List& recHist, const Rcpp::List& mother, const Rcpp::List& father);
+RcppExport SEXP _AlphaSimR_composeGenomes(SEXP recHistSEXP, SEXP motherSEXP, SEXP fatherSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type recHist(recHistSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type mother(motherSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type father(fatherSEXP);
+    rcpp_result_gen = Rcpp::wrap(composeGenomes(recHist, mother, father));
+    return rcpp_result_gen;
+END_RCPP
+}
 // createIbdMat
 arma::Mat<int> createIbdMat(const Rcpp::List& ibd, arma::uvec chr, arma::uvec nLoci, arma::uword ploidy, arma::uword nThreads);
 RcppExport SEXP _AlphaSimR_createIbdMat(SEXP ibdSEXP, SEXP chrSEXP, SEXP nLociSEXP, SEXP ploidySEXP, SEXP nThreadsSEXP) {
@@ -669,6 +699,32 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// crossHist
+Rcpp::List crossHist(arma::uword nMother, arma::uvec mother, arma::uword nFather, arma::uvec father, const arma::field<arma::vec>& femaleMap, const arma::field<arma::vec>& maleMap, const arma::vec& femaleGenLen, const arma::vec& maleGenLen, arma::uword motherPloidy, arma::uword fatherPloidy, double v, double p, const arma::vec& motherCentromere, const arma::vec& fatherCentromere, double quadProb, int nThreads);
+RcppExport SEXP _AlphaSimR_crossHist(SEXP nMotherSEXP, SEXP motherSEXP, SEXP nFatherSEXP, SEXP fatherSEXP, SEXP femaleMapSEXP, SEXP maleMapSEXP, SEXP femaleGenLenSEXP, SEXP maleGenLenSEXP, SEXP motherPloidySEXP, SEXP fatherPloidySEXP, SEXP vSEXP, SEXP pSEXP, SEXP motherCentromereSEXP, SEXP fatherCentromereSEXP, SEXP quadProbSEXP, SEXP nThreadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::uword >::type nMother(nMotherSEXP);
+    Rcpp::traits::input_parameter< arma::uvec >::type mother(motherSEXP);
+    Rcpp::traits::input_parameter< arma::uword >::type nFather(nFatherSEXP);
+    Rcpp::traits::input_parameter< arma::uvec >::type father(fatherSEXP);
+    Rcpp::traits::input_parameter< const arma::field<arma::vec>& >::type femaleMap(femaleMapSEXP);
+    Rcpp::traits::input_parameter< const arma::field<arma::vec>& >::type maleMap(maleMapSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type femaleGenLen(femaleGenLenSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type maleGenLen(maleGenLenSEXP);
+    Rcpp::traits::input_parameter< arma::uword >::type motherPloidy(motherPloidySEXP);
+    Rcpp::traits::input_parameter< arma::uword >::type fatherPloidy(fatherPloidySEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type p(pSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type motherCentromere(motherCentromereSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type fatherCentromere(fatherCentromereSEXP);
+    Rcpp::traits::input_parameter< double >::type quadProb(quadProbSEXP);
+    Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(crossHist(nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads));
+    return rcpp_result_gen;
+END_RCPP
+}
 // createDH2
 Rcpp::List createDH2(const Rcpp::List& genoList, const arma::uvec& nDH, const arma::field<arma::vec>& genMap, const arma::vec& genLen, double v, double p, bool trackRec, int nThreads);
 RcppExport SEXP _AlphaSimR_createDH2(SEXP genoListSEXP, SEXP nDHSEXP, SEXP genMapSEXP, SEXP genLenSEXP, SEXP vSEXP, SEXP pSEXP, SEXP trackRecSEXP, SEXP nThreadsSEXP) {
@@ -684,6 +740,23 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type trackRec(trackRecSEXP);
     Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
     rcpp_result_gen = Rcpp::wrap(createDH2(genoList, nDH, genMap, genLen, v, p, trackRec, nThreads));
+    return rcpp_result_gen;
+END_RCPP
+}
+// createDH2Hist
+Rcpp::List createDH2Hist(arma::uword parPloidy, const arma::uvec& nDH, const arma::field<arma::vec>& genMap, const arma::vec& genLen, double v, double p, int nThreads);
+RcppExport SEXP _AlphaSimR_createDH2Hist(SEXP parPloidySEXP, SEXP nDHSEXP, SEXP genMapSEXP, SEXP genLenSEXP, SEXP vSEXP, SEXP pSEXP, SEXP nThreadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::uword >::type parPloidy(parPloidySEXP);
+    Rcpp::traits::input_parameter< const arma::uvec& >::type nDH(nDHSEXP);
+    Rcpp::traits::input_parameter< const arma::field<arma::vec>& >::type genMap(genMapSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type genLen(genLenSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type p(pSEXP);
+    Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(createDH2Hist(parPloidy, nDH, genMap, genLen, v, p, nThreads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -705,6 +778,25 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type quadProb(quadProbSEXP);
     Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
     rcpp_result_gen = Rcpp::wrap(createReducedGenome(genoList, nProgeny, genMap, genLen, v, p, trackRec, ploidy, centromere, quadProb, nThreads));
+    return rcpp_result_gen;
+END_RCPP
+}
+// createReducedGenomeHist
+Rcpp::List createReducedGenomeHist(const arma::uvec& nProgeny, const arma::field<arma::vec>& genMap, const arma::vec& genLen, double v, double p, arma::uword ploidy, const arma::vec& centromere, double quadProb, int nThreads);
+RcppExport SEXP _AlphaSimR_createReducedGenomeHist(SEXP nProgenySEXP, SEXP genMapSEXP, SEXP genLenSEXP, SEXP vSEXP, SEXP pSEXP, SEXP ploidySEXP, SEXP centromereSEXP, SEXP quadProbSEXP, SEXP nThreadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::uvec& >::type nProgeny(nProgenySEXP);
+    Rcpp::traits::input_parameter< const arma::field<arma::vec>& >::type genMap(genMapSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type genLen(genLenSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type p(pSEXP);
+    Rcpp::traits::input_parameter< arma::uword >::type ploidy(ploidySEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type centromere(centromereSEXP);
+    Rcpp::traits::input_parameter< double >::type quadProb(quadProbSEXP);
+    Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(createReducedGenomeHist(nProgeny, genMap, genLen, v, p, ploidy, centromere, quadProb, nThreads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1176,6 +1268,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_newGenomeTag", (DL_FUNC) &_AlphaSimR_newGenomeTag, 0},
     {"_AlphaSimR_founderGenomes", (DL_FUNC) &_AlphaSimR_founderGenomes, 4},
     {"_AlphaSimR_genomeHaps", (DL_FUNC) &_AlphaSimR_genomeHaps, 1},
+    {"_AlphaSimR_decodeGenomes", (DL_FUNC) &_AlphaSimR_decodeGenomes, 7},
     {"_AlphaSimR_getGeno", (DL_FUNC) &_AlphaSimR_getGeno, 4},
     {"_AlphaSimR_getMaternalGeno", (DL_FUNC) &_AlphaSimR_getMaternalGeno, 4},
     {"_AlphaSimR_getPaternalGeno", (DL_FUNC) &_AlphaSimR_getPaternalGeno, 4},
@@ -1192,10 +1285,14 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_packHist", (DL_FUNC) &_AlphaSimR_packHist, 1},
     {"_AlphaSimR_unpackHist", (DL_FUNC) &_AlphaSimR_unpackHist, 1},
     {"_AlphaSimR_computeIbd", (DL_FUNC) &_AlphaSimR_computeIbd, 7},
+    {"_AlphaSimR_composeGenomes", (DL_FUNC) &_AlphaSimR_composeGenomes, 3},
     {"_AlphaSimR_createIbdMat", (DL_FUNC) &_AlphaSimR_createIbdMat, 5},
     {"_AlphaSimR_cross", (DL_FUNC) &_AlphaSimR_cross, 17},
+    {"_AlphaSimR_crossHist", (DL_FUNC) &_AlphaSimR_crossHist, 16},
     {"_AlphaSimR_createDH2", (DL_FUNC) &_AlphaSimR_createDH2, 8},
+    {"_AlphaSimR_createDH2Hist", (DL_FUNC) &_AlphaSimR_createDH2Hist, 7},
     {"_AlphaSimR_createReducedGenome", (DL_FUNC) &_AlphaSimR_createReducedGenome, 11},
+    {"_AlphaSimR_createReducedGenomeHist", (DL_FUNC) &_AlphaSimR_createReducedGenomeHist, 9},
     {"_AlphaSimR_popVarCpp", (DL_FUNC) &_AlphaSimR_popVarCpp, 1},
     {"_AlphaSimR_mergeGeno", (DL_FUNC) &_AlphaSimR_mergeGeno, 2},
     {"_AlphaSimR_mergeMultGeno", (DL_FUNC) &_AlphaSimR_mergeMultGeno, 4},

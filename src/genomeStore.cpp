@@ -1,4 +1,5 @@
 #include "alphasimr.h"
+#include "genoView.h"
 #include <algorithm>
 #include <chrono>
 #include <climits>
@@ -125,4 +126,179 @@ Rcpp::IntegerVector genomeHaps(const Rcpp::List& records){
   std::sort(haps.begin(), haps.end());
   haps.erase(std::unique(haps.begin(), haps.end()), haps.end());
   return Rcpp::IntegerVector(haps.begin(), haps.end());
+}
+
+// Builds packed genotypes, in the layout of a population's geno slot, from
+// genome records. records holds one packed record per individual, all with
+// the given ploidy. A founder haplotype h is column hapCol[h] of chromosome
+// chr of chunk hapChunk[h] of hapChunks, each chunk being a list of one raw
+// array per chromosome whose first dimension is the number of bytes in a
+// haplotype; see the SimParam's private fields. nLoci gives the number of
+// loci on each chromosome.
+//
+// The individuals are split into a fixed number of work blocks, as in
+// meiosis, so that the work is divided the same way whatever the thread
+// count. Nothing here is random and every byte of the output is written by
+// exactly one work item, so the result cannot depend on the thread count
+// either way, but the convention is kept.
+// [[Rcpp::export]]
+Rcpp::List decodeGenomes(const Rcpp::List& records,
+                         int ploidy,
+                         const Rcpp::List& hapChunks,
+                         const Rcpp::IntegerVector& hapChunk,
+                         const Rcpp::IntegerVector& hapCol,
+                         const Rcpp::IntegerVector& nLoci,
+                         int nThreads){
+  arma::uword nInd = records.size();
+  arma::uword nChr = nLoci.size();
+  if((nChr==0) || (ploidy<1)){
+    Rcpp::stop("Invalid arguments to decodeGenomes");
+  }
+  if(hapChunk.size()!=hapCol.size()){
+    Rcpp::stop("hapChunk and hapCol must have the same length");
+  }
+  std::vector<arma::uword> nBins(nChr);
+  for(arma::uword chr=0; chr<nChr; ++chr){
+    if(nLoci[chr]<1){
+      Rcpp::stop("Every chromosome needs at least one locus");
+    }
+    nBins[chr] = arma::uword(nLoci[chr]/8 + (nLoci[chr]%8 > 0));
+  }
+
+  // The chunks' genotypes, looked up once here because R objects cannot be
+  // read inside the parallel region. chunkPtr[c][chr] is the start of
+  // chromosome chr of chunk c and chunkCols[c][chr] its number of
+  // haplotypes, both left empty for chunks removed by pruning.
+  R_xlen_t nChunk = hapChunks.size();
+  std::vector<std::vector<const unsigned char*> > chunkPtr(nChunk);
+  std::vector<std::vector<R_xlen_t> > chunkCols(nChunk);
+  for(R_xlen_t c=0; c<nChunk; ++c){
+    SEXP chunk = hapChunks[c];
+    if(Rf_isNull(chunk)){
+      continue;
+    }
+    if((TYPEOF(chunk)!=VECSXP) || (arma::uword(Rf_xlength(chunk))!=nChr)){
+      Rcpp::stop("Invalid founder haplotype chunk");
+    }
+    chunkPtr[c].resize(nChr);
+    chunkCols[c].resize(nChr);
+    for(arma::uword chr=0; chr<nChr; ++chr){
+      SEXP x = VECTOR_ELT(chunk, chr);
+      if((TYPEOF(x)!=RAWSXP) || ((Rf_xlength(x) % R_xlen_t(nBins[chr]))!=0)){
+        Rcpp::stop("Invalid founder haplotype chunk");
+      }
+      chunkPtr[c][chr] = RAW(x);
+      chunkCols[c][chr] = Rf_xlength(x) / R_xlen_t(nBins[chr]);
+    }
+  }
+
+  // The records are checked in full before the parallel region, which then
+  // reads them through plain pointers. A segment's haplotype is resolved
+  // here to the start of its alleles, so segHap holds, for every segment of
+  // every record in order, a pointer to the haplotype's first byte on that
+  // segment's chromosome.
+  struct Block{
+    const int* site;
+    const unsigned char* const* hap;
+    int n;
+  };
+  arma::uword nBlock = nChr*arma::uword(ploidy);
+  std::vector<std::vector<Block> > blocks(nInd);
+  std::vector<std::vector<const unsigned char*> > segHap(nInd);
+  for(arma::uword i=0; i<nInd; ++i){
+    SEXP e = records[i];
+    R_xlen_t len = Rf_xlength(e);
+    if((TYPEOF(e)!=INTSXP) || (len<2)){
+      Rcpp::stop("Invalid genome record");
+    }
+    const int* data = INTEGER(e);
+    if((data[0]!=-int(nChr)) || (data[1]!=ploidy) ||
+       (len<R_xlen_t(2+nBlock))){
+      Rcpp::stop("A genome record does not match the chromosomes or ploidy");
+    }
+    // Count the segments first, so segHap is never reallocated after
+    // pointers into it are taken
+    R_xlen_t nSegTot = 0;
+    for(arma::uword b=0; b<nBlock; ++b){
+      nSegTot += data[2+b];
+    }
+    segHap[i].resize(nSegTot);
+    blocks[i].resize(nBlock);
+    R_xlen_t pos = 2+R_xlen_t(nBlock);
+    R_xlen_t seg = 0;
+    for(arma::uword b=0; b<nBlock; ++b){
+      int n = data[2+b];
+      if((n<1) || ((pos+2*R_xlen_t(n))>len)){
+        Rcpp::stop("Invalid genome record");
+      }
+      arma::uword chr = b/arma::uword(ploidy);
+      const int* src = data+pos;
+      const int* site = data+pos+n;
+      // The first segment starts at the first site, and the rest follow
+      // in order within the chromosome, so every site is written once
+      if(site[0]!=1){
+        Rcpp::stop("Invalid genome record");
+      }
+      for(int k=0; k<n; ++k){
+        if((k>0) && (site[k]<=site[k-1])){
+          Rcpp::stop("Invalid genome record");
+        }
+        if(site[k]>nLoci[chr]){
+          Rcpp::stop("Invalid genome record");
+        }
+        int h = src[k];
+        if((h<1) || (h>hapChunk.size())){
+          Rcpp::stop("A genome names a founder haplotype that does not exist");
+        }
+        int c = hapChunk[h-1];
+        int col = hapCol[h-1];
+        if((c==NA_INTEGER) || (col==NA_INTEGER) || (c<1) || (c>nChunk) ||
+           chunkPtr[c-1].empty() || (col<1) || (col>chunkCols[c-1][chr])){
+          Rcpp::stop("A genome names a founder haplotype that was removed");
+        }
+        segHap[i][seg+k] = chunkPtr[c-1][chr] +
+          R_xlen_t(col-1)*R_xlen_t(nBins[chr]);
+      }
+      blocks[i][b].site = site;
+      blocks[i][b].hap = segHap[i].data()+seg;
+      blocks[i][b].n = n;
+      seg += n;
+      pos += 2*R_xlen_t(n);
+    }
+    if(pos!=len){
+      Rcpp::stop("Invalid genome record");
+    }
+  }
+
+  NewGeno output(nBins, arma::uword(ploidy), nInd);
+  arma::uword nIndBlocks = countBlocks(nInd);
+  arma::uword nWork = nChr*nIndBlocks;
+  if(nWork < static_cast<arma::uword>(nThreads)){
+    nThreads = static_cast<int>(nWork);
+  }
+  if(nThreads < 1){
+    nThreads = 1;
+  }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword work=0; work<nWork; ++work){
+    arma::uword chr = work/nIndBlocks;
+    arma::uword wb = work%nIndBlocks;
+    arma::uword indStart = blockStart(nInd, nIndBlocks, wb);
+    arma::uword indEnd = blockStart(nInd, nIndBlocks, wb+1);
+    arma::Cube<unsigned char>& out = output(chr);
+    int endSite = int(nBins[chr])*8+1;
+    for(arma::uword ind=indStart; ind<indEnd; ++ind){
+      for(int k=0; k<ploidy; ++k){
+        const Block& blk = blocks[ind][chr*arma::uword(ploidy)+k];
+        unsigned char* o = out.slice_colptr(ind, k);
+        for(int s=0; s<blk.n; ++s){
+          int stop = (s+1<blk.n) ? blk.site[s+1] : endSite;
+          transferGeno(blk.hap[s], o, nBins[chr], blk.site[s], stop);
+        }
+      }
+    }
+  }
+  return output.list();
 }

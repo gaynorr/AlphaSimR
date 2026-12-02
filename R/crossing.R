@@ -87,26 +87,9 @@ makeCross = function(pop, crossPlan, nProgeny=1,
                       rep(crossPlan[,2], times=nProgeny))
   }
   
-  tmp = cross(pop@geno,
-              crossPlan[,1],
-              pop@geno,
-              crossPlan[,2],
-              simParam$femaleMap,
-              simParam$maleMap,
-              .simGenLen(simParam, female=TRUE),
-              .simGenLen(simParam, female=FALSE),
-              simParam$isTrackRec,
-              pop@ploidy,
-              pop@ploidy,
-              simParam$v,
-              simParam$p,
-              simParam$femaleCentromere,
-              simParam$maleCentromere,
-              simParam$quadProb,
-              nThreads)
-  
-  dim(tmp$geno) = NULL # Account for matrix bug in RcppArmadillo
-  
+  tmp = .crossMeiosis(pop, crossPlan[,1], pop, crossPlan[,2],
+                      simParam, nThreads)
+
   rPop = new("RawPop",
              nInd=nrow(crossPlan),
              nChr=pop@nChr,
@@ -114,12 +97,8 @@ makeCross = function(pop, crossPlan, nProgeny=1,
              nLoci=pop@nLoci,
              geno=tmp$geno)
   
-  if(simParam$isTrackRec){
-    hist = tmp$recHist
-  }else{
-    hist = NULL
-  }
-  
+  hist = tmp$recHist
+
   return(.newPop(rawPop=rPop,
                  mother=pop@id[crossPlan[,1]],
                  father=pop@id[crossPlan[,2]],
@@ -517,26 +496,9 @@ makeCross2 = function(females, males, crossPlan, nProgeny=1, simParam=NULL,
                       rep(crossPlan[,2], times=nProgeny))
   }
   
-  tmp=cross(females@geno,
-            crossPlan[,1],
-            males@geno,
-            crossPlan[,2],
-            simParam$femaleMap,
-            simParam$maleMap,
-            .simGenLen(simParam, female=TRUE),
-            .simGenLen(simParam, female=FALSE),
-            simParam$isTrackRec,
-            females@ploidy,
-            males@ploidy,
-            simParam$v,
-            simParam$p,
-            simParam$femaleCentromere,
-            simParam$maleCentromere,
-            simParam$quadProb,
-            nThreads)
-  
-  dim(tmp$geno) = NULL # Account for matrix bug in RcppArmadillo
-  
+  tmp = .crossMeiosis(females, crossPlan[,1], males, crossPlan[,2],
+                      simParam, nThreads)
+
   rPop = new("RawPop",
              nInd=nrow(crossPlan),
              nChr=females@nChr,
@@ -544,12 +506,8 @@ makeCross2 = function(females, males, crossPlan, nProgeny=1, simParam=NULL,
              nLoci=females@nLoci,
              geno=tmp$geno)
   
-  if(simParam$isTrackRec){
-    hist = tmp$recHist
-  }else{
-    hist = NULL
-  }
-  
+  hist = tmp$recHist
+
   return(.newPop(rawPop=rPop,
                  mother=females@id[crossPlan[,1]],
                  father=males@id[crossPlan[,2]],
@@ -775,26 +733,9 @@ self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
   
   crossPlan = cbind(crossPlan,crossPlan)
   
-  tmp = cross(pop@geno,
-              crossPlan[,1],
-              pop@geno,
-              crossPlan[,2],
-              simParam$femaleMap,
-              simParam$maleMap,
-              .simGenLen(simParam, female=TRUE),
-              .simGenLen(simParam, female=FALSE),
-              simParam$isTrackRec,
-              pop@ploidy,
-              pop@ploidy,
-              simParam$v,
-              simParam$p,
-              simParam$femaleCentromere,
-              simParam$maleCentromere,
-              simParam$quadProb,
-              nThreads)
-  
-  dim(tmp$geno) = NULL # Account for matrix bug in RcppArmadillo
-  
+  tmp = .crossMeiosis(pop, crossPlan[,1], pop, crossPlan[,2],
+                      simParam, nThreads)
+
   rPop = new("RawPop",
              nInd=nrow(crossPlan),
              nChr=pop@nChr,
@@ -802,12 +743,8 @@ self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
              nLoci=pop@nLoci,
              geno=tmp$geno)
   
-  if(simParam$isTrackRec){
-    hist = tmp$recHist
-  }else{
-    hist = NULL
-  }
-  
+  hist = tmp$recHist
+
   if(keepParents){
     return(.newPop(rawPop=rPop,
                    mother=pop@mother[crossPlan[,1]],
@@ -914,26 +851,8 @@ makeDH = function(pop, nDH=1, useFemale=TRUE, keepParents=TRUE,
     return(newEmptyPop(ploidy=pop@ploidy, simParam=simParam))
   }
   
-  if(useFemale){
-    tmp = createDH2(pop@geno, nDH,
-                    simParam$femaleMap,
-                    .simGenLen(simParam, female=TRUE),
-                    simParam$v,
-                    simParam$p,
-                    simParam$isTrackRec,
-                    nThreads)
-  }else{
-    tmp = createDH2(pop@geno, nDH,
-                    simParam$maleMap,
-                    .simGenLen(simParam, female=FALSE),
-                    simParam$v,
-                    simParam$p,
-                    simParam$isTrackRec,
-                    nThreads)
-  }
-  
-  dim(tmp$geno) = NULL # Account for matrix bug in RcppArmadillo
-  
+  tmp = .dhMeiosis(pop, nDH, useFemale, simParam, nThreads)
+
   rPop = new("RawPop",
              nInd=as.integer(sum(nDH)),
              nChr=pop@nChr,
@@ -941,12 +860,8 @@ makeDH = function(pop, nDH=1, useFemale=TRUE, keepParents=TRUE,
              nLoci=pop@nLoci,
              geno=tmp$geno)
   
-  if(simParam$isTrackRec){
-    hist = tmp$recHist
-  }else{
-    hist = NULL
-  }
-  
+  hist = tmp$recHist
+
   if(keepParents){
     return(.newPop(rawPop=rPop,
                    mother=rep(pop@mother, times=nDH),
@@ -1781,4 +1696,130 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
   }
   
   return(output)
+}
+
+# Meiosis -----------------------------------------------------------------------
+
+# The helpers below run meiosis for the crossing functions, whichever way the
+# simulation stores genotypes. Each returns a list holding geno, which is
+# either the progeny's genotypes or, when genoStorage is "founder", their
+# genome keys, and recHist, the recombination histories or NULL when they
+# are not tracked.
+#
+# With genotypes stored by founder haplotype, the histories are made without
+# genotypes by crossHist, createDH2Hist or createReducedGenomeHist, which
+# make exactly the random draws that cross, createDH2 and
+# createReducedGenome make, so the two modes give the same progeny from a
+# seed. The progeny's genomes are then composed from the histories and their
+# parents' genomes.
+
+# Crosses females[mother] with males[father]
+.crossMeiosis = function(females, mother, males, father, simParam, nThreads){
+  mother = as.integer(mother)
+  father = as.integer(father)
+  if(simParam$genoStorage=="founder"){
+    tmp = crossHist(females@nInd,
+                    mother,
+                    males@nInd,
+                    father,
+                    simParam$femaleMap,
+                    simParam$maleMap,
+                    .simGenLen(simParam, female=TRUE),
+                    .simGenLen(simParam, female=FALSE),
+                    females@ploidy,
+                    males@ploidy,
+                    simParam$v,
+                    simParam$p,
+                    simParam$femaleCentromere,
+                    simParam$maleCentromere,
+                    simParam$quadProb,
+                    nThreads)
+    geno = .composeProgeny(tmp$recHist, females, mother, males, father,
+                           simParam)
+  }else{
+    tmp = cross(females@geno,
+                mother,
+                males@geno,
+                father,
+                simParam$femaleMap,
+                simParam$maleMap,
+                .simGenLen(simParam, female=TRUE),
+                .simGenLen(simParam, female=FALSE),
+                simParam$isTrackRec,
+                females@ploidy,
+                males@ploidy,
+                simParam$v,
+                simParam$p,
+                simParam$femaleCentromere,
+                simParam$maleCentromere,
+                simParam$quadProb,
+                nThreads)
+    geno = tmp$geno
+    dim(geno) = NULL # Account for matrix bug in RcppArmadillo
+  }
+  return(list(geno=geno,
+              recHist=if(simParam$isTrackRec) tmp$recHist else NULL))
+}
+
+# Makes nDH doubled haploids from each individual of pop
+.dhMeiosis = function(pop, nDH, useFemale, simParam, nThreads){
+  if(useFemale){
+    genMap = simParam$femaleMap
+    genLen = .simGenLen(simParam, female=TRUE)
+  }else{
+    genMap = simParam$maleMap
+    genLen = .simGenLen(simParam, female=FALSE)
+  }
+  if(simParam$genoStorage=="founder"){
+    tmp = createDH2Hist(pop@ploidy, nDH, genMap, genLen,
+                        simParam$v, simParam$p, nThreads)
+    parent = rep(seq_len(pop@nInd), times=nDH)
+    geno = .composeProgeny(tmp$recHist, pop, parent, pop, parent, simParam)
+  }else{
+    tmp = createDH2(pop@geno, nDH, genMap, genLen,
+                    simParam$v, simParam$p, simParam$isTrackRec, nThreads)
+    geno = tmp$geno
+    dim(geno) = NULL # Account for matrix bug in RcppArmadillo
+  }
+  return(list(geno=geno,
+              recHist=if(simParam$isTrackRec) tmp$recHist else NULL))
+}
+
+# Samples nProgeny gametes from each individual of pop, using the genetic
+# map, genetic lengths and centromeres given
+.reducedMeiosis = function(pop, nProgeny, genMap, genLen, centromere,
+                           simParam, nThreads){
+  if(simParam$genoStorage=="founder"){
+    tmp = createReducedGenomeHist(nProgeny, genMap, genLen,
+                                  simParam$v, simParam$p, pop@ploidy,
+                                  centromere, simParam$quadProb, nThreads)
+    parent = rep(seq_len(pop@nInd), times=nProgeny)
+    geno = .composeProgeny(tmp$recHist, pop, parent, pop, parent, simParam)
+  }else{
+    tmp = createReducedGenome(pop@geno, nProgeny, genMap, genLen,
+                              simParam$v, simParam$p, simParam$isTrackRec,
+                              pop@ploidy, centromere, simParam$quadProb,
+                              nThreads)
+    geno = tmp$geno
+    dim(geno) = NULL # Account for matrix bug in RcppArmadillo
+  }
+  return(list(geno=geno,
+              recHist=if(simParam$isTrackRec) tmp$recHist else NULL))
+}
+
+# Composes and stores the genomes of progeny from their recombination
+# histories, whose sources are the chromosome copies of females[mother] and
+# males[father], and returns their keys
+.composeProgeny = function(recHist, females, mother, males, father,
+                           simParam){
+  if(!.isGenomeKeys(females@geno) || !.isGenomeKeys(males@geno)){
+    stop("parents hold their own genotypes, but the SimParam stores ",
+         "genotypes by founder haplotype")
+  }
+  motherRec = simParam$genomes(females@geno$key[mother],
+                               females@geno$tag[mother])
+  fatherRec = simParam$genomes(males@geno$key[father],
+                               males@geno$tag[father])
+  records = composeGenomes(recHist, motherRec, fatherRec)
+  return(simParam$addGenomes(records))
 }

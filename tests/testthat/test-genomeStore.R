@@ -288,3 +288,201 @@ test_that("PRUNE refuses populations it did not make", {
   # Nothing was pruned by the refused calls
   expect_length(s$SP$genomes(pop@geno$key, pop@geno$tag), 6L)
 })
+
+# 6. Decoding -------------------------------------------------------------------
+
+# Genotypes a population refers to, decoded from the store
+decoded = function(pop, SP, nThreads=1L){
+  SP$decodeGeno(pop@geno, pop@ploidy, nThreads)
+}
+
+test_that("DECODE founders decode to the genotypes they were given", {
+  s = storeSP()
+  pop = newPop(s$map, simParam=s$SP)
+  expect_identical(decoded(pop, s$SP), s$map@geno)
+  expect_identical(decoded(pop[c(6, 2, 2)], s$SP),
+                   lapply(s$map@geno, function(x) x[, , c(6, 2, 2), drop=FALSE]))
+  expect_identical(decoded(pop[integer()], s$SP),
+                   lapply(s$map@geno, function(x) x[, , integer(), drop=FALSE]))
+})
+
+test_that("DECODE results do not depend on the thread count", {
+  skip_if(getNumThreads() < 2)
+  s = storeSP(nInd=80)
+  pop = randCross(newPop(s$map, simParam=s$SP), nCrosses=150,
+                  simParam=s$SP)
+  expect_identical(decoded(pop, s$SP, 1L), decoded(pop, s$SP, 2L))
+})
+
+test_that("DECODE refuses genomes it cannot read", {
+  s = storeSP()
+  other = storeSP()
+  pop = newPop(s$map, simParam=s$SP)
+  expect_error(decoded(newPop(other$map, simParam=other$SP), s$SP),
+               "not made by this SimParam")
+  s$SP$pruneGenomes(pop[1])
+  expect_error(decoded(pop, s$SP), "pruneGenomes")
+  expect_identical(decoded(pop[1], s$SP),
+                   lapply(s$map@geno, function(x) x[, , 1, drop=FALSE]))
+})
+
+# 7. Equivalence of the two modes ----------------------------------------------
+
+# Runs the same seeded scenario under both modes and checks that they made
+# the same individuals: the same identifiers, pedigree, sexes, genetic
+# values and phenotypes, and genotypes that decode to the dense mode's,
+# byte for byte. scenario takes a SimParam and the founder population, and
+# returns a list of populations.
+expectSameModes = function(scenario, nInd=10, nChr=2, segSites=40,
+                           ploidy=2L, trackRec=FALSE, quadProb=0,
+                           sexes="yes_sys", seed=12101){
+  run = function(genoStorage){
+    set.seed(seed)
+    founderPop = quickHaplo(nInd=nInd, nChr=nChr, segSites=segSites,
+                            ploidy=ploidy)
+    SP = SimParam$new(founderPop, genoStorage=genoStorage)
+    SP$nThreads = 1L
+    SP$quadProb = quadProb
+    SP$setSexes(sexes)
+    if(trackRec){
+      SP$setTrackRec(TRUE)
+    }
+    SP$addTraitAD(nQtlPerChr=10, meanDD=0.2)
+    SP$setVarE(h2=0.4)
+    pops = scenario(SP, founderPop)
+    list(SP=SP, pops=pops, seed=runif(1))
+  }
+  d = run("dense")
+  f = run("founder")
+  # Both runs leave R's stream in the same place
+  expect_identical(f$seed, d$seed)
+  expect_identical(length(f$pops), length(d$pops))
+  for(i in seq_along(d$pops)){
+    pd = d$pops[[i]]
+    pf = f$pops[[i]]
+    info = paste("population", i)
+    expect_true(AlphaSimR:::.isGenomeKeys(pf@geno), info=info)
+    expect_identical(pf@id, pd@id, info=info)
+    expect_identical(pf@iid, pd@iid, info=info)
+    expect_identical(pf@mother, pd@mother, info=info)
+    expect_identical(pf@father, pd@father, info=info)
+    expect_identical(pf@sex, pd@sex, info=info)
+    expect_identical(pf@ploidy, pd@ploidy, info=info)
+    expect_identical(pf@gv, pd@gv, info=info)
+    expect_identical(pf@pheno, pd@pheno, info=info)
+    expect_identical(decoded(pf, f$SP), pd@geno, info=info)
+  }
+  expect_identical(f$SP$pedigree, d$SP$pedigree)
+  if(trackRec){
+    expect_identical(f$SP$recHist, d$SP$recHist)
+  }
+  invisible(list(dense=d, founder=f))
+}
+
+test_that("EQUIV crosses, selfing and doubled haploids", {
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=12, nProgeny=2, simParam=SP)
+    p2 = makeCross(p1, matrix(c(1, 2, 3, 24, 5, 5), ncol=2, byrow=TRUE),
+                   nProgeny=c(1, 3, 2), simParam=SP)
+    p3 = self(p2[1:3], nProgeny=2, simParam=SP)
+    p4 = makeDH(p3, nDH=c(1, 0, 2, 1, 3, 1), simParam=SP)
+    p5 = makeDH(p1[1:2], nDH=2, useFemale=FALSE, keepParents=FALSE,
+                simParam=SP)
+    p6 = selectCross(p1, nInd=10, nCrosses=5, simParam=SP)
+    p7 = makeCross2(p4, p6, cbind(c(1, 4), c(5, 2)), simParam=SP)
+    p8 = randCross2(p4, p5, nCrosses=4, simParam=SP)
+    p9 = hybridCross(p6[1:2], p4[1:3], simParam=SP)
+    list(pop, p1, p2, p3, p4, p5, p6, p7, p8, p9)
+  })
+})
+
+test_that("EQUIV several generations, merging and subsetting", {
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    out = list(pop)
+    for(gen in 1:6){
+      pop = selectCross(pop, nInd=8, nCrosses=15, simParam=SP)
+      out[[length(out)+1L]] = pop
+    }
+    out[[length(out)+1L]] = c(out[[3]][2:4], pop[c(9, 1)])
+    out
+  }, nInd=20, segSites=60)
+})
+
+test_that("EQUIV recombination tracking gives the same history", {
+  r = expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=10, simParam=SP)
+    p2 = makeDH(p1[1:3], nDH=2, simParam=SP)
+    list(pop, p1, p2, self(p2, simParam=SP))
+  }, trackRec=TRUE)
+  pd = r$dense$pops[[4]]
+  pf = r$founder$pops[[4]]
+  expect_identical(pullIbdHaplo(pf, simParam=r$founder$SP),
+                   pullIbdHaplo(pd, simParam=r$dense$SP))
+})
+
+test_that("EQUIV polyploid meiosis, reduced, doubled and merged genomes", {
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = randCross(pop, nCrosses=10, nProgeny=2, simParam=SP)
+    p2 = reduceGenome(p1[1:5], nProgeny=c(1, 2, 0, 1, 1), simParam=SP)
+    p3 = reduceGenome(p1[6:7], nProgeny=2, useFemale=FALSE,
+                      simRecomb=FALSE, simParam=SP)
+    p4 = doubleGenome(p2, simParam=SP)
+    p5 = mergeGenome(p2, p3, cbind(c(1, 5, 2), c(4, 1, 3)), simParam=SP)
+    list(pop, p1, p2, p3, p4, p5, randCross(p5, nCrosses=3, simParam=SP))
+  }, ploidy=4L, quadProb=0.4)
+})
+
+test_that("EQUIV pedigreeCross on a population of the simulation", {
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    p1 = pedigreeCross(pop,
+                       id=c("a", "b", "c", "d"),
+                       mother=c("1", "3", "a", "b"),
+                       father=c("2", "4", "b", "a"),
+                       matchID=TRUE, simParam=SP)
+    # Unmatched founders are sampled from the population, and a selfed
+    # line is built generation by generation
+    p2 = pedigreeCross(pop, id=as.character(101:106),
+                       mother=c(NA, NA, "101", "103", "104", "105"),
+                       father=c(NA, NA, "102", "103", "104", "105"),
+                       simParam=SP)
+    list(pop, p1, p2)
+  }, sexes="no")
+})
+
+# 8. Crossing in founder mode ---------------------------------------------------
+
+test_that("CROSS crossing does not copy alleles into new haplotypes", {
+  s = storeSP()
+  pop = newPop(s$map, simParam=s$SP)
+  nHap = length(storePrivate(s$SP)$.hapChunk)
+  p1 = randCross(pop, nCrosses=30, simParam=s$SP)
+  p2 = makeDH(p1, simParam=s$SP)
+  expect_identical(length(storePrivate(s$SP)$.hapChunk), nHap)
+  expect_identical(p2@geno$key, 37:66)
+})
+
+test_that("CROSS parents from another SimParam are refused", {
+  s = storeSP()
+  other = storeSP()
+  pop = newPop(other$map, simParam=other$SP)
+  newPop(s$map, simParam=s$SP)
+  expect_error(randCross(pop, nCrosses=2, simParam=s$SP),
+               "not made by this SimParam")
+})
+
+test_that("CROSS pruned populations can still be crossed", {
+  s = storeSP()
+  pop = newPop(s$map, simParam=s$SP)
+  p1 = randCross(pop, nCrosses=10, simParam=s$SP)
+  keep = p1[c(2, 5, 7)]
+  s$SP$pruneGenomes(keep)
+  expect_error(randCross(pop, nCrosses=2, simParam=s$SP), "pruneGenomes")
+  p2 = makeCross(keep, cbind(c(1, 2), c(3, 1)), simParam=s$SP)
+  expect_identical(nInd(p2), 2L)
+  expect_identical(dim(decoded(p2, s$SP)[[1]])[3], 2L)
+})

@@ -200,6 +200,10 @@ genomeHaps <- function(records) {
     .Call(`_AlphaSimR_genomeHaps`, records)
 }
 
+decodeGenomes <- function(records, ploidy, hapChunks, hapChunk, hapCol, nLoci, nThreads) {
+    .Call(`_AlphaSimR_decodeGenomes`, records, ploidy, hapChunks, hapChunk, hapCol, nLoci, nThreads)
+}
+
 getGeno <- function(geno, lociPerChr, lociLoc, nThreads) {
     .Call(`_AlphaSimR_getGeno`, geno, lociPerChr, lociLoc, nThreads)
 }
@@ -264,6 +268,10 @@ computeIbd <- function(uid, mother, father, isFounder, recHist, hap, nChr) {
     .Call(`_AlphaSimR_computeIbd`, uid, mother, father, isFounder, recHist, hap, nChr)
 }
 
+composeGenomes <- function(recHist, mother, father) {
+    .Call(`_AlphaSimR_composeGenomes`, recHist, mother, father)
+}
+
 createIbdMat <- function(ibd, chr, nLoci, ploidy, nThreads) {
     .Call(`_AlphaSimR_createIbdMat`, ibd, chr, nLoci, ploidy, nThreads)
 }
@@ -272,12 +280,24 @@ cross <- function(motherGenoList, mother, fatherGenoList, father, femaleMap, mal
     .Call(`_AlphaSimR_cross`, motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads)
 }
 
+crossHist <- function(nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads) {
+    .Call(`_AlphaSimR_crossHist`, nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads)
+}
+
 createDH2 <- function(genoList, nDH, genMap, genLen, v, p, trackRec, nThreads) {
     .Call(`_AlphaSimR_createDH2`, genoList, nDH, genMap, genLen, v, p, trackRec, nThreads)
 }
 
+createDH2Hist <- function(parPloidy, nDH, genMap, genLen, v, p, nThreads) {
+    .Call(`_AlphaSimR_createDH2Hist`, parPloidy, nDH, genMap, genLen, v, p, nThreads)
+}
+
 createReducedGenome <- function(genoList, nProgeny, genMap, genLen, v, p, trackRec, ploidy, centromere, quadProb, nThreads) {
     .Call(`_AlphaSimR_createReducedGenome`, genoList, nProgeny, genMap, genLen, v, p, trackRec, ploidy, centromere, quadProb, nThreads)
+}
+
+createReducedGenomeHist <- function(nProgeny, genMap, genLen, v, p, ploidy, centromere, quadProb, nThreads) {
+    .Call(`_AlphaSimR_createReducedGenomeHist`, nProgeny, genMap, genLen, v, p, ploidy, centromere, quadProb, nThreads)
 }
 
 #' @title Population variance

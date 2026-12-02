@@ -988,7 +988,15 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
   pheno = gv
 
   if(simParam$nTraits>=1){
-    tmp = getGvIndex(rawPop, simParam$traits, simParam$activeQtl, 
+    if(.isGenomeKeys(rawPop@geno)){
+      # Genetic values are read from genotypes, so new individuals stored
+      # by founder haplotype are decoded first
+      gvPop = rawPop
+      gvPop@geno = simParam$decodeGeno(rawPop@geno, rawPop@ploidy, nThreads)
+    }else{
+      gvPop = rawPop
+    }
+    tmp = getGvIndex(gvPop, simParam$traits, simParam$activeQtl,
                      simParam$qtlIndex, simParam$nTraits, nThreads)
 
     gv = tmp[[1]]
