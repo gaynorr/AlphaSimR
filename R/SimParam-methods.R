@@ -155,7 +155,8 @@ NULL
 #'
 #' @section Arguments:
 #' \describe{
-#'   \item{\code{lastId}}{last ID to include in pedigree}
+#'   \item{\code{lastId}}{last ID to include in pedigree, a whole number
+#'     from 0 to the current \code{SP$lastId}}
 #' }
 #'
 #' @examples

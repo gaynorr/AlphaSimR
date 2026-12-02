@@ -274,19 +274,45 @@ SimParam = R6Class(
     },
 
     resetPed =function(lastId=0L){
+      if(!is.numeric(lastId) || length(lastId)!=1L || is.na(lastId) ||
+         lastId<0 || lastId!=round(lastId)){
+        stop("lastId must be a single whole number of zero or more",
+             call.=FALSE)
+      }
+      # Stored as an integer, because new individuals' iids are counted on
+      # from it and a Pop holds its iids as integers
+      lastId = as.integer(lastId)
+      # Moving forward would leave the pedigree, whose rows are matched to
+      # iids by position, a row short for every iid skipped, and the next
+      # individuals would be recorded against the wrong iids
+      if(lastId>private$.lastId){
+        stop("lastId cannot be greater than the current lastId, ",
+             private$.lastId, call.=FALSE)
+      }
       private$.lastId = lastId
       # Kept for pedigree BLUP fits, which must not match individuals that
       # take the iids of discarded ones; see pedResets
-      private$.pedResets = c(private$.pedResets, as.integer(lastId))
-      private$.pedigree = private$.pedigree[0:lastId,,drop=FALSE]
-      if(private$.isTrackRec){
-        private$.recHist = private$.recHist[0:lastId]
+      private$.pedResets = c(private$.pedResets, lastId)
+      # The pedigree, recombination histories and haplotype records only
+      # have entries for individuals made while they were tracked, which is
+      # none at all when they are not, so each is cut back only if it
+      # reaches past lastId. Indexing a shorter one by lastId would fail,
+      # or pad it with missing values.
+      if(nrow(private$.pedigree)>lastId){
+        private$.pedigree = private$.pedigree[seq_len(lastId),,drop=FALSE]
+      }
+      if(length(private$.recHist)>lastId){
+        private$.recHist = private$.recHist[seq_len(lastId)]
       }
       # .hasHap, .isFounder and .hap are indexed by iid, so they have to be
       # cut back with the pedigree. Left in place, the next individual to
       # take a reused iid inherits the old individual's haplotype record.
-      private$.hasHap = private$.hasHap[seq_len(lastId)]
-      private$.isFounder = private$.isFounder[seq_len(lastId)]
+      if(length(private$.hasHap)>lastId){
+        private$.hasHap = private$.hasHap[seq_len(lastId)]
+      }
+      if(length(private$.isFounder)>lastId){
+        private$.isFounder = private$.isFounder[seq_len(lastId)]
+      }
       if(length(private$.hap)>lastId){
         private$.hap = private$.hap[seq_len(lastId)]
       }

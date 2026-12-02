@@ -13,6 +13,10 @@
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` estimate the variance components about 20 percent faster.
 
+## Bug fixes
+
+* `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
+
 # AlphaSimR 3.0.1
 
 * Fixed the help pages of the `SimParam` methods, which the development version of R reports for documenting arguments without a usage section.
