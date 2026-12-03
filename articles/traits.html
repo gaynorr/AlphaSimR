@@ -5,7 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Traits in AlphaSimR • AlphaSimR</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -77,9 +83,9 @@
                         <h4 data-toc-skip class="author">Chris
 Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-03</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.1/vignettes/traits.Rmd" class="external-link"><code>vignettes/traits.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/traits.Rmd" class="external-link"><code>vignettes/traits.Rmd</code></a></small>
       <div class="d-none name"><code>traits.Rmd</code></div>
     </div>
 
@@ -131,29 +137,26 @@ trait. The following traits are modeled in AlphaSimR:
 <p>The most complex trait in AlphaSimR is an <strong>ADEG</strong>
 trait, because it includes all genotypic effects. This trait is
 represented using the equation below.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>w</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mo>+</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>w</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\begin{equation}
+<p><span class="math display">\[\begin{equation}
 GV(x, w) =
 \mu_0 +
 A(x) +
 D(x) +
 E(x) +
-G(x, w)
-\end{equation}</annotation></semantics></math></p>
+G(x, w) \tag{1}
+\end{equation}\]</span></p>
 <p>The left-hand side of equation (1) consists of the following terms:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">GV</annotation></semantics></math>,
-which represents an individual’s genetic value;
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
-which represents a vector of QTL genotype dosages; and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>,
-which represents an environmental covariate. The right-hand side of the
-equation consists of a trait intercept
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math>)
-and four functions representing contributions of the genotypic effects
-in the <strong>ADEG</strong> framework. After scaling the genotypic
-effects, the intercept is chosen as the requested founder mean minus the
-mean contribution of those effects in the founder population. All traits
-in the <strong>ADEG</strong> framework can be modeled with equation (1)
-by combining the functions of assumed genotypic effects.</p>
+<span class="math inline">\(GV\)</span>, which represents an
+individual’s genetic value; <span class="math inline">\(x\)</span>,
+which represents a vector of QTL genotype dosages; and <span class="math inline">\(w\)</span>, which represents an environmental
+covariate. The right-hand side of the equation consists of a trait
+intercept (<span class="math inline">\(\mu_0\)</span>) and four
+functions representing contributions of the genotypic effects in the
+<strong>ADEG</strong> framework. After scaling the genotypic effects,
+the intercept is chosen as the requested founder mean minus the mean
+contribution of those effects in the founder population. All traits in
+the <strong>ADEG</strong> framework can be modeled with equation (1) by
+combining the functions of assumed genotypic effects.</p>
 <p>A couple of notes on common points of confusion. This vignette uses
 symbols <strong>ADEG</strong> to represent contributions from genotypic
 effects (the functions) in the trait model that is based on the
@@ -211,25 +214,24 @@ the functions presented in the following sections.</p>
 and dominance. An explanation for both is given below. This is followed
 by a table providing an example of dosage scaling in both diploid and
 autotetraploid organisms.</p>
-<p>The scaled additive genotype dosage
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>A</mi></msub><annotation encoding="application/x-tex">x_A</annotation></semantics></math>)
-is shown in equation (2). This equation linearly scales relative dosage
-to set the values for opposing homozygotes to -1 and 1.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>A</mi></msub><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>x</mi><mo>−</mo><mstyle displaystyle="false"><mfrac><mrow><mi>p</mi><mi>l</mi><mi>o</mi><mi>i</mi><mi>d</mi><mi>y</mi></mrow><mn>2</mn></mfrac></mstyle><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mstyle displaystyle="false"><mfrac><mn>2</mn><mrow><mi>p</mi><mi>l</mi><mi>o</mi><mi>i</mi><mi>d</mi><mi>y</mi></mrow></mfrac></mstyle><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\begin{equation}
+<p>The scaled additive genotype dosage (<span class="math inline">\(x_A\)</span>) is shown in equation (2). This
+equation linearly scales relative dosage to set the values for opposing
+homozygotes to -1 and 1.</p>
+<p><span class="math display">\[\begin{equation}
 x_A = \big( x - \tfrac{ploidy}{2} \big) \big( \tfrac{2}{ploidy} \big)
-\end{equation}</annotation></semantics></math></p>
-<p>The scaled dominance genotype dosage
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>D</mi></msub><annotation encoding="application/x-tex">x_D</annotation></semantics></math>)
-is shown in equation (3). This equation uses non-linear scaling to fit
-the value of the opposing homozygotes to 0 and the middlemost
-heterozygote to 1. The middlemost heterozygote is the genotype with an
-equal ratio of “0” and “1” alleles. For a diploid organism, the scaled
-dominance genotype dosage matches the classic parameterization for
-dominance. For autopolyploid organisms, the scaled dominance genotype
-dosage is consistent with digenic dominance (discussed later).</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>D</mi></msub><mo>=</mo><mi>x</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>p</mi><mi>l</mi><mi>o</mi><mi>i</mi><mi>d</mi><mi>y</mi><mo>−</mo><mi>x</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mstyle displaystyle="false"><mfrac><mn>2</mn><mrow><mi>p</mi><mi>l</mi><mi>o</mi><mi>i</mi><mi>d</mi><mi>y</mi></mrow></mfrac></mstyle><msup><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\begin{equation}
-x_D = x \big( ploidy - x \big) \big( \tfrac{2}{ploidy} \big)^2
-\end{equation}</annotation></semantics></math></p>
+\tag{2}
+\end{equation}\]</span></p>
+<p>The scaled dominance genotype dosage (<span class="math inline">\(x_D\)</span>) is shown in equation (3). This
+equation uses non-linear scaling to fit the value of the opposing
+homozygotes to 0 and the middlemost heterozygote to 1. The middlemost
+heterozygote is the genotype with an equal ratio of “0” and “1” alleles.
+For a diploid organism, the scaled dominance genotype dosage matches the
+classic parameterization for dominance. For autopolyploid organisms, the
+scaled dominance genotype dosage is consistent with digenic dominance
+(discussed later).</p>
+<p><span class="math display">\[\begin{equation}
+x_D = x \big( ploidy - x \big) \big( \tfrac{2}{ploidy} \big)^2 \tag{3}
+\end{equation}\]</span></p>
 <p>Table 1 provides an example of raw and scaled genotype dosages for a
 diploid and an autotetraploid organism. The diploid and tetraploid
 columns represent the raw genotype dosages for the respective organisms.
@@ -237,20 +239,59 @@ The additive and dominance columns represent the corresponding scaled
 genotype dosages. This table shows how the 0, 1 and 2 genotypes of a
 diploid organism are treated as being equivalent to the 0, 2 and 4
 genotypes of an autotetraploid organism.</p>
+<table class="table">
+<caption>Raw and scaled genotype dosages.</caption>
+<thead><tr class="header">
+<th align="right">Diploid</th>
+<th align="right">Tetraploid</th>
+<th align="right">Additive (<span class="math inline">\(x_A\)</span>)</th>
+<th align="right">Dominance (<span class="math inline">\(x_D\)</span>)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right"><span class="math inline">\(-1\)</span></td>
+<td align="right"><span class="math inline">\(0\)</span></td>
+</tr>
+<tr class="even">
+<td align="right"></td>
+<td align="right">1</td>
+<td align="right"><span class="math inline">\(-1/2\)</span></td>
+<td align="right"><span class="math inline">\(3/4\)</span></td>
+</tr>
+<tr class="odd">
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right"><span class="math inline">\(0\)</span></td>
+<td align="right"><span class="math inline">\(1\)</span></td>
+</tr>
+<tr class="even">
+<td align="right"></td>
+<td align="right">3</td>
+<td align="right"><span class="math inline">\(1/2\)</span></td>
+<td align="right"><span class="math inline">\(3/4\)</span></td>
+</tr>
+<tr class="odd">
+<td align="right">2</td>
+<td align="right">4</td>
+<td align="right"><span class="math inline">\(1\)</span></td>
+<td align="right"><span class="math inline">\(0\)</span></td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="additive-effects">Additive Effects<a class="anchor" aria-label="anchor" href="#additive-effects"></a>
 </h2>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo>∑</mo><mi>a</mi><msub><mi>x</mi><mi>A</mi></msub></mrow><annotation encoding="application/x-tex">\begin{equation}
-A(x) = \sum a x_A
-\end{equation}</annotation></semantics></math></p>
+<p><span class="math display">\[\begin{equation}
+A(x) = \sum a x_A \tag{4}
+\end{equation}\]</span></p>
 <p>The function for additive effects is given above in equation (4). The
 right-hand side is a summation over all QTL for the product of the
-additive effect
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>)
-and the scaled additive dosage
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>A</mi></msub><annotation encoding="application/x-tex">x_A</annotation></semantics></math>).
-This equation is equivalent to parameterizations in classic quantitative
+additive effect (<span class="math inline">\(a\)</span>) and the scaled
+additive dosage (<span class="math inline">\(x_A\)</span>). This
+equation is equivalent to parameterizations in classic quantitative
 trait models. The only unique aspect of additive effects in AlphaSimR is
 the sampling of those effects.</p>
 <p>Additive effects are sampled in two stages. The first stage involves
@@ -297,30 +338,24 @@ acceptable values.</p>
 <div class="section level2">
 <h2 id="dominance-effects">Dominance Effects<a class="anchor" aria-label="anchor" href="#dominance-effects"></a>
 </h2>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo>∑</mo><mi>d</mi><msub><mi>x</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">\begin{equation}
-D(x) = \sum d x_D
-\end{equation}</annotation></semantics></math></p>
+<p><span class="math display">\[\begin{equation}
+D(x) = \sum d x_D \tag{5}
+\end{equation}\]</span></p>
 <p>The function for dominance effects is given above in equation (5).
 The right-hand side of the equation is a summation over all QTL for the
-product of the dominance effect
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>)
-and the scaled dominance dosage
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>D</mi></msub><annotation encoding="application/x-tex">x_D</annotation></semantics></math>).
-This equation is equivalent to the parameterization of dominance in
-classic quantitative trait models for diploid organisms. As with the
-additive effects, the method for sampling dominance effects in AlphaSimR
-requires special attention.</p>
+product of the dominance effect (<span class="math inline">\(d\)</span>)
+and the scaled dominance dosage (<span class="math inline">\(x_D\)</span>). This equation is equivalent to the
+parameterization of dominance in classic quantitative trait models for
+diploid organisms. As with the additive effects, the method for sampling
+dominance effects in AlphaSimR requires special attention.</p>
 <p>Dominance effects are calculated in AlphaSimR using the concept of
 dominance degrees. The formula for this calculation is given below in
-equation (6). The equation shows that the dominance effect
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>)
-at a locus is the dominance degree
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>)
-at that locus times the absolute value of its additive effect
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>).</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mi>δ</mi><mrow><mo stretchy="true" form="prefix">|</mo><mi>a</mi><mo stretchy="true" form="postfix">|</mo></mrow></mrow><annotation encoding="application/x-tex">\begin{equation}
-d = \delta \left| a \right|
-\end{equation}</annotation></semantics></math></p>
+equation (6). The equation shows that the dominance effect (<span class="math inline">\(d\)</span>) at a locus is the dominance degree
+(<span class="math inline">\(\delta\)</span>) at that locus times the
+absolute value of its additive effect (<span class="math inline">\(a\)</span>).</p>
+<p><span class="math display">\[\begin{equation}
+d = \delta \left| a \right| \tag{6}
+\end{equation}\]</span></p>
 <p>The rationale behind using dominance degrees is their intuitive
 biological interpretation in diploid organisms <span class="citation">(Falconer and Mackay 1996)</span>. For example, a
 dominance degree of 0 represents no dominance and an additive model. A
@@ -371,25 +406,57 @@ heterozygous genotype with the highest value. The heterozygous genotype
 with the highest value is better than the best homozygote, so a
 dominance degree of 1 actually represents over-dominance in an
 autotetraploid.</p>
+<table class="table">
+<caption>Example genetic values (<span class="math inline">\(a=1\)</span>, <span class="math inline">\(d=1\)</span>).</caption>
+<thead><tr class="header">
+<th align="right">Diploid Dosage</th>
+<th align="right">Tetraploid Dosage</th>
+<th align="right">Genetic Value</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right"><span class="math inline">\(-1\)</span></td>
+</tr>
+<tr class="even">
+<td align="right"></td>
+<td align="right">1</td>
+<td align="right"><span class="math inline">\(1/4\)</span></td>
+</tr>
+<tr class="odd">
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right"><span class="math inline">\(1\)</span></td>
+</tr>
+<tr class="even">
+<td align="right"></td>
+<td align="right">3</td>
+<td align="right"><span class="math inline">\(5/4\)</span></td>
+</tr>
+<tr class="odd">
+<td align="right">2</td>
+<td align="right">4</td>
+<td align="right"><span class="math inline">\(1\)</span></td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="epistatic-effects">Epistatic Effects<a class="anchor" aria-label="anchor" href="#epistatic-effects"></a>
 </h2>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo>∑</mo><mi>e</mi><msub><mi>x</mi><msub><mi>A</mi><mn>1</mn></msub></msub><msub><mi>x</mi><msub><mi>A</mi><mn>2</mn></msub></msub></mrow><annotation encoding="application/x-tex">\begin{equation}
-E(x) = \sum e x_{A_1} x_{A_2}
-\end{equation}</annotation></semantics></math></p>
+<p><span class="math display">\[\begin{equation}
+E(x) = \sum e x_{A_1} x_{A_2} \tag{7}
+\end{equation}\]</span></p>
 <p>The function for epistatic effects is given above in equation (7).
 The summation in the right-hand side is over pairs of QTL, because
 AlphaSimR uses a simplified model of epistasis that restricts epistatic
 interactions to pairs of loci. Each QTL must be present in one and only
 one pair, so the number of pairs is equal to half the number of QTL. The
 remaining elements in the right-hand side of equation (7) are epistatic
-effects
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>),
-the scaled additive dosage for the first locus in a pair
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><msub><mi>A</mi><mn>1</mn></msub></msub><annotation encoding="application/x-tex">x_{A_1}</annotation></semantics></math>)
-and the scaled additive dosage for the second locus in a pair
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><msub><mi>A</mi><mn>2</mn></msub></msub><annotation encoding="application/x-tex">x_{A_2}</annotation></semantics></math>).</p>
+effects (<span class="math inline">\(e\)</span>), the scaled additive
+dosage for the first locus in a pair (<span class="math inline">\(x_{A_1}\)</span>) and the scaled additive dosage
+for the second locus in a pair (<span class="math inline">\(x_{A_2}\)</span>).</p>
 <p>The epistatic model in equation (7) is somewhat constrained. The
 model only allows epistasis between pairs of loci and it only models
 additive-by-additive epistasis. The motivation behind using this
@@ -419,26 +486,18 @@ additive-by-additive epistatic variance.</p>
 <div class="section level2">
 <h2 id="genotype-by-environment-effects">Genotype-by-Environment Effects<a class="anchor" aria-label="anchor" href="#genotype-by-environment-effects"></a>
 </h2>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>w</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>w</mi><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\begin{equation}
-G(x, w) = w b(x)
-\end{equation}</annotation></semantics></math></p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>μ</mi><mi>G</mi></msub><mo>+</mo><mo>∑</mo><mi>g</mi><msub><mi>x</mi><mi>A</mi></msub></mrow><annotation encoding="application/x-tex">\begin{equation}
-b(x) = \mu_G + \sum g x_A
-\end{equation}</annotation></semantics></math></p>
+<p><span class="math display">\[\begin{equation}
+G(x, w) = w b(x) \tag{8}
+\end{equation}\]</span></p>
+<p><span class="math display">\[\begin{equation}
+b(x) = \mu_G + \sum g x_A \tag{9}
+\end{equation}\]</span></p>
 <p>The function for genotype-by-environment effects is given above in
 equations (8) and (9). The right-hand side of equation (8) contains two
-parts: an environmental covariate
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>)
-and a genotype specific slope
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">b(x)</annotation></semantics></math>).
-The formula for the genotype specific slope is shown in equation (9).
-The right-hand side of this equation includes an intercept value
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>G</mi></msub><annotation encoding="application/x-tex">\mu_G</annotation></semantics></math>)
-and a summation over all QTL for the product of a
-genotype-by-environment effect
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>)
-and the scaled additive dosage
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>A</mi></msub><annotation encoding="application/x-tex">x_A</annotation></semantics></math>).</p>
+parts: an environmental covariate (<span class="math inline">\(w\)</span>) and a genotype specific slope (<span class="math inline">\(b(x)\)</span>). The formula for the genotype
+specific slope is shown in equation (9). The right-hand side of this
+equation includes an intercept value (<span class="math inline">\(\mu_G\)</span>) and a summation over all QTL for
+the product of a genotype-by-environment effect (<span class="math inline">\(g\)</span>) and the scaled additive dosage (<span class="math inline">\(x_A\)</span>).</p>
 <p>The following paragraphs explain how the above equations model
 genotype-by-environment interactions. Initially, the explanation will
 cover a case where a population has genotype-by-environment interaction
@@ -450,8 +509,7 @@ is given in the next section.</p>
 are sampled is needed. This is because it is much easier to understand
 how the formulas come together to model genotype-by-environment
 interactions when it is understood what variables represent.</p>
-<p>The environmental covariate
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>)
+<p>The environmental covariate (<span class="math inline">\(w\)</span>)
 in equation (8) represents an environmental component of the
 genotype-by-environment interaction. The value of the environmental
 covariate is randomly sampled from a standard normal distribution. By
@@ -464,17 +522,14 @@ zero.</p>
 component of the genotype-by-environment interaction. The astute reader
 will notice that this equation is very similar to the equation for an
 additive trait. Indeed, the genotype specific slope is really just an
-additive trait. The term
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>G</mi></msub><annotation encoding="application/x-tex">\mu_G</annotation></semantics></math>
-serves a similar role to the trait intercept
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math>
-in equation (1) and the summation on the right-hand side of equation (9)
-is similar to the function for additive effects in equation (4). Also
-like an additive trait, effects for the genotype specific slope are
-scaled to achieve a specific mean and variance in the founder
-population. In this case, the mean is set to zero and the variance is
-set to the user specified genotype-by-environment interaction
-variance.</p>
+additive trait. The term <span class="math inline">\(\mu_G\)</span>
+serves a similar role to the trait intercept <span class="math inline">\(\mu_0\)</span> in equation (1) and the summation
+on the right-hand side of equation (9) is similar to the function for
+additive effects in equation (4). Also like an additive trait, effects
+for the genotype specific slope are scaled to achieve a specific mean
+and variance in the founder population. In this case, the mean is set to
+zero and the variance is set to the user specified
+genotype-by-environment interaction variance.</p>
 <p>To understand how the environmental covariate and the genotype
 specific slope model genotype-by-environment interactions it helps to
 review the properties of these variables. The environmental covariate is
@@ -485,35 +540,22 @@ genotype-by-environment variance. This means that equation (8) is just
 the product of two random variables. These random variables are
 independent, so the formula for the variance of this product is given in
 the equation below <span class="citation">(Goodman 1960)</span>.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">[</mo><mi>w</mi><msup><mo stretchy="false" form="postfix">]</mo><mn>2</mn></msup><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mo stretchy="false" form="postfix">)</mo><mi>E</mi><mo stretchy="false" form="prefix">[</mo><mi>b</mi><msup><mo stretchy="false" form="postfix">]</mo><mn>2</mn></msup><mo>+</mo><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mo stretchy="false" form="postfix">)</mo><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\begin{equation}
-Var(w b) = E[w]^2 Var(b) + Var(w) E[b]^2 + Var(w) Var(b)
-\end{equation}</annotation></semantics></math></p>
-<p>Equation (10) above gives the variance for the product of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-in equation (8). The term
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Var()</annotation></semantics></math>
-indicates the variance of a variable and the term
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">[</mo><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">E[]</annotation></semantics></math>
-indicates the expectation (mean) of a variable. In the founder
-population, the expectations for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-are zero, so the first two terms in the right-hand side of the equation
-drop out. Equation (10) reduces to the product of the two variances. The
-variance of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
-is one and the variance of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-equals the genotype-by-environment interaction variance, so the variance
-in equation (8) equals the genotype-by-environment interaction variance
-and is equivalent to the variance in the genotype specific slopes. It
-must be repeated that the above description is limited to the founder
-population. This is an important point, because the mean and variance
-for genotype specific slope can and will be different in other
-populations since it is under genetic control.</p>
+<p><span class="math display">\[\begin{equation}
+Var(w b) = E[w]^2 Var(b) + Var(w) E[b]^2 + Var(w) Var(b) \tag{10}
+\end{equation}\]</span></p>
+<p>Equation (10) above gives the variance for the product of <span class="math inline">\(w\)</span> and <span class="math inline">\(b\)</span> in equation (8). The term <span class="math inline">\(Var()\)</span> indicates the variance of a
+variable and the term <span class="math inline">\(E[]\)</span> indicates
+the expectation (mean) of a variable. In the founder population, the
+expectations for <span class="math inline">\(w\)</span> and <span class="math inline">\(b\)</span> are zero, so the first two terms in the
+right-hand side of the equation drop out. Equation (10) reduces to the
+product of the two variances. The variance of <span class="math inline">\(w\)</span> is one and the variance of <span class="math inline">\(b\)</span> equals the genotype-by-environment
+interaction variance, so the variance in equation (8) equals the
+genotype-by-environment interaction variance and is equivalent to the
+variance in the genotype specific slopes. It must be repeated that the
+above description is limited to the founder population. This is an
+important point, because the mean and variance for genotype specific
+slope can and will be different in other populations since it is under
+genetic control.</p>
 <div class="section level3">
 <h3 id="adding-environmental-variance">Adding Environmental Variance<a class="anchor" aria-label="anchor" href="#adding-environmental-variance"></a>
 </h3>
@@ -522,27 +564,22 @@ to model a founder population with a non-zero environmental variance.
 All of the above equations remain relevant under the altered model and
 only the sampling distributions of the effects in the equations are
 changed. Specifically, the variance of the environmental covariate is
-set to the environmental variance
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>E</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_E^2</annotation></semantics></math>)
-and the genotype specific slope is set to a different mean and variance.
-The mean of the genotype specific slope is set to one and the variance
-is set to the genotype-by-environment interaction variance divided by
-the environmental variance
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle displaystyle="false"><mfrac><msubsup><mi>σ</mi><mrow><mi>G</mi><mi>E</mi></mrow><mn>2</mn></msubsup><msubsup><mi>σ</mi><mi>E</mi><mn>2</mn></msubsup></mfrac></mstyle><annotation encoding="application/x-tex">\tfrac{\sigma_{GE}^2}{\sigma_E^2}</annotation></semantics></math>).</p>
+set to the environmental variance (<span class="math inline">\(\sigma_E^2\)</span>) and the genotype specific
+slope is set to a different mean and variance. The mean of the genotype
+specific slope is set to one and the variance is set to the
+genotype-by-environment interaction variance divided by the
+environmental variance (<span class="math inline">\(\tfrac{\sigma_{GE}^2}{\sigma_E^2}\)</span>).</p>
 <p>The logic behind these modifications becomes clear with an
 examination of equation (10). The right-hand side of equation (10)
 contains three terms. The first term equals zero, because the
-environmental covariate has a mean of zero (<em>i.e.</em>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">[</mo><mi>w</mi><mo stretchy="false" form="postfix">]</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">E[w] = 0</annotation></semantics></math>).
-The second term equals the environmental variance, because the mean for
-genotype specific slope equals one and the variance of the environmental
-covariate equals the environmental variance (<em>i.e.</em>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">[</mo><mi>b</mi><mo stretchy="false" form="postfix">]</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">E[b] = 1</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msubsup><mi>σ</mi><mi>E</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">Var(w) = \sigma_E^2</annotation></semantics></math>).
-Finally, the value of the last term equals the genotype-by-environment
-interaction variance (<em>i.e.</em>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mo stretchy="false" form="postfix">)</mo><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msubsup><mi>σ</mi><mi>E</mi><mn>2</mn></msubsup><mstyle displaystyle="false"><mfrac><msubsup><mi>σ</mi><mrow><mi>G</mi><mi>E</mi></mrow><mn>2</mn></msubsup><msubsup><mi>σ</mi><mi>E</mi><mn>2</mn></msubsup></mfrac></mstyle><mo>=</mo><msubsup><mi>σ</mi><mrow><mi>G</mi><mi>E</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">Var(w) Var(b) = \sigma_E^2 \tfrac{\sigma_{GE}^2}{\sigma_E^2} = \sigma_{GE}^2</annotation></semantics></math>).</p>
+environmental covariate has a mean of zero (<em>i.e.</em> <span class="math inline">\(E[w] = 0\)</span>). The second term equals the
+environmental variance, because the mean for genotype specific slope
+equals one and the variance of the environmental covariate equals the
+environmental variance (<em>i.e.</em> <span class="math inline">\(E[b] =
+1\)</span> and <span class="math inline">\(Var(w) =
+\sigma_E^2\)</span>). Finally, the value of the last term equals the
+genotype-by-environment interaction variance (<em>i.e.</em> <span class="math inline">\(Var(w) Var(b) = \sigma_E^2
+\tfrac{\sigma_{GE}^2}{\sigma_E^2} = \sigma_{GE}^2\)</span>).</p>
 <p>An examination of equation (10) also shows how both the environmental
 and genotype-by-environment interaction variances are population
 specific parameters that are under genetic control. For example, a
@@ -587,22 +624,19 @@ matching those measured by Finlay-Wilkinson regression.</p>
 <p>AlphaSimR users do not directly observe nor set the value of the
 environmental covariate. Instead, they indirectly set its value by
 providing a randomly sampled p-value for each environment. AlphaSimR
-then uses this p-value to calculate the appropriate value of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
-for any level of environmental variance. Users should note that p-values
-follow a uniform distribution over the range of zero to one, so it is
-recommended that users randomly generate p-values using R’s built-in
-<code>runif</code> function. A p-value of 0.5 corresponds to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+then uses this p-value to calculate the appropriate value of <span class="math inline">\(w\)</span> for any level of environmental
+variance. Users should note that p-values follow a uniform distribution
+over the range of zero to one, so it is recommended that users randomly
+generate p-values using R’s built-in <code>runif</code> function. A
+p-value of 0.5 corresponds to <span class="math inline">\(w\)</span>
 equaling zero and is equivalent to the target environment. If the user
 does not supply a p-value, AlphaSimR will sample one at random.</p>
 <p>Genetic values and genetic variances reported by AlphaSimR are always
 for the target environment. Since the target environment corresponds to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
-equaling zero, equation (8) is effectively ignored in these
-calculations. Only the values for phenotypes and phenotypic variance
-ever reflect a contribution from genotype-by-environment
-interaction.</p>
+<span class="math inline">\(w\)</span> equaling zero, equation (8) is
+effectively ignored in these calculations. Only the values for
+phenotypes and phenotypic variance ever reflect a contribution from
+genotype-by-environment interaction.</p>
 </div>
 </div>
 <div class="section level2">

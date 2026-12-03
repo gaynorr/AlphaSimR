@@ -5,7 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Genomic Selection in AlphaSimR • AlphaSimR</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -77,9 +83,9 @@
                         <h4 data-toc-skip class="author">Chris
 Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-03</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.1/vignettes/GenomicSelection.Rmd" class="external-link"><code>vignettes/GenomicSelection.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/GenomicSelection.Rmd" class="external-link"><code>vignettes/GenomicSelection.Rmd</code></a></small>
       <div class="d-none name"><code>GenomicSelection.Rmd</code></div>
     </div>
 
@@ -711,9 +717,9 @@ to be combined in an index.</p>
 average effect does. By default <code>setEBV</code> uses the frequencies
 implied by the fitted model, which are those of the training population.
 The <code>targetPop</code> argument overrides this, recomputing the
-average effects
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mi>a</mi><mo>+</mo><mi>d</mi><mo stretchy="false" form="prefix">(</mo><mi>q</mi><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\alpha = a + d(q - p)</annotation></semantics></math><span class="citation">(Falconer and Mackay 1996)</span> at the allele
-frequencies of the population you supply:</p>
+average effects <span class="math inline">\(\alpha = a + d(q -
+p)\)</span> <span class="citation">(Falconer and Mackay 1996)</span> at
+the allele frequencies of the population you supply:</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">candidates</span> <span class="op">=</span> <span class="fu"><a href="../reference/setEBV.html">setEBV</a></span><span class="op">(</span><span class="va">candidates</span>, <span class="va">ans</span>, value <span class="op">=</span> <span class="st">"bv"</span>, targetPop <span class="op">=</span> <span class="va">candidates</span>,</span>
 <span>                    append <span class="op">=</span> <span class="cn">TRUE</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span>
@@ -802,21 +808,14 @@ a training population outgrows the machine.</p>
 </h2>
 <p>This section is the background to the choices above, and can be
 skipped.</p>
-<p>All of these models are ridge regressions on marker genotypes,
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mi>X</mi><mi>β</mi><mo>+</mo><mi>M</mi><mi>u</mi><mo>+</mo><mi>e</mi></mrow><annotation encoding="application/x-tex">y = X\beta + Mu + e</annotation></semantics></math>
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-holds the marker covariates, the marker effects
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>u</mi><annotation encoding="application/x-tex">u</annotation></semantics></math>
-are treated as random with a common variance
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>u</mi></msub><annotation encoding="application/x-tex">V_u</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
-holds the fixed effects discussed in the next section. The shrinkage
-applied to the marker effects is set by the ratio
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>e</mi></msub><mi>/</mi><msub><mi>V</mi><mi>u</mi></msub></mrow><annotation encoding="application/x-tex">V_e / V_u</annotation></semantics></math>,
-so the variance components have to be estimated before the effects can
-be.</p>
+<p>All of these models are ridge regressions on marker genotypes, <span class="math display">\[y = X\beta + Mu + e\]</span> where <span class="math inline">\(M\)</span> holds the marker covariates, the marker
+effects <span class="math inline">\(u\)</span> are treated as random
+with a common variance <span class="math inline">\(V_u\)</span>, and
+<span class="math inline">\(\beta\)</span> holds the fixed effects
+discussed in the next section. The shrinkage applied to the marker
+effects is set by the ratio <span class="math inline">\(V_e /
+V_u\)</span>, so the variance components have to be estimated before the
+effects can be.</p>
 <p>Markers are coded on the same scale <code>AlphaSimR</code> uses for
 trait effects: for a diploid, the additive covariate takes the values
 -1, 0 and 1 for the three genotypes, and the dominance covariate takes
@@ -1028,11 +1027,9 @@ that shifts the mean of every record taken in that environment, with the
 environment drawn by the <code>p</code> argument of
 <code>setPheno</code>. Records from a first-year trial and a second-year
 trial are then on genuinely different scales. Pooling them without a
-label leaves that difference in the residual, where it inflates
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>e</mi></msub><annotation encoding="application/x-tex">V_e</annotation></semantics></math>,
-shrinks the marker effects too hard and lowers accuracy. Labeling each
-trial with its own <code>fixEff</code> lets the model absorb the
-shift:</p>
+label leaves that difference in the residual, where it inflates <span class="math inline">\(V_e\)</span>, shrinks the marker effects too hard
+and lowers accuracy. Labeling each trial with its own
+<code>fixEff</code> lets the model absorb the shift:</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Each trial phenotyped in its own environment, and labeled as such</span></span>
 <span><span class="va">PYT</span> <span class="op">=</span> <span class="fu"><a href="../reference/setPheno.html">setPheno</a></span><span class="op">(</span><span class="va">PYT</span>, reps <span class="op">=</span> <span class="va">repPYT</span>, p <span class="op">=</span> <span class="va">pYear</span>, fixEff <span class="op">=</span> <span class="va">year</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span>

@@ -69,7 +69,7 @@ pop = newPop(founderPop, simParam = SP)
 
 Both traits were scaled to the same additive variance, but the variance
 is spread over the loci very differently. The genic variance a locus
-contributes is $`2p(1-p)a^2`$ for a diploid, so the share contributed by
+contributes is \\2p(1-p)a^2\\ for a diploid, so the share contributed by
 the largest loci can be calculated directly:
 
 ``` r
@@ -461,8 +461,8 @@ table(counts)
 ```
 
 The mean count is above 2 because the genetic values vary on the log
-scale: with a mean of 0 and a variance of 1, the average of $`2e^{x}`$
-is $`2e^{1/2} \approx 3.3`$. For the same reason the counts are far more
+scale: with a mean of 0 and a variance of 1, the average of \\2e^{x}\\
+is \\2e^{1/2} \approx 3.3\\. For the same reason the counts are far more
 variable than Poisson counts with a single mean, which is the
 overdispersion seen in real count data. A smaller genetic variance on
 the log scale gives counts closer to Poisson.

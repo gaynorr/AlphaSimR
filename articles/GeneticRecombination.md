@@ -118,25 +118,21 @@ typically suppressed near centromeres and elevated near telomeres.
 stores is in Morgans.
 
 The quantity that is actually observed in a mapping experiment is the
-**recombination fraction** $`r`$, the probability that two loci are
-separated in a gamete. Map distance $`d`$ and recombination fraction are
+**recombination fraction** \\r\\, the probability that two loci are
+separated in a gamete. Map distance \\d\\ and recombination fraction are
 not the same thing, because an even number of crossovers between two
 loci leaves them in the parental configuration and is invisible. A
 **mapping function** converts between the two. If crossovers occur
 independently as a Poisson process, then
 
-``` math
-r = \frac{1 - e^{-2d}}{2}
-```
+\\r = \frac{1 - e^{-2d}}{2}\\
 
 which is Haldane’s mapping function (Haldane 1919). Haldane’s function
 assumes no crossover interference, and real chromosomes show
 interference: the occurrence of one crossover suppresses others nearby.
 Kosambi’s mapping function (Kosambi 1943)
 
-``` math
-r = \frac{1}{2}\tanh(2d)
-```
+\\r = \frac{1}{2}\tanh(2d)\\
 
 builds in a moderate amount of interference and generally fits observed
 data better. These functions matter here because they describe the
@@ -191,7 +187,7 @@ SP$maleGenLen
 ## Recombination models
 
 Everything in this section concerns a single chromosome of total genetic
-length $`L`$ Morgans. `AlphaSimR` simulates each chromosome
+length \\L\\ Morgans. `AlphaSimR` simulates each chromosome
 independently, which is exactly the independent assortment described
 earlier, and it does so in parallel when OpenMP is available. The
 individuals being made are split into blocks whose number depends only
@@ -209,7 +205,7 @@ The thinning step is what connects the chiasma process to the crossover
 process. Because a gamete sees only half the chiasmata, a chiasma rate
 of two per Morgan is required to give the one crossover per Morgan that
 defines the Morgan. Every model below therefore places chiasmata at rate
-$`2`$ per Morgan; the difference between them is entirely in how those
+\\2\\ per Morgan; the difference between them is entirely in how those
 chiasmata are spaced.
 
 Three models are available, and all three are controlled through two
@@ -221,7 +217,7 @@ proportion of crossovers arising from a non-interfering pathway.
 The simplest model treats chiasmata as a homogeneous Poisson process,
 the simplest member of the count-location family of recombination models
 (Risch and Lange 1979). The number of chiasmata on the chromosome is
-drawn from a Poisson distribution with mean $`2L`$, and each is placed
+drawn from a Poisson distribution with mean \\2L\\, and each is placed
 at a position drawn uniformly along the map. There is no interference:
 the position of one chiasma tells you nothing about the position of any
 other. The resulting crossover process is exactly the one underlying
@@ -238,18 +234,18 @@ Interference is easier to model in terms of the *spacing* between
 chiasmata than in terms of their positions. The gamma model, introduced
 for this purpose by McPeek and Speed (1995), treats chiasmata along a
 chromosome as a stationary renewal process whose inter-arrival distances
-follow a gamma distribution with shape $`v`$ and rate $`2v`$. The mean
-spacing is then $`1/2`$ Morgan, giving the required chiasma rate of two
+follow a gamma distribution with shape \\v\\ and rate \\2v\\. The mean
+spacing is then \\1/2\\ Morgan, giving the required chiasma rate of two
 per Morgan, and the shape parameter alone controls interference.
 
-When $`v = 1`$ the gamma distribution is exponential, the renewal
+When \\v = 1\\ the gamma distribution is exponential, the renewal
 process is Poisson, and the model reduces to the count-location model
-with no interference. As $`v`$ increases the spacing distribution
+with no interference. As \\v\\ increases the spacing distribution
 concentrates around its mean, short gaps become rare, and interference
-strengthens. The `AlphaSimR` default is $`v = 2.6`$, which is the value
+strengthens. The `AlphaSimR` default is \\v = 2.6\\, which is the value
 that makes the resulting map function closely approximate Kosambi’s. The
 map function of a stationary renewal process follows from the
-distribution of its spacings (Zhao and Speed 1996), and with $`v = 2.6`$
+distribution of its spacings (Zhao and Speed 1996), and with \\v = 2.6\\
 it stays within 0.001 of Kosambi’s function at every distance.
 
 ``` r
@@ -269,7 +265,7 @@ larger (Cox 1962). The usual remedy is to burn in from several Morgans
 upstream and discard everything before position zero, which costs twenty
 or so wasted random deviates per chromosome. `AlphaSimR` instead samples
 the equilibrium directly. The interval covering position zero is drawn
-from a $`\mathrm{Gamma}(v + 1, \text{scale})`$ distribution, which is
+from a \\\mathrm{Gamma}(v + 1, \text{scale})\\ distribution, which is
 exactly the length-biased version of the spacing distribution, and
 position zero is placed uniformly within it. Splitting that interval at
 the uniform point gives the forward and backward recurrence times
@@ -284,17 +280,17 @@ The dominant pathway is subject to interference; a second, minor pathway
 is not. The gamma sprinkling model, sometimes called the two-pathway
 model, accommodates this by combining the two processes.
 
-A proportion $`p`$ of crossovers is assigned to the non-interfering
+A proportion \\p\\ of crossovers is assigned to the non-interfering
 pathway. Interfering chiasmata are drawn from a gamma renewal process
-whose spacings have shape $`v`$ and gamma rate parameter $`2v(1-p)`$.
-That gives a mean spacing of $`1/(2(1-p))`$ Morgans, and so an arrival
-rate of $`2(1-p)`$ chiasmata per Morgan. Non-interfering chiasmata
-arrive as a Poisson process at $`2p`$ per Morgan; because a Poisson
+whose spacings have shape \\v\\ and gamma rate parameter \\2v(1-p)\\.
+That gives a mean spacing of \\1/(2(1-p))\\ Morgans, and so an arrival
+rate of \\2(1-p)\\ chiasmata per Morgan. Non-interfering chiasmata
+arrive as a Poisson process at \\2p\\ per Morgan; because a Poisson
 process is memoryless it needs no stationary start. The two sets of
 positions are merged and sorted, and the total rate is again two per
 Morgan.
 
-Setting $`p = 0`$ recovers the pure gamma model, and setting $`p = 1`$
+Setting \\p = 0\\ recovers the pure gamma model, and setting \\p = 1\\
 recovers the count-location model, so the three models form a single
 family. To use the sprinkling model, set `p` to a value between zero and
 one.

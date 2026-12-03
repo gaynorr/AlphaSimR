@@ -5,7 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Pedigree BLUP in AlphaSimR • AlphaSimR</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -77,9 +83,9 @@
                         <h4 data-toc-skip class="author">Chris
 Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-03</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.1/vignettes/articles/PedigreeBLUP.Rmd" class="external-link"><code>vignettes/articles/PedigreeBLUP.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/articles/PedigreeBLUP.Rmd" class="external-link"><code>vignettes/articles/PedigreeBLUP.Rmd</code></a></small>
       <div class="d-none name"><code>PedigreeBLUP.Rmd</code></div>
     </div>
 
@@ -126,13 +132,11 @@ simulation is missing the relationships among its first individuals.</p>
 <h2 id="relationships-from-a-pedigree">Relationships from a pedigree<a class="anchor" aria-label="anchor" href="#relationships-from-a-pedigree"></a>
 </h2>
 <p>The relationships a pedigree implies are summarized by the numerator
-relationship matrix
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>,
-whose off-diagonal elements are twice the kinship between two
-individuals and whose diagonal is one plus the individual’s inbreeding
-coefficient for a diploid. <code>pedigreeA</code> calculates it for a
-population, and <code>pedigreeInbreeding</code> the inbreeding
-coefficients alone.</p>
+relationship matrix <span class="math inline">\(A\)</span>, whose
+off-diagonal elements are twice the kinship between two individuals and
+whose diagonal is one plus the individual’s inbreeding coefficient for a
+diploid. <code>pedigreeA</code> calculates it for a population, and
+<code>pedigreeInbreeding</code> the inbreeding coefficients alone.</p>
 <p>The small pedigree below has two full sibs, a half sib of them, a
 selfed individual and a doubled haploid, all descended from the four
 founders.</p>
@@ -202,11 +206,9 @@ exactly as that parent is.</p>
 <p>Founders made by <code>runMacs</code> or <code>quickHaplo</code> with
 <code>inbred = TRUE</code> are taken to be fully inbred rather than
 outbred. For polyploids, inheritance is taken to be autopolyploid
-without double reduction, and the diagonal is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>v</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>F</mi></mrow><annotation encoding="application/x-tex">1 + (v - 1)F</annotation></semantics></math>
-for ploidy
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math><span class="citation">(Kerr et al. 2012)</span>. The details are on the
-help page of <code>pedigreeA</code>.</p>
+without double reduction, and the diagonal is <span class="math inline">\(1 + (v - 1)F\)</span> for ploidy <span class="math inline">\(v\)</span> <span class="citation">(Kerr et al.
+2012)</span>. The details are on the help page of
+<code>pedigreeA</code>.</p>
 <p>The calculation uses the method of <span class="citation">Colleau
 (2002)</span>, which never forms the relationship matrix of the whole
 pedigree, so it stays fast in long simulations. <code>pedigreeA</code>
@@ -216,25 +218,15 @@ number of individuals asked for.</p>
 <div class="section level2">
 <h2 id="fitting-the-model">Fitting the model<a class="anchor" aria-label="anchor" href="#fitting-the-model"></a>
 </h2>
-<p>The model is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mi>X</mi><mi>b</mi><mo>+</mo><mi>Z</mi><mi>u</mi><mo>+</mo><mi>e</mi></mrow><annotation encoding="application/x-tex">y = Xb + Zu + e</annotation></semantics></math>,
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-holds the fixed effects,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>u</mi><annotation encoding="application/x-tex">u</annotation></semantics></math>
-the breeding values with covariance
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">A\sigma^2_u</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
-the errors. <code>pedBLUP</code> builds the mixed model equations from
-the inverse of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>,
-which is sparse <span class="citation">(Henderson 1976)</span>, and
-solves them with a sparse Cholesky factorization. Unless they are held
-fixed with <code>estVarComp = FALSE</code>, the variance components are
-estimated by restricted maximum likelihood (REML), using the
-derivative-free approach of <span class="citation">Graser et al.
-(1987)</span> and <span class="citation">Meyer (1989)</span>.</p>
+<p>The model is <span class="math inline">\(y = Xb + Zu + e\)</span>,
+where <span class="math inline">\(b\)</span> holds the fixed effects,
+<span class="math inline">\(u\)</span> the breeding values with
+covariance <span class="math inline">\(A\sigma^2_u\)</span>, and <span class="math inline">\(e\)</span> the errors. <code>pedBLUP</code> builds
+the mixed model equations from the inverse of <span class="math inline">\(A\)</span>, which is sparse <span class="citation">(Henderson 1976)</span>, and solves them with a sparse
+Cholesky factorization. Unless they are held fixed with
+<code>estVarComp = FALSE</code>, the variance components are estimated
+by restricted maximum likelihood (REML), using the derivative-free
+approach of <span class="citation">Graser et al. (1987)</span> and <span class="citation">Meyer (1989)</span>.</p>
 <p>The example simulates four generations of random mating in 40
 full-sib families of five, and uses every phenotyped individual to train
 the model. A fifth generation, made from the fourth, is the set of

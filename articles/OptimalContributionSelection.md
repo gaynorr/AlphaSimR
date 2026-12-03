@@ -28,23 +28,21 @@ the pedigree.
 
 `selectOC` restricts the **expected fixation** of the gametes the
 selected individuals will supply. With genotypes at a SNP chip, the
-expected fixation of a set of individuals is
-``` math
-F = \frac{1}{m}\sum_j (2\bar{p}_j - 1)^2 = 1 - \frac{H}{H_{max}},
-```
-where $`\bar{p}_j`$ is the frequency of an allele at locus $`j`$ among
-their gametes, $`H`$ the mean expected heterozygosity and
-$`H_{max} = 0.5`$ its largest possible value. For diploids $`F`$ equals
-the average coancestry of the selected individuals, measured relative to
-a base population with allele frequencies of 0.5.
+expected fixation of a set of individuals is \\F = \frac{1}{m}\sum_j
+(2\bar{p}\_j - 1)^2 = 1 - \frac{H}{H\_{max}},\\ where \\\bar{p}\_j\\ is
+the frequency of an allele at locus \\j\\ among their gametes, \\H\\ the
+mean expected heterozygosity and \\H\_{max} = 0.5\\ its largest possible
+value. For diploids \\F\\ equals the average coancestry of the selected
+individuals, measured relative to a base population with allele
+frequencies of 0.5.
 
 The target is set by `inbrTarget` and `inbrType`. The default,
 `inbrType = "relative"` with `inbrTarget = 0.01`, allows the expected
 fixation to rise by 1% of the remaining heterozygosity each generation,
-$`\Delta F = 0.01`$. Because $`\Delta F = 1/(kN_e)`$ for ploidy $`k`$,
+\\\Delta F = 0.01\\. Because \\\Delta F = 1/(kN_e)\\ for ploidy \\k\\,
 this corresponds to an effective population size of 50 for a diploid.
 With `inbrType = "absolute"`, `inbrTarget` is instead the largest
-allowed value of $`F`$ itself, which is useful when the candidates were
+allowed value of \\F\\ itself, which is useful when the candidates were
 already preselected and their own fixation is not a sensible reference.
 
 ## A first look
@@ -88,9 +86,9 @@ restricted = selectOC(pop, nInd = nParents, simParam = SP)
 #> selectOC: kappa = 0, F = 0.4536 (target 0.4539, current 0.4483)
 ```
 
-`selectOC` reports the value of the Lagrange multiplier $`\kappa`$ it
+`selectOC` reports the value of the Lagrange multiplier \\\kappa\\ it
 settled on, the expected fixation achieved, the target, and the expected
-fixation of the whole population. Here $`\kappa`$ is zero: the 40 best
+fixation of the whole population. Here \\\kappa\\ is zero: the 40 best
 phenotypes already come from enough families to meet the default target,
 and when that happens the result is ordinary truncation selection. A
 tighter target, half the default, makes the restriction bind:
@@ -301,7 +299,7 @@ A few consequences:
   separate sibs. The run above is not a counterexample to that, since
   the two versions met targets on different measures.
 - With markers, the target can sometimes be met with fewer selected
-  individuals than $`1/(k\Delta F)`$, by choosing individuals whose
+  individuals than \\1/(k\Delta F)\\, by choosing individuals whose
   alleles balance each other, but most of the restriction is then spent
   on that balancing rather than on merit.
 
@@ -327,19 +325,19 @@ progeny = selectCross(pop, nFemale = 50, nMale = 10, nCrosses = 200,
 
 ## Choosing the target
 
-A target is easiest to choose as an effective population size,
-$`\Delta F = 1/(kN_e)`$. An $`N_e`$ of 50 to 100 is often quoted as the
-minimum for maintaining a population’s fitness in the long term (Toro et
-al. 2011), which corresponds to $`\Delta F`$ between 0.01 and 0.005 for
-a diploid.
+A target is easiest to choose as an effective population size, \\\Delta
+F = 1/(kN_e)\\. An \\N_e\\ of 50 to 100 is often quoted as the minimum
+for maintaining a population’s fitness in the long term (Toro et al.
+2011), which corresponds to \\\Delta F\\ between 0.01 and 0.005 for a
+diploid.
 
-The target interacts with the number selected. A random set of $`N`$
+The target interacts with the number selected. A random set of \\N\\
 diploids contributing equally raises the expected fixation by about
-$`1/(2N)`$ of the remaining heterozygosity, so selecting 40 individuals
+\\1/(2N)\\ of the remaining heterozygosity, so selecting 40 individuals
 at random gives about 0.0125 on average, above the default target. A
 particular set can do better or worse than that average, as the first
 example showed, where the 40 best phenotypes met the default target. A
-target well below $`1/(kN)`$ forces the method to spend most of its
+target well below \\1/(kN)\\ forces the method to spend most of its
 effort balancing allele frequencies, and a target the candidates cannot
 meet gives a warning and returns the set found with the strongest
 restriction tried. When that happens, select more individuals or relax

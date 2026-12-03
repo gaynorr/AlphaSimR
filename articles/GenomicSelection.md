@@ -646,7 +646,7 @@ An estimated breeding value depends on allele frequencies, because an
 average effect does. By default `setEBV` uses the frequencies implied by
 the fitted model, which are those of the training population. The
 `targetPop` argument overrides this, recomputing the average effects
-$`\alpha = a + d(q - p)`$(Falconer and Mackay 1996) at the allele
+\\\alpha = a + d(q - p)\\ (Falconer and Mackay 1996) at the allele
 frequencies of the population you supply:
 
 ``` r
@@ -744,15 +744,13 @@ machine.
 
 This section is the background to the choices above, and can be skipped.
 
-All of these models are ridge regressions on marker genotypes,
-``` math
-y = X\beta + Mu + e
-```
-where $`M`$ holds the marker covariates, the marker effects $`u`$ are
-treated as random with a common variance $`V_u`$, and $`\beta`$ holds
-the fixed effects discussed in the next section. The shrinkage applied
-to the marker effects is set by the ratio $`V_e / V_u`$, so the variance
-components have to be estimated before the effects can be.
+All of these models are ridge regressions on marker genotypes, \\y =
+X\beta + Mu + e\\ where \\M\\ holds the marker covariates, the marker
+effects \\u\\ are treated as random with a common variance \\V_u\\, and
+\\\beta\\ holds the fixed effects discussed in the next section. The
+shrinkage applied to the marker effects is set by the ratio \\V_e /
+V_u\\, so the variance components have to be estimated before the
+effects can be.
 
 Markers are coded on the same scale `AlphaSimR` uses for trait effects:
 for a diploid, the additive covariate takes the values -1, 0 and 1 for
@@ -968,7 +966,7 @@ shifts the mean of every record taken in that environment, with the
 environment drawn by the `p` argument of `setPheno`. Records from a
 first-year trial and a second-year trial are then on genuinely different
 scales. Pooling them without a label leaves that difference in the
-residual, where it inflates $`V_e`$, shrinks the marker effects too hard
+residual, where it inflates \\V_e\\, shrinks the marker effects too hard
 and lowers accuracy. Labeling each trial with its own `fixEff` lets the
 model absorb the shift:
 

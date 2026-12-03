@@ -75,12 +75,12 @@ nature of the coalescent process parameterized with the demographic
 model. To show this variation, we will repeat the simulation 100 times
 from the same demographic model for one chromosome and plot the
 distribution of segregating sites, allele frequency spectra (AFS), and
-linkage disequilibrium (LD). For LD, we calculate $`r^2`$, the squared
+linkage disequilibrium (LD). For LD, we calculate \\r^2\\, the squared
 correlation between haplotype alleles at two loci. To limit computation,
 we randomly select up to 1,000 segregating loci and calculate LD for all
-pairs of these loci. We average their $`r^2`$ values in 200-kb distance
+pairs of these loci. We average their \\r^2\\ values in 200-kb distance
 bins up to 5 Mb. The `GENERIC` model has a constant recombination rate
-of $`10^{-8}`$ per bp per generation, so genetic distances divided by
+of \\10^{-8}\\ per bp per generation, so genetic distances divided by
 this rate give physical distances.
 
 First the simulation, collection of statistics, and distribution of
@@ -167,21 +167,21 @@ The genome parameters for the preset demographic models are listed in
 the table below. Mutation and recombination rates are per base pair per
 generation and genetic lengths are in Morgans (1 Morgan = 100 cM).
 
-| Model | Present diploid $`N_e`$ | Physical length (bp) | Mutation rate | Recombination rate | Genetic length (Morgan) |
+| Model | Present diploid \\N_e\\ | Physical length (bp) | Mutation rate | Recombination rate | Genetic length (Morgan) |
 |:---|---:|---:|---:|---:|---:|
-| `GENERIC` | 100 | $`10^8`$ | $`10^{-8}`$ | $`10^{-8}`$ | 1.00 |
-| `CATTLE` | 90 | $`2.8\times10^9/30`$ | $`9.4\times10^{-9}`$ | $`9.26\times10^{-9}`$ | 0.86 |
-| `WHEAT` | 50 | $`8\times10^8`$ | $`2\times10^{-9}`$ | $`1.8\times10^{-9}`$ | 1.43 |
-| `MAIZE` | 100 | $`2\times10^8`$ | $`1.25\times10^{-8}`$ | $`10^{-8}`$ | 2.00 |
+| `GENERIC` | 100 | \\10^8\\ | \\10^{-8}\\ | \\10^{-8}\\ | 1.00 |
+| `CATTLE` | 90 | \\2.8\times10^9/30\\ | \\9.4\times10^{-9}\\ | \\9.26\times10^{-9}\\ | 0.86 |
+| `WHEAT` | 50 | \\8\times10^8\\ | \\2\times10^{-9}\\ | \\1.8\times10^{-9}\\ | 1.43 |
+| `MAIZE` | 100 | \\2\times10^8\\ | \\1.25\times10^{-8}\\ | \\10^{-8}\\ | 2.00 |
 
 Each preset demographic model also specifies a piecewise constant
 population-size history, measured with effective population size,
-$`N_e`$.
+\\N_e\\.
 
 The `GENERIC` demographic model is an illustrative general-purpose
 model, not a fitted model for a species, but it has hallmarks of a
 species that underwent repeated bottlenecks due to domestication and
-selective breeding. Its present $`N_e`$ is 100 and moving backward in
+selective breeding. Its present \\N_e\\ is 100 and moving backward in
 time, it changes to the following `histNe` at `histGen` generations ago:
 
 ``` r
@@ -191,7 +191,7 @@ histGen = c(100, 1000, 10000, 100000, 1000000)
 ```
 
 The `CATTLE` demographic model follows estimates from MacLeod et al.
-(2013). Its present $`N_e`$ is 90 and moving backward in time it changes
+(2013). Its present \\N_e\\ is 90 and moving backward in time it changes
 to the following `histNe` at `histGen` generations ago:
 
 ``` r
@@ -203,7 +203,7 @@ histGen = c(  3,   6,  12,   18,   24,  154,  454,  654, 1754,  2354,  3354, 331
 The `WHEAT` demographic model follows values used in Gaynor et al.
 (2017). Note that these values were chosen for a computationally
 convenient scenario, based on multiple publications, and are not a
-formal demographic estimate for wheat. Its present $`N_e`$ is 50; moving
+formal demographic estimate for wheat. Its present \\N_e\\ is 50; moving
 backward in time, it changes to the following `histNe` at `histGen`
 generations ago:
 
@@ -216,7 +216,7 @@ histGen = c(10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 400, 600, 800, 1000, 2
 The `MAIZE` demographic model follows values used in Hickey et al.
 (2014). Note that these values were chosen for a computationally
 convenient scenario, based on multiple publications, and are not a
-formal demographic estimate for maize. Its present $`N_e`$ is 100;
+formal demographic estimate for maize. Its present \\N_e\\ is 100;
 moving backward in time, it changes to the following `histNe` at
 `histGen` generations ago:
 
@@ -281,19 +281,19 @@ generate the table on your system.
 Increasing the sample adds segregating sites, particularly rare
 variants, but does not increase site counts in proportion to the number
 of individuals. Under a constant-size neutral coalescent, the expected
-number of segregating sites is $`E[S_n]=4N_e\mu L H_{n-1}`$(Watterson
-1975), where $`N_e`$ is effective population size, $`\mu`$ is mutation
-rate per base pair per generation, $`L`$ is genome region length in base
-pairs, and $`H_{n-1}=\sum_{j=1}^{n-1}1/j`$ with $`n`$ the number of
-haplotypes. This equation gives approximately logarithmic growth with
-sample size. For 10, 100, and 1,000 diploid individuals, $`n`$ is 20,
-200, and 2,000, so the corresponding harmonic sums are 3.5477397,
-5.8730309, and 8.1778681. Using these values with the `GENERIC`
-parameters gives 1400, 2300, 3300 expected segregating sites (rounded to
-the nearest 100). However, population-size changes alter this
-relationship (see Živković and Wiehe (2008) and references therein), as
-we can see by comparing these expected values under constant demography
-with the values observed in the simulations above.
+number of segregating sites is \\E\[S_n\]=4N_e\mu L H\_{n-1}\\
+(Watterson 1975), where \\N_e\\ is effective population size, \\\mu\\ is
+mutation rate per base pair per generation, \\L\\ is genome region
+length in base pairs, and \\H\_{n-1}=\sum\_{j=1}^{n-1}1/j\\ with \\n\\
+the number of haplotypes. This equation gives approximately logarithmic
+growth with sample size. For 10, 100, and 1,000 diploid individuals,
+\\n\\ is 20, 200, and 2,000, so the corresponding harmonic sums are
+3.5477397, 5.8730309, and 8.1778681. Using these values with the
+`GENERIC` parameters gives 1400, 2300, 3300 expected segregating sites
+(rounded to the nearest 100). However, population-size changes alter
+this relationship (see Živković and Wiehe (2008) and references
+therein), as we can see by comparing these expected values under
+constant demography with the values observed in the simulations above.
 
 Following the theory from Živković and Wiehe (2008), we can predict the
 expected number of segregating sites and their variance under the preset
@@ -336,7 +336,7 @@ in
 to reduce the mutation rate and hence the expected number of segregating
 sites. For a fixed sample size, chromosome length, and demographic
 history, the expected number of segregating sites is proportional to
-$`\theta=4N_e\mu L`$. Thus, reducing the mutation rate tenfold or
+\\\theta=4N_e\mu L\\. Thus, reducing the mutation rate tenfold or
 hundredfold reduces the expected number of segregating sites by the same
 factor. Reducing the mutation rate can save computation and storage,
 although the time spent simulating ancestry remains. The saving depends
@@ -382,15 +382,15 @@ data.frame(targetSites, adjustedMutRate)
 #> 3         100    3.579582e-12
 ```
 
-These rates are approximately
-$`3.6 \times \{10^{-10}, 10^{-11}, 10^{-12}\}`$ per base pair per
-generation. We can now compare the original and adjusted mutation rates,
-recording site counts and simulation time for three independent
-chromosomes. We use `nThreads=1` and divide elapsed time by the number
-of chromosomes so that times per chromosome are comparable with the
-table above. With parallel execution, elapsed time divided by the number
-of chromosomes instead measures throughput and is not directly
-comparable with these single-threaded timings.
+These rates are approximately \\3.6 \times \\10^{-10}, 10^{-11},
+10^{-12}\\\\ per base pair per generation. We can now compare the
+original and adjusted mutation rates, recording site counts and
+simulation time for three independent chromosomes. We use `nThreads=1`
+and divide elapsed time by the number of chromosomes so that times per
+chromosome are comparable with the table above. With parallel execution,
+elapsed time divided by the number of chromosomes instead measures
+throughput and is not directly comparable with these single-threaded
+timings.
 
 ``` r
 
@@ -415,25 +415,25 @@ for (i in seq_along(mutationRates)) {
 #> Mutation rate: 9.4e-09 
 #> Expected: 262600.5 
 #> Realized: 265292 262125 262870 
-#> Mean time per chr: 5.519 s
+#> Mean time per chr: 6.374333 s
 #> Object size: 80584168 bytes
 #> 
 #> Mutation rate: 3.579582e-10 
 #> Expected: 10000 
 #> Realized: 10382 10114 10188 
-#> Mean time per chr: 4.558667 s
+#> Mean time per chr: 5.345667 s
 #> Object size: 2980432 bytes
 #> 
 #> Mutation rate: 3.579582e-11 
 #> Expected: 1000 
 #> Realized: 1020 943 958 
-#> Mean time per chr: 4.344333 s
+#> Mean time per chr: 5.071333 s
 #> Object size: 287296 bytes
 #> 
 #> Mutation rate: 3.579582e-12 
 #> Expected: 100 
 #> Realized: 123 95 110 
-#> Mean time per chr: 4.380667 s
+#> Mean time per chr: 5.162333 s
 #> Object size: 35800 bytes
 ```
 
@@ -452,7 +452,7 @@ higher expectation and then subsample with the `segSites` argument to
 A simple teaching example is a population that underwent a bottleneck
 and then recovered. For example:
 
-| Generations ago     | Diploid $`N_e`$ | Interpretation (forwards in time) |
+| Generations ago     | Diploid \\N_e\\ | Interpretation (forwards in time) |
 |:--------------------|----------------:|:----------------------------------|
 | 0 to less than 20   |           1,000 | Recovered population              |
 | 20 to less than 100 |             100 | Bottleneck                        |
@@ -501,11 +501,11 @@ For diploids the relevant conversions are:
 | MaCS argument | Meaning | This example |
 |:---|:---|:---|
 | Initial length | Physical sequence length in bp | `1e6` |
-| `-t` | $`4N_e\mu`$, **per base pair** | `4e-5` |
-| `-r` | $`4N_e\rho`$, **per base pair** | `4e-5` |
-| `-eN t x` | Time $`t=g/(4N_e)`$; new size relative to present $`N_e`$ | `-eN 0.005 0.1` and `-eN 0.025 1` |
+| `-t` | \\4N_e\mu\\, **per base pair** | `4e-5` |
+| `-r` | \\4N_e\rho\\, **per base pair** | `4e-5` |
+| `-eN t x` | Time \\t=g/(4N_e)\\; new size relative to present \\N_e\\ | `-eN 0.005 0.1` and `-eN 0.025 1` |
 
-Here $`\rho`$ is the recombination rate per base pair per generation.
+Here \\\rho\\ is the recombination rate per base pair per generation.
 All event times and size ratios use the same present reference size, not
 the size in the preceding interval. `MaCS` shares much of the
 demographic syntax of Hudson’s ms (Hudson 2002), but its mutation and
@@ -591,7 +591,7 @@ rendering.
 
 Here we simulate the `GENERIC` demographic model presented above, with
 20 diploid individuals, two independent chromosomes each of length
-$`10^8`$ bp, with mutation and recombination rates of $`10^{-8}`$ per bp
+\\10^8\\ bp, with mutation and recombination rates of \\10^{-8}\\ per bp
 per generation.
 
 ``` r
@@ -750,7 +750,7 @@ genetic distances. The `MapPop` stores haplotypes and maps, while
 `stdpopsim` provides a catalog of published demographic models and
 species-specific genome parameters (Lauterbur et al. 2023). We
 illustrate a Holstein-Friesian cattle model and a rice domestication
-model. For short examples, we simulate a region of $`10^6`$ bp and
+model. For short examples, we simulate a region of \\10^6\\ bp and
 sample a small number of individuals.
 
 ``` r

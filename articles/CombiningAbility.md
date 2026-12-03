@@ -33,26 +33,20 @@ other simulations in an R session.
 
 ## A decomposition of cross performance
 
-Let $`M_{ij}`$ be the mean genetic value of offspring from female parent
-$`i`$ and male parent $`j`$. In a complete factorial design, every
-female is crossed with every male. Giving each cross equal weight,
+Let \\M\_{ij}\\ be the mean genetic value of offspring from female
+parent \\i\\ and male parent \\j\\. In a complete factorial design,
+every female is crossed with every male. Giving each cross equal weight,
 define:
 
-``` math
-\begin{aligned}
-\mu &= \operatorname{mean}_{i,j}(M_{ij}), \\
-g_{F_i} &= \operatorname{mean}_j(M_{ij}) - \mu, \\
-g_{M_j} &= \operatorname{mean}_i(M_{ij}) - \mu, \\
-s_{ij} &= M_{ij} - \mu - g_{F_i} - g_{M_j}.
-\end{aligned}
-```
+\\ \begin{aligned} \mu &= \operatorname{mean}\_{i,j}(M\_{ij}), \\
+g\_{F_i} &= \operatorname{mean}\_j(M\_{ij}) - \mu, \\ g\_{M_j} &=
+\operatorname{mean}\_i(M\_{ij}) - \mu, \\ s\_{ij} &= M\_{ij} - \mu -
+g\_{F_i} - g\_{M_j}. \end{aligned} \\
 
-The centered GCA effects are $`g_{F_i}`$ and $`g_{M_j}`$, and the SCA
-deviation is $`s_{ij}`$. Thus:
+The centered GCA effects are \\g\_{F_i}\\ and \\g\_{M_j}\\, and the SCA
+deviation is \\s\_{ij}\\. Thus:
 
-``` math
-M_{ij} = \mu + g_{F_i} + g_{M_j} + s_{ij}.
-```
+\\M\_{ij} = \mu + g\_{F_i} + g\_{M_j} + s\_{ij}.\\
 
 The GCA effects average to zero within each parental set. The SCA matrix
 has zero row and column means. A positive SCA deviation means that a
@@ -63,9 +57,9 @@ This is a decomposition across crosses, whereas
 [`genParam()`](https://gaynorr.github.io/AlphaSimR/reference/genParam.md)
 decomposes the genetic values of individuals into breeding values and
 dominance deviations. The two are closely related. In a factorial
-between two sets of parents, $`\mu + g_{F_i} + g_{M_j}`$ corresponds to
-the hybrid’s breeding value and $`s_{ij}`$ to its dominance deviation,
-and in large designs
+between two sets of parents, \\\mu + g\_{F_i} + g\_{M_j}\\ corresponds
+to the hybrid’s breeding value and \\s\_{ij}\\ to its dominance
+deviation, and in large designs
 [`bv()`](https://gaynorr.github.io/AlphaSimR/reference/bv.md) and
 [`dd()`](https://gaynorr.github.io/AlphaSimR/reference/dd.md) of the
 hybrids are close to them. They need not agree exactly, because they are
@@ -128,10 +122,10 @@ returns:
 | `SCA`  | Mean performance of each female-by-male cross |
 
 Despite their names, these outputs retain the overall mean: `SCA` is
-**not** the centered SCA deviation $`s_{ij}`$. We calculate the centered
-quantities below. The `id` column identifies parents or crosses, and
-`Trait1` contains values for the first trait. Cross IDs join the mother
-and father IDs with an underscore.
+**not** the centered SCA deviation \\s\_{ij}\\. We calculate the
+centered quantities below. The `id` column identifies parents or
+crosses, and `Trait1` contains values for the first trait. Cross IDs
+join the mother and father IDs with an underscore.
 
 ``` r
 
@@ -289,11 +283,8 @@ and summarize their values explicitly.
 For the complete, equally weighted design above, the centered GCA and
 SCA contributions are orthogonal across crosses. Consequently:
 
-``` math
-\operatorname{Var}(M_{ij}) =
-\operatorname{Var}(g_{F_i}) + \operatorname{Var}(g_{M_j}) +
-\operatorname{Var}(s_{ij}).
-```
+\\\operatorname{Var}(M\_{ij}) = \operatorname{Var}(g\_{F_i}) +
+\operatorname{Var}(g\_{M_j}) + \operatorname{Var}(s\_{ij}).\\
 
 We use population variances, dividing by the number of values, as in the
 [Quantitative

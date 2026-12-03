@@ -5,7 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>General and Specific Combining Ability in AlphaSimR • AlphaSimR</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -77,9 +83,9 @@
                         <h4 data-toc-skip class="author">Gregor Gorjanc
 and Chris Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-03</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.1/vignettes/articles/CombiningAbility.Rmd" class="external-link"><code>vignettes/articles/CombiningAbility.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/articles/CombiningAbility.Rmd" class="external-link"><code>vignettes/articles/CombiningAbility.Rmd</code></a></small>
       <div class="d-none name"><code>CombiningAbility.Rmd</code></div>
     </div>
 
@@ -142,30 +148,21 @@ examples can coexist with other simulations in an R session.</p>
 <div class="section level2">
 <h2 id="decomposition">A decomposition of cross performance<a class="anchor" aria-label="anchor" href="#decomposition"></a>
 </h2>
-<p>Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">M_{ij}</annotation></semantics></math>
-be the mean genetic value of offspring from female parent
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
-and male parent
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.
-In a complete factorial design, every female is crossed with every male.
-Giving each cross equal weight, define:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>μ</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mrow><mi mathvariant="normal">mean</mi><mo>⁡</mo></mrow><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>g</mi><msub><mi>F</mi><mi>i</mi></msub></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mrow><mi mathvariant="normal">mean</mi><mo>⁡</mo></mrow><mi>j</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>μ</mi><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>g</mi><msub><mi>M</mi><mi>j</mi></msub></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mrow><mi mathvariant="normal">mean</mi><mo>⁡</mo></mrow><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>μ</mi><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mi>μ</mi><mo>−</mo><msub><mi>g</mi><msub><mi>F</mi><mi>i</mi></msub></msub><mo>−</mo><msub><mi>g</mi><msub><mi>M</mi><mi>j</mi></msub></msub><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+<p>Let <span class="math inline">\(M_{ij}\)</span> be the mean genetic
+value of offspring from female parent <span class="math inline">\(i\)</span> and male parent <span class="math inline">\(j\)</span>. In a complete factorial design, every
+female is crossed with every male. Giving each cross equal weight,
+define:</p>
+<p><span class="math display">\[
 \begin{aligned}
 \mu &amp;= \operatorname{mean}_{i,j}(M_{ij}), \\
 g_{F_i} &amp;= \operatorname{mean}_j(M_{ij}) - \mu, \\
 g_{M_j} &amp;= \operatorname{mean}_i(M_{ij}) - \mu, \\
 s_{ij} &amp;= M_{ij} - \mu - g_{F_i} - g_{M_j}.
 \end{aligned}
-</annotation></semantics></math></p>
-<p>The centered GCA effects are
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><msub><mi>F</mi><mi>i</mi></msub></msub><annotation encoding="application/x-tex">g_{F_i}</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><msub><mi>M</mi><mi>j</mi></msub></msub><annotation encoding="application/x-tex">g_{M_j}</annotation></semantics></math>,
-and the SCA deviation is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">s_{ij}</annotation></semantics></math>.
-Thus:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>g</mi><msub><mi>F</mi><mi>i</mi></msub></msub><mo>+</mo><msub><mi>g</mi><msub><mi>M</mi><mi>j</mi></msub></msub><mo>+</mo><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">M_{ij} = \mu + g_{F_i} + g_{M_j} + s_{ij}.</annotation></semantics></math></p>
+\]</span></p>
+<p>The centered GCA effects are <span class="math inline">\(g_{F_i}\)</span> and <span class="math inline">\(g_{M_j}\)</span>, and the SCA deviation is <span class="math inline">\(s_{ij}\)</span>. Thus:</p>
+<p><span class="math display">\[M_{ij} = \mu + g_{F_i} + g_{M_j} +
+s_{ij}.\]</span></p>
 <p>The GCA effects average to zero within each parental set. The SCA
 matrix has zero row and column means. A positive SCA deviation means
 that a cross performs better than predicted by the two GCA effects; it
@@ -174,23 +171,20 @@ value.</p>
 <p>This is a decomposition across crosses, whereas
 <code><a href="../reference/genParam.html">genParam()</a></code> decomposes the genetic values of individuals
 into breeding values and dominance deviations. The two are closely
-related. In a factorial between two sets of parents,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>+</mo><msub><mi>g</mi><msub><mi>F</mi><mi>i</mi></msub></msub><mo>+</mo><msub><mi>g</mi><msub><mi>M</mi><mi>j</mi></msub></msub></mrow><annotation encoding="application/x-tex">\mu + g_{F_i} + g_{M_j}</annotation></semantics></math>
-corresponds to the hybrid’s breeding value and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">s_{ij}</annotation></semantics></math>
-to its dominance deviation, and in large designs <code><a href="../reference/bv.html">bv()</a></code> and
-<code><a href="../reference/dd.html">dd()</a></code> of the hybrids are close to them. They need not agree
-exactly, because they are calculated differently.
-<code><a href="../reference/genParam.html">genParam()</a></code> estimates an average effect for each locus
-separately, by regression on allele dosage in the hybrid population, and
-gives an allele the same effect whichever parent it came from. The GCA
-effects average over the crosses actually made. They are therefore a
-regression on parental identity rather than on loci, and they also
-absorb differences in allele frequency between the two parental sets and
-linkage disequilibrium among the loci carried by a small number of
-parents. Nor are GCA effects the <code><a href="../reference/bv.html">bv()</a></code> of the parents within
-their own populations, which refer to random mating within that
-population rather than crossing to the other set. The <a href="#genparam">comparison with genParam</a> below checks how close the
+related. In a factorial between two sets of parents, <span class="math inline">\(\mu + g_{F_i} + g_{M_j}\)</span> corresponds to
+the hybrid’s breeding value and <span class="math inline">\(s_{ij}\)</span> to its dominance deviation, and in
+large designs <code><a href="../reference/bv.html">bv()</a></code> and <code><a href="../reference/dd.html">dd()</a></code> of the hybrids are
+close to them. They need not agree exactly, because they are calculated
+differently. <code><a href="../reference/genParam.html">genParam()</a></code> estimates an average effect for
+each locus separately, by regression on allele dosage in the hybrid
+population, and gives an allele the same effect whichever parent it came
+from. The GCA effects average over the crosses actually made. They are
+therefore a regression on parental identity rather than on loci, and
+they also absorb differences in allele frequency between the two
+parental sets and linkage disequilibrium among the loci carried by a
+small number of parents. Nor are GCA effects the <code><a href="../reference/bv.html">bv()</a></code> of
+the parents within their own populations, which refer to random mating
+within that population rather than crossing to the other set. The <a href="#genparam">comparison with genParam</a> below checks how close the
 two are for the example.</p>
 </div>
 <div class="section level2">
@@ -246,11 +240,10 @@ for example for subsequent crossing or genomic prediction.</p>
 </table>
 <p>Despite their names, these outputs retain the overall mean:
 <code>SCA</code> is <strong>not</strong> the centered SCA deviation
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">s_{ij}</annotation></semantics></math>.
-We calculate the centered quantities below. The <code>id</code> column
-identifies parents or crosses, and <code>Trait1</code> contains values
-for the first trait. Cross IDs join the mother and father IDs with an
-underscore.</p>
+<span class="math inline">\(s_{ij}\)</span>. We calculate the centered
+quantities below. The <code>id</code> column identifies parents or
+crosses, and <code>Trait1</code> contains values for the first trait.
+Cross IDs join the mother and father IDs with an underscore.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">combining</span><span class="op">$</span><span class="va">GCAf</span></span>
 <span><span class="co">#&gt;   id   Trait1</span></span>
@@ -396,9 +389,9 @@ summarize their values explicitly.</p>
 </h2>
 <p>For the complete, equally weighted design above, the centered GCA and
 SCA contributions are orthogonal across crosses. Consequently:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>g</mi><msub><mi>F</mi><mi>i</mi></msub></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>g</mi><msub><mi>M</mi><mi>j</mi></msub></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\operatorname{Var}(M_{ij}) =
+<p><span class="math display">\[\operatorname{Var}(M_{ij}) =
 \operatorname{Var}(g_{F_i}) + \operatorname{Var}(g_{M_j}) +
-\operatorname{Var}(s_{ij}).</annotation></semantics></math></p>
+\operatorname{Var}(s_{ij}).\]</span></p>
 <p>We use population variances, dividing by the number of values, as in
 the <a href="QuanGen.html">Quantitative Genetics</a> article.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">

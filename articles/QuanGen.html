@@ -5,7 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Quantitative Genetics in AlphaSimR • AlphaSimR</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -77,9 +83,9 @@
                         <h4 data-toc-skip class="author">Gregor Gorjanc
 and Chris Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-03</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.1/vignettes/articles/QuanGen.Rmd" class="external-link"><code>vignettes/articles/QuanGen.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/articles/QuanGen.Rmd" class="external-link"><code>vignettes/articles/QuanGen.Rmd</code></a></small>
       <div class="d-none name"><code>QuanGen.Rmd</code></div>
     </div>
 
@@ -230,35 +236,26 @@ parameterizations, so symbol definitions should be read carefully.</p>
 </h3>
 <p><code>AlphaSimR</code> builds the genetic value of an individual from
 biallelic loci using scaled genotype dosages following the <em>genotypic
-parameterization</em>. For a locus with raw dosage
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-(the number of copies of the “1” allele) in an organism of ploidy
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>,
+parameterization</em>. For a locus with raw dosage <span class="math inline">\(x\)</span> (the number of copies of the “1”
+allele) in an organism of ploidy <span class="math inline">\(P\)</span>,
 the scaled additive and dominance dosages are respectively:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>A</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>−</mo><mfrac><mi>P</mi><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>2</mn><mi>P</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mtext mathvariant="normal">and</mtext><mspace width="2.0em"></mspace><msub><mi>x</mi><mi>D</mi></msub><mo>=</mo><mi>x</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>P</mi><mo>−</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>2</mn><mi>P</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>,</mo></mrow><annotation encoding="application/x-tex">x_A = \left( x - \frac{P}{2} \right)\left( \frac{2}{P} \right)
+<p><span class="math display">\[x_A = \left( x - \frac{P}{2}
+\right)\left( \frac{2}{P} \right)
 \qquad\text{and}\qquad
-x_D = x \left( P - x \right) \left( \frac{2}{P} \right)^{2},</annotation></semantics></math></p>
+x_D = x \left( P - x \right) \left( \frac{2}{P}
+\right)^{2},\]</span></p>
 <p>and the genetic value of an individual is:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>x</mi><msub><mi>A</mi><mi>i</mi></msub></msub><msub><mi>a</mi><mi>i</mi></msub><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>x</mi><msub><mi>D</mi><mi>i</mi></msub></msub><msub><mi>d</mi><mi>i</mi></msub><mo>+</mo><munder><mo>∑</mo><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow></munder><msub><mi>x</mi><msub><mi>A</mi><mi>i</mi></msub></msub><msub><mi>x</mi><msub><mi>A</mi><mi>j</mi></msub></msub><msub><mi>e</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">G(x) = \mu_0 + \sum_i x_{A_i} a_i + \sum_i x_{D_i} d_i +
-\sum_{(i,j)} x_{A_i} x_{A_j} e_{(i,j)},</annotation></semantics></math></p>
-<p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math>
-is the trait intercept, calibrated to achieve the requested founder mean
-and not generally equal to that mean,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mi>i</mi></msub><annotation encoding="application/x-tex">a_i</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>i</mi></msub><annotation encoding="application/x-tex">d_i</annotation></semantics></math>
-are additive and dominance effects at locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">e_{(i,j)}</annotation></semantics></math>
-is an additive-by-additive epistatic effect between the pair of loci
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.
-The additive and dominance sums are over the causal (quantitative trait)
-loci (QTL), while the epistatic sum is over the <em>pairs</em> of
-QTL.</p>
+<p><span class="math display">\[G(x) = \mu_0 + \sum_i x_{A_i} a_i +
+\sum_i x_{D_i} d_i +
+\sum_{(i,j)} x_{A_i} x_{A_j} e_{(i,j)},\]</span></p>
+<p>where <span class="math inline">\(\mu_0\)</span> is the trait
+intercept, calibrated to achieve the requested founder mean and not
+generally equal to that mean, <span class="math inline">\(a_i\)</span>
+and <span class="math inline">\(d_i\)</span> are additive and dominance
+effects at locus <span class="math inline">\(i\)</span>, and <span class="math inline">\(e_{(i,j)}\)</span> is an additive-by-additive
+epistatic effect between the pair of loci <span class="math inline">\(i\)</span> and <span class="math inline">\(j\)</span>. The additive and dominance sums are
+over the causal (quantitative trait) loci (QTL), while the epistatic sum
+is over the <em>pairs</em> of QTL.</p>
 <p><code>AlphaSimR</code> assigns each QTL to exactly one epistatic
 pair, so these pairs are disjoint and the number of pairs is half the
 number of QTL. This means the two-locus calculations described below can
@@ -266,15 +263,13 @@ be carried out one pair at a time and summed. Note that the only modeled
 epistasis is additive-by-additive. Additive-by-dominance or
 dominance-by-dominance epistasis are not supported.</p>
 <p>Note that genetic values in <code>AlphaSimR</code> include the trait
-intercept
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math>,
-while standard literature often removes it (or the trait mean of a
-population) <span class="citation">(Fisher 1919; Falconer and Mackay
-1996; Lynch and Walsh 1998)</span>. While this difference only shifts
-the “baseline” of genetic values, it is convenient for seamless
-comparisons across populations and time. Since there are several
-“baseline”-related quantities in <code>AlphaSimR</code>, we next explain
-these concretely.</p>
+intercept <span class="math inline">\(\mu_0\)</span>, while standard
+literature often removes it (or the trait mean of a population) <span class="citation">(Fisher 1919; Falconer and Mackay 1996; Lynch and Walsh
+1998)</span>. While this difference only shifts the “baseline” of
+genetic values, it is convenient for seamless comparisons across
+populations and time. Since there are several “baseline”-related
+quantities in <code>AlphaSimR</code>, we next explain these
+concretely.</p>
 </div>
 <div class="section level3">
 <h3 id="means-and-intercept">Founder mean, trait intercept, and population mean<a class="anchor" aria-label="anchor" href="#means-and-intercept"></a>
@@ -298,7 +293,7 @@ quantities therefore need to be distinguished:</p>
 <tbody>
 <tr class="odd">
 <td align="left">Requested founder mean</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mrow><mi mathvariant="normal">t</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi></mrow></msub><annotation encoding="application/x-tex">m_{\mathrm{target}}</annotation></semantics></math></td>
+<td align="left"><span class="math inline">\(m_{\mathrm{target}}\)</span></td>
 <td align="left">
 <code>mean</code> argument to
 <code>addTrait*()</code>
@@ -306,7 +301,7 @@ quantities therefore need to be distinguished:</p>
 </tr>
 <tr class="even">
 <td align="left">Trait intercept</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></td>
+<td align="left"><span class="math inline">\(\mu_0\)</span></td>
 <td align="left">
 <code>SP$traits[[t]]@intercept</code> and
 <code>genParam(pop)$gv_mu[t]</code> for trait <code>t</code>
@@ -314,7 +309,7 @@ quantities therefore need to be distinguished:</p>
 </tr>
 <tr class="odd">
 <td align="left">Current population mean genetic value</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>G</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar{G}</annotation></semantics></math></td>
+<td align="left"><span class="math inline">\(\bar{G}\)</span></td>
 <td align="left">
 <code>meanG(pop)</code> and
 <code>genParam(pop)$mu</code>
@@ -322,28 +317,24 @@ quantities therefore need to be distinguished:</p>
 </tr>
 </tbody>
 </table>
-<p>These are related in the following way. Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>i</mi></msub><annotation encoding="application/x-tex">C_i</annotation></semantics></math>
-be the sum of individual
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>’s
-contributions from genotypic effects. Then:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>i</mi></msub><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mo>+</mo><msub><mi>C</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">and</mtext><mspace width="2.0em"></mspace><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mo>+</mo><mover><mi>C</mi><mo accent="true">‾</mo></mover><mi>.</mi></mrow><annotation encoding="application/x-tex">G_i = \mu_0 + C_i \qquad \text{and} \qquad \bar{G} = \mu_0 + \bar{C}.</annotation></semantics></math></p>
+<p>These are related in the following way. Let <span class="math inline">\(C_i\)</span> be the sum of individual <span class="math inline">\(i\)</span>’s contributions from genotypic effects.
+Then:</p>
+<p><span class="math display">\[G_i = \mu_0 + C_i \qquad \text{and}
+\qquad \bar{G} = \mu_0 + \bar{C}.\]</span></p>
 <p>After scaling the effects to achieve the requested founder variance,
 <code>AlphaSimR</code> chooses the trait intercept as:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub><mo>=</mo><msub><mi>m</mi><mrow><mi mathvariant="normal">t</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>−</mo><msub><mover><mi>C</mi><mo accent="true">‾</mo></mover><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">s</mi></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">\mu_0 = m_{\mathrm{target}} - \bar{C}_{\mathrm{founders}}.</annotation></semantics></math></p>
+<p><span class="math display">\[\mu_0 = m_{\mathrm{target}} -
+\bar{C}_{\mathrm{founders}}.\]</span></p>
 <p>Thus the founder mean equals the requested mean, but the intercept
 generally differs from it. With the trait definition held fixed, the
 intercept remains constant while the population mean can change as
 genotype frequencies change. The corresponding identity for the
 quantities returned by <code><a href="../reference/genParam.html">genParam()</a></code> (as shown below) is
 <code>mu = gv_mu + colMeans(gv_a + gv_d + gv_aa)</code>, where
-<code>mu</code> is current population mean genetic value
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>G</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar{G}</annotation></semantics></math>,
-<code>gv_mu</code> is trait intercept
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math>,
-and <code>colMeans(gv_a + gv_d + gv_aa)</code> is the mean of
-contributions from genotypic effects
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>C</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar{C}</annotation></semantics></math>.</p>
+<code>mu</code> is current population mean genetic value <span class="math inline">\(\bar{G}\)</span>, <code>gv_mu</code> is trait
+intercept <span class="math inline">\(\mu_0\)</span>, and
+<code>colMeans(gv_a + gv_d + gv_aa)</code> is the mean of contributions
+from genotypic effects <span class="math inline">\(\bar{C}\)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="worked-example-one-locus">Worked example: one locus<a class="anchor" aria-label="anchor" href="#worked-example-one-locus"></a>
@@ -407,29 +398,21 @@ parameterization of genetic values</em>.</p>
 </h3>
 <p>Under the <em>breeding value parameterization</em>
 <code>AlphaSimR</code> decomposes the genetic value of an individual
-with genotype
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-into the population mean
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>G</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar{G}</annotation></semantics></math>,
-breeding value (also known as additive genetic value)
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">A(x)</annotation></semantics></math>,
-and non-additive deviations
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N(x)</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>+</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">G(x) = \bar{G} + A(x) + N(x).</annotation></semantics></math></p>
-<p>Here
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>G</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar{G}</annotation></semantics></math>
-is the mean genetic value in the current population, rather than the
-fixed trait intercept
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math>
-introduced <a href="#means-and-intercept">above</a>.</p>
+with genotype <span class="math inline">\(x\)</span> into the population
+mean <span class="math inline">\(\bar{G}\)</span>, breeding value (also
+known as additive genetic value) <span class="math inline">\(A(x)\)</span>, and non-additive deviations <span class="math inline">\(N(x)\)</span>:</p>
+<p><span class="math display">\[G(x) = \bar{G} + A(x) +
+N(x).\]</span></p>
+<p>Here <span class="math inline">\(\bar{G}\)</span> is the mean genetic
+value in the current population, rather than the fixed trait intercept
+<span class="math inline">\(\mu_0\)</span> introduced <a href="#means-and-intercept">above</a>.</p>
 <p>The breeding value summarizes the additive contribution associated
 with an individual’s alleles in a specified population. Its usual
 interpretation in terms of offspring performance requires assumptions
 about that population and how it reproduces <span class="citation">(Falconer and Mackay 1996; Falconer 1985)</span>. We
 start with the statistical definition at one locus: the least-squares
 projection of genetic value onto centered allele dosage. The slope is
-the average effect of allele substitution, usually denoted as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>.</p>
+the average effect of allele substitution, usually denoted as <span class="math inline">\(\alpha\)</span>.</p>
 <p><code>AlphaSimR</code> uses observed single-locus genotype
 frequencies for this calculation, without requiring Hardy-Weinberg
 proportions. At multiple loci it uses a reference population that treats
@@ -438,84 +421,52 @@ Its reported breeding values therefore need not be the joint
 least-squares fit to all dosages in the observed population. Even an
 exact statistical projection need not equal twice the expected
 offspring-mean deviation under a different mating system <span class="citation">(Falconer 1985)</span>.</p>
-<p>We now describe the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-and breeding values in more detail and later turn attention to
-non-additive deviations.</p>
-<p>Consider a single locus in a population where genotype dosage
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-occurs with frequency
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(x)</annotation></semantics></math>.
-Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo>=</mo><msub><mo>∑</mo><mi>x</mi></msub><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>x</mi></mrow><annotation encoding="application/x-tex">\bar{x} = \sum_x f(x)\, x</annotation></semantics></math>
-be the mean dosage and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G(x)</annotation></semantics></math>
-the genetic value of dosage
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.
-The average effect of allele substitution is the regression coefficient
-of genetic value on dosage:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>x</mi></munder><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><mrow><munder><mo>∑</mo><mi>x</mi></munder><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><msup><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mn>2</mn></msup></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\alpha = \frac{\sum_x f(x)\,\big(G(x) - \bar{G}\big)\big(x -
-\bar{x}\big)}{\sum_x f(x)\,\big(x - \bar{x}\big)^{2}},</annotation></semantics></math></p>
-<p>and the breeding value of an individual with dosage
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-is:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>α</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">A(x) = \big(x - \bar{x}\big)\, \alpha .</annotation></semantics></math></p>
-<p>A breeding value of an individual for a trait is the sum of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">A(x)</annotation></semantics></math>
-over all QTL.</p>
-<p>Three features of this definition deserve emphasis. First,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-and hence also
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">A(x)</annotation></semantics></math>
-are not a property of the locus alone. They depend on allele and
-genotype frequencies in a population and are hence population specific.
-Second, when there are no non-additive genotypic effects,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G(x)</annotation></semantics></math>
-is linear in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-and the regression is exact. With the scaled dosage defined above, the
-slope on raw dosage is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>2</mn><mi>a</mi><mi>/</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">\alpha = 2a/P</annotation></semantics></math>,
-which equals the additive genotypic effect
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
-for diploids. Breeding values then account for all of the genetic
-variation. Third, breeding values are centered on the population mean by
-construction, since
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>x</mi></msub><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sum_x f(x)(x - \bar{x}) = 0</annotation></semantics></math>.</p>
-<p><code>AlphaSimR</code> computes two versions of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-for every locus using <code>genParam</code> function. The first uses the
-genotype frequencies actually observed in the population and is returned
-as <code>alpha</code>. The second uses the genotype frequencies expected
+<p>We now describe the <span class="math inline">\(\alpha\)</span> and
+breeding values in more detail and later turn attention to non-additive
+deviations.</p>
+<p>Consider a single locus in a population where genotype dosage <span class="math inline">\(x\)</span> occurs with frequency <span class="math inline">\(f(x)\)</span>. Let <span class="math inline">\(\bar{x} = \sum_x f(x)\, x\)</span> be the mean
+dosage and <span class="math inline">\(G(x)\)</span> the genetic value
+of dosage <span class="math inline">\(x\)</span>. The average effect of
+allele substitution is the regression coefficient of genetic value on
+dosage:</p>
+<p><span class="math display">\[\alpha = \frac{\sum_x f(x)\,\big(G(x) -
+\bar{G}\big)\big(x -
+\bar{x}\big)}{\sum_x f(x)\,\big(x - \bar{x}\big)^{2}},\]</span></p>
+<p>and the breeding value of an individual with dosage <span class="math inline">\(x\)</span> is:</p>
+<p><span class="math display">\[A(x) = \big(x - \bar{x}\big)\, \alpha
+.\]</span></p>
+<p>A breeding value of an individual for a trait is the sum of <span class="math inline">\(A(x)\)</span> over all QTL.</p>
+<p>Three features of this definition deserve emphasis. First, <span class="math inline">\(\alpha\)</span> and hence also <span class="math inline">\(A(x)\)</span> are not a property of the locus
+alone. They depend on allele and genotype frequencies in a population
+and are hence population specific. Second, when there are no
+non-additive genotypic effects, <span class="math inline">\(G(x)\)</span> is linear in <span class="math inline">\(x\)</span> and the regression is exact. With the
+scaled dosage defined above, the slope on raw dosage is <span class="math inline">\(\alpha = 2a/P\)</span>, which equals the additive
+genotypic effect <span class="math inline">\(a\)</span> for diploids.
+Breeding values then account for all of the genetic variation. Third,
+breeding values are centered on the population mean by construction,
+since <span class="math inline">\(\sum_x f(x)(x - \bar{x}) =
+0\)</span>.</p>
+<p><code>AlphaSimR</code> computes two versions of <span class="math inline">\(\alpha\)</span> for every locus using
+<code>genParam</code> function. The first uses the genotype frequencies
+actually observed in the population and is returned as
+<code>alpha</code>. The second uses the genotype frequencies expected
 under Hardy-Weinberg equilibrium at the observed allele frequency, and
-is returned as <code>alpha_HW</code>. Writing
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mi>/</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">p = \bar{x}/P</annotation></semantics></math>
-for the allele frequency, the Hardy-Weinberg genotype frequencies for
-ploidy
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
-are:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>H</mi><mi>W</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac linethickness="0"><mi>P</mi><mi>x</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msup><mi>p</mi><mi>x</mi></msup><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>P</mi><mo>−</mo><mi>x</mi></mrow></msup><mo>,</mo></mrow><annotation encoding="application/x-tex">f_{HW}(x) = \binom{P}{x} p^{x} (1-p)^{P-x},</annotation></semantics></math></p>
-<p>which is the familiar binomial expansion. For
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">P = 2</annotation></semantics></math>
-we obtain the usual genotype frequencies of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>p</mi><mn>2</mn></msup><annotation encoding="application/x-tex">p^2</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi><mi>q</mi></mrow><annotation encoding="application/x-tex">2pq</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>q</mi><mn>2</mn></msup><annotation encoding="application/x-tex">q^2</annotation></semantics></math>.
-The two versions of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-can differ when the population departs from Hardy-Weinberg proportions,
-for example through inbreeding or non-random mating. The variance that
-this departure accounts for is what <code>AlphaSimR</code> reports as
-the non-random-mating components of variance.</p>
+is returned as <code>alpha_HW</code>. Writing <span class="math inline">\(p = \bar{x}/P\)</span> for the allele frequency,
+the Hardy-Weinberg genotype frequencies for ploidy <span class="math inline">\(P\)</span> are:</p>
+<p><span class="math display">\[f_{HW}(x) = \binom{P}{x} p^{x}
+(1-p)^{P-x},\]</span></p>
+<p>which is the familiar binomial expansion. For <span class="math inline">\(P = 2\)</span> we obtain the usual genotype
+frequencies of <span class="math inline">\(p^2\)</span>, <span class="math inline">\(2pq\)</span>, and <span class="math inline">\(q^2\)</span>. The two versions of <span class="math inline">\(\alpha\)</span> can differ when the population
+departs from Hardy-Weinberg proportions, for example through inbreeding
+or non-random mating. The variance that this departure accounts for is
+what <code>AlphaSimR</code> reports as the non-random-mating components
+of variance.</p>
 <p>We now return to demonstration. We first demonstrate genotype and
-allele frequencies, followed by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-and <em>breeding value parameterization of genetic values</em>. For
-comparison we also show <em>genotypic parameterization of genetic
-values</em>. All these quantities can be obtained using
-<code>genParam</code>. We will return to theory of non-additive
-deviations after this demonstration.</p>
+allele frequencies, followed by <span class="math inline">\(\alpha\)</span> and <em>breeding value
+parameterization of genetic values</em>. For comparison we also show
+<em>genotypic parameterization of genetic values</em>. All these
+quantities can be obtained using <code>genParam</code>. We will return
+to theory of non-additive deviations after this demonstration.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Observed genotype frequencies</span></span>
 <span><span class="va">tmp</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">popQtlGenos</span><span class="op">)</span></span>
@@ -749,117 +700,84 @@ consequences after introducing both kinds of non-additive deviation.</p>
 by a linear regression on dosage, whatever is left over at that locus is
 the non-additive deviation. It is simply defined as a lack of fit. In
 the demonstration above the dominance deviation is obtained as:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>,</mo></mrow><annotation encoding="application/x-tex">D(x) = G(x) - A(x) - \bar{G},</annotation></semantics></math></p>
-<p>so that
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>+</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G(x) = \bar{G} + A(x) + D(x)</annotation></semantics></math>
-exactly. Because
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">A(x)</annotation></semantics></math>
+<p><span class="math display">\[D(x) = G(x) - A(x) -
+\bar{G},\]</span></p>
+<p>so that <span class="math inline">\(G(x) = \bar{G} + A(x) +
+D(x)\)</span> exactly. Because <span class="math inline">\(A(x)\)</span>
 is a least-squares projection, the dominance deviations are uncorrelated
 with the breeding values within a locus, and they have mean zero over
 the population.</p>
 <p>These dominance deviations are often referred to as dominance values.
-Critically, these deviations
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">D(x)</annotation></semantics></math>
-are not the dominance genotypic effects
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
-or their contributions to genetic values
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>D</mi></msub><mi>d</mi></mrow><annotation encoding="application/x-tex">x_D d</annotation></semantics></math>!
-The same holds for breeding values
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">A(x)</annotation></semantics></math>
-- they are not additive genotypic effects
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
-or their contributions to genetic values
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>A</mi></msub><mi>a</mi></mrow><annotation encoding="application/x-tex">x_A a</annotation></semantics></math>!
-This is a constant source of confusion <span class="citation">(Hill et
-al. 2008; Hivert et al. 2021)</span>. Breeding values
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">A(x)</annotation></semantics></math>
-are a linear projection of genetic values
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G(x)</annotation></semantics></math>
-onto dosages
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-(capturing additive and partly also non-additive genotypic effects),
-while dominance deviations
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">D(x)</annotation></semantics></math>
-are residuals of this projection (capturing the remainder of genetic
-values when only additive and dominance effects exist). These residuals
-are non-zero when there are non-zero non-additive genotypic effects as
-these effects make
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G(x)</annotation></semantics></math>
-non-linear in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.</p>
+Critically, these deviations <span class="math inline">\(D(x)\)</span>
+are not the dominance genotypic effects <span class="math inline">\(d\)</span> or their contributions to genetic
+values <span class="math inline">\(x_D d\)</span>! The same holds for
+breeding values <span class="math inline">\(A(x)\)</span> - they are not
+additive genotypic effects <span class="math inline">\(a\)</span> or
+their contributions to genetic values <span class="math inline">\(x_A
+a\)</span>! This is a constant source of confusion <span class="citation">(Hill et al. 2008; Hivert et al. 2021)</span>. Breeding
+values <span class="math inline">\(A(x)\)</span> are a linear projection
+of genetic values <span class="math inline">\(G(x)\)</span> onto dosages
+<span class="math inline">\(x\)</span> (capturing additive and partly
+also non-additive genotypic effects), while dominance deviations <span class="math inline">\(D(x)\)</span> are residuals of this projection
+(capturing the remainder of genetic values when only additive and
+dominance effects exist). These residuals are non-zero when there are
+non-zero non-additive genotypic effects as these effects make <span class="math inline">\(G(x)\)</span> non-linear in <span class="math inline">\(x\)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="epistasis">Epistatic deviations<a class="anchor" aria-label="anchor" href="#epistasis"></a>
 </h3>
-<p>Epistatic deviations
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">AA(x)</annotation></semantics></math>
+<p>Epistatic deviations <span class="math inline">\(AA(x)\)</span>
 follow the same lack-of-fit logic, applied to a pair of loci rather than
 to a single locus. The calculation proceeds in two stages.</p>
 <div class="section level4">
 <h4 id="stage-1-marginal-genetic-values">Stage 1: marginal genetic values<a class="anchor" aria-label="anchor" href="#stage-1-marginal-genetic-values"></a>
 </h4>
-<p>For the pair
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(i,j)</annotation></semantics></math>,
-the marginal genetic value of dosage
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
-at the locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
-is its genetic value averaged over the distribution of dosages at the
-locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∑</mo><msub><mi>x</mi><mi>j</mi></msub></munder><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>G</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">G(x_i) = \sum_{x_j} f(x_j) \, G(x_i, x_j),</annotation></semantics></math></p>
-<p>and symmetrically for the locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.
-Because the epistatic contribution to genetic value is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><msub><mi>A</mi><mi>i</mi></msub></msub><msub><mi>x</mi><msub><mi>A</mi><mi>j</mi></msub></msub><msub><mi>e</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">x_{A_i} x_{A_j} e_{(i,j)}</annotation></semantics></math>,
-the average over the locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
-contributes
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><msub><mi>A</mi><mi>i</mi></msub></msub><msub><mover><mi>x</mi><mo accent="true">‾</mo></mover><msub><mi>A</mi><mi>j</mi></msub></msub><msub><mi>e</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">x_{A_i} \bar{x}_{A_j} e_{(i,j)}</annotation></semantics></math>,
-which is linear in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><msub><mi>A</mi><mi>i</mi></msub></msub><annotation encoding="application/x-tex">x_{A_i}</annotation></semantics></math>.
-The epistatic effect therefore shifts the marginal genetic value at the
-first locus
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>)
-in a way that depends on the allele frequency at the second locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(j)</annotation></semantics></math>.
-Note that this is the mechanism by which epistasis contributes to
-breeding values and their variance (additive genetic variance) and
-changes in allele frequencies can thereby “convert” epistatic into
-additive variance <span class="citation">(Hill 2017)</span>.</p>
-<p>The average effect
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>
-and breeding values
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><msub><mo stretchy="false" form="postfix">)</mo><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">A(x)_i</annotation></semantics></math>
-for locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
-are then obtained from the marginal genetic values exactly as in the
-single-locus case with linear regression shown above, and the dominance
-deviations
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><msub><mo stretchy="false" form="postfix">)</mo><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">D(x)_i</annotation></semantics></math>
-are residuals from that regression. Because the marginalized epistatic
-contribution is linear in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><msub><mi>A</mi><mi>i</mi></msub></msub><annotation encoding="application/x-tex">x_{A_i}</annotation></semantics></math>,
-it is absorbed entirely by the linear regression for breeding values and
-leaves the dominance deviations untouched. In this reference-population
-decomposition, the modeled epistasis effects therefore contribute to
-additive and epistatic variance, but not to dominance variance. This is
-a property of this specific decomposition.</p>
+<p>For the pair <span class="math inline">\((i,j)\)</span>, the marginal
+genetic value of dosage <span class="math inline">\(x_i\)</span> at the
+locus <span class="math inline">\(i\)</span> is its genetic value
+averaged over the distribution of dosages at the locus <span class="math inline">\(j\)</span>:</p>
+<p><span class="math display">\[G(x_i) = \sum_{x_j} f(x_j) \, G(x_i,
+x_j),\]</span></p>
+<p>and symmetrically for the locus <span class="math inline">\(j\)</span>. Because the epistatic contribution to
+genetic value is <span class="math inline">\(x_{A_i} x_{A_j}
+e_{(i,j)}\)</span>, the average over the locus <span class="math inline">\(j\)</span> contributes <span class="math inline">\(x_{A_i} \bar{x}_{A_j} e_{(i,j)}\)</span>, which is
+linear in <span class="math inline">\(x_{A_i}\)</span>. The epistatic
+effect therefore shifts the marginal genetic value at the first locus
+(<span class="math inline">\(i\)</span>) in a way that depends on the
+allele frequency at the second locus <span class="math inline">\((j)\)</span>. Note that this is the mechanism by
+which epistasis contributes to breeding values and their variance
+(additive genetic variance) and changes in allele frequencies can
+thereby “convert” epistatic into additive variance <span class="citation">(Hill 2017)</span>.</p>
+<p>The average effect <span class="math inline">\(\alpha_i\)</span> and
+breeding values <span class="math inline">\(A(x)_i\)</span> for locus
+<span class="math inline">\(i\)</span> are then obtained from the
+marginal genetic values exactly as in the single-locus case with linear
+regression shown above, and the dominance deviations <span class="math inline">\(D(x)_i\)</span> are residuals from that
+regression. Because the marginalized epistatic contribution is linear in
+<span class="math inline">\(x_{A_i}\)</span>, it is absorbed entirely by
+the linear regression for breeding values and leaves the dominance
+deviations untouched. In this reference-population decomposition, the
+modeled epistasis effects therefore contribute to additive and epistatic
+variance, but not to dominance variance. This is a property of this
+specific decomposition.</p>
 </div>
 <div class="section level4">
 <h4 id="stage-2-epistatic-deviations">Stage 2: epistatic deviations<a class="anchor" aria-label="anchor" href="#stage-2-epistatic-deviations"></a>
 </h4>
 <p>The two-locus breeding values and dominance deviations are the sums
 of the single-locus quantities:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">and</mtext><mspace width="2.0em"></mspace><mi>D</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>D</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>D</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">A(x_i, x_j) = A(x_i) + A(x_j) \qquad \text{and} \qquad
-D(x_i, x_j) = D(x_i) + D(x_j),</annotation></semantics></math></p>
+<p><span class="math display">\[A(x_i, x_j) = A(x_i) + A(x_j) \qquad
+\text{and} \qquad
+D(x_i, x_j) = D(x_i) + D(x_j),\]</span></p>
 <p>and the epistatic deviation is what remains:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>A</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>G</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>D</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mi>.</mi></mrow><annotation encoding="application/x-tex">AA(x_i, x_j) = G(x_i, x_j) - A(x_i, x_j) - D(x_i, x_j) - \bar{G}.</annotation></semantics></math></p>
+<p><span class="math display">\[AA(x_i, x_j) = G(x_i, x_j) - A(x_i, x_j)
+- D(x_i, x_j) - \bar{G}.\]</span></p>
 <p>Summing over the pairs gives the individual’s epistatic deviation for
 the trait. As with the other components it has mean zero over the
 population, so that for every individual the following holds
 exactly:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>+</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>A</mi><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">G(x) = \bar{G} + A(x) + D(x) + AA(x).</annotation></semantics></math></p>
+<p><span class="math display">\[G(x) = \bar{G} + A(x) + D(x) +
+AA(x).\]</span></p>
 <p>Let’s demonstrate this.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">founderPop</span> <span class="op">=</span> <span class="fu"><a href="../reference/quickHaplo.html">quickHaplo</a></span><span class="op">(</span>nInd <span class="op">=</span> <span class="fl">100</span>, nChr <span class="op">=</span> <span class="fl">2</span>, segSites <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
@@ -917,12 +835,10 @@ deviations of exactly zero however strong the disequilibrium. The
 resulting non-additive remainder is assigned to the epistatic deviation.
 The difference can affect <strong>breeding values and additive
 variance</strong> as well as the dominance/epistasis split. The genetic
-values and their variance are however unaffected, because
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>+</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>D</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>A</mi><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G(x) = \bar{G} + A(x) + D(x) + AA(x)</annotation></semantics></math>
-as shown above. This is one of the reasons why <code>AlphaSimR</code>
-also reports the sum of all non-additive deviations,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>+</mo><mi>A</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G(x) = \bar{G} + A(x) + N(x)</annotation></semantics></math>,
-as shown below.</p>
+values and their variance are however unaffected, because <span class="math inline">\(G(x) = \bar{G} + A(x) + D(x) + AA(x)\)</span> as
+shown above. This is one of the reasons why <code>AlphaSimR</code> also
+reports the sum of all non-additive deviations, <span class="math inline">\(G(x) = \bar{G} + A(x) + N(x)\)</span>, as shown
+below.</p>
 <p>The demonstration below pairs neighboring loci of
 <code>runMacs</code> founders, which are in strong LD, for a trait
 without dominance effects. For comparison, it also fits the genetic
@@ -980,8 +896,7 @@ components uncorrelated.</p>
 <h3 id="total-non-additive-deviations">Total non-additive deviations<a class="anchor" aria-label="anchor" href="#total-non-additive-deviations"></a>
 </h3>
 <p><code>AlphaSimR</code> also reports the total non-additive deviation
-as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mi>D</mi><mo>+</mo><mi>A</mi><mi>A</mi><mo>=</mo><mi>G</mi><mo>−</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>−</mo><mi>A</mi></mrow><annotation encoding="application/x-tex">N = D + AA = G - \bar{G} - A</annotation></semantics></math>,
+as <span class="math inline">\(N = D + AA = G - \bar{G} - A\)</span>,
 available through <code>nd(pop)</code> or <code>genParam(pop)$nd</code>.
 It has population mean zero because its components have mean zero. For
 traits without epistasis it equals the dominance deviation; without
@@ -1016,16 +931,10 @@ traits it is zero.</p>
 <span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
 <p>This is a quantity from the breeding value parameterization, distinct
 from <code>genParam(pop)$gv_n</code>, the contribution of non-additive
-genotypic effects to genetic values. Combining the deviations as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
-avoids relying on the finer dominance/epistasis split, but does not
-remove the reference dependence of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
-or make
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
-uncorrelated in the observed population.</p>
+genotypic effects to genetic values. Combining the deviations as <span class="math inline">\(N\)</span> avoids relying on the finer
+dominance/epistasis split, but does not remove the reference dependence
+of <span class="math inline">\(A\)</span> or make <span class="math inline">\(A\)</span> and <span class="math inline">\(N\)</span> uncorrelated in the observed
+population.</p>
 </div>
 </div>
 <div class="section level2">
@@ -1037,18 +946,13 @@ uncorrelated in the observed population.</p>
 <p>Having decomposed genetic values of individuals, we can also
 decompose genetic variance of their population. The genetic variance is
 defined simply as variance of genetic values in a population:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>G</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>i</mi></munder><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>G</mi><mi>i</mi></msub><mo>−</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><msup><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mn>2</mn></msup></mrow><mi>n</mi></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\sigma^2_G = \frac{\sum_i \big(G_i - \bar{G}\big)^2}{n},</annotation></semantics></math></p>
-<p>where summation is across individuals
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(i)</annotation></semantics></math>
-of a population with size
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>.
-Note that <code>AlphaSimR</code> reports population variance, where we
-divide by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>,
-instead of sample variance, where we divide by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math>.
-This leads to only a small difference for large populations, but can be
-substantial for small populations.</p>
+<p><span class="math display">\[\sigma^2_G = \frac{\sum_i \big(G_i -
+\bar{G}\big)^2}{n},\]</span></p>
+<p>where summation is across individuals <span class="math inline">\((i)\)</span> of a population with size <span class="math inline">\(n\)</span>. Note that <code>AlphaSimR</code>
+reports population variance, where we divide by <span class="math inline">\(n\)</span>, instead of sample variance, where we
+divide by <span class="math inline">\(n-1\)</span>. This leads to only a
+small difference for large populations, but can be substantial for small
+populations.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Genetic variance</span></span>
 <span><span class="co"># = variance of genetic values</span></span>
@@ -1096,13 +1000,11 @@ components.</p>
 <p>The <strong>observed population</strong> is the set of individuals in
 a population and uses their actual genotypes. Variances computed here
 are the <em>genetic</em> variances of the population (<code>varG</code>
-for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>G</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma^2_G</annotation></semantics></math>,
-<code>varA</code> for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>A</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma^2_A</annotation></semantics></math>,
-etc.). These variances include deviations from Hardy-Weinberg or other
-equilibria, such as linkage disequilibrium (LD). This is best
-demonstrated with <code>AlphaSimR</code> code.</p>
+for <span class="math inline">\(\sigma^2_G\)</span>, <code>varA</code>
+for <span class="math inline">\(\sigma^2_A\)</span>, etc.). These
+variances include deviations from Hardy-Weinberg or other equilibria,
+such as linkage disequilibrium (LD). This is best demonstrated with
+<code>AlphaSimR</code> code.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Additive genetic variance</span></span>
 <span><span class="co"># = variance of additive genetic (breeding) values</span></span>
@@ -1171,19 +1073,17 @@ below.</p>
 <em>allele</em> frequencies as the observed population, but genotype
 frequencies at Hardy-Weinberg proportions and loci in linkage
 equilibrium. These variances are the <em>genic</em> variances:
-<code>genicVarG</code> for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mrow><mi>G</mi><mo>,</mo><mtext mathvariant="normal">genic</mtext></mrow><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma^{2}_{G,\text{genic}}</annotation></semantics></math>,
-<code>genicVarA</code> for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mtext mathvariant="normal">genic</mtext></mrow><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma^{2}_{A,\text{genic}}</annotation></semantics></math>,
-etc. The genic variance is the variance the population would have at the
-same allele frequencies under Hardy-Weinberg and linkage equilibrium. We
-will demonstrate the idealized population variances below.</p>
+<code>genicVarG</code> for <span class="math inline">\(\sigma^{2}_{G,\text{genic}}\)</span>,
+<code>genicVarA</code> for <span class="math inline">\(\sigma^{2}_{A,\text{genic}}\)</span>, etc. The
+genic variance is the variance the population would have at the same
+allele frequencies under Hardy-Weinberg and linkage equilibrium. We will
+demonstrate the idealized population variances below.</p>
 <p>The genic variances are computed as exact theoretical expectations
 over the frequency distribution rather than variances over observed
-individuals. For the additive component, let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mrow><mi>H</mi><mi>W</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi>x</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><msub><mi>α</mi><mrow><mi>H</mi><mi>W</mi><mo>,</mo><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">A_{HW}(x_i) = (x_i - \bar{x}_i)\alpha_{HW,i}</annotation></semantics></math>,
-then we have:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mtext mathvariant="normal">genic</mtext></mrow><mn>2</mn></msubsup><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mi>x</mi></munder><msub><mi>f</mi><mrow><mi>H</mi><mi>W</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>A</mi><mrow><mi>H</mi><mi>W</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma^{2}_{A,\text{genic}} = \sum_i \sum_x f_{HW}(x_i)\, A_{HW}(x_i)^{2}</annotation></semantics></math></p>
+individuals. For the additive component, let <span class="math inline">\(A_{HW}(x_i) = (x_i -
+\bar{x}_i)\alpha_{HW,i}\)</span>, then we have:</p>
+<p><span class="math display">\[\sigma^{2}_{A,\text{genic}} = \sum_i
+\sum_x f_{HW}(x_i)\, A_{HW}(x_i)^{2}\]</span></p>
 <p>and similarly for other components. Because breeding values and
 deviations have mean zero, these sums of squares are variances. The
 total genic variance is then sum of the component genic variances.</p>
@@ -1192,23 +1092,20 @@ disequilibrium contributions described by <span class="citation">Bulmer
 (1976)</span>, <code>AlphaSimR</code> expresses genetic variance as
 genic variance plus two additional terms. For additive genetic variance
 we have:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>A</mi><mn>2</mn></msubsup><mo>=</mo><msubsup><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mtext mathvariant="normal">genic</mtext></mrow><mn>2</mn></msubsup><mo>+</mo><msub><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mi>H</mi><mi>W</mi></mrow></msub><mo>+</mo><msub><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mi>L</mi></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">\sigma^{2}_{A} = \sigma^{2}_{A,\text{genic}} + \sigma_{A,HW} + \sigma_{A,L}.</annotation></semantics></math></p>
-<p>Here,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mtext mathvariant="normal">genic</mtext></mrow><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma^{2}_{A,\text{genic}}</annotation></semantics></math>
+<p><span class="math display">\[\sigma^{2}_{A} =
+\sigma^{2}_{A,\text{genic}} + \sigma_{A,HW} + \sigma_{A,L}.\]</span></p>
+<p>Here, <span class="math inline">\(\sigma^{2}_{A,\text{genic}}\)</span>
 (<code>genParam(pop)$genicVarA</code>) is the variance in the idealized
-population. The first addition,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mi>H</mi><mi>W</mi></mrow></msub><annotation encoding="application/x-tex">\sigma_{A,HW}</annotation></semantics></math>
+population. The first addition, <span class="math inline">\(\sigma_{A,HW}\)</span>
 (<code>genParam(pop)$covA_HW</code>), is the variance in the
 linkage-equilibrium population minus that in the idealized population.
 It measures the change caused by replacing Hardy-Weinberg genotype
 frequencies with observed frequencies while keeping loci independent.
-The second addition,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">\sigma_{A,L}</annotation></semantics></math>
+The second addition, <span class="math inline">\(\sigma_{A,L}\)</span>
 (<code>genParam(pop)$covA_L</code>), is the variance in the observed
 population minus that in the linkage-equilibrium population. It accounts
 for linkage disequilibrium (LD) between loci. Thus, adding both terms
-gives the full
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>A</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma^{2}_{A}</annotation></semantics></math>
+gives the full <span class="math inline">\(\sigma^{2}_{A}\)</span>
 (<code>genParam(pop)$varA</code>).</p>
 <p>The same partition applies to the additive, dominance, epistatic,
 total non-additive components, and total genetic variance. Non-random
@@ -1240,16 +1137,12 @@ trait.</p>
 </h3>
 <p>We construct two diploid populations with one QTL, the same genotypic
 effects, but different genotype frequencies. In the first population we
-have genotype frequencies
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0.64</mn><mo>,</mo><mn>0.32</mn><mo>,</mo><mn>0.04</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(0.64, 0.32, 0.04)</annotation></semantics></math>
-for dosages
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(0, 1, 2)</annotation></semantics></math>,
-exactly as expected with Hardy-Weinberg equilibrium (HWE) at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.2</mn></mrow><annotation encoding="application/x-tex">p = 0.2</annotation></semantics></math>.
-In the second population we have genotype frequencies
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0.8</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>0.2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(0.8, 0, 0.2)</annotation></semantics></math>
-hence fully inbred, with the same allele frequency. With only one locus,
-there is no LD.</p>
+have genotype frequencies <span class="math inline">\((0.64, 0.32,
+0.04)\)</span> for dosages <span class="math inline">\((0, 1,
+2)\)</span>, exactly as expected with Hardy-Weinberg equilibrium (HWE)
+at <span class="math inline">\(p = 0.2\)</span>. In the second
+population we have genotype frequencies <span class="math inline">\((0.8, 0, 0.2)\)</span> hence fully inbred, with
+the same allele frequency. With only one locus, there is no LD.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">113</span><span class="op">)</span></span>
 <span><span class="va">founderDemo</span> <span class="op">=</span> <span class="fu"><a href="../reference/quickHaplo.html">quickHaplo</a></span><span class="op">(</span>nInd <span class="op">=</span> <span class="fl">1000</span>, nChr <span class="op">=</span> <span class="fl">1</span>, segSites <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -1286,10 +1179,9 @@ there is no LD.</p>
 <span><span class="co">#&gt; inbred        1.3105             0    0.0524        0.0000</span></span></code></pre></div>
 <p>The allele frequency, <code>alpha_HW</code>, and genic variances are
 identical in the two rows. However, <code>alpha</code> changes: under
-Hardy-Weinberg equilibrium it is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mrow><mi>H</mi><mi>W</mi></mrow></msub><mo>=</mo><mi>a</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>p</mi><mo stretchy="false" form="postfix">)</mo><mi>d</mi><mo>=</mo><mi>a</mi><mo>+</mo><mn>0.6</mn><mi>d</mi></mrow><annotation encoding="application/x-tex">\alpha_{HW} = a + (1 - 2p)d = a + 0.6d</annotation></semantics></math>,
-whereas in the fully inbred population it is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mi>a</mi></mrow><annotation encoding="application/x-tex">\alpha = a</annotation></semantics></math>,
+Hardy-Weinberg equilibrium it is <span class="math inline">\(\alpha_{HW}
+= a + (1 - 2p)d = a + 0.6d\)</span>, whereas in the fully inbred
+population it is <span class="math inline">\(\alpha = a\)</span>,
 because only the two homozygotes remain. Their genetic values have not
 changed; the regression defining the breeding values has changed.</p>
 <p>In the Hardy-Weinberg equilibrium row, <code>HW_adjustment</code> is
@@ -1301,19 +1193,14 @@ variance, despite non-zero dominance genotypic effect and positive genic
 dominance variance: its Hardy-Weinberg equilibrium reference includes
 heterozygotes, while the observed population contains none.</p>
 <p>For a purely additive one-locus trait, full inbreeding at fixed
-allele frequency doubles variance, from
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">2p(1-p)a^2</annotation></semantics></math>
-to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">4p(1-p)a^2</annotation></semantics></math>.
-With dominance or epistasis, a doubling of total genetic variance is not
-a general expectation.</p>
+allele frequency doubles variance, from <span class="math inline">\(2p(1-p)a^2\)</span> to <span class="math inline">\(4p(1-p)a^2\)</span>. With dominance or epistasis,
+a doubling of total genetic variance is not a general expectation.</p>
 </div>
 <div class="section level3">
 <h3 id="disequilibrium">Linkage disequilibrium and the Bulmer effect<a class="anchor" aria-label="anchor" href="#disequilibrium"></a>
 </h3>
 <p>After accounting for genotype frequencies at each locus, the
-remaining additional term
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mrow><mi>A</mi><mo>,</mo><mi>L</mi></mrow></msub><annotation encoding="application/x-tex">\sigma_{A,L}</annotation></semantics></math>
+remaining additional term <span class="math inline">\(\sigma_{A,L}\)</span>
 (<code>genParam(pop)$covA_L</code>), measures the difference between the
 observed and linkage-equilibrium populations. For additive variance,
 <code>covA_L</code> is the covariance contribution between loci arising
@@ -1454,7 +1341,7 @@ dominance and epistatic deviations, and between breeding values and
 non-additive deviations. All these are zero in the independent-locus
 reference population, and can be non-zero in the observed population.
 The complete identity is:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msubsup><mi>σ</mi><mi>G</mi><mn>2</mn></msubsup></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msubsup><mi>σ</mi><mi>A</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>D</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mrow><mi>A</mi><mi>A</mi></mrow><mn>2</mn></msubsup><mo>+</mo><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>σ</mi><mrow><mi>A</mi><mo>⋅</mo><mi>D</mi><mo>,</mo><mi>L</mi></mrow></msub><mo>+</mo><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>σ</mi><mrow><mi>A</mi><mo>⋅</mo><mi>A</mi><mi>A</mi><mo>,</mo><mi>L</mi></mrow></msub><mo>+</mo><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>σ</mi><mrow><mi>D</mi><mo>⋅</mo><mi>A</mi><mi>A</mi><mo>,</mo><mi>L</mi></mrow></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msubsup><mi>σ</mi><mi>A</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>N</mi><mn>2</mn></msubsup><mo>+</mo><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>σ</mi><mrow><mi>A</mi><mo>⋅</mo><mi>N</mi><mo>,</mo><mi>L</mi></mrow></msub><mo>,</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \begin{aligned}
 \sigma^{2}_{G}
 &amp; = \sigma^{2}_{A} + \sigma^{2}_{D} + \sigma^{2}_{AA}
@@ -1464,11 +1351,9 @@ The complete identity is:</p>
 &amp; = \sigma^{2}_{A} + \sigma^{2}_{N}
     + 2\,\sigma_{A\cdot N,L},
 \end{aligned}
-</annotation></semantics></math></p>
-<p>which follows directly from
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>+</mo><mi>A</mi><mo>+</mo><mi>D</mi><mo>+</mo><mi>A</mi><mi>A</mi><mo>=</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>+</mo><mi>A</mi><mo>+</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">G = \bar{G} + A + D + AA = \bar{G} + A + N</annotation></semantics></math>
-and evaluating
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>G</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Var(G)</annotation></semantics></math>.</p>
+\]</span></p>
+<p>which follows directly from <span class="math inline">\(G = \bar{G} +
+A + D + AA = \bar{G} + A + N\)</span> and evaluating <span class="math inline">\(Var(G)\)</span>.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># The full variance identity</span></span>
 <span><span class="va">varG</span> <span class="op">=</span> <span class="va">ans</span><span class="op">$</span><span class="va">varG</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span><span class="op">]</span></span>
@@ -1639,31 +1524,20 @@ covariance.</p>
 function of dosages, so the two calculations give the same additive
 values regardless of LD. For diploid traits with dominance but without
 epistasis, we can express agreement in terms of the dominance
-deviations. Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
-denote the dominance deviation at locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
-calculated by <code>AlphaSimR</code>, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>D</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">D = \sum_i D_i</annotation></semantics></math>
-the total dominance deviation. The two calculations give the same
-additive values exactly when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-is uncorrelated with the dosage
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>
-at every locus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
-in the observed population:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">v</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>,</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">v</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>,</mo><msub><mi>D</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mspace width="2.0em"></mspace><mrow><mtext mathvariant="normal">for every locus </mtext><mspace width="0.333em"></mspace></mrow><mi>j</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\mathrm{Cov}(x_j, D)
+deviations. Let <span class="math inline">\(D_i\)</span> denote the
+dominance deviation at locus <span class="math inline">\(i\)</span>
+calculated by <code>AlphaSimR</code>, and <span class="math inline">\(D
+= \sum_i D_i\)</span> the total dominance deviation. The two
+calculations give the same additive values exactly when <span class="math inline">\(D\)</span> is uncorrelated with the dosage <span class="math inline">\(x_j\)</span> at every locus <span class="math inline">\(j\)</span> in the observed population:</p>
+<p><span class="math display">\[\mathrm{Cov}(x_j, D)
 = \sum_i \mathrm{Cov}(x_j, D_i)
-= 0 \qquad \text{for every locus } j.</annotation></semantics></math></p>
-<p>Recall that the single-locus regression already makes
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">v</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>,</mo><msub><mi>D</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\mathrm{Cov}(x_j, D_j) = 0</annotation></semantics></math>.
-Agreement therefore requires the covariances with deviations at other
-loci to sum to zero for every dosage. This is stronger than requiring
+= 0 \qquad \text{for every locus } j.\]</span></p>
+<p>Recall that the single-locus regression already makes <span class="math inline">\(\mathrm{Cov}(x_j, D_j) = 0\)</span>. Agreement
+therefore requires the covariances with deviations at other loci to sum
+to zero for every dosage. This is stronger than requiring
 <code>covAD_L</code> to be zero: the combined additive value can be
-uncorrelated with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-even when some individual dosages are correlated with it.</p>
+uncorrelated with <span class="math inline">\(D\)</span> even when some
+individual dosages are correlated with it.</p>
 <p>The following cases satisfy the condition for agreement:</p>
 <table class="table">
 <colgroup>
@@ -1748,16 +1622,13 @@ have more QTL than individuals. As we add more and more additive dosage
 covariates into the joint regression, it can fit the observed genetic
 values more closely, including non-additive variation associated with
 those dosages.</p>
-<p>In the extreme, a centered dosage matrix with rank
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math>
-for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
-individuals can fit every centered genetic value exactly. All observed
-genetic variance would then be called additive, even though the trait
-has non-additive genotypic effects. The relevant condition is the number
-of linearly independent predictors, not simply the number of QTL. Such a
-fit describes the individuals present, but need not describe their
-offspring, in which the associations can change.</p>
+<p>In the extreme, a centered dosage matrix with rank <span class="math inline">\(n-1\)</span> for <span class="math inline">\(n\)</span> individuals can fit every centered
+genetic value exactly. All observed genetic variance would then be
+called additive, even though the trait has non-additive genotypic
+effects. The relevant condition is the number of linearly independent
+predictors, not simply the number of QTL. Such a fit describes the
+individuals present, but need not describe their offspring, in which the
+associations can change.</p>
 <p><code>AlphaSimR</code> instead uses the known genotypic effects and
 the genotype frequencies at each locus to define the reference
 population. This calculation remains practical with many QTL and
@@ -1777,39 +1648,28 @@ reproduces.</p>
 <div class="section level3">
 <h3 id="genotype-coding-and-model-limitations">Genotype coding and model limitations<a class="anchor" aria-label="anchor" href="#genotype-coding-and-model-limitations"></a>
 </h3>
-<p><code>AlphaSimR</code> uses one dominance genotypic effect
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
-per locus. For diploids, this describes the departure of the
-heterozygote’s genetic value from the midpoint of the two homozygotes.
-An autotetraploid locus has three heterozygous genotypes, with dosages
-1, 2, and 3. Describing their departures independently requires three
-dominance parameters, conventionally expressed as digenic, trigenic, and
-quadrigenic effects, respectively involving two, three, and four alleles
-at the locus <span class="citation">(Gallais 2003)</span>.</p>
+<p><code>AlphaSimR</code> uses one dominance genotypic effect <span class="math inline">\(d\)</span> per locus. For diploids, this describes
+the departure of the heterozygote’s genetic value from the midpoint of
+the two homozygotes. An autotetraploid locus has three heterozygous
+genotypes, with dosages 1, 2, and 3. Describing their departures
+independently requires three dominance parameters, conventionally
+expressed as digenic, trigenic, and quadrigenic effects, respectively
+involving two, three, and four alleles at the locus <span class="citation">(Gallais 2003)</span>.</p>
 <p><code>AlphaSimR</code> models only digenic dominance. Its scaled
-dominance dosage,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>D</mi></msub><mo>=</mo><mi>x</mi><mo stretchy="false" form="prefix">(</mo><mi>P</mi><mo>−</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>/</mi><mi>P</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x_D = x(P-x)(2/P)^2</annotation></semantics></math>,
-is proportional to the number of heterozygous allele pairs: each of the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-copies of the “1” allele pairs with each of the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>−</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">P-x</annotation></semantics></math>
-copies of the “0” allele. The dominance contribution
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>D</mi></msub><mi>d</mi></mrow><annotation encoding="application/x-tex">x_D d</annotation></semantics></math>
+dominance dosage, <span class="math inline">\(x_D =
+x(P-x)(2/P)^2\)</span>, is proportional to the number of heterozygous
+allele pairs: each of the <span class="math inline">\(x\)</span> copies
+of the “1” allele pairs with each of the <span class="math inline">\(P-x\)</span> copies of the “0” allele. The
+dominance contribution <span class="math inline">\(x_D d\)</span>
 therefore follows a fixed pattern across genotypes rather than allowing
-a separate effect for each heterozygote. The scaled dosages
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>A</mi></msub><annotation encoding="application/x-tex">x_A</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>D</mi></msub><annotation encoding="application/x-tex">x_D</annotation></semantics></math>
-for diploids and autotetraploids are illustrated in
-<code><a href="../articles/traits.html">vignette("traits")</a></code>.</p>
+a separate effect for each heterozygote. The scaled dosages <span class="math inline">\(x_A\)</span> and <span class="math inline">\(x_D\)</span> for diploids and autotetraploids are
+illustrated in <code><a href="../articles/traits.html">vignette("traits")</a></code>.</p>
 <p>This restriction concerns the assumed genotypic model, not the
-completeness of its decomposition. The identity
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mover><mi>G</mi><mo accent="true">‾</mo></mover><mo>+</mo><mi>A</mi><mo>+</mo><mi>D</mi><mo>+</mo><mi>A</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">G = \bar{G} + A + D + AA</annotation></semantics></math>
-still holds for polyploids, with dominance deviations calculated from
-the modeled genetic values. <code>AlphaSimR</code> does not represent
-trigenic or quadrigenic dominance genotypic effects, so its reported
-dominance variance reflects only the digenic dominance included in the
-model.</p>
+completeness of its decomposition. The identity <span class="math inline">\(G = \bar{G} + A + D + AA\)</span> still holds for
+polyploids, with dominance deviations calculated from the modeled
+genetic values. <code>AlphaSimR</code> does not represent trigenic or
+quadrigenic dominance genotypic effects, so its reported dominance
+variance reflects only the digenic dominance included in the model.</p>
 </div>
 <div class="section level3">
 <h3 id="hardy-weinberg-reference-and-double-reduction">Hardy-Weinberg reference and double reduction<a class="anchor" aria-label="anchor" href="#hardy-weinberg-reference-and-double-reduction"></a>

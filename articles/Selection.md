@@ -390,9 +390,9 @@ choice.
 ## Predicting the response
 
 The breeder’s equation predicts the response to truncation selection in
-one generation as $`R = i h^2 \sigma_P`$, where $`i`$ is the selection
+one generation as \\R = i h^2 \sigma_P\\, where \\i\\ is the selection
 intensity, the mean of the selected individuals in standard deviations
-of the criterion (Falconer and Mackay 1996). `selInt` gives $`i`$ for a
+of the criterion (Falconer and Mackay 1996). `selInt` gives \\i\\ for a
 proportion selected, assuming a normal distribution and an infinite
 population:
 

@@ -5,7 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Simulating founder genomes from demographic models in AlphaSimR • AlphaSimR</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -77,9 +83,9 @@
                         <h4 data-toc-skip class="author">Gregor Gorjanc
 and Chris Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-03</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.1/vignettes/articles/DemographicModels.Rmd" class="external-link"><code>vignettes/articles/DemographicModels.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/articles/DemographicModels.Rmd" class="external-link"><code>vignettes/articles/DemographicModels.Rmd</code></a></small>
       <div class="d-none name"><code>DemographicModels.Rmd</code></div>
     </div>
 
@@ -156,17 +162,13 @@ nature of the coalescent process parameterized with the demographic
 model. To show this variation, we will repeat the simulation 100 times
 from the same demographic model for one chromosome and plot the
 distribution of segregating sites, allele frequency spectra (AFS), and
-linkage disequilibrium (LD). For LD, we calculate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><mn>2</mn></msup><annotation encoding="application/x-tex">r^2</annotation></semantics></math>,
-the squared correlation between haplotype alleles at two loci. To limit
-computation, we randomly select up to 1,000 segregating loci and
-calculate LD for all pairs of these loci. We average their
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><mn>2</mn></msup><annotation encoding="application/x-tex">r^2</annotation></semantics></math>
-values in 200-kb distance bins up to 5 Mb. The <code>GENERIC</code>
-model has a constant recombination rate of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><annotation encoding="application/x-tex">10^{-8}</annotation></semantics></math>
-per bp per generation, so genetic distances divided by this rate give
-physical distances.</p>
+linkage disequilibrium (LD). For LD, we calculate <span class="math inline">\(r^2\)</span>, the squared correlation between
+haplotype alleles at two loci. To limit computation, we randomly select
+up to 1,000 segregating loci and calculate LD for all pairs of these
+loci. We average their <span class="math inline">\(r^2\)</span> values
+in 200-kb distance bins up to 5 Mb. The <code>GENERIC</code> model has a
+constant recombination rate of <span class="math inline">\(10^{-8}\)</span> per bp per generation, so genetic
+distances divided by this rate give physical distances.</p>
 <p>First the simulation, collection of statistics, and distribution of
 segregating sites:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -245,8 +247,7 @@ generation and genetic lengths are in Morgans (1 Morgan = 100 cM).</p>
 </colgroup>
 <thead><tr class="header">
 <th align="left">Model</th>
-<th align="right">Present diploid
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
+<th align="right">Present diploid <span class="math inline">\(N_e\)</span>
 </th>
 <th align="right">Physical length (bp)</th>
 <th align="right">Mutation rate</th>
@@ -257,75 +258,70 @@ generation and genetic lengths are in Morgans (1 Morgan = 100 cM).</p>
 <tr class="odd">
 <td align="left"><code>GENERIC</code></td>
 <td align="right">100</td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>8</mn></msup><annotation encoding="application/x-tex">10^8</annotation></semantics></math></td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><annotation encoding="application/x-tex">10^{-8}</annotation></semantics></math></td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><annotation encoding="application/x-tex">10^{-8}</annotation></semantics></math></td>
+<td align="right"><span class="math inline">\(10^8\)</span></td>
+<td align="right"><span class="math inline">\(10^{-8}\)</span></td>
+<td align="right"><span class="math inline">\(10^{-8}\)</span></td>
 <td align="right">1.00</td>
 </tr>
 <tr class="even">
 <td align="left"><code>CATTLE</code></td>
 <td align="right">90</td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.8</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mi>/</mi><mn>30</mn></mrow><annotation encoding="application/x-tex">2.8\times10^9/30</annotation></semantics></math></td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9.4</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow><annotation encoding="application/x-tex">9.4\times10^{-9}</annotation></semantics></math></td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9.26</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow><annotation encoding="application/x-tex">9.26\times10^{-9}</annotation></semantics></math></td>
+<td align="right"><span class="math inline">\(2.8\times10^9/30\)</span></td>
+<td align="right"><span class="math inline">\(9.4\times10^{-9}\)</span></td>
+<td align="right"><span class="math inline">\(9.26\times10^{-9}\)</span></td>
 <td align="right">0.86</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>WHEAT</code></td>
 <td align="right">50</td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>×</mo><msup><mn>10</mn><mn>8</mn></msup></mrow><annotation encoding="application/x-tex">8\times10^8</annotation></semantics></math></td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow><annotation encoding="application/x-tex">2\times10^{-9}</annotation></semantics></math></td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.8</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.8\times10^{-9}</annotation></semantics></math></td>
+<td align="right"><span class="math inline">\(8\times10^8\)</span></td>
+<td align="right"><span class="math inline">\(2\times10^{-9}\)</span></td>
+<td align="right"><span class="math inline">\(1.8\times10^{-9}\)</span></td>
 <td align="right">1.43</td>
 </tr>
 <tr class="even">
 <td align="left"><code>MAIZE</code></td>
 <td align="right">100</td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><msup><mn>10</mn><mn>8</mn></msup></mrow><annotation encoding="application/x-tex">2\times10^8</annotation></semantics></math></td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.25</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.25\times10^{-8}</annotation></semantics></math></td>
-<td align="right"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><annotation encoding="application/x-tex">10^{-8}</annotation></semantics></math></td>
+<td align="right"><span class="math inline">\(2\times10^8\)</span></td>
+<td align="right"><span class="math inline">\(1.25\times10^{-8}\)</span></td>
+<td align="right"><span class="math inline">\(10^{-8}\)</span></td>
 <td align="right">2.00</td>
 </tr>
 </tbody>
 </table>
 <p>Each preset demographic model also specifies a piecewise constant
-population-size history, measured with effective population size,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>.</p>
+population-size history, measured with effective population size, <span class="math inline">\(N_e\)</span>.</p>
 <p>The <code>GENERIC</code> demographic model is an illustrative
 general-purpose model, not a fitted model for a species, but it has
 hallmarks of a species that underwent repeated bottlenecks due to
-domestication and selective breeding. Its present
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
-is 100 and moving backward in time, it changes to the following
-<code>histNe</code> at <code>histGen</code> generations ago:</p>
+domestication and selective breeding. Its present <span class="math inline">\(N_e\)</span> is 100 and moving backward in time,
+it changes to the following <code>histNe</code> at <code>histGen</code>
+generations ago:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">histNe</span>  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">1500</span>, <span class="fl">6000</span>, <span class="fl">12000</span>, <span class="fl">100000</span><span class="op">)</span></span>
 <span><span class="va">histGen</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">1000</span>, <span class="fl">10000</span>, <span class="fl">100000</span>, <span class="fl">1000000</span><span class="op">)</span></span></code></pre></div>
 <p>The <code>CATTLE</code> demographic model follows estimates from
-<span class="citation">MacLeod et al. (2013)</span>. Its present
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
-is 90 and moving backward in time it changes to the following
-<code>histNe</code> at <code>histGen</code> generations ago:</p>
+<span class="citation">MacLeod et al. (2013)</span>. Its present <span class="math inline">\(N_e\)</span> is 90 and moving backward in time it
+changes to the following <code>histNe</code> at <code>histGen</code>
+generations ago:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">histNe</span>  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">250</span>, <span class="fl">350</span>, <span class="fl">1000</span>, <span class="fl">1500</span>, <span class="fl">2000</span>, <span class="fl">2500</span>, <span class="fl">3500</span>, <span class="fl">7000</span>, <span class="fl">10000</span>, <span class="fl">17000</span>, <span class="fl">62000</span><span class="op">)</span></span>
 <span><span class="va">histGen</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>  <span class="fl">3</span>,   <span class="fl">6</span>,  <span class="fl">12</span>,   <span class="fl">18</span>,   <span class="fl">24</span>,  <span class="fl">154</span>,  <span class="fl">454</span>,  <span class="fl">654</span>, <span class="fl">1754</span>,  <span class="fl">2354</span>,  <span class="fl">3354</span>, <span class="fl">33154</span><span class="op">)</span></span></code></pre></div>
 <p>The <code>WHEAT</code> demographic model follows values used in <span class="citation">Gaynor et al. (2017)</span>. Note that these values
 were chosen for a computationally convenient scenario, based on multiple
 publications, and are not a formal demographic estimate for wheat. Its
-present
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
-is 50; moving backward in time, it changes to the following
-<code>histNe</code> at <code>histGen</code> generations ago:</p>
+present <span class="math inline">\(N_e\)</span> is 50; moving backward
+in time, it changes to the following <code>histNe</code> at
+<code>histGen</code> generations ago:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">histNe</span>  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">200</span>, <span class="fl">300</span>, <span class="fl">400</span>, <span class="fl">500</span>, <span class="fl">600</span>, <span class="fl">700</span>, <span class="fl">800</span>, <span class="fl">900</span>, <span class="fl">1000</span>, <span class="fl">2000</span>, <span class="fl">3000</span>, <span class="fl">4000</span>, <span class="fl">5000</span>, <span class="fl">6000</span>, <span class="fl">7000</span>, <span class="fl">8000</span>, <span class="fl">9000</span>, <span class="fl">10000</span>, <span class="fl">12000</span>, <span class="fl">16000</span>, <span class="fl">20000</span>, <span class="fl">24000</span>, <span class="fl">28000</span>, <span class="fl">32000</span><span class="op">)</span></span>
 <span><span class="va">histGen</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">30</span>, <span class="fl">40</span>, <span class="fl">50</span>, <span class="fl">60</span>, <span class="fl">70</span>, <span class="fl">80</span>, <span class="fl">90</span>, <span class="fl">100</span>, <span class="fl">200</span>, <span class="fl">400</span>, <span class="fl">600</span>, <span class="fl">800</span>, <span class="fl">1000</span>, <span class="fl">2000</span>, <span class="fl">4000</span>, <span class="fl">6000</span>, <span class="fl">8000</span>, <span class="fl">10000</span>, <span class="fl">20000</span>, <span class="fl">40000</span>, <span class="fl">60000</span>, <span class="fl">80000</span>, <span class="fl">100000</span><span class="op">)</span></span></code></pre></div>
 <p>The <code>MAIZE</code> demographic model follows values used in <span class="citation">Hickey et al. (2014)</span>. Note that these values
 were chosen for a computationally convenient scenario, based on multiple
 publications, and are not a formal demographic estimate for maize. Its
-present
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
-is 100; moving backward in time, it changes to the following
-<code>histNe</code> at <code>histGen</code> generations ago:</p>
+present <span class="math inline">\(N_e\)</span> is 100; moving backward
+in time, it changes to the following <code>histNe</code> at
+<code>histGen</code> generations ago:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">histNe</span>  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">400</span>, <span class="fl">600</span>, <span class="fl">800</span>, <span class="fl">1000</span>, <span class="fl">1200</span>, <span class="fl">1400</span>, <span class="fl">1600</span>, <span class="fl">1800</span>, <span class="fl">2000</span>, <span class="fl">4000</span>, <span class="fl">6000</span>, <span class="fl">8000</span>, <span class="fl">10000</span><span class="op">)</span></span>
 <span><span class="va">histGen</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">60</span>, <span class="fl">80</span>, <span class="fl">100</span>, <span class="fl">120</span>, <span class="fl">140</span>, <span class="fl">160</span>, <span class="fl">180</span>, <span class="fl">200</span>, <span class="fl">800</span>, <span class="fl">1200</span>, <span class="fl">1600</span>, <span class="fl">2000</span><span class="op">)</span></span></code></pre></div>
@@ -579,21 +575,12 @@ and generate the table on your system.</p>
 <p>Increasing the sample adds segregating sites, particularly rare
 variants, but does not increase site counts in proportion to the number
 of individuals. Under a constant-size neutral coalescent, the expected
-number of segregating sites is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">[</mo><msub><mi>S</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">]</mo><mo>=</mo><mn>4</mn><msub><mi>N</mi><mi>e</mi></msub><mi>μ</mi><mi>L</mi><msub><mi>H</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">E[S_n]=4N_e\mu L H_{n-1}</annotation></semantics></math><span class="citation">(Watterson 1975)</span>, where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
-is effective population size,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
-is mutation rate per base pair per generation,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
-is genome region length in base pairs, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msubsup><mn>1</mn><mi>/</mi><mi>j</mi></mrow><annotation encoding="application/x-tex">H_{n-1}=\sum_{j=1}^{n-1}1/j</annotation></semantics></math>
-with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
-the number of haplotypes. This equation gives approximately logarithmic
-growth with sample size. For 10, 100, and 1,000 diploid individuals,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
-is 20, 200, and 2,000, so the corresponding harmonic sums are 3.5477397,
+number of segregating sites is <span class="math inline">\(E[S_n]=4N_e\mu L H_{n-1}\)</span> <span class="citation">(Watterson 1975)</span>, where <span class="math inline">\(N_e\)</span> is effective population size, <span class="math inline">\(\mu\)</span> is mutation rate per base pair per
+generation, <span class="math inline">\(L\)</span> is genome region
+length in base pairs, and <span class="math inline">\(H_{n-1}=\sum_{j=1}^{n-1}1/j\)</span> with <span class="math inline">\(n\)</span> the number of haplotypes. This equation
+gives approximately logarithmic growth with sample size. For 10, 100,
+and 1,000 diploid individuals, <span class="math inline">\(n\)</span> is
+20, 200, and 2,000, so the corresponding harmonic sums are 3.5477397,
 5.8730309, and 8.1778681. Using these values with the
 <code>GENERIC</code> parameters gives 1400, 2300, 3300 expected
 segregating sites (rounded to the nearest 100). However, population-size
@@ -639,16 +626,15 @@ than we need for a particular simulation. We can use the
 <code>mutRate</code> argument in <code><a href="../reference/runMacs.html">runMacs()</a></code> to reduce the
 mutation rate and hence the expected number of segregating sites. For a
 fixed sample size, chromosome length, and demographic history, the
-expected number of segregating sites is proportional to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>4</mn><msub><mi>N</mi><mi>e</mi></msub><mi>μ</mi><mi>L</mi></mrow><annotation encoding="application/x-tex">\theta=4N_e\mu L</annotation></semantics></math>.
-Thus, reducing the mutation rate tenfold or hundredfold reduces the
-expected number of segregating sites by the same factor. Reducing the
-mutation rate can save computation and storage, although the time spent
-simulating ancestry remains. The saving depends on how much computation
-is spent generating sites rather than simulating ancestry; it need not
-increase with sample size. It also reduces sequence diversity and
-changes other sequence-based statistics, so consider whether this is
-appropriate for the simulation’s goals.</p>
+expected number of segregating sites is proportional to <span class="math inline">\(\theta=4N_e\mu L\)</span>. Thus, reducing the
+mutation rate tenfold or hundredfold reduces the expected number of
+segregating sites by the same factor. Reducing the mutation rate can
+save computation and storage, although the time spent simulating
+ancestry remains. The saving depends on how much computation is spent
+generating sites rather than simulating ancestry; it need not increase
+with sample size. It also reduces sequence diversity and changes other
+sequence-based statistics, so consider whether this is appropriate for
+the simulation’s goals.</p>
 <p>For example, the <code>CATTLE</code> model generates approximately
 263,000 segregating sites per chromosome for 100 diploid individuals. We
 first predict this expectation with
@@ -677,15 +663,15 @@ predicted expectation:</p>
 <span><span class="co">#&gt; 1       10000    3.579582e-10</span></span>
 <span><span class="co">#&gt; 2        1000    3.579582e-11</span></span>
 <span><span class="co">#&gt; 3         100    3.579582e-12</span></span></code></pre></div>
-<p>These rates are approximately
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.6</mn><mo>×</mo><mo stretchy="false" form="prefix">{</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>10</mn></mrow></msup><mo>,</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>11</mn></mrow></msup><mo>,</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">3.6 \times \{10^{-10}, 10^{-11}, 10^{-12}\}</annotation></semantics></math>
-per base pair per generation. We can now compare the original and
-adjusted mutation rates, recording site counts and simulation time for
-three independent chromosomes. We use <code>nThreads=1</code> and divide
-elapsed time by the number of chromosomes so that times per chromosome
-are comparable with the table above. With parallel execution, elapsed
-time divided by the number of chromosomes instead measures throughput
-and is not directly comparable with these single-threaded timings.</p>
+<p>These rates are approximately <span class="math inline">\(3.6 \times
+\{10^{-10}, 10^{-11}, 10^{-12}\}\)</span> per base pair per generation.
+We can now compare the original and adjusted mutation rates, recording
+site counts and simulation time for three independent chromosomes. We
+use <code>nThreads=1</code> and divide elapsed time by the number of
+chromosomes so that times per chromosome are comparable with the table
+above. With parallel execution, elapsed time divided by the number of
+chromosomes instead measures throughput and is not directly comparable
+with these single-threaded timings.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mutationRates</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mutRate</span>, <span class="va">adjustedMutRate</span><span class="op">)</span></span>
 <span><span class="va">nChr</span> <span class="op">=</span> <span class="fl">3</span></span>
@@ -708,25 +694,25 @@ and is not directly comparable with these single-threaded timings.</p>
 <span><span class="co">#&gt; Mutation rate: 9.4e-09 </span></span>
 <span><span class="co">#&gt; Expected: 262600.5 </span></span>
 <span><span class="co">#&gt; Realized: 265292 262125 262870 </span></span>
-<span><span class="co">#&gt; Mean time per chr: 5.519 s</span></span>
+<span><span class="co">#&gt; Mean time per chr: 6.374333 s</span></span>
 <span><span class="co">#&gt; Object size: 80584168 bytes</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Mutation rate: 3.579582e-10 </span></span>
 <span><span class="co">#&gt; Expected: 10000 </span></span>
 <span><span class="co">#&gt; Realized: 10382 10114 10188 </span></span>
-<span><span class="co">#&gt; Mean time per chr: 4.558667 s</span></span>
+<span><span class="co">#&gt; Mean time per chr: 5.345667 s</span></span>
 <span><span class="co">#&gt; Object size: 2980432 bytes</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Mutation rate: 3.579582e-11 </span></span>
 <span><span class="co">#&gt; Expected: 1000 </span></span>
 <span><span class="co">#&gt; Realized: 1020 943 958 </span></span>
-<span><span class="co">#&gt; Mean time per chr: 4.344333 s</span></span>
+<span><span class="co">#&gt; Mean time per chr: 5.071333 s</span></span>
 <span><span class="co">#&gt; Object size: 287296 bytes</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Mutation rate: 3.579582e-12 </span></span>
 <span><span class="co">#&gt; Expected: 100 </span></span>
 <span><span class="co">#&gt; Realized: 123 95 110 </span></span>
-<span><span class="co">#&gt; Mean time per chr: 4.380667 s</span></span>
+<span><span class="co">#&gt; Mean time per chr: 5.162333 s</span></span>
 <span><span class="co">#&gt; Object size: 35800 bytes</span></span></code></pre></div>
 <p>Further reductions in mutation rate can give diminishing runtime
 savings as ancestry simulation accounts for more of the remaining work,
@@ -751,8 +737,7 @@ and then recovered. For example:</p>
 </colgroup>
 <thead><tr class="header">
 <th align="left">Generations ago</th>
-<th align="right">Diploid
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
+<th align="right">Diploid <span class="math inline">\(N_e\)</span>
 </th>
 <th align="left">Interpretation (forwards in time)</th>
 </tr></thead>
@@ -827,7 +812,7 @@ exposes that translation:</p>
 <tr class="even">
 <td align="left"><code>-t</code></td>
 <td align="left">
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><msub><mi>N</mi><mi>e</mi></msub><mi>μ</mi></mrow><annotation encoding="application/x-tex">4N_e\mu</annotation></semantics></math>,
+<span class="math inline">\(4N_e\mu\)</span>,
 <strong>per base pair</strong>
 </td>
 <td align="left"><code>4e-5</code></td>
@@ -835,17 +820,15 @@ exposes that translation:</p>
 <tr class="odd">
 <td align="left"><code>-r</code></td>
 <td align="left">
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><msub><mi>N</mi><mi>e</mi></msub><mi>ρ</mi></mrow><annotation encoding="application/x-tex">4N_e\rho</annotation></semantics></math>,
+<span class="math inline">\(4N_e\rho\)</span>,
 <strong>per base pair</strong>
 </td>
 <td align="left"><code>4e-5</code></td>
 </tr>
 <tr class="even">
 <td align="left"><code>-eN t x</code></td>
-<td align="left">Time
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>g</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><msub><mi>N</mi><mi>e</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">t=g/(4N_e)</annotation></semantics></math>;
-new size relative to present
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
+<td align="left">Time <span class="math inline">\(t=g/(4N_e)\)</span>;
+new size relative to present <span class="math inline">\(N_e\)</span>
 </td>
 <td align="left">
 <code>-eN 0.005 0.1</code> and
@@ -854,14 +837,13 @@ new size relative to present
 </tr>
 </tbody>
 </table>
-<p>Here
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
-is the recombination rate per base pair per generation. All event times
-and size ratios use the same present reference size, not the size in the
-preceding interval. <code>MaCS</code> shares much of the demographic
-syntax of Hudson’s ms <span class="citation">(Hudson 2002)</span>, but
-its mutation and recombination arguments above are per-base quantities;
-do not substitute whole-region ms parameters. See the <a href="https://github.com/gchen98/macs#readme" class="external-link">MaCS documentation</a> and
+<p>Here <span class="math inline">\(\rho\)</span> is the recombination
+rate per base pair per generation. All event times and size ratios use
+the same present reference size, not the size in the preceding interval.
+<code>MaCS</code> shares much of the demographic syntax of Hudson’s ms
+<span class="citation">(Hudson 2002)</span>, but its mutation and
+recombination arguments above are per-base quantities; do not substitute
+whole-region ms parameters. See the <a href="https://github.com/gchen98/macs#readme" class="external-link">MaCS documentation</a> and
 the <a href="https://home.uchicago.edu/rhudson1/source/mksamples.html" class="external-link"><code>ms</code>
 manual</a> (<code>msdoc.pdf</code> in the linked source archive) for
 more detail on the shared demographic options.</p>
@@ -940,11 +922,9 @@ top (setup) chunk to execute them while rendering.</p>
 </h3>
 <p>Here we simulate the <code>GENERIC</code> demographic model presented
 above, with 20 diploid individuals, two independent chromosomes each of
-length
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>8</mn></msup><annotation encoding="application/x-tex">10^8</annotation></semantics></math>
-bp, with mutation and recombination rates of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><annotation encoding="application/x-tex">10^{-8}</annotation></semantics></math>
-per bp per generation.</p>
+length <span class="math inline">\(10^8\)</span> bp, with mutation and
+recombination rates of <span class="math inline">\(10^{-8}\)</span> per
+bp per generation.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nInd</span> <span class="op">=</span> <span class="fl">20L</span></span>
 <span><span class="va">nChr</span> <span class="op">=</span> <span class="fl">2L</span></span>
@@ -1094,9 +1074,8 @@ information.</p>
 <p><code>stdpopsim</code> provides a catalog of published demographic
 models and species-specific genome parameters <span class="citation">(Lauterbur et al. 2023)</span>. We illustrate a
 Holstein-Friesian cattle model and a rice domestication model. For short
-examples, we simulate a region of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>6</mn></msup><annotation encoding="application/x-tex">10^6</annotation></semantics></math>
-bp and sample a small number of individuals.</p>
+examples, we simulate a region of <span class="math inline">\(10^6\)</span> bp and sample a small number of
+individuals.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">reticulate</span><span class="fu">::</span><span class="fu">py_require</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"msprime"</span>, <span class="st">"demesdraw"</span>, <span class="st">"stdpopsim"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">stdpopsim</span> <span class="op">=</span> <span class="fu">reticulate</span><span class="fu">::</span><span class="fu">import</span><span class="op">(</span><span class="st">"stdpopsim"</span><span class="op">)</span></span>

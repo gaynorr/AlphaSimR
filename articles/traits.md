@@ -44,22 +44,14 @@ The most complex trait in AlphaSimR is an **ADEG** trait, because it
 includes all genotypic effects. This trait is represented using the
 equation below.
 
-``` math
-\begin{equation}
-GV(x, w) =
-\mu_0 +
-A(x) +
-D(x) +
-E(x) +
-G(x, w)
-\end{equation}
-```
+\\\begin{equation} GV(x, w) = \mu_0 + A(x) + D(x) + E(x) + G(x, w)
+\tag{1} \end{equation}\\
 
 The left-hand side of equation (1) consists of the following terms:
-$`GV`$, which represents an individual’s genetic value; $`x`$, which
-represents a vector of QTL genotype dosages; and $`w`$, which represents
+\\GV\\, which represents an individual’s genetic value; \\x\\, which
+represents a vector of QTL genotype dosages; and \\w\\, which represents
 an environmental covariate. The right-hand side of the equation consists
-of a trait intercept ($`\mu_0`$) and four functions representing
+of a trait intercept (\\\mu_0\\) and four functions representing
 contributions of the genotypic effects in the **ADEG** framework. After
 scaling the genotypic effects, the intercept is chosen as the requested
 founder mean minus the mean contribution of those effects in the founder
@@ -128,17 +120,14 @@ and dominance. An explanation for both is given below. This is followed
 by a table providing an example of dosage scaling in both diploid and
 autotetraploid organisms.
 
-The scaled additive genotype dosage ($`x_A`$) is shown in equation (2).
+The scaled additive genotype dosage (\\x_A\\) is shown in equation (2).
 This equation linearly scales relative dosage to set the values for
 opposing homozygotes to -1 and 1.
 
-``` math
-\begin{equation}
-x_A = \big( x - \tfrac{ploidy}{2} \big) \big( \tfrac{2}{ploidy} \big)
-\end{equation}
-```
+\\\begin{equation} x_A = \big( x - \tfrac{ploidy}{2} \big) \big(
+\tfrac{2}{ploidy} \big) \tag{2} \end{equation}\\
 
-The scaled dominance genotype dosage ($`x_D`$) is shown in equation (3).
+The scaled dominance genotype dosage (\\x_D\\) is shown in equation (3).
 This equation uses non-linear scaling to fit the value of the opposing
 homozygotes to 0 and the middlemost heterozygote to 1. The middlemost
 heterozygote is the genotype with an equal ratio of “0” and “1” alleles.
@@ -147,11 +136,8 @@ classic parameterization for dominance. For autopolyploid organisms, the
 scaled dominance genotype dosage is consistent with digenic dominance
 (discussed later).
 
-``` math
-\begin{equation}
-x_D = x \big( ploidy - x \big) \big( \tfrac{2}{ploidy} \big)^2
-\end{equation}
-```
+\\\begin{equation} x_D = x \big( ploidy - x \big) \big(
+\tfrac{2}{ploidy} \big)^2 \tag{3} \end{equation}\\
 
 Table 1 provides an example of raw and scaled genotype dosages for a
 diploid and an autotetraploid organism. The diploid and tetraploid
@@ -161,17 +147,23 @@ genotype dosages. This table shows how the 0, 1 and 2 genotypes of a
 diploid organism are treated as being equivalent to the 0, 2 and 4
 genotypes of an autotetraploid organism.
 
+| Diploid | Tetraploid | Additive (\\x_A\\) | Dominance (\\x_D\\) |
+|--------:|-----------:|-------------------:|--------------------:|
+|       0 |          0 |             \\-1\\ |               \\0\\ |
+|         |          1 |           \\-1/2\\ |             \\3/4\\ |
+|       1 |          2 |              \\0\\ |               \\1\\ |
+|         |          3 |            \\1/2\\ |             \\3/4\\ |
+|       2 |          4 |              \\1\\ |               \\0\\ |
+
+Raw and scaled genotype dosages. {.table}
+
 ## Additive Effects
 
-``` math
-\begin{equation}
-A(x) = \sum a x_A
-\end{equation}
-```
+\\\begin{equation} A(x) = \sum a x_A \tag{4} \end{equation}\\
 
 The function for additive effects is given above in equation (4). The
 right-hand side is a summation over all QTL for the product of the
-additive effect ($`a`$) and the scaled additive dosage ($`x_A`$). This
+additive effect (\\a\\) and the scaled additive dosage (\\x_A\\). This
 equation is equivalent to parameterizations in classic quantitative
 trait models. The only unique aspect of additive effects in AlphaSimR is
 the sampling of those effects.
@@ -221,31 +213,24 @@ values.
 
 ## Dominance Effects
 
-``` math
-\begin{equation}
-D(x) = \sum d x_D
-\end{equation}
-```
+\\\begin{equation} D(x) = \sum d x_D \tag{5} \end{equation}\\
 
 The function for dominance effects is given above in equation (5). The
 right-hand side of the equation is a summation over all QTL for the
-product of the dominance effect ($`d`$) and the scaled dominance dosage
-($`x_D`$). This equation is equivalent to the parameterization of
+product of the dominance effect (\\d\\) and the scaled dominance dosage
+(\\x_D\\). This equation is equivalent to the parameterization of
 dominance in classic quantitative trait models for diploid organisms. As
 with the additive effects, the method for sampling dominance effects in
 AlphaSimR requires special attention.
 
 Dominance effects are calculated in AlphaSimR using the concept of
 dominance degrees. The formula for this calculation is given below in
-equation (6). The equation shows that the dominance effect ($`d`$) at a
-locus is the dominance degree ($`\delta`$) at that locus times the
-absolute value of its additive effect ($`a`$).
+equation (6). The equation shows that the dominance effect (\\d\\) at a
+locus is the dominance degree (\\\delta\\) at that locus times the
+absolute value of its additive effect (\\a\\).
 
-``` math
-\begin{equation}
-d = \delta \left| a \right|
-\end{equation}
-```
+\\\begin{equation} d = \delta \left\| a \right\| \tag{6}
+\end{equation}\\
 
 The rationale behind using dominance degrees is their intuitive
 biological interpretation in diploid organisms (Falconer and Mackay
@@ -301,13 +286,20 @@ genotype with the highest value. The heterozygous genotype with the
 highest value is better than the best homozygote, so a dominance degree
 of 1 actually represents over-dominance in an autotetraploid.
 
+| Diploid Dosage | Tetraploid Dosage | Genetic Value |
+|---------------:|------------------:|--------------:|
+|              0 |                 0 |        \\-1\\ |
+|                |                 1 |       \\1/4\\ |
+|              1 |                 2 |         \\1\\ |
+|                |                 3 |       \\5/4\\ |
+|              2 |                 4 |         \\1\\ |
+
+Example genetic values (\\a=1\\, \\d=1\\). {.table}
+
 ## Epistatic Effects
 
-``` math
-\begin{equation}
-E(x) = \sum e x_{A_1} x_{A_2}
-\end{equation}
-```
+\\\begin{equation} E(x) = \sum e x\_{A_1} x\_{A_2} \tag{7}
+\end{equation}\\
 
 The function for epistatic effects is given above in equation (7). The
 summation in the right-hand side is over pairs of QTL, because AlphaSimR
@@ -315,9 +307,9 @@ uses a simplified model of epistasis that restricts epistatic
 interactions to pairs of loci. Each QTL must be present in one and only
 one pair, so the number of pairs is equal to half the number of QTL. The
 remaining elements in the right-hand side of equation (7) are epistatic
-effects ($`e`$), the scaled additive dosage for the first locus in a
-pair ($`x_{A_1}`$) and the scaled additive dosage for the second locus
-in a pair ($`x_{A_2}`$).
+effects (\\e\\), the scaled additive dosage for the first locus in a
+pair (\\x\_{A_1}\\) and the scaled additive dosage for the second locus
+in a pair (\\x\_{A_2}\\).
 
 The epistatic model in equation (7) is somewhat constrained. The model
 only allows epistasis between pairs of loci and it only models
@@ -347,26 +339,18 @@ additive-by-additive epistatic variance.
 
 ## Genotype-by-Environment Effects
 
-``` math
-\begin{equation}
-G(x, w) = w b(x)
-\end{equation}
-```
+\\\begin{equation} G(x, w) = w b(x) \tag{8} \end{equation}\\
 
-``` math
-\begin{equation}
-b(x) = \mu_G + \sum g x_A
-\end{equation}
-```
+\\\begin{equation} b(x) = \mu_G + \sum g x_A \tag{9} \end{equation}\\
 
 The function for genotype-by-environment effects is given above in
 equations (8) and (9). The right-hand side of equation (8) contains two
-parts: an environmental covariate ($`w`$) and a genotype specific slope
-($`b(x)`$). The formula for the genotype specific slope is shown in
+parts: an environmental covariate (\\w\\) and a genotype specific slope
+(\\b(x)\\). The formula for the genotype specific slope is shown in
 equation (9). The right-hand side of this equation includes an intercept
-value ($`\mu_G`$) and a summation over all QTL for the product of a
-genotype-by-environment effect ($`g`$) and the scaled additive dosage
-($`x_A`$).
+value (\\\mu_G\\) and a summation over all QTL for the product of a
+genotype-by-environment effect (\\g\\) and the scaled additive dosage
+(\\x_A\\).
 
 The following paragraphs explain how the above equations model
 genotype-by-environment interactions. Initially, the explanation will
@@ -381,7 +365,7 @@ sampled is needed. This is because it is much easier to understand how
 the formulas come together to model genotype-by-environment interactions
 when it is understood what variables represent.
 
-The environmental covariate ($`w`$) in equation (8) represents an
+The environmental covariate (\\w\\) in equation (8) represents an
 environmental component of the genotype-by-environment interaction. The
 value of the environmental covariate is randomly sampled from a standard
 normal distribution. By definition, this means that the average value of
@@ -394,8 +378,8 @@ The genotype specific slope in equation (9) represents the genetic
 component of the genotype-by-environment interaction. The astute reader
 will notice that this equation is very similar to the equation for an
 additive trait. Indeed, the genotype specific slope is really just an
-additive trait. The term $`\mu_G`$ serves a similar role to the trait
-intercept $`\mu_0`$ in equation (1) and the summation on the right-hand
+additive trait. The term \\\mu_G\\ serves a similar role to the trait
+intercept \\\mu_0\\ in equation (1) and the summation on the right-hand
 side of equation (9) is similar to the function for additive effects in
 equation (4). Also like an additive trait, effects for the genotype
 specific slope are scaled to achieve a specific mean and variance in the
@@ -414,19 +398,16 @@ the product of two random variables. These random variables are
 independent, so the formula for the variance of this product is given in
 the equation below (Goodman 1960).
 
-``` math
-\begin{equation}
-Var(w b) = E[w]^2 Var(b) + Var(w) E[b]^2 + Var(w) Var(b)
-\end{equation}
-```
+\\\begin{equation} Var(w b) = E\[w\]^2 Var(b) + Var(w) E\[b\]^2 + Var(w)
+Var(b) \tag{10} \end{equation}\\
 
-Equation (10) above gives the variance for the product of $`w`$ and
-$`b`$ in equation (8). The term $`Var()`$ indicates the variance of a
-variable and the term $`E[]`$ indicates the expectation (mean) of a
-variable. In the founder population, the expectations for $`w`$ and
-$`b`$ are zero, so the first two terms in the right-hand side of the
+Equation (10) above gives the variance for the product of \\w\\ and
+\\b\\ in equation (8). The term \\Var()\\ indicates the variance of a
+variable and the term \\E\[\]\\ indicates the expectation (mean) of a
+variable. In the founder population, the expectations for \\w\\ and
+\\b\\ are zero, so the first two terms in the right-hand side of the
 equation drop out. Equation (10) reduces to the product of the two
-variances. The variance of $`w`$ is one and the variance of $`b`$ equals
+variances. The variance of \\w\\ is one and the variance of \\b\\ equals
 the genotype-by-environment interaction variance, so the variance in
 equation (8) equals the genotype-by-environment interaction variance and
 is equivalent to the variance in the genotype specific slopes. It must
@@ -442,22 +423,22 @@ model a founder population with a non-zero environmental variance. All
 of the above equations remain relevant under the altered model and only
 the sampling distributions of the effects in the equations are changed.
 Specifically, the variance of the environmental covariate is set to the
-environmental variance ($`\sigma_E^2`$) and the genotype specific slope
+environmental variance (\\\sigma_E^2\\) and the genotype specific slope
 is set to a different mean and variance. The mean of the genotype
 specific slope is set to one and the variance is set to the
 genotype-by-environment interaction variance divided by the
-environmental variance ($`\tfrac{\sigma_{GE}^2}{\sigma_E^2}`$).
+environmental variance (\\\tfrac{\sigma\_{GE}^2}{\sigma_E^2}\\).
 
 The logic behind these modifications becomes clear with an examination
 of equation (10). The right-hand side of equation (10) contains three
 terms. The first term equals zero, because the environmental covariate
-has a mean of zero (*i.e.* $`E[w] = 0`$). The second term equals the
+has a mean of zero (*i.e.* \\E\[w\] = 0\\). The second term equals the
 environmental variance, because the mean for genotype specific slope
 equals one and the variance of the environmental covariate equals the
-environmental variance (*i.e.* $`E[b] = 1`$ and
-$`Var(w) = \sigma_E^2`$). Finally, the value of the last term equals the
-genotype-by-environment interaction variance (*i.e.*
-$`Var(w) Var(b) = \sigma_E^2 \tfrac{\sigma_{GE}^2}{\sigma_E^2} = \sigma_{GE}^2`$).
+environmental variance (*i.e.* \\E\[b\] = 1\\ and \\Var(w) =
+\sigma_E^2\\). Finally, the value of the last term equals the
+genotype-by-environment interaction variance (*i.e.* \\Var(w) Var(b) =
+\sigma_E^2 \tfrac{\sigma\_{GE}^2}{\sigma_E^2} = \sigma\_{GE}^2\\).
 
 An examination of equation (10) also shows how both the environmental
 and genotype-by-environment interaction variances are population
@@ -501,17 +482,17 @@ properties matching those measured by Finlay-Wilkinson regression.
 AlphaSimR users do not directly observe nor set the value of the
 environmental covariate. Instead, they indirectly set its value by
 providing a randomly sampled p-value for each environment. AlphaSimR
-then uses this p-value to calculate the appropriate value of $`w`$ for
+then uses this p-value to calculate the appropriate value of \\w\\ for
 any level of environmental variance. Users should note that p-values
 follow a uniform distribution over the range of zero to one, so it is
 recommended that users randomly generate p-values using R’s built-in
-`runif` function. A p-value of 0.5 corresponds to $`w`$ equaling zero
+`runif` function. A p-value of 0.5 corresponds to \\w\\ equaling zero
 and is equivalent to the target environment. If the user does not supply
 a p-value, AlphaSimR will sample one at random.
 
 Genetic values and genetic variances reported by AlphaSimR are always
 for the target environment. Since the target environment corresponds to
-$`w`$ equaling zero, equation (8) is effectively ignored in these
+\\w\\ equaling zero, equation (8) is effectively ignored in these
 calculations. Only the values for phenotypes and phenotypic variance
 ever reflect a contribution from genotype-by-environment interaction.
 

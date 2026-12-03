@@ -5,7 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Genetic Recombination in AlphaSimR • AlphaSimR</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -77,9 +83,9 @@
                         <h4 data-toc-skip class="author">Chris
 Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-01</h4>
+            <h4 data-toc-skip class="date">2026-12-03</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.1/vignettes/articles/GeneticRecombination.Rmd" class="external-link"><code>vignettes/articles/GeneticRecombination.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/articles/GeneticRecombination.Rmd" class="external-link"><code>vignettes/articles/GeneticRecombination.Rmd</code></a></small>
       <div class="d-none name"><code>GeneticRecombination.Rmd</code></div>
     </div>
 
@@ -202,21 +208,18 @@ typically suppressed near centromeres and elevated near telomeres.
 <code>AlphaSimR</code> works exclusively in genetic distance, and every
 position it stores is in Morgans.</p>
 <p>The quantity that is actually observed in a mapping experiment is the
-<strong>recombination fraction</strong>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>,
-the probability that two loci are separated in a gamete. Map distance
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
-and recombination fraction are not the same thing, because an even
-number of crossovers between two loci leaves them in the parental
-configuration and is invisible. A <strong>mapping function</strong>
-converts between the two. If crossovers occur independently as a Poisson
-process, then</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>d</mi></mrow></msup></mrow><mn>2</mn></mfrac></mrow><annotation encoding="application/x-tex">r = \frac{1 - e^{-2d}}{2}</annotation></semantics></math></p>
+<strong>recombination fraction</strong> <span class="math inline">\(r\)</span>, the probability that two loci are
+separated in a gamete. Map distance <span class="math inline">\(d\)</span> and recombination fraction are not the
+same thing, because an even number of crossovers between two loci leaves
+them in the parental configuration and is invisible. A <strong>mapping
+function</strong> converts between the two. If crossovers occur
+independently as a Poisson process, then</p>
+<p><span class="math display">\[r = \frac{1 - e^{-2d}}{2}\]</span></p>
 <p>which is Haldane’s mapping function <span class="citation">(Haldane
 1919)</span>. Haldane’s function assumes no crossover interference, and
 real chromosomes show interference: the occurrence of one crossover
 suppresses others nearby. Kosambi’s mapping function <span class="citation">(Kosambi 1943)</span></p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mi mathvariant="normal">tanh</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>d</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">r = \frac{1}{2}\tanh(2d)</annotation></semantics></math></p>
+<p><span class="math display">\[r = \frac{1}{2}\tanh(2d)\]</span></p>
 <p>builds in a moderate amount of interference and generally fits
 observed data better. These functions matter here because they describe
 the behavior a recombination model should reproduce, and because
@@ -268,15 +271,14 @@ around the current map.</p>
 <h2 id="recombination-models">Recombination models<a class="anchor" aria-label="anchor" href="#recombination-models"></a>
 </h2>
 <p>Everything in this section concerns a single chromosome of total
-genetic length
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
-Morgans. <code>AlphaSimR</code> simulates each chromosome independently,
-which is exactly the independent assortment described earlier, and it
-does so in parallel when OpenMP is available. The individuals being made
-are split into blocks whose number depends only on how many individuals
-there are, and each chromosome in each block is given its own random
-number substream, so results are reproducible regardless of how many
-threads are used.</p>
+genetic length <span class="math inline">\(L\)</span> Morgans.
+<code>AlphaSimR</code> simulates each chromosome independently, which is
+exactly the independent assortment described earlier, and it does so in
+parallel when OpenMP is available. The individuals being made are split
+into blocks whose number depends only on how many individuals there are,
+and each chromosome in each block is given its own random number
+substream, so results are reproducible regardless of how many threads
+are used.</p>
 <p>Simulating a gamete proceeds in three steps. Chiasmata are placed
 along the chromosome; each chiasma is thinned with probability one half
 to decide whether the focal chromatid took part in it; and the surviving
@@ -286,10 +288,9 @@ copied from one parental haplotype or the other.</p>
 crossover process. Because a gamete sees only half the chiasmata, a
 chiasma rate of two per Morgan is required to give the one crossover per
 Morgan that defines the Morgan. Every model below therefore places
-chiasmata at rate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>2</mn><annotation encoding="application/x-tex">2</annotation></semantics></math>
-per Morgan; the difference between them is entirely in how those
-chiasmata are spaced.</p>
+chiasmata at rate <span class="math inline">\(2\)</span> per Morgan; the
+difference between them is entirely in how those chiasmata are
+spaced.</p>
 <p>Three models are available, and all three are controlled through two
 <code>SimParam</code> fields: <code>v</code>, the interference
 parameter, and <code>p</code>, the proportion of crossovers arising from
@@ -301,12 +302,11 @@ a non-interfering pathway.</p>
 the simplest member of the count-location family of recombination models
 <span class="citation">(Risch and Lange 1979)</span>. The number of
 chiasmata on the chromosome is drawn from a Poisson distribution with
-mean
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>L</mi></mrow><annotation encoding="application/x-tex">2L</annotation></semantics></math>,
-and each is placed at a position drawn uniformly along the map. There is
-no interference: the position of one chiasma tells you nothing about the
-position of any other. The resulting crossover process is exactly the
-one underlying Haldane’s mapping function.</p>
+mean <span class="math inline">\(2L\)</span>, and each is placed at a
+position drawn uniformly along the map. There is no interference: the
+position of one chiasma tells you nothing about the position of any
+other. The resulting crossover process is exactly the one underlying
+Haldane’s mapping function.</p>
 <p>This model is used when <code>p</code> is set to 1, meaning all
 crossovers come from the non-interfering pathway. It is the cheapest of
 the three and it is the right choice when the simulation is not
@@ -320,29 +320,20 @@ between chiasmata than in terms of their positions. The gamma model,
 introduced for this purpose by <span class="citation">McPeek and Speed
 (1995)</span>, treats chiasmata along a chromosome as a stationary
 renewal process whose inter-arrival distances follow a gamma
-distribution with shape
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
-and rate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>v</mi></mrow><annotation encoding="application/x-tex">2v</annotation></semantics></math>.
-The mean spacing is then
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">1/2</annotation></semantics></math>
-Morgan, giving the required chiasma rate of two per Morgan, and the
-shape parameter alone controls interference.</p>
-<p>When
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">v = 1</annotation></semantics></math>
-the gamma distribution is exponential, the renewal process is Poisson,
-and the model reduces to the count-location model with no interference.
-As
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
-increases the spacing distribution concentrates around its mean, short
-gaps become rare, and interference strengthens. The
-<code>AlphaSimR</code> default is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mn>2.6</mn></mrow><annotation encoding="application/x-tex">v = 2.6</annotation></semantics></math>,
-which is the value that makes the resulting map function closely
-approximate Kosambi’s. The map function of a stationary renewal process
-follows from the distribution of its spacings <span class="citation">(Zhao and Speed 1996)</span>, and with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mn>2.6</mn></mrow><annotation encoding="application/x-tex">v = 2.6</annotation></semantics></math>
-it stays within 0.001 of Kosambi’s function at every distance.</p>
+distribution with shape <span class="math inline">\(v\)</span> and rate
+<span class="math inline">\(2v\)</span>. The mean spacing is then <span class="math inline">\(1/2\)</span> Morgan, giving the required chiasma
+rate of two per Morgan, and the shape parameter alone controls
+interference.</p>
+<p>When <span class="math inline">\(v = 1\)</span> the gamma
+distribution is exponential, the renewal process is Poisson, and the
+model reduces to the count-location model with no interference. As <span class="math inline">\(v\)</span> increases the spacing distribution
+concentrates around its mean, short gaps become rare, and interference
+strengthens. The <code>AlphaSimR</code> default is <span class="math inline">\(v = 2.6\)</span>, which is the value that makes
+the resulting map function closely approximate Kosambi’s. The map
+function of a stationary renewal process follows from the distribution
+of its spacings <span class="citation">(Zhao and Speed 1996)</span>, and
+with <span class="math inline">\(v = 2.6\)</span> it stays within 0.001
+of Kosambi’s function at every distance.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">SP</span><span class="op">$</span><span class="va">v</span> <span class="co"># Interference parameter, 2.6 approximates Kosambi</span></span>
 <span><span class="co">#&gt; [1] 2.6</span></span>
@@ -357,8 +348,7 @@ larger <span class="citation">(Cox 1962)</span>. The usual remedy is to
 burn in from several Morgans upstream and discard everything before
 position zero, which costs twenty or so wasted random deviates per
 chromosome. <code>AlphaSimR</code> instead samples the equilibrium
-directly. The interval covering position zero is drawn from a
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>v</mi><mo>+</mo><mn>1</mn><mo>,</mo><mtext mathvariant="normal">scale</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{Gamma}(v + 1, \text{scale})</annotation></semantics></math>
+directly. The interval covering position zero is drawn from a <span class="math inline">\(\mathrm{Gamma}(v + 1, \text{scale})\)</span>
 distribution, which is exactly the length-biased version of the spacing
 distribution, and position zero is placed uniformly within it. Splitting
 that interval at the uniform point gives the forward and backward
@@ -374,28 +364,18 @@ Housworth and Stahl 2003)</span>. The dominant pathway is subject to
 interference; a second, minor pathway is not. The gamma sprinkling
 model, sometimes called the two-pathway model, accommodates this by
 combining the two processes.</p>
-<p>A proportion
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
-of crossovers is assigned to the non-interfering pathway. Interfering
-chiasmata are drawn from a gamma renewal process whose spacings have
-shape
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
-and gamma rate parameter
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>v</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">2v(1-p)</annotation></semantics></math>.
-That gives a mean spacing of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(2(1-p))</annotation></semantics></math>
-Morgans, and so an arrival rate of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">2(1-p)</annotation></semantics></math>
-chiasmata per Morgan. Non-interfering chiasmata arrive as a Poisson
-process at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">2p</annotation></semantics></math>
-per Morgan; because a Poisson process is memoryless it needs no
-stationary start. The two sets of positions are merged and sorted, and
-the total rate is again two per Morgan.</p>
-<p>Setting
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">p = 0</annotation></semantics></math>
-recovers the pure gamma model, and setting
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">p = 1</annotation></semantics></math>
+<p>A proportion <span class="math inline">\(p\)</span> of crossovers is
+assigned to the non-interfering pathway. Interfering chiasmata are drawn
+from a gamma renewal process whose spacings have shape <span class="math inline">\(v\)</span> and gamma rate parameter <span class="math inline">\(2v(1-p)\)</span>. That gives a mean spacing of
+<span class="math inline">\(1/(2(1-p))\)</span> Morgans, and so an
+arrival rate of <span class="math inline">\(2(1-p)\)</span> chiasmata
+per Morgan. Non-interfering chiasmata arrive as a Poisson process at
+<span class="math inline">\(2p\)</span> per Morgan; because a Poisson
+process is memoryless it needs no stationary start. The two sets of
+positions are merged and sorted, and the total rate is again two per
+Morgan.</p>
+<p>Setting <span class="math inline">\(p = 0\)</span> recovers the pure
+gamma model, and setting <span class="math inline">\(p = 1\)</span>
 recovers the count-location model, so the three models form a single
 family. To use the sprinkling model, set <code>p</code> to a value
 between zero and one.</p>

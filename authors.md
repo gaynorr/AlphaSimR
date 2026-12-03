@@ -45,7 +45,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/gaynorr/AlphaSimR/blob/v3.0.1/inst/CITATION)
+[`inst/CITATION`](https://github.com/gaynorr/AlphaSimR/blob/master/inst/CITATION)
 
 Gaynor R, Gorjanc G, Hickey J (2021). “AlphaSimR: an R package for
 breeding program simulations.” *G3 Genes\|Genomes\|Genetics*, **11**(2),

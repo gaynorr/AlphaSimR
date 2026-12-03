@@ -44,7 +44,7 @@ founders = newPop(founderPop, simParam = SP)
 ## Relationships from a pedigree
 
 The relationships a pedigree implies are summarized by the numerator
-relationship matrix $`A`$, whose off-diagonal elements are twice the
+relationship matrix \\A\\, whose off-diagonal elements are twice the
 kinship between two individuals and whose diagonal is one plus the
 individual’s inbreeding coefficient for a diploid. `pedigreeA`
 calculates it for a population, and `pedigreeInbreeding` the inbreeding
@@ -129,8 +129,8 @@ that parent is.
 Founders made by `runMacs` or `quickHaplo` with `inbred = TRUE` are
 taken to be fully inbred rather than outbred. For polyploids,
 inheritance is taken to be autopolyploid without double reduction, and
-the diagonal is $`1 + (v - 1)F`$ for ploidy $`v`$(Kerr et al. 2012). The
-details are on the help page of `pedigreeA`.
+the diagonal is \\1 + (v - 1)F\\ for ploidy \\v\\ (Kerr et al. 2012).
+The details are on the help page of `pedigreeA`.
 
 The calculation uses the method of Colleau (2002), which never forms the
 relationship matrix of the whole pedigree, so it stays fast in long
@@ -139,10 +139,10 @@ grows with the square of the number of individuals asked for.
 
 ## Fitting the model
 
-The model is $`y = Xb + Zu + e`$, where $`b`$ holds the fixed effects,
-$`u`$ the breeding values with covariance $`A\sigma^2_u`$, and $`e`$ the
+The model is \\y = Xb + Zu + e\\, where \\b\\ holds the fixed effects,
+\\u\\ the breeding values with covariance \\A\sigma^2_u\\, and \\e\\ the
 errors. `pedBLUP` builds the mixed model equations from the inverse of
-$`A`$, which is sparse (Henderson 1976), and solves them with a sparse
+\\A\\, which is sparse (Henderson 1976), and solves them with a sparse
 Cholesky factorization. Unless they are held fixed with
 `estVarComp = FALSE`, the variance components are estimated by
 restricted maximum likelihood (REML), using the derivative-free approach
