@@ -202,9 +202,21 @@ mergePops = function(popList){
   }
 
   #geno
-  nBin = as.integer(nLoci%/%8L + (nLoci%%8L > 0L))
-  geno = mergeMultGeno(popList,nInd=nInd,nBin=nBin,ploidy=ploidy)
-  dim(geno) = NULL # Account for matrix bug in RcppArmadillo
+  isKeys = vapply(popList, function(x) .isGenomeKeys(x@geno), logical(1))
+  if(all(isKeys)){
+    # Populations stored by founder haplotype keep only keys, which are
+    # joined like any other per-individual slot. Whether they belong to
+    # one SimParam is checked when their genotypes are read, since no
+    # SimParam is at hand here.
+    geno = .mergeGenomeKeys(lapply(popList, function(x) x@geno))
+  }else if(any(isKeys)){
+    stop("populations stored by founder haplotype cannot be merged with ",
+         "populations that hold their own genotypes")
+  }else{
+    nBin = as.integer(nLoci%/%8L + (nLoci%%8L > 0L))
+    geno = mergeMultGeno(popList,nInd=nInd,nBin=nBin,ploidy=ploidy)
+    dim(geno) = NULL # Account for matrix bug in RcppArmadillo
+  }
 
   #wrap it all up into a Pop
   nInd = sum(nInd)

@@ -26,8 +26,88 @@ setClass("RawPop",
                  nLoci="integer",
                  geno="list"))
 
+# Genome keys ------------------------------------------------------------------
+
+# When a SimParam's genoStorage is "founder", a population's geno slot holds
+# a GenomeKeys object in place of genotypes: for each individual, the key of
+# its genome in the SimParam's store and the tag of the batch that made the
+# key (see newGenomeTag in src/genomeStore.cpp). It is a list, so it fits
+# the slot, but not a list of chromosomes, so code that expects genotypes
+# fails on it rather than reading something else as genotypes. The class has
+# to be registered with its parent for S4 to accept it in a slot of class
+# "list".
+setOldClass(c("GenomeKeys", "list"))
+
+# Builds a GenomeKeys object
+.genomeKeys = function(key, tag){
+  structure(list(key=as.integer(key), tag=as.integer(tag)),
+            class=c("GenomeKeys", "list"))
+}
+
+# Is a geno list a GenomeKeys object?
+.isGenomeKeys = function(geno){
+  inherits(geno, "GenomeKeys")
+}
+
+# Joins GenomeKeys objects in order
+.mergeGenomeKeys = function(keyList){
+  .genomeKeys(unlist(lapply(keyList, `[[`, "key"), use.names=FALSE),
+              unlist(lapply(keyList, `[[`, "tag"), use.names=FALSE))
+}
+
+# Collects the genome keys of populations, given in a list that may also
+# hold MultiPops, lists of populations and GenomeKeys objects, into one
+# GenomeKeys object without repeats. Used by SimParam$pruneGenomes. A
+# repeat is the same key with the same tag: the same key with another tag
+# comes from another SimParam, and has to be kept for the SimParam's check
+# to refuse it.
+.collectGenomeKeys = function(x){
+  keyList = list()
+  addKeys = function(y){
+    if(is.null(y)){
+      # Nothing to add
+    }else if(.isGenomeKeys(y)){
+      keyList[[length(keyList)+1L]] <<- y
+    }else if(is(y, "MultiPop")){
+      lapply(y@pops, addKeys)
+    }else if(is(y, "Pop")){
+      if(!.isGenomeKeys(y@geno)){
+        stop("a population holds its own genotypes, so it is not one ",
+             "made with genoStorage = \"founder\"", call.=FALSE)
+      }
+      keyList[[length(keyList)+1L]] <<- y@geno
+    }else if(is.list(y)){
+      lapply(y, addKeys)
+    }else{
+      stop("expected populations, but got an object of class ",
+           class(y)[1L], call.=FALSE)
+    }
+    invisible(NULL)
+  }
+  addKeys(x)
+  keys = .mergeGenomeKeys(keyList)
+  take = !duplicated(cbind(keys$key, keys$tag))
+  .genomeKeys(keys$key[take], keys$tag[take])
+}
+
 setValidity("RawPop",function(object){
   errors = character()
+  if(.isGenomeKeys(object@geno)){
+    # Only a Pop holds genome keys. That cannot be checked here, because
+    # validObject runs this method on the object coerced to a RawPop.
+    if(object@nChr!=length(object@nLoci)){
+      errors = c(errors,"nChr!=length(nLoci)")
+    }
+    if(length(object@geno$key)!=object@nInd ||
+       length(object@geno$tag)!=object@nInd){
+      errors = c(errors,"nInd does not match the number of genome keys")
+    }
+    if(length(errors)==0){
+      return(TRUE)
+    }else{
+      return(errors)
+    }
+  }
   if(object@nChr!=length(object@geno)){
     errors = c(errors,"nChr!=length(geno)")
   }
@@ -670,8 +750,12 @@ setMethod("[",
                 }
               }
             }
-            for(chr in seq_len(x@nChr)){
-              x@geno[[chr]] = x@geno[[chr]][,,i,drop=FALSE]
+            if(.isGenomeKeys(x@geno)){
+              x@geno = .genomeKeys(x@geno$key[i], x@geno$tag[i])
+            }else{
+              for(chr in seq_len(x@nChr)){
+                x@geno[[chr]] = x@geno[[chr]][,,i,drop=FALSE]
+              }
             }
             return(x)
           }
@@ -907,7 +991,13 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
   pheno = gv
 
   if(simParam$nTraits>=1){
-    tmp = getGvIndex(rawPop, simParam$traits, simParam$activeQtl, 
+    # Genetic values are read from the QTL, which are decoded first if the
+    # new individuals are stored by founder haplotype. The traits are
+    # renumbered along with the active QTL, because traits with separate
+    # male and female effects read their own loci.
+    gvRead = .decodedPop(rawPop, c(list(simParam$activeQtl), simParam$traits),
+                         simParam, nThreads)
+    tmp = getGvIndex(gvRead$pop, gvRead$maps[-1L], gvRead$maps[[1L]],
                      simParam$qtlIndex, simParam$nTraits, nThreads)
 
     gv = tmp[[1]]
@@ -924,13 +1014,21 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
     }
   }
 
+  geno = rawPop@geno
+  if(.isFounderStorage(simParam) && !.isGenomeKeys(geno)){
+    # Genotypes given directly, as from a MapPop, are those of new
+    # founders. They go to the SimParam's store, after the genetic values
+    # have been read from them above, and the population keeps their keys.
+    geno = simParam$addFounderGenomes(geno)
+  }
+
   output = new("Pop",
                nInd=rawPop@nInd,
                nChr=rawPop@nChr,
                ploidy=rawPop@ploidy,
                nLoci=rawPop@nLoci,
                sex=sex,
-               geno=rawPop@geno,
+               geno=geno,
                id=id,
                iid=iid,
                mother=mother,
@@ -1034,7 +1132,10 @@ resetPop = function(pop,simParam=NULL,nThreads=NULL){
   # in the last few bits from the one chosen for a trait on its own, so going
   # trait by trait through getGv would not reproduce the values newPop gives.
   if(simParam$nTraits>=1){
-    tmp = getGvIndex(pop, simParam$traits, simParam$activeQtl,
+    # Decoded and renumbered as in .newPop
+    gvRead = .decodedPop(pop, c(list(simParam$activeQtl), simParam$traits),
+                         simParam, nThreads)
+    tmp = getGvIndex(gvRead$pop, gvRead$maps[-1L], gvRead$maps[[1L]],
                      simParam$qtlIndex, simParam$nTraits, nThreads)
     pop@gv[] = tmp[[1]]
     gxeTmp = tmp[[2]]
@@ -1127,10 +1228,14 @@ newEmptyPop = function(ploidy=2L, simParam=NULL){
 
   # Create empty geno list
   nLoci = unname(sapply(simParam$genMap, length))
-  geno = vector("list", simParam$nChr)
-  for(i in seq_len(simParam$nChr)){
-    DIM1 = nLoci[i]%/%8L + (nLoci[i]%%8L > 0L)
-    geno[[i]] = array(as.raw(0), dim=c(DIM1, ploidy, 0))
+  if(.isFounderStorage(simParam)){
+    geno = .genomeKeys(integer(), integer())
+  }else{
+    geno = vector("list", simParam$nChr)
+    for(i in seq_len(simParam$nChr)){
+      DIM1 = nLoci[i]%/%8L + (nLoci[i]%%8L > 0L)
+      geno[[i]] = array(as.raw(0), dim=c(DIM1, ploidy, 0))
+    }
   }
 
   output = new("Pop",

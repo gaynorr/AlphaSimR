@@ -93,18 +93,9 @@ reduceGenome = function(pop,nProgeny=1,useFemale=TRUE,keepParents=TRUE,
     genLen = rep(0,pop@nChr)
   }
   
-  tmp = createReducedGenome(pop@geno, nProgeny,
-                            map,
-                            genLen,
-                            simParam$v,
-                            simParam$p,
-                            simParam$isTrackRec,
-                            pop@ploidy,
-                            centromere,
-                            simParam$quadProb,
-                            nThreads)
-  dim(tmp$geno) = NULL 
-  
+  tmp = .reducedMeiosis(pop, nProgeny, map, genLen, centromere,
+                        simParam, nThreads)
+
   rPop = new("RawPop",
              nInd=as.integer(sum(nProgeny)),
              nChr=pop@nChr,
@@ -112,12 +103,8 @@ reduceGenome = function(pop,nProgeny=1,useFemale=TRUE,keepParents=TRUE,
              nLoci=pop@nLoci,
              geno=tmp$geno)
   
-  if(simParam$isTrackRec){
-    hist = tmp$recHist
-  }else{
-    hist = NULL
-  }
-  
+  hist = tmp$recHist
+
   if(keepParents){
     return(newPop(rawPop=rPop,
                   mother=rep(pop@mother,times=nProgeny),
@@ -187,19 +174,10 @@ doubleGenome = function(pop, keepParents=TRUE,
     nThreads = as.integer(nThreads)
   }
   
-  geno = pop@geno
-  for(i in seq_len(pop@nChr)){
-    geno[[i]] = geno[[i]][,rep(1:pop@ploidy,each=2),,drop=FALSE]
-  }
-  
-  rPop = new("RawPop",
-             nInd=as.integer(pop@nInd),
-             nChr=pop@nChr,
-             ploidy=2L*pop@ploidy,
-             nLoci=pop@nLoci,
-             geno=geno)
-  
-  if(simParam$isTrackRec){
+  # The history is also how genomes stored by founder haplotype are built,
+  # so it is made whenever either needs it
+  isFounderMode = .isFounderStorage(simParam)
+  if(simParam$isTrackRec || isFounderMode){
     # Match haplotypes according to original ploidy
     hist = vector("list", pop@ploidy)
     for(i in seq_len(pop@ploidy)){
@@ -216,6 +194,27 @@ doubleGenome = function(pop, keepParents=TRUE,
     hist = NULL
   }
   
+  if(isFounderMode){
+    hist = packHist(hist)
+    parent = seq_len(pop@nInd)
+    geno = .composeProgeny(hist, pop, parent, pop, parent, simParam)
+  }else{
+    geno = pop@geno
+    for(i in seq_len(pop@nChr)){
+      geno[[i]] = geno[[i]][,rep(1:pop@ploidy,each=2),,drop=FALSE]
+    }
+  }
+  if(!simParam$isTrackRec){
+    hist = NULL
+  }
+  
+  rPop = new("RawPop",
+             nInd=as.integer(pop@nInd),
+             nChr=pop@nChr,
+             ploidy=2L*pop@ploidy,
+             nLoci=pop@nLoci,
+             geno=geno)
+
   if(keepParents){
     return(newPop(rawPop=rPop,
                   mother=pop@mother,
@@ -301,36 +300,39 @@ mergeGenome = function(females,males,crossPlan,simParam=NULL,nThreads=NULL){
     stop("Invalid crossPlan")
   }
   
-  # Merge genotype data
-  geno = vector("list", females@nChr)
-  for(i in seq_len(females@nChr)){
-    geno[[i]] = array(as.raw(0), 
-                      dim = c(dim(females@geno[[i]])[1],
-                              females@ploidy+males@ploidy,
-                              nrow(crossPlan)))
-    for(j in seq_len(nrow(crossPlan))){
-      # Add female gametes
-      geno[[i]][,1:females@ploidy,j] = 
-        females@geno[[i]][,,crossPlan[j,1]]
-      
-      # Add male gametes
-      geno[[i]][,(females@ploidy+1):(females@ploidy+males@ploidy),j] = 
-        males@geno[[i]][,,crossPlan[j,2]]
+  # The history is also how genomes stored by founder haplotype are built,
+  # so it is made whenever either needs it
+  isFounderMode = .isFounderStorage(simParam)
+  
+  if(isFounderMode){
+    geno = NULL # Built from the history below
+  }else{
+    # Merge genotype data
+    geno = vector("list", females@nChr)
+    for(i in seq_len(females@nChr)){
+      geno[[i]] = array(as.raw(0), 
+                        dim = c(dim(females@geno[[i]])[1],
+                                females@ploidy+males@ploidy,
+                                nrow(crossPlan)))
+      for(j in seq_len(nrow(crossPlan))){
+        # Add female gametes
+        geno[[i]][,1:females@ploidy,j] = 
+          females@geno[[i]][,,crossPlan[j,1]]
+        
+        # Add male gametes
+        geno[[i]][,(females@ploidy+1):(females@ploidy+males@ploidy),j] = 
+          males@geno[[i]][,,crossPlan[j,2]]
+      }
     }
   }
   
-  rPop = new("RawPop",
-             nInd=as.integer(nrow(crossPlan)),
-             nChr=females@nChr,
-             ploidy=females@ploidy+males@ploidy,
-             nLoci=females@nLoci,
-             geno=geno)
+  nNew = as.integer(nrow(crossPlan))
+  newPloidy = females@ploidy+males@ploidy
   
-  
-  if(simParam$isTrackRec){
+  if(simParam$isTrackRec || isFounderMode){
     # Create history for haplotypes
-    hist = vector("list", rPop@ploidy)
-    
+    hist = vector("list", newPloidy)
+
     # Add female contribution
     for(i in seq_len(females@ploidy)){
       hist[[i]] = cbind(i, 1L)
@@ -342,11 +344,27 @@ mergeGenome = function(females,males,crossPlan,simParam=NULL,nThreads=NULL){
     }
     
     # Rep for chromosomes and individuals
-    hist = rep(list(hist), rPop@nChr)
-    hist = rep(list(hist), rPop@nInd)
+    hist = rep(list(hist), females@nChr)
+    hist = rep(list(hist), nNew)
   }else{
     hist = NULL
   }
+  
+  if(isFounderMode){
+    hist = packHist(hist)
+    geno = .composeProgeny(hist, females, crossPlan[,1], males, crossPlan[,2],
+                           simParam)
+  }
+  if(!simParam$isTrackRec){
+    hist = NULL
+  }
+  
+  rPop = new("RawPop",
+             nInd=nNew,
+             nChr=females@nChr,
+             ploidy=newPloidy,
+             nLoci=females@nLoci,
+             geno=geno)
   
   return(newPop(rawPop=rPop,
                 mother=females@id[crossPlan[,1]],

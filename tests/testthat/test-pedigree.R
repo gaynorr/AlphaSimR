@@ -352,6 +352,59 @@ test_that("PRUNE resetPed keeps the pedigree usable", {
   expect_equal(unname(A[n+1:n, 1:n]), unname(A[1:n, 1:n]))
 })
 
+resetSP = function(trackPed){
+  set.seed(8505)
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  if(trackPed){
+    SP$setTrackPed(TRUE)
+  }
+  pop = newPop(founderPop, simParam=SP)
+  return(list(map=founderPop, SP=SP))
+}
+
+test_that("RESET resetPed works when the pedigree is not tracked", {
+  x = resetSP(trackPed=FALSE)
+  x$SP$resetPed(5L)
+  expect_identical(x$SP$lastId, 5L)
+  pop = newPop(x$map, simParam=x$SP)
+  expect_identical(pop@iid, 6:15)
+  expect_identical(nrow(x$SP$pedigree), 0L)
+  # The haplotype records indexed by iid stay empty rather than being
+  # padded with missing values
+  p = x$SP$.__enclos_env__$private
+  expect_length(p$.hasHap, 0L)
+  expect_length(p$.isFounder, 0L)
+})
+
+test_that("RESET resetPed takes a lastId that is not stored as an integer", {
+  x = resetSP(trackPed=TRUE)
+  x$SP$resetPed(5)
+  expect_identical(x$SP$lastId, 5L)
+  pop = newPop(x$map, simParam=x$SP)
+  expect_identical(pop@iid, 6:15)
+  expect_identical(nrow(x$SP$pedigree), 15L)
+  expect_identical(x$SP$pedResets(), 5L)
+})
+
+test_that("RESET resetPed refuses a lastId it cannot reset to", {
+  for(trackPed in c(FALSE, TRUE)){
+    x = resetSP(trackPed=trackPed)
+    expect_error(x$SP$resetPed(11L), "greater than the current lastId")
+    for(bad in list(-1L, 2.5, NA_integer_, c(1L, 2L), "3", integer())){
+      expect_error(x$SP$resetPed(bad), "single whole number")
+    }
+    # A refused call changes nothing
+    expect_identical(x$SP$lastId, 10L)
+    expect_identical(nrow(x$SP$pedigree), if(trackPed) 10L else 0L)
+    expect_identical(x$SP$pedResets(), integer())
+    # Resetting to the current lastId is allowed and changes nothing either
+    x$SP$resetPed(10L)
+    expect_identical(x$SP$lastId, 10L)
+  }
+})
+
 test_that("SIMULATION tetraploid pedigreeA matches the reference", {
   set.seed(8510)
   founderPop = quickHaplo(nInd=6, nChr=1, segSites=10, ploidy=4L)

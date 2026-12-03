@@ -1,12 +1,21 @@
-# AlphaSimR 3.0.1.9001
+# AlphaSimR 3.0.1.9002
 
 ## Changes to results from a seed
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different estimates of the variance components, and so of the marker effects, when they estimate the components, because the simulated records of each REML iteration are solved to a looser tolerance and its step to one that follows the size of the step. The estimates move by less than 0.05 percent, well within their Monte Carlo error.
 
+## Genotype storage
+
+* New experimental `genoStorage = "founder"` argument of `SimParam$new()`. The `SimParam` then keeps the founders' haplotypes and, for each individual, the founder haplotype segments its chromosomes are made of, and a population holds only a key to each of its individuals, so populations take far less memory. A simulation gives the same results from a seed with either setting. A population stored this way can only be used with the `SimParam` that created it.
+* New `SP$pruneGenomes()` frees the stored genotypes of every population except those given to it, and new `densifyPop()` gives a population its own genotypes, so that it can be saved or used on its own.
+
 ## Performance
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` estimate the variance components about 20 percent faster.
+
+## Bug fixes
+
+* `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
 
 # AlphaSimR 3.0.1
 

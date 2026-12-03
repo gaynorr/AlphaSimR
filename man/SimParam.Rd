@@ -25,7 +25,8 @@ The object is then changed through its methods, such as
     \code{\link[=SimParam-setSexes]{setSexes()}},
     \code{\link[=SimParam-setTrackPed]{setTrackPed()}},
     \code{\link[=SimParam-setTrackRec]{setTrackRec()}},
-    \code{\link[=SimParam-resetPed]{resetPed()}}}
+    \code{\link[=SimParam-resetPed]{resetPed()}},
+    \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}}}
   \item{Adding traits}{
     \code{\link[=SimParam-addTraitA]{addTraitA()}},
     \code{\link[=SimParam-addTraitAD]{addTraitAD()}},
@@ -61,8 +62,10 @@ The object is then changed through its methods, such as
     \code{\link[=SimParam-rescaleTraits]{rescaleTraits()}}}
 }
 The methods \code{addToRec()}, \code{ibdHaplo()},
-\code{updateLastId()} and \code{addToPed()} are for use by
-AlphaSimR itself and are not documented.
+\code{updateLastId()}, \code{addToPed()}, \code{addFounderGenomes()},
+\code{addGenomes()}, \code{addEditedGenomes()}, \code{genomes()} and
+\code{decodeGeno()} are for use by AlphaSimR itself and are not
+documented.
 }
 }
 \section{Fields}{
@@ -190,6 +193,9 @@ male genetic map}
 
 \item{\code{pedigree}}{pedigree matrix for all individuals}
 
+\item{\code{genoStorage}}{how populations store their genotypes, either
+"dense" or "founder"; set by \code{SimParam$new}}
+
 \item{\code{isTrackRec}}{is recombination being tracked}
 
 \item{\code{recHist}}{list of historic recombination events}
@@ -214,7 +220,8 @@ relative to all active QTL}
 \section{Usage}{
 
 \preformatted{SimParam$new(
-  founderPop
+  founderPop,
+  genoStorage = c("dense", "founder")
 )}
 }
 
@@ -222,6 +229,15 @@ relative to all active QTL}
 
 \describe{
   \item{\code{founderPop}}{an object of \code{\link{MapPop-class}}}
+  \item{\code{genoStorage}}{how populations store their genotypes, fixed
+    for the life of the simulation. With \code{"dense"}, the default,
+    each population holds its own genotypes. With \code{"founder"},
+    which is experimental, the SimParam holds the founders' haplotypes
+    and, for every individual, the founder haplotype segments its
+    chromosomes are made of, and a population holds only a key to each
+    of its individuals. Such a population can only be used with the
+    SimParam that created it; see
+    \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}}.}
 }
 }
 

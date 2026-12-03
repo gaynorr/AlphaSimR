@@ -438,6 +438,86 @@ Rcpp::List computeIbd(const Rcpp::IntegerVector& uid,
   return out;
 }
 
+// Builds the genomes of new individuals, when genotypes are stored by
+// founder haplotype, from their recombination histories and their parents'
+// genomes. A genome record has the layout of an IBD record, with founder
+// haplotypes from the SimParam's store as its sources, so the progeny's
+// records are composed exactly as computeIbd composes IBD. mother and
+// father hold one parent's record for each individual, and give the same
+// record twice where the individual has one parent, as a doubled haploid or
+// a reduced genome does.
+// [[Rcpp::export]]
+Rcpp::List composeGenomes(const Rcpp::List& recHist,
+                          const Rcpp::List& mother,
+                          const Rcpp::List& father){
+  R_xlen_t n = recHist.size();
+  if((mother.size()!=n) || (father.size()!=n)){
+    Rcpp::stop("recHist, mother and father must have the same length");
+  }
+  Rcpp::List out(n);
+  for(R_xlen_t i=0; i<n; ++i){
+    PackedView rec = viewR(recHist[i]);
+    PackedView m = viewR(mother[i]);
+    PackedView f = viewR(father[i]);
+    std::vector<int> r = nonFounderIbd(rec, m, f);
+    out[i] = Rcpp::IntegerVector(r.begin(), r.end());
+  }
+  return out;
+}
+
+// Returns genome records with some chromosome copies replaced, for edits
+// to populations stored by founder haplotype. Edit k replaces block
+// block[k] (counting from one, by chromosome and then by copy) of record
+// ind[k] with the single founder haplotype hap[k], starting at the first
+// site. Records without edits are returned as they are.
+// [[Rcpp::export]]
+Rcpp::List replaceGenomeCopies(const Rcpp::List& records,
+                               const Rcpp::IntegerVector& ind,
+                               const Rcpp::IntegerVector& block,
+                               const Rcpp::IntegerVector& hap){
+  R_xlen_t n = records.size();
+  R_xlen_t nEdit = ind.size();
+  if((block.size()!=nEdit) || (hap.size()!=nEdit)){
+    Rcpp::stop("ind, block and hap must have the same length");
+  }
+  std::vector<std::vector<std::pair<int,int> > > edits(n);
+  for(R_xlen_t k=0; k<nEdit; ++k){
+    if((ind[k]<1) || (ind[k]>n) || (hap[k]<1)){
+      Rcpp::stop("Invalid genome edit");
+    }
+    edits[ind[k]-1].push_back(std::make_pair(block[k]-1, hap[k]));
+  }
+  Rcpp::List out(n);
+  for(R_xlen_t i=0; i<n; ++i){
+    if(edits[i].empty()){
+      out[i] = records[i];
+      continue;
+    }
+    PackedView v = viewR(records[i]);
+    int nBlock = v.nChr*v.ploidy;
+    std::vector<Segs> segs(nBlock);
+    std::vector<bool> replaced(nBlock, false);
+    for(const std::pair<int,int>& e : edits[i]){
+      if((e.first<0) || (e.first>=nBlock)){
+        Rcpp::stop("Invalid genome edit");
+      }
+      segs[e.first].src.assign(1, e.second);
+      segs[e.first].site.assign(1, 1);
+      replaced[e.first] = true;
+    }
+    for(int b=0; b<nBlock; ++b){
+      if(!replaced[b]){
+        const Block& blk = v.blocks[b];
+        segs[b].src.assign(blk.src, blk.src+blk.n);
+        segs[b].site.assign(blk.site, blk.site+blk.n);
+      }
+    }
+    std::vector<int> r = packSegs(segs, v.nChr, v.ploidy);
+    out[i] = Rcpp::IntegerVector(r.begin(), r.end());
+  }
+  return out;
+}
+
 // Expands packed IBD haplotypes into a matrix of founder haplotypes, with
 // one row per haplotype and one column per locus
 // [[Rcpp::export]]

@@ -3,6 +3,7 @@
 #include "ibd.h"
 #include <algorithm>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 namespace {
@@ -899,6 +900,12 @@ void bivalent(const unsigned char* chr1,
               arma::Mat<int>& hist,
               alphasimrRng::rngEngine& rng){
   hist = findBivalentCO(genMap, genLen, v, p, rng);
+  if(output==nullptr){
+    // Only the recombination history is wanted, as when genotypes are
+    // stored by founder haplotype. The random draws are those above, so
+    // they are the same whether or not the gamete is written.
+    return;
+  }
   if(hist.n_rows==1){
     // No crossovers between loci, so the gamete is a copy of one chromosome.
     // It is not always chromosome 1, because crossovers before the first
@@ -989,6 +996,10 @@ void quadrivalent(const unsigned char* chr1,
   hist1 = output(0);
   hist2 = output(1);
 
+  if(output1==nullptr){
+    // Only the recombination histories are wanted; see bivalent
+    return;
+  }
   resolveQuadGamete(chr, nBins, hist1, output1);
   resolveQuadGamete(chr, nBins, hist2, output2);
 }
@@ -1039,11 +1050,45 @@ void checkMeiosisMap(const ConstGenoView& geno,
 // p: proportion of non-interfering crossovers
 // quadProb: probability of quadrivalent formation
 // nThreads: number of threads for parallel computing
-// [[Rcpp::export]]
-Rcpp::List cross(
-    const Rcpp::List& motherGenoList, 
+//
+// The work is done by crossImpl, which cross and crossHist share. With the
+// parents' genotypes, it writes the progeny's genotypes. Without them, as
+// when genotypes are stored by founder haplotype, it writes only the
+// recombination histories. Both make exactly the same random draws in the
+// same order, because the draws are made in finding the crossovers and
+// never in copying alleles, so the two give the same progeny from a seed.
+namespace {
+
+// Checks the maps that meiosis reads when there are no genotypes to check
+// them against. See checkMeiosisMap.
+void checkMeiosisMapOnly(arma::uword nChr,
+                         const arma::field<arma::vec>& genMap,
+                         const arma::vec& genLen,
+                         const arma::vec& centromere,
+                         bool useCentromere){
+  if(nChr == 0){
+    Rcpp::stop("the genetic map must have at least one chromosome");
+  }
+  if(genMap.n_elem != nChr){
+    Rcpp::stop("genMap must have one map per chromosome");
+  }
+  if(genLen.n_elem != nChr){
+    Rcpp::stop("genLen must have one value per chromosome");
+  }
+  if(useCentromere && (centromere.n_elem != nChr)){
+    Rcpp::stop("centromere must have one value per chromosome");
+  }
+}
+
+// motherGeno and fatherGeno are both null when only histories are wanted,
+// and nMother and nFather are then the numbers of parents. trackRec must
+// be true in that case, since the histories are the whole output.
+Rcpp::List crossImpl(
+    const ConstGenoView* motherGeno,
+    arma::uword nMother,
     arma::uvec mother,
-    const Rcpp::List& fatherGenoList, 
+    const ConstGenoView* fatherGeno,
+    arma::uword nFather,
     arma::uvec father,
     const arma::field<arma::vec>& femaleMap,
     const arma::field<arma::vec>& maleMap,
@@ -1058,9 +1103,13 @@ Rcpp::List cross(
     const arma::vec& fatherCentromere,
     double quadProb,
     int nThreads){
-  // The parents' genotypes are read in place. See genoView.h.
-  ConstGenoView motherGeno(motherGenoList);
-  ConstGenoView fatherGeno(fatherGenoList);
+  const bool copyGeno = (motherGeno!=nullptr);
+  if(copyGeno != (fatherGeno!=nullptr)){
+    Rcpp::stop("both parents' genotypes or neither must be given");
+  }
+  if(!copyGeno && !trackRec){
+    Rcpp::stop("recombination must be tracked when genotypes are not made");
+  }
   // The parents pick the genotype slices that meiosis reads through raw
   // pointers, so they are checked here, before the parallel region. The
   // indexes are still one based, and a zero or negative index from R has
@@ -1068,45 +1117,60 @@ Rcpp::List cross(
   if(mother.n_elem!=father.n_elem){
     Rcpp::stop("mother and father must have the same length");
   }
-  if((motherGeno.n_elem==0) || (fatherGeno.n_elem!=motherGeno.n_elem)){
-    Rcpp::stop("mother and father genotypes must have the same chromosomes");
-  }
-  // Each chromosome's genetic length is read inside the parallel region
-  if((femaleGenLen.n_elem!=motherGeno.n_elem) ||
-     (maleGenLen.n_elem!=motherGeno.n_elem)){
-    Rcpp::stop("genLen must have one value per chromosome");
-  }
-  // So are its map and centromere, and the father's gametes are copied with
-  // the mother's number of bytes per chromosome into progeny laid out like
-  // the mother, so the parents must match chromosome by chromosome
-  checkMeiosisMap(motherGeno, femaleMap, femaleGenLen, motherCentromere,
-                  motherPloidy>2);
-  checkMeiosisMap(fatherGeno, maleMap, maleGenLen, fatherCentromere,
-                  fatherPloidy>2);
-  for(arma::uword chr=0; chr<motherGeno.n_elem; ++chr){
-    if(fatherGeno(chr).n_rows!=motherGeno(chr).n_rows){
-      Rcpp::stop("mother and father genotypes must have the same loci");
+  arma::uword nChr;
+  if(copyGeno){
+    if((motherGeno->n_elem==0) ||
+       (fatherGeno->n_elem!=motherGeno->n_elem)){
+      Rcpp::stop("mother and father genotypes must have the same chromosomes");
     }
-  }
-  if((motherGeno(0).n_cols!=motherPloidy) ||
-     (fatherGeno(0).n_cols!=fatherPloidy)){
-    Rcpp::stop("ploidy does not match the parents' genotypes");
+    nChr = motherGeno->n_elem;
+    // Each chromosome's genetic length is read inside the parallel region
+    if((femaleGenLen.n_elem!=nChr) || (maleGenLen.n_elem!=nChr)){
+      Rcpp::stop("genLen must have one value per chromosome");
+    }
+    // So are its map and centromere, and the father's gametes are copied
+    // with the mother's number of bytes per chromosome into progeny laid
+    // out like the mother, so the parents must match chromosome by
+    // chromosome
+    checkMeiosisMap(*motherGeno, femaleMap, femaleGenLen, motherCentromere,
+                    motherPloidy>2);
+    checkMeiosisMap(*fatherGeno, maleMap, maleGenLen, fatherCentromere,
+                    fatherPloidy>2);
+    for(arma::uword chr=0; chr<nChr; ++chr){
+      if((*fatherGeno)(chr).n_rows!=(*motherGeno)(chr).n_rows){
+        Rcpp::stop("mother and father genotypes must have the same loci");
+      }
+    }
+    if(((*motherGeno)(0).n_cols!=motherPloidy) ||
+       ((*fatherGeno)(0).n_cols!=fatherPloidy)){
+      Rcpp::stop("ploidy does not match the parents' genotypes");
+    }
+    nMother = (*motherGeno)(0).n_slices;
+    nFather = (*fatherGeno)(0).n_slices;
+  }else{
+    nChr = femaleMap.n_elem;
+    checkMeiosisMapOnly(nChr, femaleMap, femaleGenLen, motherCentromere,
+                        motherPloidy>2);
+    checkMeiosisMapOnly(nChr, maleMap, maleGenLen, fatherCentromere,
+                        fatherPloidy>2);
   }
   if(mother.n_elem>0){
-    if((mother.min()<1) || (mother.max()>motherGeno(0).n_slices) ||
-       (father.min()<1) || (father.max()>fatherGeno(0).n_slices)){
+    if((mother.min()<1) || (mother.max()>nMother) ||
+       (father.min()<1) || (father.max()>nFather)){
       Rcpp::stop("Invalid parent index");
     }
   }
   mother -= 1; // R to C++
   father -= 1; // R to C++
   arma::uword ploidy = (motherPloidy+fatherPloidy)/2;
-  arma::uword nChr = motherGeno.n_elem;
   arma::uword nInd = mother.n_elem;
   //Output data
   // Sized up front so that gametes are written straight into the output,
   // which is allocated in R so that it can be returned without a copy
-  NewGeno geno(viewBins(motherGeno),ploidy,nInd);
+  std::unique_ptr<NewGeno> geno;
+  if(copyGeno){
+    geno.reset(new NewGeno(viewBins(*motherGeno),ploidy,nInd));
+  }
   RecHist hist;
   if(trackRec){
     hist.setSize(nInd,nChr,ploidy);
@@ -1138,8 +1202,20 @@ Rcpp::List cross(
     for(arma::uword i=0; i<fatherPloidy; ++i)
       xf(i) = i;
     arma::uword progenyChr;
-    arma::uword nBins = motherGeno(chr).n_rows;
-    arma::Cube<unsigned char>& tmpGeno = geno(chr);
+    arma::uword nBins = copyGeno ? (*motherGeno)(chr).n_rows : 0;
+    arma::Cube<unsigned char>* tmpGeno = copyGeno ? &(*geno)(chr) : nullptr;
+    // Haplotypes of the parents and progeny, or null when only the
+    // histories are made, which tells bivalent and quadrivalent to skip
+    // copying alleles
+    auto mPtr = [&](arma::uword i, arma::uword h) -> const unsigned char* {
+      return copyGeno ? (*motherGeno)(chr).slice_colptr(i, h) : nullptr;
+    };
+    auto fPtr = [&](arma::uword i, arma::uword h) -> const unsigned char* {
+      return copyGeno ? (*fatherGeno)(chr).slice_colptr(i, h) : nullptr;
+    };
+    auto oPtr = [&](arma::uword i, arma::uword h) -> unsigned char* {
+      return copyGeno ? tmpGeno->slice_colptr(i, h) : nullptr;
+    };
 
     //Loop through the individuals of this block
     for(arma::uword ind=indStart; ind<indEnd; ++ind){
@@ -1151,14 +1227,14 @@ Rcpp::List cross(
         if((motherPloidy-x)>2){
           if(alphasimrRng::runif(rng)>quadProb){
             //Bivalent 1
-            bivalent(motherGeno(chr).slice_colptr(mother(ind), xm(x)),
-                     motherGeno(chr).slice_colptr(mother(ind), xm(x+1)),
+            bivalent(mPtr(mother(ind), xm(x)),
+                     mPtr(mother(ind), xm(x+1)),
                      nBins,
                      femaleMap(chr),
                      femaleGenLen(chr),
                      v,
                      p,
-                     tmpGeno.slice_colptr(ind, progenyChr),
+                     oPtr(ind, progenyChr),
                      hist1,
                      rng);
             if(trackRec){
@@ -1170,14 +1246,14 @@ Rcpp::List cross(
             ++progenyChr;
             
             //Bivalent 2
-            bivalent(motherGeno(chr).slice_colptr(mother(ind), xm(x+2)),
-                     motherGeno(chr).slice_colptr(mother(ind), xm(x+3)),
+            bivalent(mPtr(mother(ind), xm(x+2)),
+                     mPtr(mother(ind), xm(x+3)),
                      nBins,
                      femaleMap(chr),
                      femaleGenLen(chr),
                      v,
                      p,
-                     tmpGeno.slice_colptr(ind, progenyChr),
+                     oPtr(ind, progenyChr),
                      hist1,
                      rng);
             if(trackRec){
@@ -1189,18 +1265,18 @@ Rcpp::List cross(
             ++progenyChr;
           }else{
             //Quadrivalent
-            quadrivalent(motherGeno(chr).slice_colptr(mother(ind), xm(x)),
-                         motherGeno(chr).slice_colptr(mother(ind), xm(x+1)),
-                         motherGeno(chr).slice_colptr(mother(ind), xm(x+2)),
-                         motherGeno(chr).slice_colptr(mother(ind), xm(x+3)),
+            quadrivalent(mPtr(mother(ind), xm(x)),
+                         mPtr(mother(ind), xm(x+1)),
+                         mPtr(mother(ind), xm(x+2)),
+                         mPtr(mother(ind), xm(x+3)),
                          nBins,
                          femaleMap(chr),
                          femaleGenLen(chr),
                          motherCentromere(chr),
                          v,
                          p,
-                         tmpGeno.slice_colptr(ind, progenyChr),
-                         tmpGeno.slice_colptr(ind, progenyChr+1),
+                         oPtr(ind, progenyChr),
+                         oPtr(ind, progenyChr+1),
                          hist1,
                          hist2,
                          rng);
@@ -1224,14 +1300,14 @@ Rcpp::List cross(
           }
         }else{
           //Bivalent
-          bivalent(motherGeno(chr).slice_colptr(mother(ind), xm(x)),
-                   motherGeno(chr).slice_colptr(mother(ind), xm(x+1)),
+          bivalent(mPtr(mother(ind), xm(x)),
+                   mPtr(mother(ind), xm(x+1)),
                    nBins,
                    femaleMap(chr),
                    femaleGenLen(chr),
                    v,
                    p,
-                   tmpGeno.slice_colptr(ind, progenyChr),
+                   oPtr(ind, progenyChr),
                    hist1,
                    rng);
           if(trackRec){
@@ -1250,14 +1326,14 @@ Rcpp::List cross(
         if((fatherPloidy-x)>2){
           if(alphasimrRng::runif(rng)>quadProb){
             //Bivalent 1
-            bivalent(fatherGeno(chr).slice_colptr(father(ind), xf(x)),
-                     fatherGeno(chr).slice_colptr(father(ind), xf(x+1)),
+            bivalent(fPtr(father(ind), xf(x)),
+                     fPtr(father(ind), xf(x+1)),
                      nBins,
                      maleMap(chr),
                      maleGenLen(chr),
                      v,
                      p,
-                     tmpGeno.slice_colptr(ind, progenyChr),
+                     oPtr(ind, progenyChr),
                      hist1,
                      rng);
             if(trackRec){
@@ -1269,14 +1345,14 @@ Rcpp::List cross(
             ++progenyChr;
             
             //Bivalent 2
-            bivalent(fatherGeno(chr).slice_colptr(father(ind), xf(x+2)),
-                     fatherGeno(chr).slice_colptr(father(ind), xf(x+3)),
+            bivalent(fPtr(father(ind), xf(x+2)),
+                     fPtr(father(ind), xf(x+3)),
                      nBins,
                      maleMap(chr),
                      maleGenLen(chr),
                      v,
                      p,
-                     tmpGeno.slice_colptr(ind, progenyChr),
+                     oPtr(ind, progenyChr),
                      hist1,
                      rng);
             if(trackRec){
@@ -1288,18 +1364,18 @@ Rcpp::List cross(
             ++progenyChr;
           }else{
             //Quadrivalent
-            quadrivalent(fatherGeno(chr).slice_colptr(father(ind), xf(x)),
-                         fatherGeno(chr).slice_colptr(father(ind), xf(x+1)),
-                         fatherGeno(chr).slice_colptr(father(ind), xf(x+2)),
-                         fatherGeno(chr).slice_colptr(father(ind), xf(x+3)),
+            quadrivalent(fPtr(father(ind), xf(x)),
+                         fPtr(father(ind), xf(x+1)),
+                         fPtr(father(ind), xf(x+2)),
+                         fPtr(father(ind), xf(x+3)),
                          nBins,
                          maleMap(chr),
                          maleGenLen(chr),
                          fatherCentromere(chr),
                          v,
                          p,
-                         tmpGeno.slice_colptr(ind, progenyChr),
-                         tmpGeno.slice_colptr(ind, progenyChr+1),
+                         oPtr(ind, progenyChr),
+                         oPtr(ind, progenyChr+1),
                          hist1,
                          hist2,
                          rng);
@@ -1323,14 +1399,14 @@ Rcpp::List cross(
           }
         }else{
           //Bivalent
-          bivalent(fatherGeno(chr).slice_colptr(father(ind), xf(x)),
-                   fatherGeno(chr).slice_colptr(father(ind), xf(x+1)),
+          bivalent(fPtr(father(ind), xf(x)),
+                   fPtr(father(ind), xf(x+1)),
                    nBins,
                    maleMap(chr),
                    maleGenLen(chr),
                    v,
                    p,
-                   tmpGeno.slice_colptr(ind, progenyChr),
+                   oPtr(ind, progenyChr),
                    hist1,
                    rng);
           if(trackRec){
@@ -1344,35 +1420,112 @@ Rcpp::List cross(
       }
     } //End individual loop
   } //End work loop
+  if(!copyGeno){
+    return Rcpp::List::create(Rcpp::Named("recHist")=hist.pack());
+  }
   if(trackRec){
-    return Rcpp::List::create(Rcpp::Named("geno")=geno.list(),
+    return Rcpp::List::create(Rcpp::Named("geno")=geno->list(),
                               Rcpp::Named("recHist")=hist.pack());
   }
-  return Rcpp::List::create(Rcpp::Named("geno")=geno.list());
+  return Rcpp::List::create(Rcpp::Named("geno")=geno->list());
 }
 
-// Creates DH lines from diploid individuals
+} // namespace
+
 // [[Rcpp::export]]
-Rcpp::List createDH2(
-    const Rcpp::List& genoList, 
-    const arma::uvec& nDH, const arma::field<arma::vec>& genMap, 
-    const arma::vec& genLen, double v, double p, bool trackRec,
+Rcpp::List cross(
+    const Rcpp::List& motherGenoList,
+    arma::uvec mother,
+    const Rcpp::List& fatherGenoList,
+    arma::uvec father,
+    const arma::field<arma::vec>& femaleMap,
+    const arma::field<arma::vec>& maleMap,
+    const arma::vec& femaleGenLen,
+    const arma::vec& maleGenLen,
+    bool trackRec,
+    arma::uword motherPloidy,
+    arma::uword fatherPloidy,
+    double v,
+    double p,
+    const arma::vec& motherCentromere,
+    const arma::vec& fatherCentromere,
+    double quadProb,
     int nThreads){
   // The parents' genotypes are read in place. See genoView.h.
-  ConstGenoView geno(genoList);
-  arma::uword nChr = geno.n_elem;
-  // The view, unlike arma::field, does not check its indexes
-  if(nChr == 0){
-    Rcpp::stop("geno must have at least one chromosome");
+  ConstGenoView motherGeno(motherGenoList);
+  ConstGenoView fatherGeno(fatherGenoList);
+  return crossImpl(&motherGeno, 0, mother, &fatherGeno, 0, father,
+                   femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec,
+                   motherPloidy, fatherPloidy, v, p, motherCentromere,
+                   fatherCentromere, quadProb, nThreads);
+}
+
+// Makes the recombination histories of crosses without their genotypes,
+// for populations whose genotypes are stored by founder haplotype. The
+// arguments are those of cross, with the numbers of potential mothers and
+// fathers in place of their genotypes. It returns a list holding recHist,
+// whose sources are the parents' chromosome copies, as in cross.
+// [[Rcpp::export]]
+Rcpp::List crossHist(
+    arma::uword nMother,
+    arma::uvec mother,
+    arma::uword nFather,
+    arma::uvec father,
+    const arma::field<arma::vec>& femaleMap,
+    const arma::field<arma::vec>& maleMap,
+    const arma::vec& femaleGenLen,
+    const arma::vec& maleGenLen,
+    arma::uword motherPloidy,
+    arma::uword fatherPloidy,
+    double v,
+    double p,
+    const arma::vec& motherCentromere,
+    const arma::vec& fatherCentromere,
+    double quadProb,
+    int nThreads){
+  return crossImpl(nullptr, nMother, mother, nullptr, nFather, father,
+                   femaleMap, maleMap, femaleGenLen, maleGenLen, true,
+                   motherPloidy, fatherPloidy, v, p, motherCentromere,
+                   fatherCentromere, quadProb, nThreads);
+}
+
+
+// Creates DH lines from diploid individuals. As with cross, the work is
+// done by an implementation shared with a version that makes only the
+// recombination histories: createDH2Impl, with geno null and the number
+// and ploidy of the parents given instead.
+namespace {
+
+Rcpp::List createDH2Impl(
+    const ConstGenoView* genoPtr, arma::uword nInd, arma::uword parPloidy,
+    const arma::uvec& nDH, const arma::field<arma::vec>& genMap,
+    const arma::vec& genLen, double v, double p, bool trackRec,
+    int nThreads){
+  const bool copyGeno = (genoPtr!=nullptr);
+  if(!copyGeno && !trackRec){
+    Rcpp::stop("recombination must be tracked when genotypes are not made");
   }
-  arma::uword nInd = geno(0).n_slices;
-  // Each chromosome's genetic length is read inside the parallel region
-  if(genLen.n_elem != nChr){
-    Rcpp::stop("genLen must have one value per chromosome");
+  arma::uword nChr;
+  if(copyGeno){
+    const ConstGenoView& geno = *genoPtr;
+    nChr = geno.n_elem;
+    // The view, unlike arma::field, does not check its indexes
+    if(nChr == 0){
+      Rcpp::stop("geno must have at least one chromosome");
+    }
+    nInd = geno(0).n_slices;
+    // Each chromosome's genetic length is read inside the parallel region
+    if(genLen.n_elem != nChr){
+      Rcpp::stop("genLen must have one value per chromosome");
+    }
+    // So is its map, and both of the first two haplotypes are read
+    checkMeiosisMap(geno, genMap, genLen, arma::vec(), false);
+    parPloidy = geno(0).n_cols;
+  }else{
+    nChr = genMap.n_elem;
+    checkMeiosisMapOnly(nChr, genMap, genLen, arma::vec(), false);
   }
-  // So is its map, and both of the first two haplotypes are read
-  checkMeiosisMap(geno, genMap, genLen, arma::vec(), false);
-  if(geno(0).n_cols < 2){
+  if(parPloidy < 2){
     Rcpp::stop("doubled haploids need at least two haplotypes");
   }
   // nDH holds one value per individual, so an individual's output slices
@@ -1389,7 +1542,10 @@ Rcpp::List createDH2(
   //Output data
   // Sized up front so that gametes are written straight into the output,
   // which is allocated in R so that it can be returned without a copy
-  NewGeno output(viewBins(geno),2,nOut);
+  std::unique_ptr<NewGeno> output;
+  if(copyGeno){
+    output.reset(new NewGeno(viewBins(*genoPtr),2,nOut));
+  }
   RecHist hist;
   if(trackRec){
     hist.setSize(nOut,nChr,2);
@@ -1413,26 +1569,34 @@ Rcpp::List createDH2(
     arma::uword indEnd = blockStart(nInd, nBlocks, block+1);
     alphasimrRng::rngEngine& rng = *workRngs[work];
     arma::Mat<int> histMat;
-    arma::uword nBins = geno(chr).n_rows;
-    arma::Cube<unsigned char>& tmp = output(chr);
+    arma::uword nBins = copyGeno ? (*genoPtr)(chr).n_rows : 0;
+    arma::Cube<unsigned char>* tmp = copyGeno ? &(*output)(chr) : nullptr;
+    // Null when only the histories are made; see crossImpl
+    auto gPtr = [&](arma::uword i, arma::uword h) -> const unsigned char* {
+      return copyGeno ? (*genoPtr)(chr).slice_colptr(i, h) : nullptr;
+    };
+    auto oPtr = [&](arma::uword i, arma::uword h) -> unsigned char* {
+      return copyGeno ? tmp->slice_colptr(i, h) : nullptr;
+    };
     arma::uvec x = {0,1};
     for(arma::uword ind=indStart; ind<indEnd; ++ind){ //Individual loop
       for(arma::uword i=0; i<nDH(ind); ++i){ //nDH loop
         arma::uword out = offset(ind)+i;
         alphasimrRng::shuffle(x, rng);
-        bivalent(geno(chr).slice_colptr(ind, x(0)),
-                 geno(chr).slice_colptr(ind, x(1)),
+        bivalent(gPtr(ind, x(0)),
+                 gPtr(ind, x(1)),
                  nBins,
                  genMap(chr),
                  genLen(chr),
                  v,
                  p,
-                 tmp.slice_colptr(out, 0),
+                 oPtr(out, 0),
                  histMat,
                  rng);
         // Both haplotypes of a doubled haploid are the same gamete
-        std::memcpy(tmp.slice_colptr(out, 1),
-                    tmp.slice_colptr(out, 0), nBins);
+        if(copyGeno){
+          std::memcpy(oPtr(out, 1), oPtr(out, 0), nBins);
+        }
         for(arma::uword j=0; j<2; ++j){ //ploidy loop
           if(trackRec){
             if((x(0)==1) & (j==0)){
@@ -1444,37 +1608,79 @@ Rcpp::List createDH2(
       } //End nDH loop
     } //End individual loop
   } //End work loop
+  if(!copyGeno){
+    return Rcpp::List::create(Rcpp::Named("recHist")=hist.pack());
+  }
   if(trackRec){
-    return Rcpp::List::create(Rcpp::Named("geno")=output.list(),
+    return Rcpp::List::create(Rcpp::Named("geno")=output->list(),
                               Rcpp::Named("recHist")=hist.pack());
   }
-  return Rcpp::List::create(Rcpp::Named("geno")=output.list());
+  return Rcpp::List::create(Rcpp::Named("geno")=output->list());
 }
 
-// Samples gametes from individuals
+} // namespace
+
 // [[Rcpp::export]]
-Rcpp::List createReducedGenome(
-    const Rcpp::List& genoList, 
-    const arma::uvec& nProgeny, const arma::field<arma::vec>& genMap, 
+Rcpp::List createDH2(
+    const Rcpp::List& genoList,
+    const arma::uvec& nDH, const arma::field<arma::vec>& genMap,
     const arma::vec& genLen, double v, double p, bool trackRec,
-    arma::uword ploidy, arma::vec& centromere, double quadProb,
     int nThreads){
   // The parents' genotypes are read in place. See genoView.h.
   ConstGenoView geno(genoList);
-  arma::uword nChr = geno.n_elem;
-  // The view, unlike arma::field, does not check its indexes
-  if(nChr == 0){
-    Rcpp::stop("geno must have at least one chromosome");
+  return createDH2Impl(&geno, 0, 0, nDH, genMap, genLen, v, p, trackRec,
+                       nThreads);
+}
+
+// Makes the recombination histories of doubled haploids without their
+// genotypes; see crossHist. nDH has one value for each of the parents,
+// which have parPloidy chromosome copies.
+// [[Rcpp::export]]
+Rcpp::List createDH2Hist(
+    arma::uword parPloidy,
+    const arma::uvec& nDH, const arma::field<arma::vec>& genMap,
+    const arma::vec& genLen, double v, double p, int nThreads){
+  return createDH2Impl(nullptr, nDH.n_elem, parPloidy, nDH, genMap, genLen,
+                       v, p, true, nThreads);
+}
+
+// Samples gametes from individuals. As with cross, the work is done by an
+// implementation shared with a version that makes only the recombination
+// histories: createReducedGenomeImpl, with geno null and the number of
+// parents given instead.
+namespace {
+
+Rcpp::List createReducedGenomeImpl(
+    const ConstGenoView* genoPtr, arma::uword nInd,
+    const arma::uvec& nProgeny, const arma::field<arma::vec>& genMap,
+    const arma::vec& genLen, double v, double p, bool trackRec,
+    arma::uword ploidy, const arma::vec& centromere, double quadProb,
+    int nThreads){
+  const bool copyGeno = (genoPtr!=nullptr);
+  if(!copyGeno && !trackRec){
+    Rcpp::stop("recombination must be tracked when genotypes are not made");
   }
-  arma::uword nInd = geno(0).n_slices;
-  // Each chromosome's genetic length is read inside the parallel region
-  if(genLen.n_elem != nChr){
-    Rcpp::stop("genLen must have one value per chromosome");
-  }
-  // So are its map and, with quadrivalents, its centromeres
-  checkMeiosisMap(geno, genMap, genLen, centromere, ploidy>2);
-  if(geno(0).n_cols != ploidy){
-    Rcpp::stop("ploidy does not match the genotypes");
+  arma::uword nChr;
+  if(copyGeno){
+    const ConstGenoView& geno = *genoPtr;
+    nChr = geno.n_elem;
+    // The view, unlike arma::field, does not check its indexes
+    if(nChr == 0){
+      Rcpp::stop("geno must have at least one chromosome");
+    }
+    nInd = geno(0).n_slices;
+    // Each chromosome's genetic length is read inside the parallel region
+    if(genLen.n_elem != nChr){
+      Rcpp::stop("genLen must have one value per chromosome");
+    }
+    // So are its map and, with quadrivalents, its centromeres
+    checkMeiosisMap(geno, genMap, genLen, centromere, ploidy>2);
+    if(geno(0).n_cols != ploidy){
+      Rcpp::stop("ploidy does not match the genotypes");
+    }
+  }else{
+    nChr = genMap.n_elem;
+    checkMeiosisMapOnly(nChr, genMap, genLen, centromere, ploidy>2);
   }
   // nProgeny holds one value per individual. Unlike createDH2 the work
   // loop below is partitioned over progeny rather than over individuals,
@@ -1499,7 +1705,10 @@ Rcpp::List createReducedGenome(
   //Output data
   // Sized up front so that gametes are written straight into the output,
   // which is allocated in R so that it can be returned without a copy
-  NewGeno output(viewBins(geno),ploidy/2,nOut);
+  std::unique_ptr<NewGeno> output;
+  if(copyGeno){
+    output.reset(new NewGeno(viewBins(*genoPtr),ploidy/2,nOut));
+  }
   RecHist hist;
   if(trackRec){
     hist.setSize(nOut,nChr,ploidy/2);
@@ -1523,8 +1732,15 @@ Rcpp::List createReducedGenome(
     arma::uword indEnd = blockStart(nOut, nBlocks, block+1);
     alphasimrRng::rngEngine& rng = *workRngs[work];
     arma::Mat<int> hist1, hist2;
-    arma::uword nBins = geno(chr).n_rows;
-    arma::Cube<unsigned char>& tmpGeno = output(chr);
+    arma::uword nBins = copyGeno ? (*genoPtr)(chr).n_rows : 0;
+    arma::Cube<unsigned char>* tmpGeno = copyGeno ? &(*output)(chr) : nullptr;
+    // Null when only the histories are made; see crossImpl
+    auto gPtr = [&](arma::uword i, arma::uword h) -> const unsigned char* {
+      return copyGeno ? (*genoPtr)(chr).slice_colptr(i, h) : nullptr;
+    };
+    auto oPtr = [&](arma::uword i, arma::uword h) -> unsigned char* {
+      return copyGeno ? tmpGeno->slice_colptr(i, h) : nullptr;
+    };
     arma::uvec x(ploidy);
     for(arma::uword i=0; i<ploidy; ++i) 
       x(i) = i;
@@ -1536,14 +1752,14 @@ Rcpp::List createReducedGenome(
         if((ploidy-y)>2){
           if(alphasimrRng::runif(rng)>quadProb){
             //Bivalent 1
-            bivalent(geno(chr).slice_colptr(par, x(y)),
-                     geno(chr).slice_colptr(par, x(y+1)),
+            bivalent(gPtr(par, x(y)),
+                     gPtr(par, x(y+1)),
                      nBins,
                      genMap(chr),
                      genLen(chr),
                      v,
                      p,
-                     tmpGeno.slice_colptr(ind, progenyChr),
+                     oPtr(ind, progenyChr),
                      hist1,
                      rng);
             if(trackRec){
@@ -1555,14 +1771,14 @@ Rcpp::List createReducedGenome(
             ++progenyChr;
             
             //Bivalent 2
-            bivalent(geno(chr).slice_colptr(par, x(y+2)),
-                     geno(chr).slice_colptr(par, x(y+3)),
+            bivalent(gPtr(par, x(y+2)),
+                     gPtr(par, x(y+3)),
                      nBins,
                      genMap(chr),
                      genLen(chr),
                      v,
                      p,
-                     tmpGeno.slice_colptr(ind, progenyChr),
+                     oPtr(ind, progenyChr),
                      hist1,
                      rng);
             if(trackRec){
@@ -1574,18 +1790,18 @@ Rcpp::List createReducedGenome(
             ++progenyChr;
           }else{
             //Quadrivalent
-            quadrivalent(geno(chr).slice_colptr(par, x(y)),
-                         geno(chr).slice_colptr(par, x(y+1)),
-                         geno(chr).slice_colptr(par, x(y+2)),
-                         geno(chr).slice_colptr(par, x(y+3)),
+            quadrivalent(gPtr(par, x(y)),
+                         gPtr(par, x(y+1)),
+                         gPtr(par, x(y+2)),
+                         gPtr(par, x(y+3)),
                          nBins,
                          genMap(chr),
                          genLen(chr),
                          centromere(chr),
                          v,
                          p,
-                         tmpGeno.slice_colptr(ind, progenyChr),
-                         tmpGeno.slice_colptr(ind, progenyChr+1),
+                         oPtr(ind, progenyChr),
+                         oPtr(ind, progenyChr+1),
                          hist1,
                          hist2,
                          rng);
@@ -1609,14 +1825,14 @@ Rcpp::List createReducedGenome(
           }
         }else{
           //Bivalent
-          bivalent(geno(chr).slice_colptr(par, x(y)),
-                   geno(chr).slice_colptr(par, x(y+1)),
+          bivalent(gPtr(par, x(y)),
+                   gPtr(par, x(y+1)),
                    nBins,
                    genMap(chr),
                    genLen(chr),
                    v,
                    p,
-                   tmpGeno.slice_colptr(ind, progenyChr),
+                   oPtr(ind, progenyChr),
                    hist1,
                    rng);
           if(trackRec){
@@ -1630,9 +1846,42 @@ Rcpp::List createReducedGenome(
       } // End ploidy loop
     } // End individual loop
   } //End work loop
+  if(!copyGeno){
+    return Rcpp::List::create(Rcpp::Named("recHist")=hist.pack());
+  }
   if(trackRec){
-    return Rcpp::List::create(Rcpp::Named("geno")=output.list(),
+    return Rcpp::List::create(Rcpp::Named("geno")=output->list(),
                               Rcpp::Named("recHist")=hist.pack());
   }
-  return Rcpp::List::create(Rcpp::Named("geno")=output.list());
+  return Rcpp::List::create(Rcpp::Named("geno")=output->list());
+}
+
+} // namespace
+
+// [[Rcpp::export]]
+Rcpp::List createReducedGenome(
+    const Rcpp::List& genoList,
+    const arma::uvec& nProgeny, const arma::field<arma::vec>& genMap,
+    const arma::vec& genLen, double v, double p, bool trackRec,
+    arma::uword ploidy, arma::vec& centromere, double quadProb,
+    int nThreads){
+  // The parents' genotypes are read in place. See genoView.h.
+  ConstGenoView geno(genoList);
+  return createReducedGenomeImpl(&geno, 0, nProgeny, genMap, genLen, v, p,
+                                 trackRec, ploidy, centromere, quadProb,
+                                 nThreads);
+}
+
+// Makes the recombination histories of reduced genomes without their
+// genotypes; see crossHist. nProgeny has one value for each of the
+// parents, which have ploidy chromosome copies.
+// [[Rcpp::export]]
+Rcpp::List createReducedGenomeHist(
+    const arma::uvec& nProgeny, const arma::field<arma::vec>& genMap,
+    const arma::vec& genLen, double v, double p,
+    arma::uword ploidy, const arma::vec& centromere, double quadProb,
+    int nThreads){
+  return createReducedGenomeImpl(nullptr, nProgeny.n_elem, nProgeny, genMap,
+                                 genLen, v, p, true, ploidy, centromere,
+                                 quadProb, nThreads);
 }
