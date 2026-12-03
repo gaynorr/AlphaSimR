@@ -1,6 +1,9 @@
 url: https://gaynorr.github.io/AlphaSimR/
 template:
   bootstrap: 5
+  # MathJax, unlike the default MathML, shows the \tag{} numbers that the
+  # traits article's prose cites its equations by.
+  math-rendering: mathjax
 
 reference:
 - title: Simulation parameters

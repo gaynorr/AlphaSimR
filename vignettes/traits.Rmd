@@ -31,7 +31,7 @@ GV(x, w) =
 A(x) +
 D(x) +
 E(x) +
-G(x, w)
+G(x, w) \tag{1}
 \end{equation}
 
 The left-hand side of equation (1) consists of the following terms: $GV$, which represents an individual's genetic value; $x$, which represents a vector of QTL genotype dosages; and $w$, which represents an environmental covariate. The right-hand side of the equation consists of a trait intercept ($\mu_0$) and four functions representing contributions of the genotypic effects in the **ADEG** framework. After scaling the genotypic effects, the intercept is chosen as the requested founder mean minus the mean contribution of those effects in the founder population. All traits in the **ADEG** framework can be modeled with equation (1) by combining the functions of assumed genotypic effects.
@@ -53,35 +53,31 @@ There are two types of scaled genotype dosages in AlphaSimR: additive and domina
 The scaled additive genotype dosage ($x_A$) is shown in equation (2). This equation linearly scales relative dosage to set the values for opposing homozygotes to -1 and 1.
 
 \begin{equation}
-x_A = \big( x - \tfrac{ploidy}{2} \big) \big( \tfrac{2}{ploidy} \big)
+x_A = \big( x - \tfrac{ploidy}{2} \big) \big( \tfrac{2}{ploidy} \big) \tag{2}
 \end{equation}
 
 The scaled dominance genotype dosage ($x_D$) is shown in equation (3). This equation uses non-linear scaling to fit the value of the opposing homozygotes to 0 and the middlemost heterozygote to 1. The middlemost heterozygote is the genotype with an equal ratio of "0" and "1" alleles. For a diploid organism, the scaled dominance genotype dosage matches the classic parameterization for dominance. For autopolyploid organisms, the scaled dominance genotype dosage is consistent with digenic dominance (discussed later).
 
 \begin{equation}
-x_D = x \big( ploidy - x \big) \big( \tfrac{2}{ploidy} \big)^2
+x_D = x \big( ploidy - x \big) \big( \tfrac{2}{ploidy} \big)^2 \tag{3}
 \end{equation}
 
 Table 1 provides an example of raw and scaled genotype dosages for a diploid and an autotetraploid organism. The diploid and tetraploid columns represent the raw genotype dosages for the respective organisms. The additive and dominance columns represent the corresponding scaled genotype dosages. This table shows how the 0, 1 and 2 genotypes of a diploid organism are treated as being equivalent to the 0, 2 and 4 genotypes of an autotetraploid organism.
 
-\begin{table}[h]
-\centering
-\caption{Raw and scaled genotype dosages.}
-\begin{tabular}{@{}rrrr@{}}
-\toprule
-Diploid & Tetraploid & Additive ($x_A$) & Dominance ($x_D$) \\ \midrule
-0 & 0 & $-1$ & $0$ \\
- & 1 & $-1/2$ & $3/4$ \\
-1 & 2 & $0$ & $1$ \\
- & 3 & $1/2$ & $3/4$ \\
-2 & 4 & $1$ & $0$ \\ \bottomrule
-\end{tabular}
-\end{table}
+Table: Raw and scaled genotype dosages.
+
+| Diploid | Tetraploid | Additive ($x_A$) | Dominance ($x_D$) |
+|--------:|-----------:|-----------------:|------------------:|
+| 0       | 0          | $-1$             | $0$               |
+|         | 1          | $-1/2$           | $3/4$             |
+| 1       | 2          | $0$              | $1$               |
+|         | 3          | $1/2$            | $3/4$             |
+| 2       | 4          | $1$              | $0$               |
 
 # Additive Effects
 
 \begin{equation}
-A(x) = \sum a x_A
+A(x) = \sum a x_A \tag{4}
 \end{equation}
 
 The function for additive effects is given above in equation (4). The right-hand side is a summation over all QTL for the product of the additive effect ($a$) and the scaled additive dosage ($x_A$). This equation is equivalent to parameterizations in classic quantitative trait models. The only unique aspect of additive effects in AlphaSimR is the sampling of those effects.
@@ -97,7 +93,7 @@ Scaling the magnitude of effects allows AlphaSimR to build simulations with trai
 # Dominance Effects
 
 \begin{equation}
-D(x) = \sum d x_D
+D(x) = \sum d x_D \tag{5}
 \end{equation}
 
 The function for dominance effects is given above in equation (5). The right-hand side of the equation is a summation over all QTL for the product of the dominance effect ($d$) and the scaled dominance dosage ($x_D$). This equation is equivalent to the parameterization of dominance in classic quantitative trait models for diploid organisms. As with the additive effects, the method for sampling dominance effects in AlphaSimR requires special attention.
@@ -105,7 +101,7 @@ The function for dominance effects is given above in equation (5). The right-han
 Dominance effects are calculated in AlphaSimR using the concept of dominance degrees. The formula for this calculation is given below in equation (6). The equation shows that the dominance effect ($d$) at a locus is the dominance degree ($\delta$) at that locus times the absolute value of its additive effect ($a$).
 
 \begin{equation}
-d = \delta \left| a \right|
+d = \delta \left| a \right| \tag{6}
 \end{equation}
 
 The rationale behind using dominance degrees is their intuitive biological interpretation in diploid organisms [@falconer1996Introduction]. For example, a dominance degree of 0 represents no dominance and an additive model. A dominance degree of 1 corresponds to complete dominance. Dominance degrees between 0 and 1 correspond to partial dominance, and values above 1 correspond to over-dominance.
@@ -118,24 +114,20 @@ AlphaSimR does not include an additional term to its dominance model for polyplo
 
 An unfortunate side effect of the dominance model in polyploids is that the previously described interpretation of dominance degrees breaks. Consider a single QTL with an additive effect of 1 and a dominance degree of 1. The genotypes and genetic values for the example for both a diploid and an autotetraploid organism are given below in Table 2. For the diploid organism, the heterozygous genotype is equivalent to the best homozygote, so a dominance degree of 1 indicates complete dominance. However, the autotetraploid organism has three heterozygous genotypes. The value of the middlemost heterozygous genotype is equivalent to the best homozygote, but it is not the heterozygous genotype with the highest value. The heterozygous genotype with the highest value is better than the best homozygote, so a dominance degree of 1 actually represents over-dominance in an autotetraploid.
 
-\begin{table}[h]
-\centering
-\caption{Example genetic values ($a=1$, $d=1$).}
-\begin{tabular}{@{}rrr@{}}
-\toprule
-Diploid Dosage & Tetraploid Dosage & Genetic Value \\ \midrule
-0 & 0 & $-1$ \\
- & 1 & $1/4$ \\
-1 & 2 & $1$ \\
- & 3 & $5/4$ \\
-2 & 4 & $1$ \\ \bottomrule
-\end{tabular}
-\end{table}
+Table: Example genetic values ($a=1$, $d=1$).
+
+| Diploid Dosage | Tetraploid Dosage | Genetic Value |
+|---------------:|------------------:|--------------:|
+| 0              | 0                 | $-1$          |
+|                | 1                 | $1/4$         |
+| 1              | 2                 | $1$           |
+|                | 3                 | $5/4$         |
+| 2              | 4                 | $1$           |
 
 # Epistatic Effects
 
 \begin{equation}
-E(x) = \sum e x_{A_1} x_{A_2}
+E(x) = \sum e x_{A_1} x_{A_2} \tag{7}
 \end{equation}
 
 The function for epistatic effects is given above in equation (7). The summation in the right-hand side is over pairs of QTL, because AlphaSimR uses a simplified model of epistasis that restricts epistatic interactions to pairs of loci. Each QTL must be present in one and only one pair, so the number of pairs is equal to half the number of QTL. The remaining elements in the right-hand side of equation (7) are epistatic effects ($e$), the scaled additive dosage for the first locus in a pair ($x_{A_1}$) and the scaled additive dosage for the second locus in a pair ($x_{A_2}$).
@@ -147,11 +139,11 @@ The sampling of epistatic effects is similar to the sampling of additive effects
 # Genotype-by-Environment Effects
 
 \begin{equation}
-G(x, w) = w b(x)
+G(x, w) = w b(x) \tag{8}
 \end{equation}
 
 \begin{equation}
-b(x) = \mu_G + \sum g x_A
+b(x) = \mu_G + \sum g x_A \tag{9}
 \end{equation}
 
 The function for genotype-by-environment effects is given above in equations (8) and (9). The right-hand side of equation (8) contains two parts: an environmental covariate ($w$) and a genotype specific slope ($b(x)$). The formula for the genotype specific slope is shown in equation (9).  The right-hand side of this equation includes an intercept value ($\mu_G$) and a summation over all QTL for the product of a genotype-by-environment effect ($g$) and the scaled additive dosage ($x_A$). 
@@ -167,7 +159,7 @@ The genotype specific slope in equation (9) represents the genetic component of 
 To understand how the environmental covariate and the genotype specific slope model genotype-by-environment interactions it helps to review the properties of these variables. The environmental covariate is just a random variable with a mean of zero and a variance of one. The genotype specific slope is also a random variable, with regards to the founder population, that has a mean of zero and a variance equal to the genotype-by-environment variance. This means that equation (8) is just the product of two random variables. These random variables are independent, so the formula for the variance of this product is given in the equation below [@goodman1960Exact].
 
 \begin{equation}
-Var(w b) = E[w]^2 Var(b) + Var(w) E[b]^2 + Var(w) Var(b)
+Var(w b) = E[w]^2 Var(b) + Var(w) E[b]^2 + Var(w) Var(b) \tag{10}
 \end{equation}
 
 Equation (10) above gives the variance for the product of $w$ and $b$ in equation (8). The term $Var()$ indicates the variance of a variable and the term $E[]$ indicates the expectation (mean) of a variable. In the founder population, the expectations for $w$ and $b$ are zero, so the first two terms in the right-hand side of the equation drop out. Equation (10) reduces to the product of the two variances. The variance of $w$ is one and the variance of $b$ equals the genotype-by-environment interaction variance, so the variance in equation (8) equals the genotype-by-environment interaction variance and is equivalent to the variance in the genotype specific slopes. It must be repeated that the above description is limited to the founder population. This is an important point, because the mean and variance for genotype specific slope can and will be different in other populations since it is under genetic control.
