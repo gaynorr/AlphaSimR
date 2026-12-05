@@ -164,7 +164,7 @@ pullSnpGeno(pop, snpChip="5SNPchip", simParam=SP)
 pullMarkerGeno(pop, markers=c("1_1","1_2"), simParam=SP)
 
 # Create a nested MultiPop
-pop2 = randCross(pop, nCrosses=3, nProgeny=4)
+pop2 = randCross(pop, nCrosses=3, nProgeny=4, simParam=SP)
 mp1 = splitPop(
   pop2,
   by = list(
@@ -174,9 +174,9 @@ mp1 = splitPop(
 )
 
 # Retrieve QTL genotypes at different simplification levels
-pullQtlGeno(mp1, simplify=FALSE)
-pullQtlGeno(mp1, simplify=TRUE, level=2)
-pullQtlGeno(mp1, simplify=TRUE, level=1)
+pullQtlGeno(mp1, simplify=FALSE, simParam=SP)
+pullQtlGeno(mp1, simplify=TRUE, level=2, simParam=SP)
+pullQtlGeno(mp1, simplify=TRUE, level=1, simParam=SP)
 }
 \seealso{
 \code{\link{pullHaplo}}, \code{\link{pullAf}}

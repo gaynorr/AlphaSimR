@@ -88,7 +88,7 @@ SP$addTraitA(nQtlPerChr = 10, mean = trtMean, var = trtVarG,
 trtVarE = c(1, 1)
 trtVarP = trtVarG + trtVarE
 SP$setVarE(varE = trtVarE)
-pop = newPop(founderPop)
+pop = newPop(founderPop, simParam = SP)
 pheno(pop)
 
 #Convert a single input trait
@@ -137,7 +137,7 @@ SP$finalizePop = function(pop, simParam = SP, ...) {
   pop@pheno[, 1] = asCategorical(pheno(pop)[, 1])
   return(pop)
 }
-pop = newPop(founderPop)
+pop = newPop(founderPop, simParam = SP)
 pheno(pop)
 
 #Apply and store the transformation automatically via SimParam$finalizePheno()
@@ -146,7 +146,7 @@ SP$finalizePheno = function(pheno, pop, simParam = SP, ...) {
   pheno[, 1] = asCategorical(pheno[, 1])
   return(pheno)
 }
-pop = newPop(founderPop)
+pop = newPop(founderPop, simParam = SP)
 pheno(pop)
 }
 \seealso{

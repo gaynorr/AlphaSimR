@@ -28,7 +28,7 @@ founderGenomes <- quickHaplo(nInd = 3, nChr = 1, segSites = 100)
 SP <- SimParam$new(founderGenomes)
 \dontshow{SP$nThreads = 1L}
 SP$setSexes(sexes = "yes_sys")
-pop <- newPop(founderGenomes)
+pop <- newPop(founderGenomes, simParam = SP)
 
 isFemale(pop)
 isMale(pop)

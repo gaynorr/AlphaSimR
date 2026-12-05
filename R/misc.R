@@ -39,7 +39,7 @@ getSimParam = function(simParam=NULL){
 #' SP <- SimParam$new(founderGenomes)
 #' \dontshow{SP$nThreads = 1L}
 #' SP$setSexes(sexes = "yes_sys")
-#' pop <- newPop(founderGenomes)
+#' pop <- newPop(founderGenomes, simParam = SP)
 #'
 #' isFemale(pop)
 #' isMale(pop)
@@ -680,12 +680,12 @@ transMat = function(R){
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
-#' hapBefore = pullSegSiteHaplo(pop)
+#' hapBefore = pullSegSiteHaplo(pop, simParam=SP)
 #'
 #' #Introduce mutations
 #' mutate(pop, mutRate = 0.1, returnPos=TRUE, simParam=SP)
 #' pop = mutate(pop, mutRate = 0.1, simParam=SP)
-#' hapAfter = pullSegSiteHaplo(pop)
+#' hapAfter = pullSegSiteHaplo(pop, simParam=SP)
 #' hapAfter - hapBefore
 #'
 #' @rdname mutate

@@ -72,7 +72,7 @@ SP$addTraitA(10)
 pop = newPop(founderPop, simParam=SP)
 meanG(pop)
 
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 
 # Create a nested MultiPop
 mp1 = splitPop(

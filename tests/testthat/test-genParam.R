@@ -678,12 +678,6 @@ local({
   #   skip("TODO: add tests for genParam: Imprinting genotypic effect contributions to genetic values")
   # })
 
-  # ---- Genotype-by-environment effect contributions to genetic values ----
-
-  test_that("genParam: Genotype-by-environment effect contributions to genetic values", {
-    skip("TODO: add tests for genParam: Genotype-by-environment effect contributions to genetic values")
-  })
-
   # ---- Genetic value decomposition with breeding value parameterization ----
 
   # Falconer (1961), p. 122, equation 7.8: centered G = A + D at one locus

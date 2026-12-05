@@ -520,7 +520,7 @@ getQtlMap = function(trait=1, sex="A", simParam=NULL){
 #' pullMarkerGeno(pop, markers=c("1_1","1_2"), simParam=SP)
 #'
 #' # Create a nested MultiPop
-#' pop2 = randCross(pop, nCrosses=3, nProgeny=4)
+#' pop2 = randCross(pop, nCrosses=3, nProgeny=4, simParam=SP)
 #' mp1 = splitPop(
 #'   pop2,
 #'   by = list(
@@ -530,9 +530,9 @@ getQtlMap = function(trait=1, sex="A", simParam=NULL){
 #' )
 #'
 #' # Retrieve QTL genotypes at different simplification levels
-#' pullQtlGeno(mp1, simplify=FALSE)
-#' pullQtlGeno(mp1, simplify=TRUE, level=2)
-#' pullQtlGeno(mp1, simplify=TRUE, level=1)
+#' pullQtlGeno(mp1, simplify=FALSE, simParam=SP)
+#' pullQtlGeno(mp1, simplify=TRUE, level=2, simParam=SP)
+#' pullQtlGeno(mp1, simplify=TRUE, level=1, simParam=SP)
 NULL
 
 #' @rdname pullGeno
@@ -952,7 +952,7 @@ pullMarkerGeno = function(
 #'
 #' # Retrieve IBD haplotype data for all segregating loci
 #' pullIbdHaplo(pop, simParam=SP)
-#' pop2 = randCross(pop, nCrosses=3, nProgeny=4)
+#' pop2 = randCross(pop, nCrosses=3, nProgeny=4, simParam=SP)
 #' pullIbdHaplo(pop2, simParam=SP)
 #' 
 #' # Create a nested MultiPop
@@ -965,9 +965,9 @@ pullMarkerGeno = function(
 #' )
 #'
 #' # Retrieve QTL haplotypes at different simplification levels
-#' pullQtlHaplo(mp1, simplify=FALSE)
-#' pullQtlHaplo(mp1, simplify=TRUE, level=2)
-#' pullQtlHaplo(mp1, simplify=TRUE, level=1)
+#' pullQtlHaplo(mp1, simplify=FALSE, simParam=SP)
+#' pullQtlHaplo(mp1, simplify=TRUE, level=2, simParam=SP)
+#' pullQtlHaplo(mp1, simplify=TRUE, level=1, simParam=SP)
 NULL
 
 #' @rdname pullHaplo
@@ -1596,7 +1596,7 @@ pullIbdHaplo = function(
 #' pullMarkerAf(pop, markers=c("1_1","1_2"), simParam=SP)
 #'
 #' # Create a nested MultiPop
-#' pop2 = randCross(pop, nCrosses=3, nProgeny=4)
+#' pop2 = randCross(pop, nCrosses=3, nProgeny=4, simParam=SP)
 #' mp1 = splitPop(
 #'   pop2,
 #'   by = list(
@@ -1606,9 +1606,9 @@ pullIbdHaplo = function(
 #' )
 #'
 #' # Retrieve QTL allele frequencies at different simplification levels
-#' pullQtlAf(mp1, simplify=FALSE)
-#' pullQtlAf(mp1, simplify=TRUE, level=2)
-#' pullQtlAf(mp1, simplify=TRUE, level=1)
+#' pullQtlAf(mp1, simplify=FALSE, simParam=SP)
+#' pullQtlAf(mp1, simplify=TRUE, level=2, simParam=SP)
+#' pullQtlAf(mp1, simplify=TRUE, level=1, simParam=SP)
 NULL
 
 #' @rdname pullAf

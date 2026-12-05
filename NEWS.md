@@ -1,3 +1,8 @@
+# AlphaSimR 3.0.2
+
+* Fixed help page examples that relied on finding `SP` without passing it as `simParam`, and so failed when run outside the global environment, as on the package website.
+* Removed a test that passed a negative index to the C++ crossing code, which the undefined behavior sanitizer reports.
+
 # AlphaSimR 3.0.1
 
 * Fixed the help pages of the `SimParam` methods, which the development version of R reports for documenting arguments without a usage section.

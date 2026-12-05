@@ -73,12 +73,12 @@ SP$addTraitA(10)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
-hapBefore = pullSegSiteHaplo(pop)
+hapBefore = pullSegSiteHaplo(pop, simParam=SP)
 
 #Introduce mutations
 mutate(pop, mutRate = 0.1, returnPos=TRUE, simParam=SP)
 pop = mutate(pop, mutRate = 0.1, simParam=SP)
-hapAfter = pullSegSiteHaplo(pop)
+hapAfter = pullSegSiteHaplo(pop, simParam=SP)
 hapAfter - hapBefore
 
 }
