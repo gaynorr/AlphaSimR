@@ -75,6 +75,34 @@ checkCompleteRecords = function(y){
   invisible(NULL)
 }
 
+# Leaves out individuals without records. Models are fitted to the
+# individuals with a recorded value. Individuals with no value for any
+# trait, such as a cohort that has not been phenotyped yet, are left out of
+# the fit and can be predicted with setEBV. An individual with some traits
+# recorded and others missing is kept, so a multiple trait model still
+# stops on it in checkCompleteRecords. Returns a list with the population
+# and the response.
+dropUnrecorded = function(pop, y){
+  if(is.matrix(y)){
+    recorded = rowSums(!is.na(y)) > 0L
+  }else{
+    recorded = !is.na(y)
+  }
+  if(all(recorded)){
+    return(list(pop=pop, y=y))
+  }
+  if(!any(recorded)){
+    stop("the response has no recorded values, phenotype may need to be set")
+  }
+  keep = which(recorded)
+  if(is.matrix(y)){
+    y = y[keep, , drop=FALSE]
+  }else{
+    y = y[keep]
+  }
+  return(list(pop=pop[keep], y=y))
+}
+
 #' @title Marker variances of a multiple trait multikernel fit
 #'
 #' @description Stores the covariance matrices among traits of each random
@@ -786,7 +814,11 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
 
   # Supplied variance components are held fixed with estVarComp FALSE, and
   # are otherwise the values REML starts from
@@ -1010,7 +1042,11 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
 
   # varA and varE are unnamed and indexed by position, so the numeric
   # index is taken before traits is replaced by its name.
@@ -1310,7 +1346,11 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
   # A function of the traits can return a plain vector, which has no columns
   # to count
   y = as.matrix(y)
@@ -1518,7 +1558,11 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
 
   # varA and varE are unnamed and indexed by position, so the numeric
   # index is taken before traits is replaced by its name.
@@ -1831,7 +1875,11 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
   # A function of the traits can return a plain vector, which has no columns
   # to count
   y = as.matrix(y)
@@ -2052,7 +2100,11 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
 
   # varA and varE are unnamed and indexed by position, so the numeric
   # index is taken before traits is replaced by its name.
@@ -2383,7 +2435,11 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
   # A function of the traits can return a plain vector, which has no columns
   # to count
   y = as.matrix(y)
@@ -2618,7 +2674,11 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
 
   # varA and varE are unnamed and indexed by position, so the numeric
   # index is taken before traits is replaced by its name.

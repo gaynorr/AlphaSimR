@@ -9,10 +9,14 @@
 #' global environment.
 #' @param nThreads number of threads to use if OpenMP is available.
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#' @param allowNA if \code{TRUE}, missing values are returned for the
+#' caller to handle, such as by leaving those individuals out. If
+#' \code{FALSE}, a missing value is an error.
 #' @param ... are additional arguments passed to trait when trait is a function
 #'
 #' @keywords internal
-getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,...){
+getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,
+                       allowNA=FALSE,...){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -81,10 +85,25 @@ getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,...){
       stop("use must be a character or a function")
     }
   }
-  if(any(is.na(response))){
+  if(!allowNA && any(is.na(response))){
     stop("selection trait has missing values, phenotype may need to be set")
   }
   return(response)
+}
+
+# Drops eligible individuals without a value. Individuals with a missing
+# response can't be ranked, so they are not eligible for selection. When
+# none of the eligible individuals has a value, the usual error is given,
+# because that most often means the phenotypes were never set.
+dropMissingResponse = function(eligible, response){
+  if(length(eligible)==0L){
+    return(eligible)
+  }
+  recorded = !is.na(c(response)[eligible])
+  if(!any(recorded)){
+    stop("selection trait has missing values, phenotype may need to be set")
+  }
+  return(eligible[recorded])
 }
 
 #' @title Calculate values from Pop or MultiPop objects
@@ -813,6 +832,13 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
     candidates = getCandidates(pop=pop,candidates=candidates)
     eligible = eligible[eligible%in%candidates]
   }
+  response = getResponse(pop=pop,trait=trait,use=use,
+                         simParam=simParam,nThreads=nThreads,
+                         allowNA=TRUE,...)
+  if(is.matrix(response)){
+    if(ncol(response)!=1) stop("response must have a single column")
+  }
+  eligible = dropMissingResponse(eligible, response)
   if(length(eligible)<nInd){
     reportShortfall(paste0("Suitable candidates smaller than nInd, returning ",
                            length(eligible)," individuals"),
@@ -820,11 +846,6 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
                     paste0("Only ", length(eligible),
                            " suitable candidates for nInd = ", nInd))
     nInd = length(eligible)
-  }
-  response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
   }
   take = order(response,decreasing=selectTop)
   take = take[take%in%eligible]
@@ -939,6 +960,17 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
     candidates = getCandidates(pop=pop,candidates=candidates)
     eligible = eligible[eligible%in%candidates]
   }
+  # Family means use only the individuals with a value. With no eligible
+  # individuals there is nothing to rank, so no response is drawn.
+  if(length(eligible)>0L){
+    response = getResponse(pop=pop,trait=trait,use=use,
+                           simParam=simParam,nThreads=nThreads,
+                           allowNA=TRUE,...)
+    if(is.matrix(response)){
+      if(ncol(response)!=1) stop("response must have a single column")
+    }
+    eligible = dropMissingResponse(eligible, response)
+  }
   allFam = getFam(pop=pop,famType=famType)
   availFam = allFam[eligible]
   if(nFam>length(unique(availFam))){
@@ -956,11 +988,6 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
     }else{
       return(integer(0))
     }
-  }
-  response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
   }
   response = response[eligible]
   #Calculate family means
@@ -1087,10 +1114,12 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
   }
   families = getFam(pop=pop,famType=famType)
   response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,...)
+                         simParam=simParam,nThreads=nThreads,
+                         allowNA=TRUE,...)
   if(is.matrix(response)){
     if(ncol(response)!=1) stop("response must have a single column")
   }
+  eligible = dropMissingResponse(eligible, response)
   nShort = 0L
   selInFam = function(selFam){
     index = which(families%in%selFam)

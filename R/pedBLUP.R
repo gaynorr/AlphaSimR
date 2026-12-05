@@ -338,10 +338,15 @@ pedBLUP = function(pop, traits=1, use="pheno", Vu=NULL, Ve=NULL,
          call.=FALSE)
   }
   y = as.matrix(getResponse(pop=pop, trait=traits, use=use,
-                            simParam=simParam, ...))
+                            simParam=simParam, allowNA=TRUE, ...))
   if(ncol(y)!=1L){
     stop("pedBLUP models one trait at a time", call.=FALSE)
   }
+  # Individuals without a record are left out of the fit; setEBV predicts
+  # them from their relatives
+  rec = dropUnrecorded(pop, y)
+  pop = rec$pop
+  y = rec$y
   # Supplied values, which .fitPedBLUP checks, are where the search starts
   lambdaGuess = .lambdaGuess(traits, use, simParam)
   if(estVarComp && !is.null(Vu) && !is.null(Ve) && is.numeric(Vu) &&

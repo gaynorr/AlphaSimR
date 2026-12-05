@@ -64,7 +64,8 @@ writePlink = function(pop, baseName, traits=1, use="pheno",
   
   # Pull "phenotype" data indicated by traits
   y = getResponse(pop=pop, trait=traits, use=use,
-                  simParam=simParam, nThreads=nThreads, ...)
+                  simParam=simParam, nThreads=nThreads,
+                  allowNA=TRUE, ...)
   
   # Pull QTL/SNP data indicated by snpChip and useQtl
   if(useQtl){
@@ -106,12 +107,16 @@ writePlink = function(pop, baseName, traits=1, use="pheno",
   mother = pop@id[match(pop@mother, pop@id)]
   mother[is.na(mother)] = "0"
   
+  # PLINK's code for a missing phenotype is -9
+  phenoChar = as.character(c(y))
+  phenoChar[is.na(c(y))] = "-9"
+
   fam = rbind(rep("1", pop@nInd), # Family ID
               pop@id, # Within-family ID
               father, # Within-family ID of father
               mother, # Within-family ID of mother
               sex, # Sex
-              as.character(c(y))) # Phenotype
+              phenoChar) # Phenotype
   
   # Weave together haplotype data for writing to a file with 
   # the write function (requires a transposed matrix)

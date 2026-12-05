@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9001
+# AlphaSimR 3.0.2.9002
 
 ## Genotype storage
 
@@ -7,6 +7,7 @@
 
 ## Bug fixes
 
+* Individuals with a missing value for the selection trait, such as a cohort that has not been phenotyped yet, no longer stop selection, model fitting or `writePlink` for the whole population. The selection functions rank only individuals with a value and count the rest toward `onShortfall`. `RRBLUP`, its variants and `pedBLUP` fit only the individuals with a record, and `setEBV` still predicts the others. A multiple trait model leaves out individuals with no trait recorded, but still needs every trait on each individual it keeps. `writePlink` writes a missing phenotype as -9.
 * `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
 
 # AlphaSimR 3.0.2
