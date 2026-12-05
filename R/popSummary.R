@@ -66,7 +66,7 @@
 #' pop = newPop(founderPop, simParam=SP)
 #' meanG(pop)
 #'
-#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 #'
 #' # Create a nested MultiPop
 #' mp1 = splitPop(
@@ -158,7 +158,7 @@ meanG = function(pop, simplify = FALSE, level = 1L){
 #' pop = newPop(founderPop, simParam=SP)
 #' meanP(pop)
 #'
-#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 #'
 #' # Create a nested MultiPop
 #' mp1 = splitPop(
@@ -260,7 +260,7 @@ meanP = function(pop, simplify = FALSE, level = 1L){
 #'
 #' # Create population
 #' pop = newPop(founderPop, simParam=SP)
-#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 #'
 #' # Individual performance based EBV
 #' pop2@ebv = trtH2 * (pheno(pop2) - meanP(pop2))
@@ -1998,7 +1998,7 @@ genicVarN = function(pop,simParam=NULL,nThreads=NULL){
 #' pop = newPop(founderPop, simParam=SP)
 #' gv(pop)
 #'
-#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 #'
 #' # Create a nested MultiPop
 #' mp1 = splitPop(
@@ -2092,7 +2092,7 @@ gv = function(pop, simplify = FALSE, level = 1L){
 #' pop = newPop(founderPop, simParam=SP)
 #' pheno(pop)
 #'
-#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 #'
 #' # Create a nested MultiPop
 #' mp1 = splitPop(
@@ -2197,7 +2197,7 @@ pheno = function(pop, simplify = FALSE, level = 1L){
 #' ebv(pop)
 #'
 #' # Create a nested MultiPop
-#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+#' pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 #' pop2@ebv = trtH2 * (pheno(pop2) - meanP(pop2))
 #' mp1 = splitPop(
 #'   pop2,
@@ -2258,9 +2258,9 @@ ebv = function(pop, simplify = FALSE, level = 1L){
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
-#' pop2 = randCross(pop, nCrosses=10, nProgeny=2)
-#' parentAverage(pop2, parents = pop)
-#' parentAverage(pop2, mothers = pop, fathers = pop)
+#' pop2 = randCross(pop, nCrosses=10, nProgeny=2, simParam=SP)
+#' parentAverage(pop2, parents = pop, simParam = SP)
+#' parentAverage(pop2, mothers = pop, fathers = pop, simParam = SP)
 #'
 #' @export
 parentAverage = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
@@ -2347,9 +2347,9 @@ parentAverage = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
-#' pop2 = randCross(pop, nCrosses=10, nProgeny=2)
-#' mendelianSampling(pop2, parents = pop)
-#' mendelianSampling(pop2, mothers = pop, fathers = pop)
+#' pop2 = randCross(pop, nCrosses=10, nProgeny=2, simParam=SP)
+#' mendelianSampling(pop2, parents = pop, simParam = SP)
+#' mendelianSampling(pop2, mothers = pop, fathers = pop, simParam = SP)
 #'
 #' @export
 mendelianSampling = function(pop, parents = NULL, mothers = NULL, fathers = NULL,

@@ -67,8 +67,8 @@ SP$addTraitA(nQtlPerChr = 10, mean = trtMeanLog, var = trtVarGLog,
 trtVarELog = c(1, 1)
 trtVarPLog = trtVarGLog + trtVarELog
 SP$setVarE(varE = trtVarELog)
-pop = newPop(founderPop)
-popLarge = randCross(pop, nCrosses = 1000)
+pop = newPop(founderPop, simParam = SP)
+popLarge = randCross(pop, nCrosses = 1000, simParam = SP)
 pheno(pop)
 
 meanVarFun = function(x) list(mean = mean(x), var = var(x))
@@ -132,7 +132,7 @@ SP$finalizePop = function(pop, simParam = SP, ...) {
   pop@pheno[, 1] = asPoisson(pheno(pop)[, 1])
   return(pop)
 }
-pop = newPop(founderPop)
+pop = newPop(founderPop, simParam = SP)
 pheno(pop)
 
 #Apply and store the transformation automatically via SimParam$finalizePheno()
@@ -141,6 +141,6 @@ SP$finalizePheno = function(pheno, pop, simParam = SP, ...) {
   pheno[, 1] = asPoisson(pheno[, 1])
   return(pheno)
 }
-pop = newPop(founderPop)
+pop = newPop(founderPop, simParam = SP)
 pheno(pop)
 }

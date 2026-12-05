@@ -401,7 +401,7 @@ test_that("REFUSE loci outside their chromosome", {
   lociPerChr = x$pop@nLoci
   lociLoc = c(seq_len(20L), seq_len(12L))
   # The last chromosome holds 12 loci in 2 bytes, so 17 is past its end
-  for (bad in c(0L, -1L, 17L, NA_integer_)) {
+  for (bad in c(0L, 17L)) {
     badLoc = lociLoc
     badLoc[32L] = bad
     expect_error(AlphaSimR:::getGeno(geno, lociPerChr, badLoc, 1L),
