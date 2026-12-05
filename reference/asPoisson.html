@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -136,42 +136,96 @@ pass a <code>NULL</code> list node to skip the conversion for a trait
 <span class="r-in"><span><span class="va">trtVarELog</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">trtVarPLog</span> <span class="op">=</span> <span class="va">trtVarGLog</span> <span class="op">+</span> <span class="va">trtVarELog</span></span></span>
 <span class="r-in"><span><span class="va">SP</span><span class="op">$</span><span class="fu">setVarE</span><span class="op">(</span>varE <span class="op">=</span> <span class="va">trtVarELog</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
-<span class="r-in"><span><span class="va">popLarge</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">popLarge</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses <span class="op">=</span> <span class="fl">1000</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            Trait1     Trait2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,] -3.22672103 -2.9625527</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,] -2.31715911 -0.7927151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]  0.79147813  0.9560334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,] -0.91050793 -1.4601825</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]  0.35330959  1.1342988</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]  0.06789259 -2.2591942</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]  3.01533880  2.6108649</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]  0.87300993 -0.4998787</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,] -0.20527622 -2.9725172</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,] -0.84269494  1.2456377</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">meanVarFun</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Convert a single input trait</span></span></span>
 <span class="r-in"><span><span class="op">(</span><span class="va">countGv</span> <span class="op">=</span> <span class="fu">asPoisson</span><span class="op">(</span><span class="fu"><a href="gv.html">gv</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       [,1]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]    3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]    2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]    4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]    2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]    1</span>
 <span class="r-in"><span><span class="fu">meanVarFun</span><span class="op">(</span><span class="va">countGv</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'countGv' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          [,1]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 1.822222</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Demonstrate meanLogShift argument</span></span></span>
 <span class="r-in"><span><span class="co">#For Y|x ~ Poisson(exp(meanLogShift + x)), the expected count is</span></span></span>
 <span class="r-in"><span><span class="co">#E(Y)=exp(meanLogShift + mean(x) + var(x)/2). Trait 1 is centered on the</span></span></span>
 <span class="r-in"><span><span class="co">#latent scale, so we use -variance/2 to target expected mean 1.</span></span></span>
 <span class="r-in"><span><span class="op">(</span><span class="va">countGvMean1</span> <span class="op">=</span> <span class="fu">asPoisson</span><span class="op">(</span><span class="fu"><a href="gv.html">gv</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, meanLogShift <span class="op">=</span> <span class="op">-</span><span class="va">trtVarGLog</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       [,1]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]    3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]    5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]    6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]    0</span>
 <span class="r-in"><span><span class="fu">meanVarFun</span><span class="op">(</span><span class="va">countGvMean1</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'countGvMean1' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          [,1]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 5.155556</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#If x already contains Gaussian residual variance, use the corresponding</span></span></span>
 <span class="r-in"><span><span class="co">#latent variance in the same correction.</span></span></span>
 <span class="r-in"><span><span class="op">(</span><span class="va">countPhenoMean1</span> <span class="op">=</span> <span class="fu">asPoisson</span><span class="op">(</span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, meanLogShift <span class="op">=</span> <span class="op">-</span><span class="va">trtVarPLog</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       [,1]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]    3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]    0</span>
 <span class="r-in"><span><span class="fu">meanVarFun</span><span class="op">(</span><span class="va">countPhenoMean1</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'countPhenoMean1' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           [,1]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.9333333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Large population example to inspect means and variances</span></span></span>
 <span class="r-in"><span><span class="va">gvLarge</span> <span class="op">=</span> <span class="fu"><a href="gv.html">gv</a></span><span class="op">(</span><span class="va">popLarge</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'popLarge' not found</span>
 <span class="r-in"><span><span class="va">phenoLarge</span> <span class="op">=</span> <span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">popLarge</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'popLarge' not found</span>
 <span class="r-in"><span><span class="va">tmp</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  gv <span class="op">=</span> <span class="va">gvLarge</span>,</span></span>
 <span class="r-in"><span>  countGv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">asPoisson</span><span class="op">(</span><span class="va">gvLarge</span><span class="op">)</span><span class="op">)</span>,</span></span>
@@ -179,50 +233,123 @@ pass a <code>NULL</code> list node to skip the conversion for a trait
 <span class="r-in"><span>  pheno <span class="op">=</span> <span class="va">phenoLarge</span>,</span></span>
 <span class="r-in"><span>  countPhenoMean1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">asPoisson</span><span class="op">(</span><span class="va">phenoLarge</span>, meanLogShift <span class="op">=</span> <span class="op">-</span><span class="va">trtVarPLog</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'gvLarge' not found</span>
 <span class="r-in"><span><span class="op">(</span><span class="va">tmp2</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span>X <span class="op">=</span> <span class="va">tmp</span>, MARGIN <span class="op">=</span> <span class="fl">2</span>, FUN <span class="op">=</span> <span class="va">meanVarFun</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $gv</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $gv$mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.02048954</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $gv$var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.9553386</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countGv</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countGv$mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countGv$var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5.483595</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countGvMean1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countGvMean1$mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countGvMean1$var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.335632</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $pheno</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $pheno$mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.01227826</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $pheno$var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.963249</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countPhenoMean1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countPhenoMean1$mean</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.017</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $countPhenoMean1$var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5.322033</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">tmp</span><span class="op">[</span>, <span class="st">"gv"</span><span class="op">]</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Mean: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">gv</span><span class="op">$</span><span class="va">mean</span>,</span></span>
 <span class="r-in"><span>  <span class="st">", Var: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">gv</span><span class="op">$</span><span class="va">var</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp' not found</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">gv</span><span class="op">$</span><span class="va">mean</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp2' not found</span>
+<span class="r-plt img"><img src="asPoisson-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">tmp</span><span class="op">[</span>, <span class="st">"countGv"</span><span class="op">]</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Mean: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countGv</span><span class="op">$</span><span class="va">mean</span>,</span></span>
 <span class="r-in"><span>  <span class="st">", Var: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countGv</span><span class="op">$</span><span class="va">var</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp' not found</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countGv</span><span class="op">$</span><span class="va">mean</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp2' not found</span>
+<span class="r-plt img"><img src="asPoisson-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">tmp</span><span class="op">[</span>, <span class="st">"countGvMean1"</span><span class="op">]</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Mean: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countGvMean1</span><span class="op">$</span><span class="va">mean</span>,</span></span>
 <span class="r-in"><span>  <span class="st">", Var: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countGvMean1</span><span class="op">$</span><span class="va">var</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp' not found</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countGvMean1</span><span class="op">$</span><span class="va">mean</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp2' not found</span>
+<span class="r-plt img"><img src="asPoisson-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">tmp</span><span class="op">[</span>, <span class="st">"pheno"</span><span class="op">]</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Mean: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">pheno</span><span class="op">$</span><span class="va">mean</span>,</span></span>
 <span class="r-in"><span><span class="st">", Var: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">pheno</span><span class="op">$</span><span class="va">var</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp' not found</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">pheno</span><span class="op">$</span><span class="va">mean</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp2' not found</span>
+<span class="r-plt img"><img src="asPoisson-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">tmp</span><span class="op">[</span>, <span class="st">"countPhenoMean1"</span><span class="op">]</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Mean: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countPhenoMean1</span><span class="op">$</span><span class="va">mean</span>,</span></span>
 <span class="r-in"><span>  <span class="st">", Var: "</span>, v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countPhenoMean1</span><span class="op">$</span><span class="va">var</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp' not found</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">tmp2</span><span class="op">$</span><span class="va">countPhenoMean1</span><span class="op">$</span><span class="va">mean</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'tmp2' not found</span>
+<span class="r-plt img"><img src="asPoisson-5.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Convert multiple input traits</span></span></span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu">asPoisson</span><span class="op">(</span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span>, meanLogShift <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Error in eval(expr, envir) : object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Error in asPoisson(pheno(pop), meanLogShift = 0) : </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   You must supply meanLogShift for all traits in x!</span>
 <span class="r-in"><span><span class="fu">asPoisson</span><span class="op">(</span><span class="fu"><a href="gv.html">gv</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span>, meanLogShift <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="va">trtVarGLog</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">/</span><span class="fl">2</span>, <span class="op">-</span><span class="va">trtVarGLog</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Trait1 Trait2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]      0      0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]      0      0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]      0      3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]      1      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]      1      3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]      0      0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]      4      0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]      6      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]      0      0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]      0      0</span>
 <span class="r-in"><span><span class="fu">asPoisson</span><span class="op">(</span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span>, meanLogShift <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">-</span><span class="va">trtVarPLog</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">/</span><span class="fl">2</span>, <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Trait1     Trait2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]      0 -2.9625527</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]      1 -0.7927151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]      0  0.9560334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]      0 -1.4601825</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]      1  1.1342988</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]      0 -2.2591942</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]      7  2.6108649</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]      0 -0.4998787</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]      0 -2.9725172</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]      0  1.2456377</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Store the recoded trait manually</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            Trait1     Trait2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,] -3.22672103 -2.9625527</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,] -2.31715911 -0.7927151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]  0.79147813  0.9560334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,] -0.91050793 -1.4601825</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]  0.35330959  1.1342988</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]  0.06789259 -2.2591942</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]  3.01533880  2.6108649</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]  0.87300993 -0.4998787</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,] -0.20527622 -2.9725172</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,] -0.84269494  1.2456377</span>
 <span class="r-in"><span><span class="va">pop</span><span class="op">@</span><span class="va">pheno</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">=</span> <span class="fu">asPoisson</span><span class="op">(</span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
 <span class="r-in"><span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Trait1     Trait2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]      0 -2.9625527</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]      0 -0.7927151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]      3  0.9560334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]      1 -1.4601825</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]      0  1.1342988</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]      3 -2.2591942</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]     19  2.6108649</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]      3 -0.4998787</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]      0 -2.9725172</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]      0  1.2456377</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Apply and store the transformation automatically via SimParam$finalizePop()</span></span></span>
 <span class="r-in"><span><span class="va">finalizePopDefault</span> <span class="op">=</span> <span class="va">SP</span><span class="op">$</span><span class="va">finalizePop</span></span></span>
@@ -230,10 +357,19 @@ pass a <code>NULL</code> list node to skip the conversion for a trait
 <span class="r-in"><span>  <span class="va">pop</span><span class="op">@</span><span class="va">pheno</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">=</span> <span class="fu">asPoisson</span><span class="op">(</span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Trait1     Trait2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]      0 -2.1858739</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]      0  1.4019237</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]      0  0.3556387</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]      0  0.1889649</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]     78  3.0110208</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]      1 -1.0126901</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]      4  1.6004376</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]     14 -0.8771718</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]      0 -4.1882047</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]      0  0.7913302</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Apply and store the transformation automatically via SimParam$finalizePheno()</span></span></span>
 <span class="r-in"><span><span class="va">SP</span><span class="op">$</span><span class="va">finalizePop</span> <span class="op">=</span> <span class="va">finalizePopDefault</span></span></span>
@@ -241,10 +377,19 @@ pass a <code>NULL</code> list node to skip the conversion for a trait
 <span class="r-in"><span>  <span class="va">pheno</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">=</span> <span class="fu">asPoisson</span><span class="op">(</span><span class="va">pheno</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">pheno</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="pheno.html">pheno</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Trait1     Trait2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]      1 -1.5692837</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]      0  0.5755024</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]      1  1.2599921</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]      0  0.3640367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]     11  1.4854936</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]      2 -1.8163854</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,]      5  1.4666674</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]      4 -0.8107239</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,]      0 -2.8986051</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]      0  0.3507517</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

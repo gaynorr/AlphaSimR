@@ -80,14 +80,14 @@ mp = splitPop(
 )
 
 meanPPop(mp, level = 1)
-#>           Trait1
-#> [1,] -0.08406984
-#> [2,] -0.24739734
+#>          Trait1
+#> [1,]  0.2555658
+#> [2,] -0.3689044
 #> attr(,"source")
 #>   level1
 #> 1      A
 #> 2      B
 meanPPop(mp, level = 0)
-#>     Trait1 
-#> -0.1657336 
+#>      Trait1 
+#> -0.05666929 
 ```

@@ -142,6 +142,5 @@ SP$addTraitA(10)
 pop = newPop(founderPop, simParam=SP)
 
 #Add phenotype with error variance of 1
-pop = setPheno(pop, varE=1)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop = setPheno(pop, varE=1, simParam=SP)
 ```

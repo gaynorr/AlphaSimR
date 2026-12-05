@@ -185,5 +185,5 @@ pop3 = randCross(pop2, nCrosses=20, simParam=SP)
 pop3 = setEBV(pop3, ans, value="bv", simParam=SP)
 cor(bv(pop3, simParam=SP), ebv(pop3))
 #>        est_BV_Trait1
-#> Trait1     0.4429597
+#> Trait1      0.295439
 ```

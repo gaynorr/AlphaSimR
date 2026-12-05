@@ -59,6 +59,6 @@ SP$addTraitAD(10, meanDD=0.5)
 #Create population
 pop = newPop(founderPop, simParam=SP)
 genicVarD(pop, simParam=SP)
-#>     Trait1 
-#> 0.07428909 
+#>    Trait1 
+#> 0.1003767 
 ```

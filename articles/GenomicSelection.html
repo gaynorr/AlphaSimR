@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,7 @@
                         <h4 data-toc-skip class="author">Chris
 Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-03</h4>
+            <h4 data-toc-skip class="date">2026-12-05</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/GenomicSelection.Rmd" class="external-link"><code>vignettes/GenomicSelection.Rmd</code></a></small>
       <div class="d-none name"><code>GenomicSelection.Rmd</code></div>
@@ -755,7 +755,7 @@ individuals you actually have to select:</p>
 <span></span>
 <span><span class="co"># Inflated: these individuals trained the model</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="fu"><a href="../reference/ebv.html">ebv</a></span><span class="op">(</span><span class="va">trainPop</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="../reference/gv.html">gv</a></span><span class="op">(</span><span class="va">trainPop</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.6648799</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.6648798</span></span></code></pre></div>
 <p>The second is comparing a correlation against genetic value with one
 against breeding value and treating the difference as a property of the
 model. With dominance in the trait the two targets differ, and the gap
@@ -835,10 +835,10 @@ seven slots:</p>
 <span></span>
 <span><span class="va">ans</span><span class="op">@</span><span class="va">Vu</span></span>
 <span><span class="co">#&gt;             [,1]</span></span>
-<span><span class="co">#&gt; [1,] 0.004590639</span></span>
+<span><span class="co">#&gt; [1,] 0.004590616</span></span>
 <span><span class="va">ans</span><span class="op">@</span><span class="va">Ve</span></span>
 <span><span class="co">#&gt;          [,1]</span></span>
-<span><span class="co">#&gt; [1,] 1.961579</span></span></code></pre></div>
+<span><span class="co">#&gt; [1,] 1.961581</span></span></code></pre></div>
 <p><code>Vu</code> and <code>Ve</code> hold the estimated marker and
 residual variances, and <code>model</code> names the function that
 fitted them, which is what <code>varComp</code> checks. The remaining

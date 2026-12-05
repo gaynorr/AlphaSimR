@@ -23,7 +23,7 @@ restrInbr=TRUE makes the same selection and crosses at random."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -367,7 +367,7 @@ also not an exact solution.</p>
 <span class="r-in"><span><span class="co">#Select 4 individuals while restricting the increase in expected</span></span></span>
 <span class="r-in"><span><span class="co">#fixation measured at the SNP chip</span></span></span>
 <span class="r-in"><span><span class="va">parents</span> <span class="op">=</span> <span class="fu">selectOC</span><span class="op">(</span><span class="va">pop</span>, nInd<span class="op">=</span><span class="fl">4</span>, inbrTarget<span class="op">=</span><span class="fl">0.5</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> selectOC: kappa = 0, F = 0.1438 (target 0.5335, current 0.067)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> selectOC: kappa = 0, F = 0.0625 (target 0.5185, current 0.037)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Cross them in a circle, so each parent is used equally</span></span></span>
 <span class="r-in"><span><span class="va">crossPlan</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span><span class="op">:</span><span class="fl">4</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -383,7 +383,7 @@ also not an exact solution.</p>
 <span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses<span class="op">=</span><span class="fl">4</span>, nProgeny<span class="op">=</span><span class="fl">5</span>, simParam<span class="op">=</span><span class="va">SP2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">parents</span> <span class="op">=</span> <span class="fu">selectOC</span><span class="op">(</span><span class="va">pop</span>, nInd<span class="op">=</span><span class="fl">4</span>, inbrTarget<span class="op">=</span><span class="fl">0.1</span>, usePed<span class="op">=</span><span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>                   simParam<span class="op">=</span><span class="va">SP2</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> selectOC: kappa = 0, F = 0.2031 (target 0.2097, current 0.1219)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> selectOC: kappa = 2.836, F = 0.1719 (target 0.2097, current 0.1219)</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

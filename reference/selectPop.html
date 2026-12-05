@@ -35,7 +35,7 @@ resulting vector of summary values is used to rank and select populations."></he
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -215,14 +215,14 @@ function returns all eligible populations and issues a warning.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> An object of class "MultiPop" with 2 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Level 1:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[1]] An object of class "Pop" with 4 individual(s): 9, 10, ..., 12</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> `-- [[2]] An object of class "Pop" with 4 individual(s): 17, 18, ..., 20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> `-- [[2]] An object of class "Pop" with 4 individual(s): 5, 6, ..., 8</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Select 2 most deviating populations from an optima</span></span></span>
 <span class="r-in"><span><span class="va">squaredDeviation</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">optima</span><span class="op">=</span><span class="fl">0</span><span class="op">)</span> <span class="op">(</span><span class="va">x</span> <span class="op">-</span> <span class="va">optima</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span></span></span>
 <span class="r-in"><span><span class="fu">selectPop</span><span class="op">(</span><span class="va">mp1</span>, nPop<span class="op">=</span><span class="fl">2</span>, trait<span class="op">=</span><span class="va">squaredDeviation</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> An object of class "MultiPop" with 2 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Level 1:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[1]] An object of class "Pop" with 4 individual(s): 5, 6, ..., 8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[1]] An object of class "Pop" with 4 individual(s): 13, 14, ..., 16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> `-- [[2]] An object of class "Pop" with 4 individual(s): 17, 18, ..., 20</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Create multi-population with two levels of nesting</span></span></span>
@@ -243,7 +243,7 @@ function returns all eligible populations and issues a warning.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 2, 4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[2]]  "B" - An object of class "MultiPop" with 1 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     |   Level 2:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 5, 7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 6, 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[3]]  "C" - An object of class "MultiPop" with 1 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     |   Level 2:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 10, 12</span>
@@ -265,10 +265,10 @@ function returns all eligible populations and issues a warning.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 1, 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[2]]  "B" - An object of class "MultiPop" with 1 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     |   Level 2:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 5, 7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 6, 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[3]]  "C" - An object of class "MultiPop" with 1 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     |   Level 2:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 10, 12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 9, 11</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[4]]  "D" - An object of class "MultiPop" with 1 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     |   Level 2:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 14, 16</span>
@@ -287,10 +287,10 @@ function returns all eligible populations and issues a warning.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 1, 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[2]]  "B" - An object of class "MultiPop" with 1 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     |   Level 2:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 5, 7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 6, 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[3]]  "C" - An object of class "MultiPop" with 1 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     |   Level 2:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 10, 12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 9, 11</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |-- [[4]]  "D" - An object of class "MultiPop" with 1 item(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     |   Level 2:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 14, 16</span>

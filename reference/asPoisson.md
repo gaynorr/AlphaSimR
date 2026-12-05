@@ -72,42 +72,96 @@ SP$addTraitA(nQtlPerChr = 10, mean = trtMeanLog, var = trtVarGLog,
 trtVarELog = c(1, 1)
 trtVarPLog = trtVarGLog + trtVarELog
 SP$setVarE(varE = trtVarELog)
-pop = newPop(founderPop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-popLarge = randCross(pop, nCrosses = 1000)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop = newPop(founderPop, simParam = SP)
+popLarge = randCross(pop, nCrosses = 1000, simParam = SP)
 pheno(pop)
-#> Error: object 'pop' not found
+#>            Trait1     Trait2
+#>  [1,] -3.22672103 -2.9625527
+#>  [2,] -2.31715911 -0.7927151
+#>  [3,]  0.79147813  0.9560334
+#>  [4,] -0.91050793 -1.4601825
+#>  [5,]  0.35330959  1.1342988
+#>  [6,]  0.06789259 -2.2591942
+#>  [7,]  3.01533880  2.6108649
+#>  [8,]  0.87300993 -0.4998787
+#>  [9,] -0.20527622 -2.9725172
+#> [10,] -0.84269494  1.2456377
 
 meanVarFun = function(x) list(mean = mean(x), var = var(x))
 
 #Convert a single input trait
 (countGv = asPoisson(gv(pop)[, 1]))
-#> Error: object 'pop' not found
+#>       [,1]
+#>  [1,]    0
+#>  [2,]    0
+#>  [3,]    0
+#>  [4,]    1
+#>  [5,]    3
+#>  [6,]    1
+#>  [7,]    2
+#>  [8,]    4
+#>  [9,]    2
+#> [10,]    1
 meanVarFun(countGv)
-#> Error: object 'countGv' not found
+#> $mean
+#> [1] 1.4
+#> 
+#> $var
+#>          [,1]
+#> [1,] 1.822222
+#> 
 
 #Demonstrate meanLogShift argument
 #For Y|x ~ Poisson(exp(meanLogShift + x)), the expected count is
 #E(Y)=exp(meanLogShift + mean(x) + var(x)/2). Trait 1 is centered on the
 #latent scale, so we use -variance/2 to target expected mean 1.
 (countGvMean1 = asPoisson(gv(pop)[, 1], meanLogShift = -trtVarGLog[1]/2))
-#> Error: object 'pop' not found
+#>       [,1]
+#>  [1,]    0
+#>  [2,]    0
+#>  [3,]    0
+#>  [4,]    1
+#>  [5,]    3
+#>  [6,]    1
+#>  [7,]    5
+#>  [8,]    6
+#>  [9,]    0
+#> [10,]    0
 meanVarFun(countGvMean1)
-#> Error: object 'countGvMean1' not found
+#> $mean
+#> [1] 1.6
+#> 
+#> $var
+#>          [,1]
+#> [1,] 5.155556
+#> 
 
 #If x already contains Gaussian residual variance, use the corresponding
 #latent variance in the same correction.
 (countPhenoMean1 = asPoisson(pheno(pop)[, 1], meanLogShift = -trtVarPLog[1]/2))
-#> Error: object 'pop' not found
+#>       [,1]
+#>  [1,]    0
+#>  [2,]    0
+#>  [3,]    1
+#>  [4,]    0
+#>  [5,]    0
+#>  [6,]    1
+#>  [7,]    3
+#>  [8,]    1
+#>  [9,]    0
+#> [10,]    0
 meanVarFun(countPhenoMean1)
-#> Error: object 'countPhenoMean1' not found
+#> $mean
+#> [1] 0.6
+#> 
+#> $var
+#>           [,1]
+#> [1,] 0.9333333
+#> 
 
 #Large population example to inspect means and variances
 gvLarge = gv(popLarge)[, 1]
-#> Error: object 'popLarge' not found
 phenoLarge = pheno(popLarge)[, 1]
-#> Error: object 'popLarge' not found
 tmp = cbind(
   gv = gvLarge,
   countGv = c(asPoisson(gvLarge)),
@@ -115,50 +169,123 @@ tmp = cbind(
   pheno = phenoLarge,
   countPhenoMean1 = c(asPoisson(phenoLarge, meanLogShift = -trtVarPLog[1]/2))
 )
-#> Error: object 'gvLarge' not found
 (tmp2 = apply(X = tmp, MARGIN = 2, FUN = meanVarFun))
-#> Error: object 'tmp' not found
+#> $gv
+#> $gv$mean
+#> [1] 0.02048954
+#> 
+#> $gv$var
+#> [1] 0.9553386
+#> 
+#> 
+#> $countGv
+#> $countGv$mean
+#> [1] 1.667
+#> 
+#> $countGv$var
+#> [1] 5.483595
+#> 
+#> 
+#> $countGvMean1
+#> $countGvMean1$mean
+#> [1] 0.948
+#> 
+#> $countGvMean1$var
+#> [1] 2.335632
+#> 
+#> 
+#> $pheno
+#> $pheno$mean
+#> [1] 0.01227826
+#> 
+#> $pheno$var
+#> [1] 1.963249
+#> 
+#> 
+#> $countPhenoMean1
+#> $countPhenoMean1$mean
+#> [1] 1.017
+#> 
+#> $countPhenoMean1$var
+#> [1] 5.322033
+#> 
+#> 
 hist(tmp[, "gv"], main = paste0("Mean: ", v = tmp2$gv$mean,
   ", Var: ", v = tmp2$gv$var))
-#> Error: object 'tmp' not found
 abline(v = tmp2$gv$mean, col = "red")
-#> Error: object 'tmp2' not found
+
 hist(tmp[, "countGv"], main = paste0("Mean: ", v = tmp2$countGv$mean,
   ", Var: ", v = tmp2$countGv$var))
-#> Error: object 'tmp' not found
 abline(v = tmp2$countGv$mean, col = "red")
-#> Error: object 'tmp2' not found
+
 hist(tmp[, "countGvMean1"], main = paste0("Mean: ", v = tmp2$countGvMean1$mean,
   ", Var: ", v = tmp2$countGvMean1$var))
-#> Error: object 'tmp' not found
 abline(v = tmp2$countGvMean1$mean, col = "red")
-#> Error: object 'tmp2' not found
+
 hist(tmp[, "pheno"], main = paste0("Mean: ", v = tmp2$pheno$mean,
 ", Var: ", v = tmp2$pheno$var))
-#> Error: object 'tmp' not found
 abline(v = tmp2$pheno$mean, col = "red")
-#> Error: object 'tmp2' not found
+
 hist(tmp[, "countPhenoMean1"], main = paste0("Mean: ", v = tmp2$countPhenoMean1$mean,
   ", Var: ", v = tmp2$countPhenoMean1$var))
-#> Error: object 'tmp' not found
 abline(v = tmp2$countPhenoMean1$mean, col = "red")
-#> Error: object 'tmp2' not found
+
 
 #Convert multiple input traits
 try(asPoisson(pheno(pop), meanLogShift = 0))
-#> Error in eval(expr, envir) : object 'pop' not found
+#> Error in asPoisson(pheno(pop), meanLogShift = 0) : 
+#>   You must supply meanLogShift for all traits in x!
 asPoisson(gv(pop), meanLogShift = c(-trtVarGLog[1]/2, -trtVarGLog[2]/2))
-#> Error: object 'pop' not found
+#>       Trait1 Trait2
+#>  [1,]      0      0
+#>  [2,]      0      0
+#>  [3,]      0      3
+#>  [4,]      1      1
+#>  [5,]      1      3
+#>  [6,]      0      0
+#>  [7,]      4      0
+#>  [8,]      6      1
+#>  [9,]      0      0
+#> [10,]      0      0
 asPoisson(pheno(pop), meanLogShift = list(-trtVarPLog[1]/2, NULL))
-#> Error: object 'pop' not found
+#>       Trait1     Trait2
+#>  [1,]      0 -2.9625527
+#>  [2,]      1 -0.7927151
+#>  [3,]      0  0.9560334
+#>  [4,]      0 -1.4601825
+#>  [5,]      1  1.1342988
+#>  [6,]      0 -2.2591942
+#>  [7,]      7  2.6108649
+#>  [8,]      0 -0.4998787
+#>  [9,]      0 -2.9725172
+#> [10,]      0  1.2456377
 
 #Store the recoded trait manually
 pheno(pop)
-#> Error: object 'pop' not found
+#>            Trait1     Trait2
+#>  [1,] -3.22672103 -2.9625527
+#>  [2,] -2.31715911 -0.7927151
+#>  [3,]  0.79147813  0.9560334
+#>  [4,] -0.91050793 -1.4601825
+#>  [5,]  0.35330959  1.1342988
+#>  [6,]  0.06789259 -2.2591942
+#>  [7,]  3.01533880  2.6108649
+#>  [8,]  0.87300993 -0.4998787
+#>  [9,] -0.20527622 -2.9725172
+#> [10,] -0.84269494  1.2456377
 pop@pheno[, 1] = asPoisson(pheno(pop)[, 1])
-#> Error: object 'pop' not found
 pheno(pop)
-#> Error: object 'pop' not found
+#>       Trait1     Trait2
+#>  [1,]      0 -2.9625527
+#>  [2,]      0 -0.7927151
+#>  [3,]      3  0.9560334
+#>  [4,]      1 -1.4601825
+#>  [5,]      0  1.1342988
+#>  [6,]      3 -2.2591942
+#>  [7,]     19  2.6108649
+#>  [8,]      3 -0.4998787
+#>  [9,]      0 -2.9725172
+#> [10,]      0  1.2456377
 
 #Apply and store the transformation automatically via SimParam$finalizePop()
 finalizePopDefault = SP$finalizePop
@@ -166,10 +293,19 @@ SP$finalizePop = function(pop, simParam = SP, ...) {
   pop@pheno[, 1] = asPoisson(pheno(pop)[, 1])
   return(pop)
 }
-pop = newPop(founderPop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop = newPop(founderPop, simParam = SP)
 pheno(pop)
-#> Error: object 'pop' not found
+#>       Trait1     Trait2
+#>  [1,]      0 -2.1858739
+#>  [2,]      0  1.4019237
+#>  [3,]      0  0.3556387
+#>  [4,]      0  0.1889649
+#>  [5,]     78  3.0110208
+#>  [6,]      1 -1.0126901
+#>  [7,]      4  1.6004376
+#>  [8,]     14 -0.8771718
+#>  [9,]      0 -4.1882047
+#> [10,]      0  0.7913302
 
 #Apply and store the transformation automatically via SimParam$finalizePheno()
 SP$finalizePop = finalizePopDefault
@@ -177,8 +313,17 @@ SP$finalizePheno = function(pheno, pop, simParam = SP, ...) {
   pheno[, 1] = asPoisson(pheno[, 1])
   return(pheno)
 }
-pop = newPop(founderPop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop = newPop(founderPop, simParam = SP)
 pheno(pop)
-#> Error: object 'pop' not found
+#>       Trait1     Trait2
+#>  [1,]      1 -1.5692837
+#>  [2,]      0  0.5755024
+#>  [3,]      1  1.2599921
+#>  [4,]      0  0.3640367
+#>  [5,]     11  1.4854936
+#>  [6,]      2 -1.8163854
+#>  [7,]      5  1.4666674
+#>  [8,]      4 -0.8107239
+#>  [9,]      0 -2.8986051
+#> [10,]      0  0.3507517
 ```

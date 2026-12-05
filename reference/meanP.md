@@ -97,11 +97,10 @@ SP$setVarE(h2=0.5)
 # Create population
 pop = newPop(founderPop, simParam=SP)
 meanP(pop)
-#>     Trait1 
-#> -0.4641413 
+#>    Trait1 
+#> 0.2540135 
 
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 
 # Create a nested MultiPop
 mp1 = splitPop(
@@ -111,13 +110,74 @@ mp1 = splitPop(
     function(x) paste(x@mother, x@father, sep = "_")
   )
 )
-#> Error: object 'pop2' not found
 
 # Calculate mean phenotype values and simplify at different levels
 meanP(mp1, simplify = FALSE)
-#> Error: object 'mp1' not found
+#> $A
+#> $A$`3_8`
+#>     Trait1 
+#> -0.1626541 
+#> 
+#> $A$`4_9`
+#>    Trait1 
+#> -1.050425 
+#> 
+#> $A$`8_9`
+#>   Trait1 
+#> 1.363297 
+#> 
+#> 
+#> $B
+#> $B$`3_8`
+#>    Trait1 
+#> 0.7933718 
+#> 
+#> $B$`4_9`
+#>    Trait1 
+#> 0.2456659 
+#> 
+#> $B$`8_9`
+#>   Trait1 
+#> 3.524643 
+#> 
+#> 
 meanP(mp1, simplify = TRUE, level = 2)
-#> Error: object 'mp1' not found
+#> $A
+#>          Trait1
+#> [1,] -0.1626541
+#> [2,] -1.0504255
+#> [3,]  1.3632966
+#> attr(,"source")
+#>   level2
+#> 1    3_8
+#> 2    4_9
+#> 3    8_9
+#> 
+#> $B
+#>         Trait1
+#> [1,] 0.7933718
+#> [2,] 0.2456659
+#> [3,] 3.5246432
+#> attr(,"source")
+#>   level2
+#> 1    3_8
+#> 2    4_9
+#> 3    8_9
+#> 
 meanP(mp1, simplify = TRUE, level = 1)
-#> Error: object 'mp1' not found
+#>          Trait1
+#> [1,] -0.1626541
+#> [2,] -1.0504255
+#> [3,]  1.3632966
+#> [4,]  0.7933718
+#> [5,]  0.2456659
+#> [6,]  3.5246432
+#> attr(,"source")
+#>   level1 level2
+#> 1      A    3_8
+#> 2      A    4_9
+#> 3      A    8_9
+#> 4      B    3_8
+#> 5      B    4_9
+#> 6      B    8_9
 ```

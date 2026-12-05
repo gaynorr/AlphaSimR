@@ -106,23 +106,21 @@ SP$setVarE(h2=trtH2)
 pop = newPop(founderPop, simParam=SP)
 pop@ebv = trtH2 * (pheno(pop) - meanP(pop))
 ebv(pop)
-#>           Trait1
-#>  [1,]  0.2589183
-#>  [2,]  1.0803712
-#>  [3,]  0.1282087
-#>  [4,]  0.3616580
-#>  [5,] -0.3171622
-#>  [6,] -0.3781643
-#>  [7,]  0.1546259
-#>  [8,]  0.2367236
-#>  [9,] -0.9308824
-#> [10,] -0.5942969
+#>            Trait1
+#>  [1,] -1.56226591
+#>  [2,] -0.12503861
+#>  [3,]  0.87480357
+#>  [4,]  0.75475287
+#>  [5,] -0.48529332
+#>  [6,]  0.09140658
+#>  [7,] -0.14137837
+#>  [8,]  0.64944038
+#>  [9,]  0.37396980
+#> [10,] -0.43039698
 
 # Create a nested MultiPop
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 pop2@ebv = trtH2 * (pheno(pop2) - meanP(pop2))
-#> Error: object 'pop2' not found
 mp1 = splitPop(
   pop2,
   by = list(
@@ -130,13 +128,104 @@ mp1 = splitPop(
     function(x) paste(x@mother, x@father, sep = "_")
   )
 )
-#> Error: object 'pop2' not found
 
 # Extract estimated breeding values at different simplification levels
 ebv(mp1, simplify = FALSE)
-#> Error: object 'mp1' not found
+#> $A
+#> $A$`2_5`
+#>         Trait1
+#> [1,] 0.5821595
+#> [2,] 0.1050635
+#> 
+#> $A$`3_8`
+#>          Trait1
+#> [1,] -0.5669902
+#> [2,] -0.6434009
+#> 
+#> $A$`3_9`
+#>          Trait1
+#> [1,] -0.2698272
+#> [2,]  0.3365880
+#> 
+#> 
+#> $B
+#> $B$`2_5`
+#>           Trait1
+#> [1,] -0.07586531
+#> [2,] -0.06982490
+#> 
+#> $B$`3_8`
+#>          Trait1
+#> [1,]  0.5692474
+#> [2,] -0.4237555
+#> 
+#> $B$`3_9`
+#>          Trait1
+#> [1,] -0.4591894
+#> [2,]  0.9157950
+#> 
+#> 
 ebv(mp1, simplify = TRUE, level = 2)
-#> Error: object 'mp1' not found
+#> $A
+#>          Trait1
+#> [1,]  0.5821595
+#> [2,]  0.1050635
+#> [3,] -0.5669902
+#> [4,] -0.6434009
+#> [5,] -0.2698272
+#> [6,]  0.3365880
+#> attr(,"source")
+#>   level2
+#> 1    2_5
+#> 2    2_5
+#> 3    3_8
+#> 4    3_8
+#> 5    3_9
+#> 6    3_9
+#> 
+#> $B
+#>           Trait1
+#> [1,] -0.07586531
+#> [2,] -0.06982490
+#> [3,]  0.56924735
+#> [4,] -0.42375545
+#> [5,] -0.45918940
+#> [6,]  0.91579502
+#> attr(,"source")
+#>   level2
+#> 1    2_5
+#> 2    2_5
+#> 3    3_8
+#> 4    3_8
+#> 5    3_9
+#> 6    3_9
+#> 
 ebv(mp1, simplify = TRUE, level = 1)
-#> Error: object 'mp1' not found
+#>            Trait1
+#>  [1,]  0.58215954
+#>  [2,]  0.10506348
+#>  [3,] -0.56699021
+#>  [4,] -0.64340089
+#>  [5,] -0.26982725
+#>  [6,]  0.33658802
+#>  [7,] -0.07586531
+#>  [8,] -0.06982490
+#>  [9,]  0.56924735
+#> [10,] -0.42375545
+#> [11,] -0.45918940
+#> [12,]  0.91579502
+#> attr(,"source")
+#>    level1 level2
+#> 1       A    2_5
+#> 2       A    2_5
+#> 3       A    3_8
+#> 4       A    3_8
+#> 5       A    3_9
+#> 6       A    3_9
+#> 7       B    2_5
+#> 8       B    2_5
+#> 9       B    3_8
+#> 10      B    3_8
+#> 11      B    3_9
+#> 12      B    3_9
 ```

@@ -135,11 +135,11 @@ popMeans = calcPopSummary(
   level = 2
 )
 popMeans
-#>           Trait1
-#> [1,]  0.20165412
-#> [2,] -0.79965650
-#> [3,]  0.46864192
-#> [4,]  0.02430383
+#>          Trait1
+#> [1,] -0.3355755
+#> [2,]  1.4984224
+#> [3,]  0.4598114
+#> [4,] -0.6653859
 #> attr(,"source")
 #>   level1 level2
 #> 1      A    one
@@ -162,8 +162,8 @@ groupMeans = calcPopSummary(
 )
 groupMeans
 #>          Trait1
-#> [1,] -0.2990012
-#> [2,]  0.2464729
+#> [1,]  0.5814234
+#> [2,] -0.1027872
 #> attr(,"source")
 #>   level1
 #> 1      A
@@ -177,6 +177,6 @@ overallMean = calcPopSummary(
   level = 0
 )
 overallMean
-#>      Trait1 
-#> -0.02626416 
+#>    Trait1 
+#> 0.2393181 
 ```

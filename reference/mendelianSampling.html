@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -135,12 +135,51 @@ If <code>NULL</code>, the number is obtained from <code>simParam$nThreads</code>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Create population</span></span></span>
 <span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">pop2</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses<span class="op">=</span><span class="fl">10</span>, nProgeny<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
-<span class="r-in"><span><span class="fu">mendelianSampling</span><span class="op">(</span><span class="va">pop2</span>, parents <span class="op">=</span> <span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
-<span class="r-in"><span><span class="fu">mendelianSampling</span><span class="op">(</span><span class="va">pop2</span>, mothers <span class="op">=</span> <span class="va">pop</span>, fathers <span class="op">=</span> <span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">pop2</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses<span class="op">=</span><span class="fl">10</span>, nProgeny<span class="op">=</span><span class="fl">2</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">mendelianSampling</span><span class="op">(</span><span class="va">pop2</span>, parents <span class="op">=</span> <span class="va">pop</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,] -0.30002470</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,] -0.63823696</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]  0.16803069</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]  0.25654064</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]  0.23117222</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,] -0.41563695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,] -0.93945446</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]  1.57677467</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,] -1.18965145</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]  0.29576622</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [11,]  0.24437139</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [12,]  0.10994130</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13,]  0.65879095</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [14,] -0.80350185</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [15,] -0.54557952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [16,] -0.20512714</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [17,] -0.06990769</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [18,] -0.14587404</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19,]  1.13920263</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [20,]  1.58752322</span>
+<span class="r-in"><span><span class="fu">mendelianSampling</span><span class="op">(</span><span class="va">pop2</span>, mothers <span class="op">=</span> <span class="va">pop</span>, fathers <span class="op">=</span> <span class="va">pop</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,] -0.30002470</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,] -0.63823696</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]  0.16803069</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]  0.25654064</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]  0.23117222</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,] -0.41563695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,] -0.93945446</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]  1.57677467</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,] -1.18965145</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]  0.29576622</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [11,]  0.24437139</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [12,]  0.10994130</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13,]  0.65879095</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [14,] -0.80350185</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [15,] -0.54557952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [16,] -0.20512714</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [17,] -0.06990769</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [18,] -0.14587404</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19,]  1.13920263</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [20,]  1.58752322</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

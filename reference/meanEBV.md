@@ -109,14 +109,13 @@ SP$setVarE(h2=trtH2)
 
 # Create population
 pop = newPop(founderPop, simParam=SP)
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 
 # Individual performance based EBV
 pop2@ebv = trtH2 * (pheno(pop2) - meanP(pop2))
-#> Error: object 'pop2' not found
 meanEBV(pop2)
-#> Error: object 'pop2' not found
+#>       Trait1 
+#> 9.251859e-18 
 
 # Create a nested MultiPop
 mp1 = splitPop(
@@ -126,13 +125,74 @@ mp1 = splitPop(
     function(x) paste(x@mother, x@father, sep = "_")
   )
 )
-#> Error: object 'pop2' not found
 
 # Calculate mean estimated breeding values and simplify at different levels
 meanEBV(mp1, simplify = FALSE)
-#> Error: object 'mp1' not found
+#> $A
+#> $A$`1_8`
+#>    Trait1 
+#> 0.6117262 
+#> 
+#> $A$`2_3`
+#>    Trait1 
+#> 0.6922169 
+#> 
+#> $A$`2_4`
+#>     Trait1 
+#> -0.2160355 
+#> 
+#> 
+#> $B
+#> $B$`1_8`
+#>    Trait1 
+#> -0.449175 
+#> 
+#> $B$`2_3`
+#>    Trait1 
+#> 0.3229922 
+#> 
+#> $B$`2_4`
+#>     Trait1 
+#> -0.9617247 
+#> 
+#> 
 meanEBV(mp1, simplify = TRUE, level = 2)
-#> Error: object 'mp1' not found
+#> $A
+#>          Trait1
+#> [1,]  0.6117262
+#> [2,]  0.6922169
+#> [3,] -0.2160355
+#> attr(,"source")
+#>   level2
+#> 1    1_8
+#> 2    2_3
+#> 3    2_4
+#> 
+#> $B
+#>          Trait1
+#> [1,] -0.4491750
+#> [2,]  0.3229922
+#> [3,] -0.9617247
+#> attr(,"source")
+#>   level2
+#> 1    1_8
+#> 2    2_3
+#> 3    2_4
+#> 
 meanEBV(mp1, simplify = TRUE, level = 1)
-#> Error: object 'mp1' not found
+#>          Trait1
+#> [1,]  0.6117262
+#> [2,]  0.6922169
+#> [3,] -0.2160355
+#> [4,] -0.4491750
+#> [5,]  0.3229922
+#> [6,] -0.9617247
+#> attr(,"source")
+#>   level1 level2
+#> 1      A    1_8
+#> 2      A    2_3
+#> 3      A    2_4
+#> 4      B    1_8
+#> 5      B    2_3
+#> 6      B    2_4
 ```

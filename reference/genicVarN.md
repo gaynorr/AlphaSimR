@@ -60,14 +60,14 @@ SP$addTraitAD(10, meanDD=0.5)
 #Create population
 pop = newPop(founderPop, simParam=SP)
 genicVarG(pop, simParam=SP)
-#>  Trait1 
-#> 0.88828 
+#>   Trait1 
+#> 2.227414 
 genicVarA(pop, simParam=SP)
-#>    Trait1 
-#> 0.7920455 
+#>   Trait1 
+#> 1.973937 
 genicVarN(pop, simParam=SP)
-#>     Trait1 
-#> 0.09623453 
+#>    Trait1 
+#> 0.2534768 
 
 SP = SimParam$new(founderPop)
 SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
@@ -75,18 +75,18 @@ SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
 #Create population
 pop = newPop(founderPop, simParam=SP)
 genicVarG(pop, simParam=SP)
-#>   Trait1 
-#> 1.100264 
-genicVarA(pop, simParam=SP)
-#>   Trait1 
-#> 0.801936 
-genicVarD(pop, simParam=SP)
 #>    Trait1 
-#> 0.1012452 
+#> 0.6948064 
+genicVarA(pop, simParam=SP)
+#>    Trait1 
+#> 0.5880149 
+genicVarD(pop, simParam=SP)
+#>     Trait1 
+#> 0.07297108 
 genicVarAA(pop, simParam=SP)
-#>   Trait1 
-#> 0.197083 
+#>     Trait1 
+#> 0.03382033 
 genicVarN(pop, simParam=SP)
 #>    Trait1 
-#> 0.2983282 
+#> 0.1067914 
 ```

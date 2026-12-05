@@ -86,11 +86,9 @@ SP$addSnpChip(nSnpPerChr=5)
 SP$setVarE(h2=0.5)
 
 #Create population
-pop = newPop(rawPop = founderPop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop = newPop(rawPop = founderPop, simParam = SP)
 
 # Write out PLINK files, here to a temporary directory
 baseName = file.path(tempdir(), "test")
-writePlink(pop, baseName=baseName)
-#> Error: object 'pop' not found
+writePlink(pop, baseName=baseName, simParam=SP)
 ```

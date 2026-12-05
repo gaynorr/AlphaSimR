@@ -23,7 +23,7 @@ changes introduced by the new mutations."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -161,8 +161,7 @@ function is found first and this one is not reached. Call
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Create population</span></span></span>
 <span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">hapBefore</span> <span class="op">=</span> <span class="fu"><a href="pullHaplo.html">pullSegSiteHaplo</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">hapBefore</span> <span class="op">=</span> <span class="fu"><a href="pullHaplo.html">pullSegSiteHaplo</a></span><span class="op">(</span><span class="va">pop</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#Introduce mutations</span></span></span>
 <span class="r-in"><span><span class="fu">mutate</span><span class="op">(</span><span class="va">pop</span>, mutRate <span class="op">=</span> <span class="fl">0.1</span>, returnPos<span class="op">=</span><span class="cn">TRUE</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
@@ -176,16 +175,18 @@ function is found first and this one is not reached. Call
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[2]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   individual chromosome haplotype site</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1          1          1         2    3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2          1          1         2    2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3          2          1         1    5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4          2          1         2    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          1          1         1   10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          2          1         1   10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          2          1         2    8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu">mutate</span><span class="op">(</span><span class="va">pop</span>, mutRate <span class="op">=</span> <span class="fl">0.1</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">hapAfter</span> <span class="op">=</span> <span class="fu"><a href="pullHaplo.html">pullSegSiteHaplo</a></span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">hapAfter</span> <span class="op">=</span> <span class="fu"><a href="pullHaplo.html">pullSegSiteHaplo</a></span><span class="op">(</span><span class="va">pop</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">hapAfter</span> <span class="op">-</span> <span class="va">hapBefore</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'hapAfter' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_9 1_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1   0  -1   0   0   0   0   0   0   0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2   0   0   1   0   0   0   0  -1   1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1   0   0   1   0   0   0   0   0   0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2   0   0   0   0   0   0   1   0   1    0</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

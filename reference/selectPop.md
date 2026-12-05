@@ -136,14 +136,14 @@ selectPop(mp1, nPop=2, simParam=SP)
 #> An object of class "MultiPop" with 2 item(s)
 #>     Level 1:
 #> |-- [[1]] An object of class "Pop" with 4 individual(s): 9, 10, ..., 12
-#> `-- [[2]] An object of class "Pop" with 4 individual(s): 17, 18, ..., 20
+#> `-- [[2]] An object of class "Pop" with 4 individual(s): 5, 6, ..., 8
 
 # Select 2 most deviating populations from an optima
 squaredDeviation = function(x, optima=0) (x - optima)^2
 selectPop(mp1, nPop=2, trait=squaredDeviation, simParam=SP)
 #> An object of class "MultiPop" with 2 item(s)
 #>     Level 1:
-#> |-- [[1]] An object of class "Pop" with 4 individual(s): 5, 6, ..., 8
+#> |-- [[1]] An object of class "Pop" with 4 individual(s): 13, 14, ..., 16
 #> `-- [[2]] An object of class "Pop" with 4 individual(s): 17, 18, ..., 20
 
 # Create multi-population with two levels of nesting
@@ -164,7 +164,7 @@ selectPop(mp2, nPop=1, level=2, simParam=SP)
 #> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 2, 4
 #> |-- [[2]]  "B" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
-#> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 5, 7
+#> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 6, 8
 #> |-- [[3]]  "C" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
 #> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 10, 12
@@ -186,10 +186,10 @@ selectPop(mp2, nPop=1, level=2, simParam=SP, use=useFunc)
 #> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 1, 3
 #> |-- [[2]]  "B" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
-#> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 5, 7
+#> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 6, 8
 #> |-- [[3]]  "C" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
-#> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 10, 12
+#> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 9, 11
 #> |-- [[4]]  "D" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
 #> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 14, 16
@@ -208,10 +208,10 @@ selectPop(mp2, nPop=1, level=2, use=useFunc2, trait=trtFunc, simParam=SP)
 #> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 1, 3
 #> |-- [[2]]  "B" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
-#> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 5, 7
+#> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 6, 8
 #> |-- [[3]]  "C" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
-#> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 10, 12
+#> |     `-- [[1]]  "X" - An object of class "Pop" with 2 individual(s): 9, 11
 #> |-- [[4]]  "D" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
 #> |     `-- [[1]]  "Y" - An object of class "Pop" with 2 individual(s): 14, 16

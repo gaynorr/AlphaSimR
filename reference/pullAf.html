@@ -31,7 +31,7 @@ pullSegSiteAf and pullMarkerAf."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -242,14 +242,14 @@ name (or index) for each row at each retained level.</p>
 <span class="r-in"><span><span class="co"># Retrieve allele frequencies from all segregating</span></span></span>
 <span class="r-in"><span><span class="co"># loci in founder haplotypes</span></span></span>
 <span class="r-in"><span><span class="fu">pullSegSiteAf</span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5  1_6 1_7  1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.4 0.4 0.4 0.4 0.4 0.35 0.6 0.55 0.5 0.55  0.6  0.5 0.45  0.3 0.65</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1  1_2 1_3 1_4 1_5 1_6  1_7 1_8  1_9 1_10 1_11 1_12 1_13 1_14 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.7 0.35 0.7 0.6 0.6 0.5 0.45 0.3 0.65 0.45  0.5  0.4 0.35  0.4  0.6</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve allele frequencies from a specific</span></span></span>
 <span class="r-in"><span><span class="co"># set of markers in founder haplotypes</span></span></span>
 <span class="r-in"><span><span class="fu">pullMarkerAf</span><span class="op">(</span><span class="va">founderPop</span>, markers<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1_1"</span>,<span class="st">"1_2"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.4 0.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1  1_2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.7 0.35</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Set simulation parameters</span></span></span>
 <span class="r-in"><span><span class="va">SP</span> <span class="op">=</span> <span class="va"><a href="SimParam.html">SimParam</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span></span>
@@ -265,27 +265,26 @@ name (or index) for each row at each retained level.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve allele frequencies from all segregating loci</span></span></span>
 <span class="r-in"><span><span class="fu">pullSegSiteAf</span><span class="op">(</span><span class="va">pop</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5  1_6 1_7  1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.4 0.4 0.4 0.4 0.4 0.35 0.6 0.55 0.5 0.55  0.6  0.5 0.45  0.3 0.65</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1  1_2 1_3 1_4 1_5 1_6  1_7 1_8  1_9 1_10 1_11 1_12 1_13 1_14 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.7 0.35 0.7 0.6 0.6 0.5 0.45 0.3 0.65 0.45  0.5  0.4 0.35  0.4  0.6</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve allele frequencies from QTL for a specific trait</span></span></span>
 <span class="r-in"><span><span class="fu">pullQtlAf</span><span class="op">(</span><span class="va">pop</span>, trait<span class="op">=</span><span class="st">"Trait1"</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1_2 1_3 1_4 1_5  1_6 1_7 1_9 1_10 1_11 1_15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.4 0.4 0.4 0.4 0.35 0.6 0.5 0.55  0.6 0.65</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_4 1_5 1_8  1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.7 0.6 0.6 0.3 0.65 0.45  0.5  0.4 0.35  0.6</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve allele frequencies from a SNP chip</span></span></span>
 <span class="r-in"><span><span class="fu">pullSnpAf</span><span class="op">(</span><span class="va">pop</span>, snpChip<span class="op">=</span><span class="st">"5SNPchip"</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1  1_8 1_12 1_13 1_14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.4 0.55  0.5 0.45  0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       1_2 1_3 1_6  1_7 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.35 0.7 0.5 0.45  0.4</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve allele frequencies from a specific set of markers</span></span></span>
 <span class="r-in"><span><span class="fu">pullMarkerAf</span><span class="op">(</span><span class="va">pop</span>, markers<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1_1"</span>,<span class="st">"1_2"</span><span class="op">)</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.4 0.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1  1_2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.7 0.35</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Create a nested MultiPop</span></span></span>
-<span class="r-in"><span><span class="va">pop2</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses<span class="op">=</span><span class="fl">3</span>, nProgeny<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">pop2</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses<span class="op">=</span><span class="fl">3</span>, nProgeny<span class="op">=</span><span class="fl">4</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mp1</span> <span class="op">=</span> <span class="fu"><a href="splitPop.html">splitPop</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">pop2</span>,</span></span>
 <span class="r-in"><span>  by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
@@ -293,15 +292,76 @@ name (or index) for each row at each retained level.</p>
 <span class="r-in"><span>    <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">x</span><span class="op">@</span><span class="va">mother</span>, <span class="va">x</span><span class="op">@</span><span class="va">father</span>, sep<span class="op">=</span><span class="st">"_"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop2' not found</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve QTL allele frequencies at different simplification levels</span></span></span>
-<span class="r-in"><span><span class="fu">pullQtlAf</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
-<span class="r-in"><span><span class="fu">pullQtlAf</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">TRUE</span>, level<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
-<span class="r-in"><span><span class="fu">pullQtlAf</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">TRUE</span>, level<span class="op">=</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="fu">pullQtlAf</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">FALSE</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`4_5`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_4 1_5 1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1 0.5 0.5   1   1    0    1  0.5 0.75 0.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`4_7`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_4 1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1   0 0.5 0.75   1 0.75  0.5    0  0.5    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`6_10`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1  1_4  1_5 1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1 0.75 0.75 0.5 0.5 0.75  0.5  0.5  0.5    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`4_5`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_4 1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1 0.5   1 0.25   1 0.75  0.5 0.25 0.75 0.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`4_7`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_4 1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1   0 0.5 0.75   1 0.75 0.25    0  0.5    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`6_10`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_4  1_5 1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1   1 0.75   0 0.5    0  0.5  0.5  0.5  0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="fu">pullQtlAf</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">TRUE</span>, level<span class="op">=</span><span class="fl">2</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1  1_4  1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1 0.50 0.50 1.00 1.0 0.00  1.0  0.5 0.75 0.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]   1 0.00 0.50 0.75 1.0 0.75  0.5  0.0 0.50 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]   1 0.75 0.75 0.50 0.5 0.75  0.5  0.5 0.50 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   6_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_4  1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1 0.5 1.00 0.25 1.0 0.75 0.50 0.25 0.75 0.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]   1 0.0 0.50 0.75 1.0 0.75 0.25 0.00 0.50 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]   1 1.0 0.75 0.00 0.5 0.00 0.50 0.50 0.50 0.50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   6_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="fu">pullQtlAf</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">TRUE</span>, level<span class="op">=</span><span class="fl">1</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1  1_4  1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]   1 0.50 0.50 1.00 1.0 0.00 1.00 0.50 0.75 0.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]   1 0.00 0.50 0.75 1.0 0.75 0.50 0.00 0.50 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]   1 0.75 0.75 0.50 0.5 0.75 0.50 0.50 0.50 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]   1 0.50 1.00 0.25 1.0 0.75 0.50 0.25 0.75 0.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]   1 0.00 0.50 0.75 1.0 0.75 0.25 0.00 0.50 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]   1 1.00 0.75 0.00 0.5 0.00 0.50 0.50 0.50 0.50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   level1 level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      A    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      A    4_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      A   6_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      B    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      B    4_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      B   6_10</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

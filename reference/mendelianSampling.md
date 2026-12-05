@@ -76,10 +76,49 @@ SP$setVarE(h2=0.5)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
-pop2 = randCross(pop, nCrosses=10, nProgeny=2)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-mendelianSampling(pop2, parents = pop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-mendelianSampling(pop2, mothers = pop, fathers = pop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses=10, nProgeny=2, simParam=SP)
+mendelianSampling(pop2, parents = pop, simParam = SP)
+#>            Trait1
+#>  [1,] -0.30002470
+#>  [2,] -0.63823696
+#>  [3,]  0.16803069
+#>  [4,]  0.25654064
+#>  [5,]  0.23117222
+#>  [6,] -0.41563695
+#>  [7,] -0.93945446
+#>  [8,]  1.57677467
+#>  [9,] -1.18965145
+#> [10,]  0.29576622
+#> [11,]  0.24437139
+#> [12,]  0.10994130
+#> [13,]  0.65879095
+#> [14,] -0.80350185
+#> [15,] -0.54557952
+#> [16,] -0.20512714
+#> [17,] -0.06990769
+#> [18,] -0.14587404
+#> [19,]  1.13920263
+#> [20,]  1.58752322
+mendelianSampling(pop2, mothers = pop, fathers = pop, simParam = SP)
+#>            Trait1
+#>  [1,] -0.30002470
+#>  [2,] -0.63823696
+#>  [3,]  0.16803069
+#>  [4,]  0.25654064
+#>  [5,]  0.23117222
+#>  [6,] -0.41563695
+#>  [7,] -0.93945446
+#>  [8,]  1.57677467
+#>  [9,] -1.18965145
+#> [10,]  0.29576622
+#> [11,]  0.24437139
+#> [12,]  0.10994130
+#> [13,]  0.65879095
+#> [14,] -0.80350185
+#> [15,] -0.54557952
+#> [16,] -0.20512714
+#> [17,] -0.06990769
+#> [18,] -0.14587404
+#> [19,]  1.13920263
+#> [20,]  1.58752322
 ```

@@ -691,7 +691,7 @@ trainPop = setEBV(trainPop, ans, simParam = SP)
 
 # Inflated: these individuals trained the model
 cor(ebv(trainPop)[, 1], gv(trainPop)[, 1])
-#> [1] 0.6648799
+#> [1] 0.6648798
 ```
 
 The second is comparing a correlation against genetic value with one
@@ -772,10 +772,10 @@ class(ans)
 
 ans@Vu
 #>             [,1]
-#> [1,] 0.004590639
+#> [1,] 0.004590616
 ans@Ve
 #>          [,1]
-#> [1,] 1.961579
+#> [1,] 1.961581
 ```
 
 `Vu` and `Ve` hold the estimated marker and residual variances, and

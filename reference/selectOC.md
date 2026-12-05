@@ -289,7 +289,7 @@ pop = newPop(founderPop, simParam=SP)
 #Select 4 individuals while restricting the increase in expected
 #fixation measured at the SNP chip
 parents = selectOC(pop, nInd=4, inbrTarget=0.5, simParam=SP)
-#> selectOC: kappa = 0, F = 0.1438 (target 0.5335, current 0.067)
+#> selectOC: kappa = 0, F = 0.0625 (target 0.5185, current 0.037)
 
 #Cross them in a circle, so each parent is used equally
 crossPlan = cbind(1:4, c(2:4, 1))
@@ -305,5 +305,5 @@ pop = newPop(founderPop, simParam=SP2)
 pop = randCross(pop, nCrosses=4, nProgeny=5, simParam=SP2)
 parents = selectOC(pop, nInd=4, inbrTarget=0.1, usePed=TRUE,
                    simParam=SP2)
-#> selectOC: kappa = 0, F = 0.2031 (target 0.2097, current 0.1219)
+#> selectOC: kappa = 2.836, F = 0.1719 (target 0.2097, current 0.1219)
 ```

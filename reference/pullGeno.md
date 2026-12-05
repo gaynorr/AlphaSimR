@@ -177,30 +177,30 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=15)
 # Retrieve genotypes from all segregating loci in founder haplotypes
 pullSegSiteGeno(founderPop)
 #>    1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15
-#> 1    1   1   1   1   1   0   1   2   2    1    0    1    1    1    2
-#> 2    1   2   2   1   0   0   2   2   2    2    0    2    2    1    0
-#> 3    1   1   1   1   2   0   1   2   1    1    0    1    1    1    1
-#> 4    0   0   1   1   0   1   2   1   1    1    1    1    2    2    2
-#> 5    1   2   0   1   1   1   2   1   2    0    0    1    1    2    0
-#> 6    2   1   0   2   1   0   1   1   1    2    1    2    0    1    1
-#> 7    1   1   2   1   0   1   2   2   1    1    1    0    0    1    0
-#> 8    1   1   0   1   1   2   1   1   2    1    1    1    0    2    1
-#> 9    0   0   1   0   1   2   0   0   2    1    2    0    0    1    0
-#> 10   1   0   0   1   2   0   2   1   0    1    0    0    1    1    1
+#> 1    1   1   0   1   1   1   1   2   2    1    2    1    1    1    1
+#> 2    1   2   0   1   0   1   1   2   1    0    1    1    0    0    1
+#> 3    0   1   0   2   1   1   2   0   0    1    0    2    1    2    1
+#> 4    1   1   2   1   1   1   0   1   0    2    1    1    2    0    1
+#> 5    1   1   0   2   0   1   0   1   1    0    0    0    2    1    1
+#> 6    1   2   2   0   0   2   0   1   1    2    2    1    1    2    1
+#> 7    2   1   0   2   1   2   1   0   0    2    1    0    0    1    1
+#> 8    1   1   1   2   2   1   0   1   0    1    0    1    1    1    0
+#> 9    2   1   2   0   1   0   1   0   1    1    1    1    2    1    1
+#> 10   1   2   1   1   1   1   0   2   2    0    1    2    0    2    2
 
 # Retrieve genotypes from a specific set of markers in founder haplotypes
 pullMarkerGeno(founderPop, markers=c("1_1","1_2"))
 #>    1_1 1_2
 #> 1    1   1
 #> 2    1   2
-#> 3    1   1
-#> 4    0   0
-#> 5    1   2
-#> 6    2   1
-#> 7    1   1
+#> 3    0   1
+#> 4    1   1
+#> 5    1   1
+#> 6    1   2
+#> 7    2   1
 #> 8    1   1
-#> 9    0   0
-#> 10   1   0
+#> 9    2   1
+#> 10   1   2
 
 # Set simulation parameters
 SP = SimParam$new(founderPop)
@@ -217,62 +217,61 @@ pop = newPop(founderPop, simParam=SP)
 # Retrieve genotypes from all segregating loci
 pullSegSiteGeno(pop, simParam=SP)
 #>    1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15
-#> 1    1   1   1   1   1   0   1   2   2    1    0    1    1    1    2
-#> 2    1   2   2   1   0   0   2   2   2    2    0    2    2    1    0
-#> 3    1   1   1   1   2   0   1   2   1    1    0    1    1    1    1
-#> 4    0   0   1   1   0   1   2   1   1    1    1    1    2    2    2
-#> 5    1   2   0   1   1   1   2   1   2    0    0    1    1    2    0
-#> 6    2   1   0   2   1   0   1   1   1    2    1    2    0    1    1
-#> 7    1   1   2   1   0   1   2   2   1    1    1    0    0    1    0
-#> 8    1   1   0   1   1   2   1   1   2    1    1    1    0    2    1
-#> 9    0   0   1   0   1   2   0   0   2    1    2    0    0    1    0
-#> 10   1   0   0   1   2   0   2   1   0    1    0    0    1    1    1
+#> 1    1   1   0   1   1   1   1   2   2    1    2    1    1    1    1
+#> 2    1   2   0   1   0   1   1   2   1    0    1    1    0    0    1
+#> 3    0   1   0   2   1   1   2   0   0    1    0    2    1    2    1
+#> 4    1   1   2   1   1   1   0   1   0    2    1    1    2    0    1
+#> 5    1   1   0   2   0   1   0   1   1    0    0    0    2    1    1
+#> 6    1   2   2   0   0   2   0   1   1    2    2    1    1    2    1
+#> 7    2   1   0   2   1   2   1   0   0    2    1    0    0    1    1
+#> 8    1   1   1   2   2   1   0   1   0    1    0    1    1    1    0
+#> 9    2   1   2   0   1   0   1   0   1    1    1    1    2    1    1
+#> 10   1   2   1   1   1   1   0   2   2    0    1    2    0    2    2
 
 # Retrieve genotypes from QTL for a specific trait
 pullQtlGeno(pop, trait="Trait1", simParam=SP)
-#>    1_2 1_3 1_4 1_7 1_8 1_10 1_11 1_12 1_13 1_15
-#> 1    1   1   1   1   2    1    0    1    1    2
-#> 2    2   2   1   2   2    2    0    2    2    0
-#> 3    1   1   1   1   2    1    0    1    1    1
-#> 4    0   1   1   2   1    1    1    1    2    2
-#> 5    2   0   1   2   1    0    0    1    1    0
-#> 6    1   0   2   1   1    2    1    2    0    1
-#> 7    1   2   1   2   2    1    1    0    0    0
-#> 8    1   0   1   1   1    1    1    1    0    1
-#> 9    0   1   0   0   0    1    2    0    0    0
-#> 10   0   0   1   2   1    1    0    0    1    1
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 1    1   1   1   1   1   2    1    1    1    1
+#> 2    1   2   1   1   1   1    0    1    0    1
+#> 3    0   1   2   1   2   0    1    2    2    1
+#> 4    1   1   1   1   0   0    2    1    0    1
+#> 5    1   1   2   1   0   1    0    0    1    1
+#> 6    1   2   0   2   0   1    2    1    2    1
+#> 7    2   1   2   2   1   0    2    0    1    1
+#> 8    1   1   2   1   0   0    1    1    1    0
+#> 9    2   1   0   0   1   1    1    1    1    1
+#> 10   1   2   1   1   0   2    0    2    2    2
 
 # Retrieve genotypes from a SNP chip
 pullSnpGeno(pop, snpChip="5SNPchip", simParam=SP)
-#>    1_1 1_5 1_6 1_9 1_14
-#> 1    1   1   0   2    1
-#> 2    1   0   0   2    1
-#> 3    1   2   0   1    1
-#> 4    0   0   1   1    2
-#> 5    1   1   1   2    2
-#> 6    2   1   0   1    1
-#> 7    1   0   1   1    1
-#> 8    1   1   2   2    2
-#> 9    0   1   2   2    1
-#> 10   1   2   0   0    1
+#>    1_3 1_5 1_8 1_11 1_13
+#> 1    0   1   2    2    1
+#> 2    0   0   2    1    0
+#> 3    0   1   0    0    1
+#> 4    2   1   1    1    2
+#> 5    0   0   1    0    2
+#> 6    2   0   1    2    1
+#> 7    0   1   0    1    0
+#> 8    1   2   1    0    1
+#> 9    2   1   0    1    2
+#> 10   1   1   2    1    0
 
 # Retrieve genotypes from a specific set of markers
 pullMarkerGeno(pop, markers=c("1_1","1_2"), simParam=SP)
 #>    1_1 1_2
 #> 1    1   1
 #> 2    1   2
-#> 3    1   1
-#> 4    0   0
-#> 5    1   2
-#> 6    2   1
-#> 7    1   1
+#> 3    0   1
+#> 4    1   1
+#> 5    1   1
+#> 6    1   2
+#> 7    2   1
 #> 8    1   1
-#> 9    0   0
-#> 10   1   0
+#> 9    2   1
+#> 10   1   2
 
 # Create a nested MultiPop
-pop2 = randCross(pop, nCrosses=3, nProgeny=4)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses=3, nProgeny=4, simParam=SP)
 mp1 = splitPop(
   pop2,
   by = list(
@@ -280,13 +279,104 @@ mp1 = splitPop(
     function(x) paste(x@mother, x@father, sep="_")
   )
 )
-#> Error: object 'pop2' not found
 
 # Retrieve QTL genotypes at different simplification levels
-pullQtlGeno(mp1, simplify=FALSE)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-pullQtlGeno(mp1, simplify=TRUE, level=2)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-pullQtlGeno(mp1, simplify=TRUE, level=1)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pullQtlGeno(mp1, simplify=FALSE, simParam=SP)
+#> $A
+#> $A$`1_4`
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 11   2   1   1   0   1   1    1    1    1    1
+#> 13   1   2   0   1   0   1    1    1    0    2
+#> 
+#> $A$`5_10`
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 15   1   1   1   0   0   1    0    1    2    2
+#> 17   0   2   1   1   0   1    0    1    1    1
+#> 
+#> $A$`6_8`
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 19   1   2   1   2   0   1    2    1    2    0
+#> 21   1   1   1   2   0   1    1    0    1    0
+#> 
+#> 
+#> $B
+#> $B$`1_4`
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 12   0   1   1   1   1   1    1    0    0    2
+#> 14   2   2   0   0   1   1    2    2    1    1
+#> 
+#> $B$`5_10`
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 16   2   1   2   0   0   2    0    1    1    1
+#> 18   2   1   2   0   0   1    0    1    2    2
+#> 
+#> $B$`6_8`
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 20   1   1   1   2   0   1    1    0    1    0
+#> 22   1   1   1   2   0   1    1    1    2    1
+#> 
+#> 
+pullQtlGeno(mp1, simplify=TRUE, level=2, simParam=SP)
+#> $A
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 11   2   1   1   0   1   1    1    1    1    1
+#> 13   1   2   0   1   0   1    1    1    0    2
+#> 15   1   1   1   0   0   1    0    1    2    2
+#> 17   0   2   1   1   0   1    0    1    1    1
+#> 19   1   2   1   2   0   1    2    1    2    0
+#> 21   1   1   1   2   0   1    1    0    1    0
+#> attr(,"source")
+#>   level2
+#> 1    1_4
+#> 2    1_4
+#> 3   5_10
+#> 4   5_10
+#> 5    6_8
+#> 6    6_8
+#> 
+#> $B
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 12   0   1   1   1   1   1    1    0    0    2
+#> 14   2   2   0   0   1   1    2    2    1    1
+#> 16   2   1   2   0   0   2    0    1    1    1
+#> 18   2   1   2   0   0   1    0    1    2    2
+#> 20   1   1   1   2   0   1    1    0    1    0
+#> 22   1   1   1   2   0   1    1    1    2    1
+#> attr(,"source")
+#>   level2
+#> 1    1_4
+#> 2    1_4
+#> 3   5_10
+#> 4   5_10
+#> 5    6_8
+#> 6    6_8
+#> 
+pullQtlGeno(mp1, simplify=TRUE, level=1, simParam=SP)
+#>    1_1 1_2 1_4 1_6 1_7 1_9 1_10 1_12 1_14 1_15
+#> 11   2   1   1   0   1   1    1    1    1    1
+#> 13   1   2   0   1   0   1    1    1    0    2
+#> 15   1   1   1   0   0   1    0    1    2    2
+#> 17   0   2   1   1   0   1    0    1    1    1
+#> 19   1   2   1   2   0   1    2    1    2    0
+#> 21   1   1   1   2   0   1    1    0    1    0
+#> 12   0   1   1   1   1   1    1    0    0    2
+#> 14   2   2   0   0   1   1    2    2    1    1
+#> 16   2   1   2   0   0   2    0    1    1    1
+#> 18   2   1   2   0   0   1    0    1    2    2
+#> 20   1   1   1   2   0   1    1    0    1    0
+#> 22   1   1   1   2   0   1    1    1    2    1
+#> attr(,"source")
+#>    level1 level2
+#> 1       A    1_4
+#> 2       A    1_4
+#> 3       A   5_10
+#> 4       A   5_10
+#> 5       A    6_8
+#> 6       A    6_8
+#> 7       B    1_4
+#> 8       B    1_4
+#> 9       B   5_10
+#> 10      B   5_10
+#> 11      B    6_8
+#> 12      B    6_8
 ```

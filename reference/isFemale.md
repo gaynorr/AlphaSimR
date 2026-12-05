@@ -30,16 +30,20 @@ logical
 founderGenomes <- quickHaplo(nInd = 3, nChr = 1, segSites = 100)
 SP <- SimParam$new(founderGenomes)
 SP$setSexes(sexes = "yes_sys")
-pop <- newPop(founderGenomes)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop <- newPop(founderGenomes, simParam = SP)
 
 isFemale(pop)
-#> Error: object 'pop' not found
+#> [1] FALSE  TRUE FALSE
 isMale(pop)
-#> Error: object 'pop' not found
+#> [1]  TRUE FALSE  TRUE
 
 pop[isFemale(pop)]
-#> Error: object 'pop' not found
+#> An object of class "Pop" 
+#> Ploidy: 2 
+#> Individuals: 1 
+#> Chromosomes: 1 
+#> Loci: 100 
+#> Traits: 0 
 pop[isFemale(pop)]@sex
-#> Error: object 'pop' not found
+#> [1] "F"
 ```

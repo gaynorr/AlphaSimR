@@ -148,12 +148,12 @@ pop@misc = list(smth=rnorm(10), smth2=rnorm(10))
 useFunc = function(pop, trait=NULL) pop@misc$smth + pop@misc$smth2
 pop5 = selectInd(pop, 5, use=useFunc, simParam=SP)
 pop5@id
-#> [1] "5"  "1"  "9"  "10" "3" 
+#> [1] "10" "2"  "6"  "3"  "1" 
 
 #... equivalent result with the use & trait function
 useFunc2 = function(pop, trait=NULL) cbind(pop@misc$smth, pop@misc$smth2)
 trtFunc = function(x) rowSums(x)
 pop6 = selectInd(pop, 5, trait=trtFunc, use=useFunc2, simParam=SP)
 pop6@id
-#> [1] "5"  "1"  "9"  "10" "3" 
+#> [1] "10" "2"  "6"  "3"  "1" 
 ```

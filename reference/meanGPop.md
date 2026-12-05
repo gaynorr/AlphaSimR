@@ -79,13 +79,13 @@ mp = splitPop(
 
 meanGPop(mp, level = 1)
 #>          Trait1
-#> [1,]  0.9544967
-#> [2,] -0.3945402
+#> [1,] -0.1219551
+#> [2,]  0.3493331
 #> attr(,"source")
 #>   level1
 #> 1      A
 #> 2      B
 meanGPop(mp, level = 0)
-#>    Trait1 
-#> 0.2799783 
+#>   Trait1 
+#> 0.113689 
 ```

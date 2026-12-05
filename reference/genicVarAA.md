@@ -60,5 +60,5 @@ SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
 pop = newPop(founderPop, simParam=SP)
 genicVarAA(pop, simParam=SP)
 #>    Trait1 
-#> 0.1008676 
+#> 0.3214373 
 ```

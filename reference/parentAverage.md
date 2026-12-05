@@ -76,10 +76,49 @@ SP$setVarE(h2=0.5)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
-pop2 = randCross(pop, nCrosses=10, nProgeny=2)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-parentAverage(pop2, parents = pop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-parentAverage(pop2, mothers = pop, fathers = pop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses=10, nProgeny=2, simParam=SP)
+parentAverage(pop2, parents = pop, simParam = SP)
+#>           Trait1
+#>  [1,]  1.0882805
+#>  [2,]  1.0882805
+#>  [3,]  0.6288224
+#>  [4,]  0.6288224
+#>  [5,]  0.9952569
+#>  [6,]  0.9952569
+#>  [7,]  0.0962866
+#>  [8,]  0.0962866
+#>  [9,]  0.1862914
+#> [10,]  0.1862914
+#> [11,]  0.6850142
+#> [12,]  0.6850142
+#> [13,] -1.2808103
+#> [14,] -1.2808103
+#> [15,] -0.2139561
+#> [16,] -0.2139561
+#> [17,]  0.2255561
+#> [18,]  0.2255561
+#> [19,]  0.5491523
+#> [20,]  0.5491523
+parentAverage(pop2, mothers = pop, fathers = pop, simParam = SP)
+#>           Trait1
+#>  [1,]  1.0882805
+#>  [2,]  1.0882805
+#>  [3,]  0.6288224
+#>  [4,]  0.6288224
+#>  [5,]  0.9952569
+#>  [6,]  0.9952569
+#>  [7,]  0.0962866
+#>  [8,]  0.0962866
+#>  [9,]  0.1862914
+#> [10,]  0.1862914
+#> [11,]  0.6850142
+#> [12,]  0.6850142
+#> [13,] -1.2808103
+#> [14,] -1.2808103
+#> [15,] -0.2139561
+#> [16,] -0.2139561
+#> [17,]  0.2255561
+#> [18,]  0.2255561
+#> [19,]  0.5491523
+#> [20,]  0.5491523
 ```

@@ -185,10 +185,10 @@ selected
 #> |     |   Level 2:
 #> |     |-- [[1]]  "R1" - An object of class "Pop" with 2 individual(s): 1, 3
 #> |     `-- [[2]]  "R2" - An object of class "Pop" with 2 individual(s): 2, 4
-#> `-- [[2]]  "C" - An object of class "MultiPop" with 2 item(s)
+#> `-- [[2]]  "D" - An object of class "MultiPop" with 2 item(s)
 #>       |   Level 2:
-#>       |-- [[1]]  "R1" - An object of class "Pop" with 2 individual(s): 9, 11
-#>       `-- [[2]]  "R2" - An object of class "Pop" with 2 individual(s): 10, 12
+#>       |-- [[1]]  "R1" - An object of class "Pop" with 2 individual(s): 13, 15
+#>       `-- [[2]]  "R2" - An object of class "Pop" with 2 individual(s): 14, 16
 
 # Select the three replicates with the lowest sum of phenotypic values
 selected = selectMultiPop(
@@ -203,13 +203,15 @@ selected = selectMultiPop(
   simParam = SP
 )
 selected
-#> An object of class "MultiPop" with 2 item(s)
+#> An object of class "MultiPop" with 3 item(s)
 #>     Level 1:
 #> |-- [[1]]  "B" - An object of class "MultiPop" with 1 item(s)
 #> |     |   Level 2:
-#> |     `-- [[1]]  "R1" - An object of class "Pop" with 2 individual(s): 5, 7
-#> `-- [[2]]  "D" - An object of class "MultiPop" with 2 item(s)
+#> |     `-- [[1]]  "R2" - An object of class "Pop" with 2 individual(s): 6, 8
+#> |-- [[2]]  "C" - An object of class "MultiPop" with 1 item(s)
+#> |     |   Level 2:
+#> |     `-- [[1]]  "R1" - An object of class "Pop" with 2 individual(s): 9, 11
+#> `-- [[3]]  "D" - An object of class "MultiPop" with 1 item(s)
 #>       |   Level 2:
-#>       |-- [[1]]  "R1" - An object of class "Pop" with 2 individual(s): 13, 15
-#>       `-- [[2]]  "R2" - An object of class "Pop" with 2 individual(s): 14, 16
+#>       `-- [[1]]  "R2" - An object of class "Pop" with 2 individual(s): 14, 16
 ```

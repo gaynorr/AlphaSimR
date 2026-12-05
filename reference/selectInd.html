@@ -15,7 +15,7 @@ population."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -212,14 +212,14 @@ all of them, "error" stops, and "none" returns them silently.</p></dd>
 <span class="r-in"><span><span class="va">useFunc</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">pop</span>, <span class="va">trait</span><span class="op">=</span><span class="cn">NULL</span><span class="op">)</span> <span class="va">pop</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">smth</span> <span class="op">+</span> <span class="va">pop</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">smth2</span></span></span>
 <span class="r-in"><span><span class="va">pop5</span> <span class="op">=</span> <span class="fu">selectInd</span><span class="op">(</span><span class="va">pop</span>, <span class="fl">5</span>, use<span class="op">=</span><span class="va">useFunc</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pop5</span><span class="op">@</span><span class="va">id</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "5"  "1"  "9"  "10" "3" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "10" "2"  "6"  "3"  "1" </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#... equivalent result with the use &amp; trait function</span></span></span>
 <span class="r-in"><span><span class="va">useFunc2</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">pop</span>, <span class="va">trait</span><span class="op">=</span><span class="cn">NULL</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">pop</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">smth</span>, <span class="va">pop</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">smth2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">trtFunc</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pop6</span> <span class="op">=</span> <span class="fu">selectInd</span><span class="op">(</span><span class="va">pop</span>, <span class="fl">5</span>, trait<span class="op">=</span><span class="va">trtFunc</span>, use<span class="op">=</span><span class="va">useFunc2</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pop6</span><span class="op">@</span><span class="va">id</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "5"  "1"  "9"  "10" "3" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "10" "2"  "6"  "3"  "1" </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

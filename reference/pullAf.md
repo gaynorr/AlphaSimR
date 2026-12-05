@@ -185,14 +185,14 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=15)
 # Retrieve allele frequencies from all segregating
 # loci in founder haplotypes
 pullSegSiteAf(founderPop)
-#>      1_1 1_2 1_3 1_4 1_5  1_6 1_7  1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15
-#> [1,] 0.4 0.4 0.4 0.4 0.4 0.35 0.6 0.55 0.5 0.55  0.6  0.5 0.45  0.3 0.65
+#>      1_1  1_2 1_3 1_4 1_5 1_6  1_7 1_8  1_9 1_10 1_11 1_12 1_13 1_14 1_15
+#> [1,] 0.7 0.35 0.7 0.6 0.6 0.5 0.45 0.3 0.65 0.45  0.5  0.4 0.35  0.4  0.6
 
 # Retrieve allele frequencies from a specific
 # set of markers in founder haplotypes
 pullMarkerAf(founderPop, markers=c("1_1","1_2"))
-#>      1_1 1_2
-#> [1,] 0.4 0.4
+#>      1_1  1_2
+#> [1,] 0.7 0.35
 
 # Set simulation parameters
 SP = SimParam$new(founderPop)
@@ -208,27 +208,26 @@ pop = newPop(founderPop, simParam=SP)
 
 # Retrieve allele frequencies from all segregating loci
 pullSegSiteAf(pop, simParam=SP)
-#>      1_1 1_2 1_3 1_4 1_5  1_6 1_7  1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15
-#> [1,] 0.4 0.4 0.4 0.4 0.4 0.35 0.6 0.55 0.5 0.55  0.6  0.5 0.45  0.3 0.65
+#>      1_1  1_2 1_3 1_4 1_5 1_6  1_7 1_8  1_9 1_10 1_11 1_12 1_13 1_14 1_15
+#> [1,] 0.7 0.35 0.7 0.6 0.6 0.5 0.45 0.3 0.65 0.45  0.5  0.4 0.35  0.4  0.6
 
 # Retrieve allele frequencies from QTL for a specific trait
 pullQtlAf(pop, trait="Trait1", simParam=SP)
-#>      1_2 1_3 1_4 1_5  1_6 1_7 1_9 1_10 1_11 1_15
-#> [1,] 0.4 0.4 0.4 0.4 0.35 0.6 0.5 0.55  0.6 0.65
+#>      1_1 1_4 1_5 1_8  1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,] 0.7 0.6 0.6 0.3 0.65 0.45  0.5  0.4 0.35  0.6
 
 # Retrieve allele frequencies from a SNP chip
 pullSnpAf(pop, snpChip="5SNPchip", simParam=SP)
-#>      1_1  1_8 1_12 1_13 1_14
-#> [1,] 0.4 0.55  0.5 0.45  0.3
+#>       1_2 1_3 1_6  1_7 1_14
+#> [1,] 0.35 0.7 0.5 0.45  0.4
 
 # Retrieve allele frequencies from a specific set of markers
 pullMarkerAf(pop, markers=c("1_1","1_2"), simParam=SP)
-#>      1_1 1_2
-#> [1,] 0.4 0.4
+#>      1_1  1_2
+#> [1,] 0.7 0.35
 
 # Create a nested MultiPop
-pop2 = randCross(pop, nCrosses=3, nProgeny=4)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses=3, nProgeny=4, simParam=SP)
 mp1 = splitPop(
   pop2,
   by = list(
@@ -236,13 +235,74 @@ mp1 = splitPop(
     function(x) paste(x@mother, x@father, sep="_")
   )
 )
-#> Error: object 'pop2' not found
 
 # Retrieve QTL allele frequencies at different simplification levels
-pullQtlAf(mp1, simplify=FALSE)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-pullQtlAf(mp1, simplify=TRUE, level=2)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
-pullQtlAf(mp1, simplify=TRUE, level=1)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pullQtlAf(mp1, simplify=FALSE, simParam=SP)
+#> $A
+#> $A$`4_5`
+#>      1_1 1_4 1_5 1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1 0.5 0.5   1   1    0    1  0.5 0.75 0.75
+#> 
+#> $A$`4_7`
+#>      1_1 1_4 1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1   0 0.5 0.75   1 0.75  0.5    0  0.5    1
+#> 
+#> $A$`6_10`
+#>      1_1  1_4  1_5 1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1 0.75 0.75 0.5 0.5 0.75  0.5  0.5  0.5    1
+#> 
+#> 
+#> $B
+#> $B$`4_5`
+#>      1_1 1_4 1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1 0.5   1 0.25   1 0.75  0.5 0.25 0.75 0.75
+#> 
+#> $B$`4_7`
+#>      1_1 1_4 1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1   0 0.5 0.75   1 0.75 0.25    0  0.5    1
+#> 
+#> $B$`6_10`
+#>      1_1 1_4  1_5 1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1   1 0.75   0 0.5    0  0.5  0.5  0.5  0.5
+#> 
+#> 
+pullQtlAf(mp1, simplify=TRUE, level=2, simParam=SP)
+#> $A
+#>      1_1  1_4  1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1 0.50 0.50 1.00 1.0 0.00  1.0  0.5 0.75 0.75
+#> [2,]   1 0.00 0.50 0.75 1.0 0.75  0.5  0.0 0.50 1.00
+#> [3,]   1 0.75 0.75 0.50 0.5 0.75  0.5  0.5 0.50 1.00
+#> attr(,"source")
+#>   level2
+#> 1    4_5
+#> 2    4_7
+#> 3   6_10
+#> 
+#> $B
+#>      1_1 1_4  1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1 0.5 1.00 0.25 1.0 0.75 0.50 0.25 0.75 0.75
+#> [2,]   1 0.0 0.50 0.75 1.0 0.75 0.25 0.00 0.50 1.00
+#> [3,]   1 1.0 0.75 0.00 0.5 0.00 0.50 0.50 0.50 0.50
+#> attr(,"source")
+#>   level2
+#> 1    4_5
+#> 2    4_7
+#> 3   6_10
+#> 
+pullQtlAf(mp1, simplify=TRUE, level=1, simParam=SP)
+#>      1_1  1_4  1_5  1_8 1_9 1_10 1_11 1_12 1_13 1_15
+#> [1,]   1 0.50 0.50 1.00 1.0 0.00 1.00 0.50 0.75 0.75
+#> [2,]   1 0.00 0.50 0.75 1.0 0.75 0.50 0.00 0.50 1.00
+#> [3,]   1 0.75 0.75 0.50 0.5 0.75 0.50 0.50 0.50 1.00
+#> [4,]   1 0.50 1.00 0.25 1.0 0.75 0.50 0.25 0.75 0.75
+#> [5,]   1 0.00 0.50 0.75 1.0 0.75 0.25 0.00 0.50 1.00
+#> [6,]   1 1.00 0.75 0.00 0.5 0.00 0.50 0.50 0.50 0.50
+#> attr(,"source")
+#>   level1 level2
+#> 1      A    4_5
+#> 2      A    4_7
+#> 3      A   6_10
+#> 4      B    4_5
+#> 5      B    4_7
+#> 6      B   6_10
 ```

@@ -35,7 +35,7 @@ pullSegSiteHaplo and pullMarkerHaplo."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -268,50 +268,50 @@ name (or index) for each row at each retained level.</p>
 <span class="r-in"><span><span class="co"># Retrieve haplotypes from all segregating loci in founder haplotypes</span></span></span>
 <span class="r-in"><span><span class="fu">pullSegSiteHaplo</span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   0   0   1   0   1   1   0   1    1    1    0    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   0   1   0   1   0   1   1   0    1    1    1    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   0   0   0   1   0   1   1   0    0    1    0    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1   0   1   1   0   1   1   1    1    0    1    0    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    0   1   0   1   0   1   1   1   1    0    0    1    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    1   0   1   1   0   1   1   0   0    0    0    0    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   0   0   1   0   1   0   0   1    0    1    1    0    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    0   1   0   1   0   0   0   1   1    0    0    0    0    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    0   1   1   0   0   1   1   0   0    1    0    1    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   0   1   1   0   1   0   1   1    0    0    1    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0   0   1   0   0   1   0   1    0    0    0    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    0   1   0   1   1   0   0   0   1    0    1    1    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0   0   0   1   0   0   1   1   1    1    1    0    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   0   1   0   0   1   0   1   1    0    0    1    1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    0   1   0   1   0   1   0   0   1    0    0    1    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   0   1   1   0   1   0   1   1    0    0    1    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0   1   1   1   1   0   0   0    1    1    0    0    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    1   0   0   1   1   1   1   1   1    1    0    0    1    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   0   0   0   1   1   0   1   1    1    1    0    1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   0   0   0   1   1   1   1   1   1    1    0    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   1   1   1   1   0   0   0   1    0    0    1    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   0   1   0   1   1   1   1   0    0    0    1    1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   0   1   1   1   1   1   0   1    0    1    1    1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1   1   0   1   0   0   1   1    0    0    1    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    1   1   0   1   0   0   1   0   0    1    1    1    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    0   1   1   0   1   0   0   0   1    0    0    0    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   1   1   1   1   0   1   1   1    1    1    1    0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    0   1   1   1   1   1   1   1   1    1    1    1    0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    1   0   1   1   1   0   1   0   0    1    0    1    1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   0   1   0   1   1   1   0   0    1    0    0    1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0   1   0   1   1   1   1   1    0    0    0    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    1   0   0   1   0   1   1   1   0    1    1    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0   0   1   0   0   1   1   1   0    0    1    1    0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   1   1   0   1   1   1   1   1    1    1    0    0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    1   1   1   1   1   0   0   1   1    0    0    0    0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   1   1   0   0   0   0   0   1    1    0    0    1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0   1   1   0   0   1   1   0    1    1    0    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    0   0   0   0   0   0   1   0   0    1    1    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   1   1   1   0   0   1   1   1    0    1    0    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   1   0   0   0   0   0   0   0   1    1    0    1    1    0    0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve haplotypes from a specific set of markers in founder haplotypes</span></span></span>
 <span class="r-in"><span><span class="fu">pullMarkerHaplo</span><span class="op">(</span><span class="va">founderPop</span>, markers<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1_1"</span>,<span class="st">"1_2"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    0   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    1   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    0   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    1   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    1   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    0   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    1   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   1   0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Set simulation parameters</span></span></span>
 <span class="r-in"><span><span class="va">SP</span> <span class="op">=</span> <span class="va"><a href="SimParam.html">SimParam</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">founderPop</span><span class="op">)</span></span></span>
@@ -331,98 +331,98 @@ name (or index) for each row at each retained level.</p>
 <span class="r-in"><span><span class="co"># Retrieve haplotypes from all segregating loci</span></span></span>
 <span class="r-in"><span><span class="fu">pullSegSiteHaplo</span><span class="op">(</span><span class="va">pop</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   0   0   1   0   1   1   0   1    1    1    0    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   0   1   0   1   0   1   1   0    1    1    1    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   0   0   0   1   0   1   1   0    0    1    0    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1   0   1   1   0   1   1   1    1    0    1    0    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    0   1   0   1   0   1   1   1   1    0    0    1    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    1   0   1   1   0   1   1   0   0    0    0    0    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   0   0   1   0   1   0   0   1    0    1    1    0    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    0   1   0   1   0   0   0   1   1    0    0    0    0    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    0   1   1   0   0   1   1   0   0    1    0    1    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   0   1   1   0   1   0   1   1    0    0    1    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0   0   1   0   0   1   0   1    0    0    0    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    0   1   0   1   1   0   0   0   1    0    1    1    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0   0   0   1   0   0   1   1   1    1    1    0    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   0   1   0   0   1   0   1   1    0    0    1    1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    0   1   0   1   0   1   0   0   1    0    0    1    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   0   1   1   0   1   0   1   1    0    0    1    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0   1   1   1   1   0   0   0    1    1    0    0    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    1   0   0   1   1   1   1   1   1    1    0    0    1    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   0   0   0   1   1   0   1   1    1    1    0    1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   0   0   0   1   1   1   1   1   1    1    0    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   1   1   1   1   0   0   0   1    0    0    1    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   0   1   0   1   1   1   1   0    0    0    1    1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   0   1   1   1   1   1   0   1    0    1    1    1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1   1   0   1   0   0   1   1    0    0    1    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    1   1   0   1   0   0   1   0   0    1    1    1    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    0   1   1   0   1   0   0   0   1    0    0    0    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   1   1   1   1   0   1   1   1    1    1    1    0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    0   1   1   1   1   1   1   1   1    1    1    1    0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    1   0   1   1   1   0   1   0   0    1    0    1    1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   0   1   0   1   1   1   0   0    1    0    0    1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0   1   0   1   1   1   1   1    0    0    0    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    1   0   0   1   0   1   1   1   0    1    1    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0   0   1   0   0   1   1   1   0    0    1    1    0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   1   1   0   1   1   1   1   1    1    1    0    0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    1   1   1   1   1   0   0   1   1    0    0    0    0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   1   1   0   0   0   0   0   1    1    0    0    1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0   1   1   0   0   1   1   0    1    1    0    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    0   0   0   0   0   0   1   0   0    1    1    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   1   1   1   0   0   1   1   1    0    1    0    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   1   0   0   0   0   0   0   0   1    1    0    1    1    0    0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve haplotypes from QTL for a specific trait</span></span></span>
 <span class="r-in"><span><span class="fu">pullQtlHaplo</span><span class="op">(</span><span class="va">pop</span>, trait<span class="op">=</span><span class="st">"Trait1"</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_5 1_6 1_7 1_10 1_11 1_13 1_14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   0   0   0   1   1    1    1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   0   1   1   0   1    1    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   0   0   1   0   1    0    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1   0   1   0   1    1    0    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    0   1   0   0   1   1    0    0    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    1   0   1   0   1   1    0    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   0   0   0   1   0    0    1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    0   1   0   0   0   0    0    0    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    0   1   1   0   1   1    1    0    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   0   1   0   1   0    0    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0   0   0   0   1    0    0    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    0   1   0   1   0   0    0    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0   0   0   0   0   1    1    1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   0   1   0   1   0    0    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    0   1   0   0   1   0    0    0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   0   1   0   1   0    0    0    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0   1   1   1   0    1    1    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    1   0   0   1   1   1    1    0    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   0   0   1   1   0    1    1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   0   0   0   1   1   1    1    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   1   1   1   1   0   0   0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   0   1   0   1   1   1   1    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   0   1   1   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1   1   0   1   0   0   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    1   1   0   1   0   0   1   0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    0   1   1   0   1   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    0   1   1   1   1   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    1   0   1   1   1   0   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0   1   0   1   1   1   1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    1   0   0   1   0   1   1   1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0   0   1   0   0   1   1   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   1   1   0   1   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    1   1   1   1   1   0   0   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   1   1   0   0   0   0   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0   1   1   0   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    0   0   0   0   0   0   1   0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   1   1   1   0   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   1   0   0   0   0   0   0   0    1    0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve haplotypes from a SNP chip</span></span></span>
 <span class="r-in"><span><span class="fu">pullSnpHaplo</span><span class="op">(</span><span class="va">pop</span>, snpChip<span class="op">=</span><span class="st">"5SNPchip"</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1_4 1_8 1_9 1_12 1_15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    1   0   1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   1   0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   1   0    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1   1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    1   1   1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    1   0   0    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    1   0   1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    1   1   1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    0   0   0    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   1   1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0   1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    1   0   1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    1   1   1    0    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    0   1   1    1    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    1   0   1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    1   1   1    1    1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0   0    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    1   1   1    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   1   1    0    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   1   1   1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_9 1_10 1_11 1_12 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    1    0    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0    0    0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    1    0    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1    0    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    0    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    1    0    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    1    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    1    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    0    1    0    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    0    1    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1    0    0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    0    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0    0    1    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1    1    1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    1    0    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    1    1    0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    0    1    1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    0    1    1    1    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   1    0    1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   1    1    0    1    0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve haplotypes from a specific set of markers</span></span></span>
 <span class="r-in"><span><span class="fu">pullMarkerHaplo</span><span class="op">(</span><span class="va">pop</span>, markers<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1_1"</span>,<span class="st">"1_2"</span><span class="op">)</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1_1    0   1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1_2    0   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2_1    0   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2_2    1   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    0   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_1    1   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3_2    0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4_1    0   1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4_2    0   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5_1    1   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5_2    1   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6_1    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6_2    1   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7_1    0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    0   1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7_2    1   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_1    1   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8_2    0   1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9_1    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    1   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9_2    0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_1   0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10_2   1   0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve IBD haplotype data for all segregating loci</span></span></span>
 <span class="r-in"><span><span class="fu">pullIbdHaplo</span><span class="op">(</span><span class="va">pop</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
@@ -447,10 +447,33 @@ name (or index) for each row at each retained level.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9_2   18  18  18  18  18  18  18  18  18   18   18   18   18   18   18</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10_1  19  19  19  19  19  19  19  19  19   19   19   19   19   19   19</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10_2  20  20  20  20  20  20  20  20  20   20   20   20   20   20   20</span>
-<span class="r-in"><span><span class="va">pop2</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses<span class="op">=</span><span class="fl">3</span>, nProgeny<span class="op">=</span><span class="fl">4</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">pop2</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses<span class="op">=</span><span class="fl">3</span>, nProgeny<span class="op">=</span><span class="fl">4</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pullIbdHaplo</span><span class="op">(</span><span class="va">pop2</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop2' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_9 1_10 1_11 1_12 1_13 1_14 1_15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11_1   6   6   6   6   6   6   6   6   6    6    6    6    6    6    6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11_2  13  13  13  13  13  13  13  13  13   13   14   14   14   14   14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12_1   5   5   5   5   5   5   5   5   5    5    5    5    5    5    5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12_2  13  13  13  13  13  13  13  13  13   13   13   13   14   14   14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13_1   5   5   5   5   5   5   5   5   5    5    5    5    5    5    5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13_2  14  14  14  14  14  14  14  14  14   14   13   13   13   13   13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14_1   6   6   6   6   6   6   6   6   6    6    6    6    6    6    6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14_2  14  14  14  13  13  13  13  13  14   14   13   13   13   13   13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15_1   7   7   7   7   7   7   8   8   8    7    7    7    7    7    7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15_2  10  10  10  10  10  10  10  10  10   10   10   10   10   10   10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16_1   7   7   7   7   7   7   7   7   8    8    8    8    8    8    8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16_2   9   9   9   9  10  10  10  10  10   10   10   10   10   10   10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17_1   7   7   7   7   8   8   8   8   8    8    8    8    8    8    8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17_2   9   9  10  10  10  10  10  10  10   10   10   10   10   10   10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18_1   7   7   7   7   7   7   7   8   8    8    8    8    8    8    8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18_2  10  10  10  10  10  10  10  10  10   10   10    9    9    9    9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19_1  10  10  10  10  10  10   9   9   9    9    9    9    9    9    9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19_2  20  20  20  19  19  19  19  19  20   20   20   20   20   20   20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20_1  10  10  10  10  10  10  10  10  10    9    9    9    9    9    9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20_2  19  19  19  20  20  20  20  20  20   20   20   20   20   20   20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21_1   9   9   9   9   9   9   9   9   9    9    9    9    9    9    9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21_2  20  19  19  19  19  19  19  19  20   20   20   19   19   19   19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22_1   9   9   9   9   9   9   9   9   9    9    9    9    9    9    9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22_2  20  20  20  20  20  20  20  20  20   20   20   20   19   19   20</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Create a nested MultiPop</span></span></span>
 <span class="r-in"><span><span class="va">mp1</span> <span class="op">=</span> <span class="fu"><a href="splitPop.html">splitPop</a></span><span class="op">(</span></span></span>
@@ -460,15 +483,166 @@ name (or index) for each row at each retained level.</p>
 <span class="r-in"><span>    <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">x</span><span class="op">@</span><span class="va">mother</span>, <span class="va">x</span><span class="op">@</span><span class="va">father</span>, sep<span class="op">=</span><span class="st">"_"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop2' not found</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Retrieve QTL haplotypes at different simplification levels</span></span></span>
-<span class="r-in"><span><span class="fu">pullQtlHaplo</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
-<span class="r-in"><span><span class="fu">pullQtlHaplo</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">TRUE</span>, level<span class="op">=</span><span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
-<span class="r-in"><span><span class="fu">pullQtlHaplo</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">TRUE</span>, level<span class="op">=</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="fu">pullQtlHaplo</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">FALSE</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`3_7`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11_1   0   1   1   0   1   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11_2   0   0   1   0   0   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13_1   1   1   0   1   0   0   1   0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13_2   1   1   1   0   1   1   1   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`4_5`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17_1   0   1   1   1   1   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`5_10`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19_1   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19_2   1   0   0   1   0   0   1   1    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21_1   1   0   1   1   1   0   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21_2   1   1   1   1   0   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`3_7`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12_1   1   1   0   1   0   0   1   0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12_2   0   0   1   0   0   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14_1   0   1   1   0   1   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14_2   1   1   1   0   0   1   1   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`4_5`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16_2   1   0   1   1   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`5_10`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20_1   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20_2   0   1   1   0   0   0   0   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22_1   1   0   1   1   1   0   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22_2   1   0   0   0   0   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="fu">pullQtlHaplo</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">TRUE</span>, level<span class="op">=</span><span class="fl">2</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11_1   0   1   1   0   1   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11_2   0   0   1   0   0   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13_1   1   1   0   1   0   0   1   0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13_2   1   1   1   0   1   1   1   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17_1   0   1   1   1   1   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19_1   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19_2   1   0   0   1   0   0   1   1    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21_1   1   0   1   1   1   0   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21_2   1   1   1   1   0   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7     4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8     4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9    5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12_1   1   1   0   1   0   0   1   0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12_2   0   0   1   0   0   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14_1   0   1   1   0   1   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14_2   1   1   1   0   0   1   1   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16_2   1   0   1   1   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20_1   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20_2   0   1   1   0   0   0   0   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22_1   1   0   1   1   1   0   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22_2   1   0   0   0   0   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7     4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8     4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9    5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="fu">pullQtlHaplo</span><span class="op">(</span><span class="va">mp1</span>, simplify<span class="op">=</span><span class="cn">TRUE</span>, level<span class="op">=</span><span class="fl">1</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_13 1_14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11_1   0   1   1   0   1   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11_2   0   0   1   0   0   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13_1   1   1   0   1   0   0   1   0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13_2   1   1   1   0   1   1   1   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17_1   0   1   1   1   1   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19_1   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19_2   1   0   0   1   0   0   1   1    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21_1   1   0   1   1   1   0   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21_2   1   1   1   1   0   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12_1   1   1   0   1   0   0   1   0    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12_2   0   0   1   0   0   1   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14_1   0   1   1   0   1   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14_2   1   1   1   0   0   1   1   1    0    1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16_2   1   0   1   1   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18_1   0   1   1   1   1   0   1   1    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18_2   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20_1   1   0   1   0   1   1   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20_2   0   1   1   0   0   0   0   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22_1   1   0   1   1   1   0   1   0    1    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22_2   1   0   0   0   0   0   0   0    0    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    level1 level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       A    3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       A    3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       A    3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       A    3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       A    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       A    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7       A    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8       A    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9       A   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10      A   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11      A   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12      A   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13      B    3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14      B    3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15      B    3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16      B    3_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17      B    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18      B    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19      B    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20      B    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21      B   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22      B   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23      B   5_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24      B   5_10</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

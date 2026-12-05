@@ -225,5 +225,5 @@ pop2 = selectCross(pop, nInd=4, nCrosses=8, simParam=SP)
 #fixation measured at the QTL, and make 8 crosses
 pop3 = selectCross(pop, nInd=4, nCrosses=8, restrInbr=TRUE,
                    inbrTarget=0.5, useQtl=TRUE, simParam=SP)
-#> selectOC: kappa = 0, F = 0.09375 (target 0.5285, current 0.057)
+#> selectOC: kappa = 0, F = 0.1312 (target 0.5155, current 0.031)
 ```

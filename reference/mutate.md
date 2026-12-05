@@ -92,8 +92,7 @@ SP$addTraitA(10)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
-hapBefore = pullSegSiteHaplo(pop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+hapBefore = pullSegSiteHaplo(pop, simParam=SP)
 
 #Introduce mutations
 mutate(pop, mutRate = 0.1, returnPos=TRUE, simParam=SP)
@@ -107,14 +106,16 @@ mutate(pop, mutRate = 0.1, returnPos=TRUE, simParam=SP)
 #> 
 #> [[2]]
 #>   individual chromosome haplotype site
-#> 1          1          1         2    3
-#> 2          1          1         2    2
-#> 3          2          1         1    5
-#> 4          2          1         2    1
+#> 1          1          1         1   10
+#> 2          2          1         1   10
+#> 3          2          1         2    8
 #> 
 pop = mutate(pop, mutRate = 0.1, simParam=SP)
-hapAfter = pullSegSiteHaplo(pop)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+hapAfter = pullSegSiteHaplo(pop, simParam=SP)
 hapAfter - hapBefore
-#> Error: object 'hapAfter' not found
+#>     1_1 1_2 1_3 1_4 1_5 1_6 1_7 1_8 1_9 1_10
+#> 1_1   0  -1   0   0   0   0   0   0   0    0
+#> 1_2   0   0   1   0   0   0   0  -1   1    0
+#> 2_1   0   0   1   0   0   0   0   0   0    0
+#> 2_2   0   0   0   0   0   0   1   0   1    0
 ```

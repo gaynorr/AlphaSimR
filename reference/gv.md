@@ -107,20 +107,19 @@ SP$setVarE(h2=0.5)
 # Create population
 pop = newPop(founderPop, simParam=SP)
 gv(pop)
-#>           Trait1
-#>  [1,] -0.3781315
-#>  [2,] -1.3255245
-#>  [3,] -1.6156470
-#>  [4,] -0.3380949
-#>  [5,]  1.4730076
-#>  [6,]  0.3566428
-#>  [7,]  0.2865692
-#>  [8,]  0.1661892
-#>  [9,] -0.3183371
-#> [10,]  1.6933261
+#>             Trait1
+#>  [1,]  0.822423089
+#>  [2,]  0.981456389
+#>  [3,] -1.597212583
+#>  [4,]  0.715779589
+#>  [5,] -1.421291345
+#>  [6,] -0.002500034
+#>  [7,] -0.125673940
+#>  [8,]  0.918428766
+#>  [9,]  0.944041476
+#> [10,] -1.235451407
 
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 
 # Create a nested MultiPop
 mp1 = splitPop(
@@ -130,13 +129,104 @@ mp1 = splitPop(
     function(x) paste(x@mother, x@father, sep = "_")
   )
 )
-#> Error: object 'pop2' not found
 
 # Extract genetic values at different simplification levels
 gv(mp1, simplify = FALSE)
-#> Error: object 'mp1' not found
+#> $A
+#> $A$`1_3`
+#>          Trait1
+#> [1,] -0.3705552
+#> [2,] -0.7471100
+#> 
+#> $A$`3_8`
+#>           Trait1
+#> [1,]  0.02394103
+#> [2,] -0.39250855
+#> 
+#> $A$`8_9`
+#>          Trait1
+#> [1,]  0.7098663
+#> [2,] -0.5499681
+#> 
+#> 
+#> $B
+#> $B$`1_3`
+#>           Trait1
+#> [1,] -0.02767953
+#> [2,] -0.37055521
+#> 
+#> $B$`3_8`
+#>          Trait1
+#> [1,]  0.1057411
+#> [2,] -1.2453882
+#> 
+#> $B$`8_9`
+#>         Trait1
+#> [1,] 0.7098663
+#> [2,] 1.4628203
+#> 
+#> 
 gv(mp1, simplify = TRUE, level = 2)
-#> Error: object 'mp1' not found
+#> $A
+#>           Trait1
+#> [1,] -0.37055521
+#> [2,] -0.74710997
+#> [3,]  0.02394103
+#> [4,] -0.39250855
+#> [5,]  0.70986626
+#> [6,] -0.54996809
+#> attr(,"source")
+#>   level2
+#> 1    1_3
+#> 2    1_3
+#> 3    3_8
+#> 4    3_8
+#> 5    8_9
+#> 6    8_9
+#> 
+#> $B
+#>           Trait1
+#> [1,] -0.02767953
+#> [2,] -0.37055521
+#> [3,]  0.10574106
+#> [4,] -1.24538823
+#> [5,]  0.70986626
+#> [6,]  1.46282028
+#> attr(,"source")
+#>   level2
+#> 1    1_3
+#> 2    1_3
+#> 3    3_8
+#> 4    3_8
+#> 5    8_9
+#> 6    8_9
+#> 
 gv(mp1, simplify = TRUE, level = 1)
-#> Error: object 'mp1' not found
+#>            Trait1
+#>  [1,] -0.37055521
+#>  [2,] -0.74710997
+#>  [3,]  0.02394103
+#>  [4,] -0.39250855
+#>  [5,]  0.70986626
+#>  [6,] -0.54996809
+#>  [7,] -0.02767953
+#>  [8,] -0.37055521
+#>  [9,]  0.10574106
+#> [10,] -1.24538823
+#> [11,]  0.70986626
+#> [12,]  1.46282028
+#> attr(,"source")
+#>    level1 level2
+#> 1       A    1_3
+#> 2       A    1_3
+#> 3       A    3_8
+#> 4       A    3_8
+#> 5       A    8_9
+#> 6       A    8_9
+#> 7       B    1_3
+#> 8       B    1_3
+#> 9       B    3_8
+#> 10      B    3_8
+#> 11      B    8_9
+#> 12      B    8_9
 ```

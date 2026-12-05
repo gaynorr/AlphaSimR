@@ -21,7 +21,7 @@ requested nesting level."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -150,20 +150,19 @@ index) of the source population for each row at each retained nesting level.</p>
 <span class="r-in"><span><span class="co"># Create population</span></span></span>
 <span class="r-in"><span><span class="va">pop</span> <span class="op">=</span> <span class="fu"><a href="newPop.html">newPop</a></span><span class="op">(</span><span class="va">founderPop</span>, simParam<span class="op">=</span><span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">pheno</span><span class="op">(</span><span class="va">pop</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           Trait1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,] -0.2006074</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]  0.7678299</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,]  1.2659374</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]  2.2917330</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]  1.8804274</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]  1.3374020</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,] -1.2947595</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,] -1.6347132</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,] -1.0426503</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [10,] -1.1131532</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,]  0.94405306</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]  2.47925123</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,] -2.47586922</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,] -1.05133659</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,] -0.06529961</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,] -1.38656517</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,] -1.82489576</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]  1.69954463</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,] -1.01607659</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]  2.56424583</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">pop2</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses <span class="op">=</span> <span class="fl">3</span>, nProgeny <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getSimParam(simParam):</span> simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()</span>
+<span class="r-in"><span><span class="va">pop2</span> <span class="op">=</span> <span class="fu"><a href="randCross.html">randCross</a></span><span class="op">(</span><span class="va">pop</span>, nCrosses <span class="op">=</span> <span class="fl">3</span>, nProgeny <span class="op">=</span> <span class="fl">4</span>, simParam <span class="op">=</span> <span class="va">SP</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Create a nested MultiPop</span></span></span>
 <span class="r-in"><span><span class="va">mp1</span> <span class="op">=</span> <span class="fu"><a href="splitPop.html">splitPop</a></span><span class="op">(</span></span></span>
@@ -173,15 +172,106 @@ index) of the source population for each row at each retained nesting level.</p>
 <span class="r-in"><span>    <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">x</span><span class="op">@</span><span class="va">mother</span>, <span class="va">x</span><span class="op">@</span><span class="va">father</span>, sep <span class="op">=</span> <span class="st">"_"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'pop2' not found</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Extract phenotype values at different simplification levels</span></span></span>
 <span class="r-in"><span><span class="fu">pheno</span><span class="op">(</span><span class="va">mp1</span>, simplify <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'mp1' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`4_5`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -2.1835986</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.6092334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`6_7`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.2441269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  1.4713122</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A$`9_10`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.678146</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 1.293822</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`4_5`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.5791543</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.1060676</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`6_7`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.3150355</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.9234779</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B$`9_10`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -1.1517072</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] -0.5898717</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu">pheno</span><span class="op">(</span><span class="va">mp1</span>, simplify <span class="op">=</span> <span class="cn">TRUE</span>, level <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'mp1' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -2.1835986</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.6092334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.2441269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  1.4713122</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,]  0.6781460</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,]  1.2938220</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    6_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    6_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   9_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   9_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.5791543</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.1060676</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.3150355</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.9234779</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5,] -1.1517072</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [6,] -0.5898717</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    6_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    6_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   9_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   9_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu">pheno</span><span class="op">(</span><span class="va">mp1</span>, simplify <span class="op">=</span> <span class="cn">TRUE</span>, level <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'mp1' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           Trait1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1,] -2.1835986</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [2,]  0.6092334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [3,] -0.2441269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4,]  1.4713122</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [5,]  0.6781460</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [6,]  1.2938220</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7,] -0.5791543</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [8,]  0.1060676</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9,] -0.3150355</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10,]  0.9234779</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [11,] -1.1517072</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [12,] -0.5898717</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"source")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    level1 level2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       A    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       A    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       A    6_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       A    6_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       A   9_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       A   9_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7       B    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8       B    4_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9       B    6_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10      B    6_7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11      B   9_10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12      B   9_10</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

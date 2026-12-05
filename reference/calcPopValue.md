@@ -89,8 +89,7 @@ SP$setVarE(h2 = c(0.6, 0.4))
 
 # Create population
 pop = newPop(founderPop, simParam=SP)
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
-#> Error in getSimParam(simParam): simParam was not supplied and there is no SimParam called SP in the global environment. Supply simParam or create SP with SimParam$new()
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 
 # Create a nested MultiPop
 mp1 = splitPop(
@@ -100,16 +99,88 @@ mp1 = splitPop(
     function(x) paste(x@mother, x@father, sep = "_")
   )
 )
-#> Error: object 'pop2' not found
 
 # Calculate phenotypes at different levels
 calcPopValue(mp1, FUN = pheno, simplify = TRUE, level = 2)
-#> Error: object 'mp1' not found
+#> $A
+#>          Trait1      Trait2
+#> [1,]  2.7223857 -1.27591149
+#> [2,] -1.2340820 -1.85896793
+#> [3,] -1.1654406  2.14774632
+#> [4,] -1.6002364  1.51944827
+#> [5,] -0.8128285 -0.03816014
+#> [6,] -2.1458677 -0.69831081
+#> attr(,"source")
+#>   level2
+#> 1    1_3
+#> 2    1_3
+#> 3    1_4
+#> 4    1_4
+#> 5    1_6
+#> 6    1_6
+#> 
+#> $B
+#>          Trait1     Trait2
+#> [1,]  2.5584859 -2.8219503
+#> [2,] -1.0199391 -0.7074977
+#> [3,]  0.5483007 -0.4676571
+#> [4,]  1.1387113 -1.1544390
+#> [5,]  0.8769518  0.2323738
+#> [6,] -1.6970434 -1.8120512
+#> attr(,"source")
+#>   level2
+#> 1    1_3
+#> 2    1_3
+#> 3    1_4
+#> 4    1_4
+#> 5    1_6
+#> 6    1_6
+#> 
 calcPopValue(mp1, FUN = pheno, simplify = TRUE, level = 1)
-#> Error: object 'mp1' not found
+#>           Trait1      Trait2
+#>  [1,]  2.7223857 -1.27591149
+#>  [2,] -1.2340820 -1.85896793
+#>  [3,] -1.1654406  2.14774632
+#>  [4,] -1.6002364  1.51944827
+#>  [5,] -0.8128285 -0.03816014
+#>  [6,] -2.1458677 -0.69831081
+#>  [7,]  2.5584859 -2.82195028
+#>  [8,] -1.0199391 -0.70749766
+#>  [9,]  0.5483007 -0.46765714
+#> [10,]  1.1387113 -1.15443903
+#> [11,]  0.8769518  0.23237377
+#> [12,] -1.6970434 -1.81205122
+#> attr(,"source")
+#>    level1 level2
+#> 1       A    1_3
+#> 2       A    1_3
+#> 3       A    1_4
+#> 4       A    1_4
+#> 5       A    1_6
+#> 6       A    1_6
+#> 7       B    1_3
+#> 8       B    1_3
+#> 9       B    1_4
+#> 10      B    1_4
+#> 11      B    1_6
+#> 12      B    1_6
 
 # Custom function returning a summary matrix
 calcPopValue(mp1, FUN = function(x) colMeans(pheno(x)),
              simplify = TRUE, level = 1)
-#> Error: object 'mp1' not found
+#>          Trait1     Trait2
+#> [1,]  0.7441519 -1.5674397
+#> [2,] -1.3828385  1.8335973
+#> [3,] -1.4793481 -0.3682355
+#> [4,]  0.7692734 -1.7647240
+#> [5,]  0.8435060 -0.8110481
+#> [6,] -0.4100458 -0.7898387
+#> attr(,"source")
+#>   level1 level2
+#> 1      A    1_3
+#> 2      A    1_4
+#> 3      A    1_6
+#> 4      B    1_3
+#> 5      B    1_4
+#> 6      B    1_6
 ```
