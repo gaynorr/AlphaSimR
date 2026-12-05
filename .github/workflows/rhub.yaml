@@ -77,12 +77,14 @@ jobs:
       # The R-hub machines have no LaTeX, which the traits vignette needs for
       # its PDF, so the package is built and checked without vignettes. The
       # tests and examples, which are what the sanitizers are for, still run.
-      # CHECK_ARGS keeps the arguments the container sets.
+      # CHECK_ARGS keeps the arguments the container sets. When it sets none,
+      # no space goes before the new argument, because run-check splits on
+      # spaces and a leading one would pass R CMD check an empty argument.
       - name: Skip vignettes
         shell: bash
         run: |
           echo "BUILD_ARGS=--no-build-vignettes" >> "$GITHUB_ENV"
-          echo "CHECK_ARGS=${CHECK_ARGS} --ignore-vignettes" >> "$GITHUB_ENV"
+          echo "CHECK_ARGS=${CHECK_ARGS:+$CHECK_ARGS }--ignore-vignettes" >> "$GITHUB_ENV"
       - uses: r-hub/actions/run-check@v1
         with:
           token: ${{ secrets.RHUB_TOKEN }}
@@ -117,7 +119,7 @@ jobs:
         shell: bash
         run: |
           echo "BUILD_ARGS=--no-build-vignettes" >> "$GITHUB_ENV"
-          echo "CHECK_ARGS=${CHECK_ARGS} --ignore-vignettes" >> "$GITHUB_ENV"
+          echo "CHECK_ARGS=${CHECK_ARGS:+$CHECK_ARGS }--ignore-vignettes" >> "$GITHUB_ENV"
       - uses: r-hub/actions/run-check@v1
         with:
           job-config: ${{ matrix.config.job-config }}
