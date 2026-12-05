@@ -307,6 +307,20 @@ map first; otherwise the genetic map comes out wrong without any error.
   occasionally. `skip_if(getNumThreads() < 2)` or `skip_if_not` guards
   anything that compares thread counts.
 - Internal functions are tested through `AlphaSimR:::`.
+- Never pass a negative number or `NA` to a C++ argument declared with an
+  unsigned type, such as `arma::uvec`, `arma::uword` or `unsigned int`,
+  not even to test that the C++ code refuses it. Rcpp converts the value
+  before the function runs, and converting a negative number or `NA` to an
+  unsigned type is undefined behavior. On an ordinary build the value wraps
+  around to a huge number, the range check rejects it, and the test
+  passes, but CRAN's sanitizer checks report it, and CRAN asks for that to
+  be fixed. Test the lower bound with zero instead. If the C++ code has to
+  refuse negative values itself, the argument must have a signed type,
+  such as `int` or `arma::Col<int>`. The R functions users call should
+  reject such values before calling the C++ code. The sanitizer reports
+  each source location only once per run, and all of these conversions
+  happen on the same line of Rcpp, so a sanitizer log shows only the first
+  such call. Removing it reveals the next one.
 - The package reads no `options()`. Settings that only tests change, such
   as the exact traces and tolerances of the conjugate gradient REML, are
   arguments of internal functions, `fastRemlControl` and `fastDeflation`,
@@ -358,10 +372,23 @@ behavior. This supplements the existing tests and R CMD check.
 ## Finishing a change
 
 Add an entry to `NEWS.md` under its top heading for anything a user would
-notice. Do not edit `Version` or `Date` in `DESCRIPTION`; the maintainer
-sets those. `Version` in `DESCRIPTION` and the top heading of `NEWS.md` are
-kept in step for releases and may drift apart on the development branch, so
-a difference between those two is not a bug to fix.
+notice.
+
+**Bump the development version once per branch.** A development version
+is the last release with a fourth component counting up from 9001: after
+release 3.0.1 come 3.0.1.9001, 3.0.1.9002 and so on. A branch bound for
+`devel` sets `Version` in `DESCRIPTION` to the next one, `Date` to the
+day of the bump, and the top heading of `NEWS.md` to the same number, as
+in `# AlphaSimR 3.0.1.9002`. If that heading still names the last
+release, start a new section above it for the development version rather
+than adding to the release's. Bump once, when the branch is ready for its
+pull request; later commits on the same branch do not bump again. Two
+branches cut from the same `devel` pick the same number, so just before
+opening the pull request, and again before it merges if `devel` has
+moved, check the version on `devel` and set the branch's to the one after
+it, with that day's date. Never set a release number such as 3.0.2 or
+3.1.0: the maintainer chooses those, and the bump after a release starts
+again at 9001.
 
 The top section of `NEWS.md` describes the development version against the
 last release, which is `master`, not against earlier states of `devel`.

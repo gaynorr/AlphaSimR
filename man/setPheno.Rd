@@ -112,6 +112,6 @@ SP$addTraitA(10)
 pop = newPop(founderPop, simParam=SP)
 
 #Add phenotype with error variance of 1
-pop = setPheno(pop, varE=1)
+pop = setPheno(pop, varE=1, simParam=SP)
 
 }

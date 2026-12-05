@@ -55,8 +55,8 @@ SP$setVarE(h2=0.5)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
-pop2 = randCross(pop, nCrosses=10, nProgeny=2)
-parentAverage(pop2, parents = pop)
-parentAverage(pop2, mothers = pop, fathers = pop)
+pop2 = randCross(pop, nCrosses=10, nProgeny=2, simParam=SP)
+parentAverage(pop2, parents = pop, simParam = SP)
+parentAverage(pop2, mothers = pop, fathers = pop, simParam = SP)
 
 }

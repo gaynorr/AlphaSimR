@@ -1,3 +1,18 @@
+# AlphaSimR 3.0.2
+
+## Changes to results from a seed
+
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different estimates of the variance components, and so of the marker effects, when they estimate the components, because the simulated records of each REML iteration are solved to a looser tolerance and its step to one that follows the size of the step. The estimates move by less than 0.05 percent, well within their Monte Carlo error.
+
+## Performance
+
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` estimate the variance components about 20 percent faster.
+
+## Bug fixes
+
+* Fixed help page examples that relied on finding `SP` without passing it as `simParam`, and so failed when run outside the global environment, as on the package website.
+* Removed tests that passed negative or missing values to unsigned arguments of the C++ code, which the undefined behavior sanitizer reports.
+
 # AlphaSimR 3.0.1
 
 * Fixed the help pages of the `SimParam` methods, which the development version of R reports for documenting arguments without a usage section.

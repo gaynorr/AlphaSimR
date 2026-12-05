@@ -76,7 +76,7 @@ SP$setVarE(h2=trtH2)
 
 # Create population
 pop = newPop(founderPop, simParam=SP)
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 
 # Individual performance based EBV
 pop2@ebv = trtH2 * (pheno(pop2) - meanP(pop2))

@@ -196,7 +196,7 @@ pullMarkerHaplo(pop, markers=c("1_1","1_2"), simParam=SP)
 
 # Retrieve IBD haplotype data for all segregating loci
 pullIbdHaplo(pop, simParam=SP)
-pop2 = randCross(pop, nCrosses=3, nProgeny=4)
+pop2 = randCross(pop, nCrosses=3, nProgeny=4, simParam=SP)
 pullIbdHaplo(pop2, simParam=SP)
 
 # Create a nested MultiPop
@@ -209,9 +209,9 @@ mp1 = splitPop(
 )
 
 # Retrieve QTL haplotypes at different simplification levels
-pullQtlHaplo(mp1, simplify=FALSE)
-pullQtlHaplo(mp1, simplify=TRUE, level=2)
-pullQtlHaplo(mp1, simplify=TRUE, level=1)
+pullQtlHaplo(mp1, simplify=FALSE, simParam=SP)
+pullQtlHaplo(mp1, simplify=TRUE, level=2, simParam=SP)
+pullQtlHaplo(mp1, simplify=TRUE, level=1, simParam=SP)
 }
 \seealso{
 \code{\link{pullGeno}}, \code{\link{pullAf}}

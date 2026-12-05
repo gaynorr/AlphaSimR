@@ -161,7 +161,7 @@ calcPheno = function(pop, varE, reps, p, traits, simParam=NULL){
 #' pop = newPop(founderPop, simParam=SP)
 #'
 #' #Add phenotype with error variance of 1
-#' pop = setPheno(pop, varE=1)
+#' pop = setPheno(pop, varE=1, simParam=SP)
 #'
 #' @export
 setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
@@ -382,8 +382,8 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
 #' trtVarELog = c(1, 1)
 #' trtVarPLog = trtVarGLog + trtVarELog
 #' SP$setVarE(varE = trtVarELog)
-#' pop = newPop(founderPop)
-#' popLarge = randCross(pop, nCrosses = 1000)
+#' pop = newPop(founderPop, simParam = SP)
+#' popLarge = randCross(pop, nCrosses = 1000, simParam = SP)
 #' 
 #' meanVarFun = function(x) list(mean = mean(x), var = var(x))
 #' 
@@ -438,7 +438,7 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
 #'   pop@pheno[, 1] = asLogNormal(pheno(pop)[, 1])
 #'   return(pop)
 #' }
-#' pop = newPop(founderPop)
+#' pop = newPop(founderPop, simParam = SP)
 #' pheno(pop)
 #' 
 #' #Apply and store the transformation automatically via SimParam$finalizePheno()
@@ -447,7 +447,7 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
 #'   pheno[, 1] = asLogNormal(pheno[, 1])
 #'   return(pheno)
 #' }
-#' pop = newPop(founderPop)
+#' pop = newPop(founderPop, simParam = SP)
 #' pheno(pop)
 #' @export
 asLogNormal <- function(x, meanLogShift = NULL) {
@@ -541,7 +541,7 @@ asLogNormal <- function(x, meanLogShift = NULL) {
 #' trtVarE = c(1, 1)
 #' trtVarP = trtVarG + trtVarE
 #' SP$setVarE(varE = trtVarE)
-#' pop = newPop(founderPop)
+#' pop = newPop(founderPop, simParam = SP)
 #' pheno(pop)
 #'
 #' #Convert a single input trait
@@ -590,7 +590,7 @@ asLogNormal <- function(x, meanLogShift = NULL) {
 #'   pop@pheno[, 1] = asCategorical(pheno(pop)[, 1])
 #'   return(pop)
 #' }
-#' pop = newPop(founderPop)
+#' pop = newPop(founderPop, simParam = SP)
 #' pheno(pop)
 #' 
 #' #Apply and store the transformation automatically via SimParam$finalizePheno()
@@ -599,7 +599,7 @@ asLogNormal <- function(x, meanLogShift = NULL) {
 #'   pheno[, 1] = asCategorical(pheno[, 1])
 #'   return(pheno)
 #' }
-#' pop = newPop(founderPop)
+#' pop = newPop(founderPop, simParam = SP)
 #' pheno(pop)
 #' @export
 asCategorical = function(x, p = NULL, mean = 0, var = 1,
@@ -717,8 +717,8 @@ asCategorical = function(x, p = NULL, mean = 0, var = 1,
 #' trtVarELog = c(1, 1)
 #' trtVarPLog = trtVarGLog + trtVarELog
 #' SP$setVarE(varE = trtVarELog)
-#' pop = newPop(founderPop)
-#' popLarge = randCross(pop, nCrosses = 1000)
+#' pop = newPop(founderPop, simParam = SP)
+#' popLarge = randCross(pop, nCrosses = 1000, simParam = SP)
 #' pheno(pop)
 #'
 #' meanVarFun = function(x) list(mean = mean(x), var = var(x))
@@ -782,7 +782,7 @@ asCategorical = function(x, p = NULL, mean = 0, var = 1,
 #'   pop@pheno[, 1] = asPoisson(pheno(pop)[, 1])
 #'   return(pop)
 #' }
-#' pop = newPop(founderPop)
+#' pop = newPop(founderPop, simParam = SP)
 #' pheno(pop)
 #' 
 #' #Apply and store the transformation automatically via SimParam$finalizePheno()
@@ -791,7 +791,7 @@ asCategorical = function(x, p = NULL, mean = 0, var = 1,
 #'   pheno[, 1] = asPoisson(pheno[, 1])
 #'   return(pheno)
 #' }
-#' pop = newPop(founderPop)
+#' pop = newPop(founderPop, simParam = SP)
 #' pheno(pop)
 #' @export
 asPoisson <- function(x, meanLogShift = NULL) {
