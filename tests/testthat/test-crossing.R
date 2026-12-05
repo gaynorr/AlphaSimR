@@ -580,7 +580,6 @@ test_that("REFUSE invalid parents in the C++ crossing code",{
   }
   expect_error(doCross(c(1L,0L), c(1L,2L)), regexp = "Invalid parent index")
   expect_error(doCross(c(1L,2L), c(1L,5L)), regexp = "Invalid parent index")
-  expect_error(doCross(c(1L,-1L), c(1L,2L)), regexp = "Invalid parent index")
   expect_error(doCross(c(1L,2L), 1L), regexp = "same length")
 })
 

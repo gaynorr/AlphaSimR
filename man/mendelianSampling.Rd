@@ -55,8 +55,8 @@ SP$setVarE(h2=0.5)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)
-pop2 = randCross(pop, nCrosses=10, nProgeny=2)
-mendelianSampling(pop2, parents = pop)
-mendelianSampling(pop2, mothers = pop, fathers = pop)
+pop2 = randCross(pop, nCrosses=10, nProgeny=2, simParam=SP)
+mendelianSampling(pop2, parents = pop, simParam = SP)
+mendelianSampling(pop2, mothers = pop, fathers = pop, simParam = SP)
 
 }

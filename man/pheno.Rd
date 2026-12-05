@@ -69,7 +69,7 @@ SP$setVarE(h2=0.5)
 pop = newPop(founderPop, simParam=SP)
 pheno(pop)
 
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 
 # Create a nested MultiPop
 mp1 = splitPop(

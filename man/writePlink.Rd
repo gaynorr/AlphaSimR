@@ -67,10 +67,10 @@ SP$addSnpChip(nSnpPerChr=5)
 SP$setVarE(h2=0.5)
 
 #Create population
-pop = newPop(rawPop = founderPop)
+pop = newPop(rawPop = founderPop, simParam = SP)
 
 # Write out PLINK files, here to a temporary directory
 baseName = file.path(tempdir(), "test")
-writePlink(pop, baseName=baseName)
+writePlink(pop, baseName=baseName, simParam=SP)
 \dontshow{unlink(Sys.glob(paste0(baseName, ".*")))}
 }

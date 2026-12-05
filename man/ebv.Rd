@@ -80,7 +80,7 @@ pop@ebv = trtH2 * (pheno(pop) - meanP(pop))
 ebv(pop)
 
 # Create a nested MultiPop
-pop2 = randCross(pop, nCrosses = 3, nProgeny = 4)
+pop2 = randCross(pop, nCrosses = 3, nProgeny = 4, simParam = SP)
 pop2@ebv = trtH2 * (pheno(pop2) - meanP(pop2))
 mp1 = splitPop(
   pop2,

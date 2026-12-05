@@ -307,6 +307,20 @@ map first; otherwise the genetic map comes out wrong without any error.
   occasionally. `skip_if(getNumThreads() < 2)` or `skip_if_not` guards
   anything that compares thread counts.
 - Internal functions are tested through `AlphaSimR:::`.
+- Never pass a negative number or `NA` to a C++ argument declared with an
+  unsigned type, such as `arma::uvec`, `arma::uword` or `unsigned int`,
+  not even to test that the C++ code refuses it. Rcpp converts the value
+  before the function runs, and converting a negative number or `NA` to an
+  unsigned type is undefined behavior. On an ordinary build the value wraps
+  around to a huge number, the range check rejects it, and the test
+  passes, but CRAN's sanitizer checks report it, and CRAN asks for that to
+  be fixed. Test the lower bound with zero instead. If the C++ code has to
+  refuse negative values itself, the argument must have a signed type,
+  such as `int` or `arma::Col<int>`. The R functions users call should
+  reject such values before calling the C++ code. The sanitizer reports
+  each source location only once per run, and all of these conversions
+  happen on the same line of Rcpp, so a sanitizer log shows only the first
+  such call. Removing it reveals the next one.
 - The package reads no `options()`. Settings that only tests change, such
   as the exact traces and tolerances of the conjugate gradient REML, are
   arguments of internal functions, `fastRemlControl` and `fastDeflation`,
