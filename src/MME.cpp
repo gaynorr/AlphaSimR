@@ -345,6 +345,45 @@ arma::mat makeX(arma::uvec& x){
   return X;
 }
 
+// The intercept of each trait's fit, from fixed effects whose first columns
+// are the design of makeX for the levels x. With every trait on every record
+// it is the first fixed effect, the mean of the levels. A trait that is not
+// recorded in some of the levels says nothing about them, and its fit drops a
+// contrast, so that its first fixed effect is no longer a mean of anything.
+// Its intercept is then the mean over the levels it is recorded in.
+arma::rowvec fittedIntercept(const arma::mat& beta, const arma::uvec& x,
+                             const arma::mat& Y){
+  arma::rowvec mu = beta.row(0);
+  if(Y.is_finite()){
+    return mu;
+  }
+  const arma::uword nLevels = x.max();
+  for(arma::uword j=0; j<Y.n_cols; ++j){
+    std::vector<bool> seen(nLevels, false);
+    for(arma::uword i=0; i<Y.n_rows; ++i){
+      if(std::isfinite(Y(i,j))){
+        seen[x(i)-1] = true;
+      }
+    }
+    double total = 0.0, count = 0.0, last = 0.0;
+    for(arma::uword l=0; l+1<nLevels; ++l){
+      if(seen[l]){
+        total += beta(1+l,j);
+        count += 1.0;
+      }
+      last -= beta(1+l,j);
+    }
+    if(seen[nLevels-1]){
+      total += last;
+      count += 1.0;
+    }
+    if( (count>0.0) && (count<double(nLevels)) ){
+      mu(j) += total/count;
+    }
+  }
+  return mu;
+}
+
 // Produces a genotype design matrix
 // z is an indicator vector matching y to individuals in G
 // nGeno is the number of genotypes in the G matrix
@@ -1358,6 +1397,8 @@ Rcpp::List callRRBLUP_D(arma::mat y, arma::uvec x,
   M.reset();
   Rcpp::List ans = fitRRBLUPMK(y, X, Mlist, maxIter, theta, VuStart,
                                VeStart);
+  arma::mat beta = ans["beta"];
+  arma::rowvec mu = fittedIntercept(beta, x, y);
 
   // Clear memory
   y.reset();
@@ -1367,7 +1408,6 @@ Rcpp::List callRRBLUP_D(arma::mat y, arma::uvec x,
   // Solve for average effect, trait by trait. The frequencies above are the
   // same for every trait, and a multiple trait fit has one column of fixed
   // effects and of marker effects per trait.
-  arma::mat beta = ans["beta"];
   arma::field<arma::mat> u = ans["u"];
   arma::mat alpha, d;
   domAverageEffects(freqMat, fixed, u(0), u(1), beta.row(beta.n_rows-1),
@@ -1378,7 +1418,7 @@ Rcpp::List callRRBLUP_D(arma::mat y, arma::uvec x,
     Rcpp::Named("beta")=negMeanProduct(Mmean,alpha),
     Rcpp::Named("a")=u(0),
     Rcpp::Named("d")=d,
-    Rcpp::Named("mu")=beta.row(0),
+    Rcpp::Named("mu")=mu,
     Rcpp::Named("Vu")=ans["Vu"],
     Rcpp::Named("Ve")=ans["Ve"]
   );
@@ -1477,6 +1517,8 @@ Rcpp::List callRRBLUP_D2(arma::mat y, arma::uvec x,
 }
 
 // Called by RRBLUP function
+// Y can have missing values, for traits not recorded on some individuals, as
+// it can for the multiple trait models below.
 // VuStart and VeStart are values to start REML from, or empty for its own
 // [[Rcpp::export]]
 Rcpp::List callRRBLUP_MV(arma::mat Y, arma::uvec x,
@@ -1491,6 +1533,26 @@ Rcpp::List callRRBLUP_MV(arma::mat Y, arma::uvec x,
                             ploidy,nThreads);
   arma::rowvec Mmean = mean(M);
   const bool warm = (VuStart.n_elem>0) && (VeStart.n_elem>0);
+  if(!Y.is_finite()){
+    // The rotation of solveRRBLUPMV needs every trait on every record, so
+    // with missing records the model is fitted by the multikernel solver,
+    // with a single term
+    arma::field<arma::mat> Mlist(1), VuList(warm ? 1 : 0);
+    Mlist(0) = std::move(M);
+    if(warm){
+      VuList(0) = VuStart;
+    }
+    Rcpp::List ans = fitRRBLUPMK(Y, X, Mlist, maxIter, arma::vec(), VuList,
+                                 VeStart);
+    arma::field<arma::mat> u = ans["u"];
+    arma::mat beta = ans["beta"];
+    Rcpp::List Vu = ans["Vu"];
+    return Rcpp::List::create(Rcpp::Named("alpha")=u(0),
+                              Rcpp::Named("beta")=negMeanProduct(Mmean,u(0)),
+                              Rcpp::Named("mu")=fittedIntercept(beta, x, Y),
+                              Rcpp::Named("Vu")=Vu[0],
+                              Rcpp::Named("Ve")=ans["Ve"]);
+  }
   Rcpp::List ans = solveRRBLUPMVStart(Y, X, M, maxIter, 1e-6,
                                       warm ? &VuStart : nullptr,
                                       warm ? &VeStart : nullptr);
@@ -1531,7 +1593,7 @@ Rcpp::List callRRBLUP_GCA(arma::mat y, arma::uvec x,
                             Rcpp::Named("alpha2")=u(1),
                             Rcpp::Named("beta1")=negMeanProduct(Mmean1,u(0)),
                             Rcpp::Named("beta2")=negMeanProduct(Mmean2,u(1)),
-                            Rcpp::Named("mu")=beta.row(0),
+                            Rcpp::Named("mu")=fittedIntercept(beta, x, y),
                             Rcpp::Named("Vu")=ans["Vu"],
                             Rcpp::Named("Ve")=ans["Ve"]);
 }
@@ -1619,6 +1681,8 @@ Rcpp::List callRRBLUP_SCA(arma::mat y, arma::uvec x,
   
   Rcpp::List ans = fitRRBLUPMK(y, X, Mlist, maxIter, theta, VuStart,
                                VeStart);
+  arma::mat beta = ans["beta"];
+  arma::rowvec mu = fittedIntercept(beta, x, y);
   
   // Clear memory
   y.reset();
@@ -1628,7 +1692,6 @@ Rcpp::List callRRBLUP_SCA(arma::mat y, arma::uvec x,
   // Solve for average effect, trait by trait. The frequencies above are the
   // same for every trait, and a multiple trait fit has one column of fixed
   // effects and of marker effects per trait.
-  arma::mat beta = ans["beta"];
   arma::field<arma::mat> u = ans["u"];
   arma::mat alpha1, alpha2, d;
   scaAverageEffects(Mmean1, Mmean2, p12, fixed, u(0), u(1), u(2),
@@ -1642,7 +1705,7 @@ Rcpp::List callRRBLUP_SCA(arma::mat y, arma::uvec x,
     Rcpp::Named("a1")=u(0),
     Rcpp::Named("a2")=u(1),
     Rcpp::Named("d")=d,
-    Rcpp::Named("mu")=beta.row(0),
+    Rcpp::Named("mu")=mu,
     Rcpp::Named("Vu")=ans["Vu"],
     Rcpp::Named("Ve")=ans["Ve"]
   );

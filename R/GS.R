@@ -59,18 +59,37 @@ convertTraitsToIndex = function(traits, simParam=NULL){
 #' @title Check that every trait is recorded
 #'
 #' @description The multiple trait models need every trait recorded on every
-#' individual. Their solvers would stop on a missing value too, but not with
-#' a message that says why, so the wrappers call this first, through
-#' dropUnrecorded before they choose a solver. Every multiple trait wrapper
-#' goes through it, so supporting missing records later starts here.
+#' individual with solver "cg". The solver would stop on a missing value too,
+#' but not with a message that says why, so the wrappers call this first,
+#' through dropUnrecorded.
 #'
 #' @param y the matrix of responses
 #'
 #' @keywords internal
 checkCompleteRecords = function(y){
   if(anyNA(y)){
-    stop("multiple trait models need every trait recorded on every individual, ",
-         "but the responses contain missing values")
+    stop("multiple trait models need every trait recorded on every individual ",
+         "when solver is \"cg\", but the responses contain missing values; ",
+         "use solver=\"direct\"")
+  }
+  invisible(NULL)
+}
+
+# Checks that a multiple trait model with missing records can be fitted:
+# each trait needs more records than levels of the fixed effects those
+# records are in. Traits are named by the columns of y when it has names.
+checkPartialRecords = function(y, fixEff){
+  traits = colnames(y)
+  if(is.null(traits)){
+    traits = seq_len(ncol(y))
+  }
+  for(i in seq_len(ncol(y))){
+    take = !is.na(y[,i])
+    if(sum(take)<=length(unique(fixEff[take]))){
+      stop("trait ", traits[i], " is recorded on too few individuals to be ",
+           "fitted: ", sum(take), " in ", length(unique(fixEff[take])),
+           " levels of the fixed effects")
+    }
   }
   invisible(NULL)
 }
@@ -80,10 +99,11 @@ checkCompleteRecords = function(y){
 # Otherwise individuals with no value for any trait, such as a cohort that
 # has not been phenotyped yet, are left out of the fit and can be predicted
 # with setEBV. An individual with some traits recorded and others missing
-# is kept, and a multiple trait model stops on it here in
-# checkCompleteRecords. Returns a list with the population and the
-# response.
-dropUnrecorded = function(pop, y, onMissing, call=sys.call(-1)){
+# is kept when partial is TRUE, as it is for solver "direct". Otherwise a
+# multiple trait model stops on it here in checkCompleteRecords. Returns a
+# list with the population and the response.
+dropUnrecorded = function(pop, y, onMissing, partial=FALSE,
+                          call=sys.call(-1)){
   n = NROW(y)
   keep = dropMissing(y, seq_len(n), onMissing, call=call)
   if(length(keep)<n){
@@ -94,11 +114,19 @@ dropUnrecorded = function(pop, y, onMissing, call=sys.call(-1)){
       y = y[keep]
     }
   }
-  # Checked here, before a model chooses its solver, so that every model
-  # and solver refuses an incomplete record with the same message. The
-  # direct solver of RRBLUP has no check of its own in R.
   if(NCOL(y)>1L){
-    checkCompleteRecords(y)
+    if(!partial){
+      # Checked here so that every model refuses an incomplete record with
+      # the same message
+      checkCompleteRecords(y)
+    }else if(anyNA(y)){
+      checkPartialRecords(y, pop@fixEff)
+      if(onMissing=="warning"){
+        warning(simpleWarning(paste0(
+          sum(rowSums(is.na(y))>0L), " of ", nrow(y), " individuals fitted ",
+          "have only some of the traits recorded"), call))
+      }
+    }
   }
   return(list(pop=pop, y=y))
 }
@@ -826,7 +854,8 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,
                   allowNA=TRUE,...)
-  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam),
+                       partial=direct)
   pop = rec$pop
   y = rec$y
 
@@ -1364,7 +1393,8 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,
                   allowNA=TRUE,...)
-  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam),
+                       partial=direct)
   pop = rec$pop
   y = rec$y
   # A function of the traits can return a plain vector, which has no columns
@@ -1388,9 +1418,6 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   #Fit model
   nTraits = ncol(y)
   traits = responseNames(traits, nTraits)
-  if(nTraits>1){
-    checkCompleteRecords(y)
-  }
   # Supplied variance components are held fixed with estVarComp FALSE, and
   # are otherwise the values REML starts from
   vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_D", nTraits,
@@ -1899,7 +1926,8 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,
                   allowNA=TRUE,...)
-  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam),
+                       partial=direct)
   pop = rec$pop
   y = rec$y
   # A function of the traits can return a plain vector, which has no columns
@@ -1923,9 +1951,6 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   #Fit model
   nTraits = ncol(y)
   traits = responseNames(traits, nTraits)
-  if(nTraits>1){
-    checkCompleteRecords(y)
-  }
   # Supplied variance components are held fixed with estVarComp FALSE, and
   # are otherwise the values REML starts from
   vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_GCA", nTraits,
@@ -2465,7 +2490,8 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,
                   allowNA=TRUE,...)
-  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam),
+                       partial=direct)
   pop = rec$pop
   y = rec$y
   # A function of the traits can return a plain vector, which has no columns
@@ -2489,9 +2515,6 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   #Fit model
   nTraits = ncol(y)
   traits = responseNames(traits, nTraits)
-  if(nTraits>1){
-    checkCompleteRecords(y)
-  }
   # Supplied variance components are held fixed with estVarComp FALSE, and
   # are otherwise the values REML starts from
   vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP_SCA", nTraits,

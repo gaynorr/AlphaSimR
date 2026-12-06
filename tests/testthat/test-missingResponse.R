@@ -280,7 +280,7 @@ test_that("LEAVE multiple trait models drop unrecorded rows but not partial ones
                "every trait recorded on every individual")
 })
 
-test_that("LEAVE an incomplete record stops every model on either solver", {
+test_that("LEAVE an incomplete record stops every model with solver cg", {
   set.seed(4131)
   founderPop = quickHaplo(nInd=60, nChr=2, segSites=50)
   SP = SimParam$new(founderPop)
@@ -294,14 +294,12 @@ test_that("LEAVE an incomplete record stops every model on either solver", {
   pop@pheno[60,] = NA
   pop@pheno[1,2] = NA
   # The individual with nothing recorded is left out, but the one with a
-  # single trait recorded can't be, whatever the solver
+  # single trait recorded can't be. test-missingTraits.R covers solver
+  # "direct", which fits it.
   for(model in c("RRBLUP", "RRBLUP_D", "RRBLUP_GCA", "RRBLUP_SCA")){
-    for(solver in c("cg", "direct")){
-      expect_error(get(model)(pop, traits=1:2, solver=solver,
-                              onMissing="none", simParam=SP),
-                   "every trait recorded on every individual",
-                   info=paste(model, solver))
-    }
+    expect_error(get(model)(pop, traits=1:2, solver="cg",
+                            onMissing="none", simParam=SP),
+                 "every trait recorded on every individual", info=model)
   }
 })
 

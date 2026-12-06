@@ -876,11 +876,14 @@ test_that("MULTITRAIT SHAPES one column keeps the single trait results", {
   expect_equal(dim(many$u[[2]]), c(15L, 3L))
 })
 
-test_that("MULTITRAIT INPUT missing values are rejected and inputs left alone", {
+test_that("MULTITRAIT INPUT infinite values are rejected and inputs left alone", {
   d = simTwoKernelsMV()
   Y = d$Y
-  Y[2, 3] = NA
-  expect_error(solveRRBLUPMK(Y, d$X, list(d$M1)), "missing or infinite")
+  Y[2, 3] = Inf
+  expect_error(solveRRBLUPMK(Y, d$X, list(d$M1)), "infinite")
+  X = d$X
+  X[2, 2] = NA
+  expect_error(solveRRBLUPMK(d$Y, X, list(d$M1)), "missing or infinite")
   Y0 = d$Y + 0
   M0 = d$M1 + 0L
   solveRRBLUPMK(d$Y, d$X, list(d$M1, d$M2), maxIter=200L)
