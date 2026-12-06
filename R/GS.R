@@ -426,22 +426,44 @@ suppliedVarComp = function(Vu, Ve, varComp, estVarComp, model, nTraits,
 #' estimates for a dominance or SCA term. Used for the values REML starts
 #' from; values held fixed are checked by the solvers that use them.
 #'
+#' The matrices are checked with each trait divided by its standard
+#' deviation in the matrix. In the units of the traits, the eigenvalues of traits recorded
+#' on very different scales differ by the square of the ratio of the scales,
+#' and a valid matrix could not be told from a singular one.
+#'
 #' @param Vu a list of square matrices, one per random term
 #' @param Ve a square matrix
 #'
 #' @keywords internal
 checkVarComp = function(Vu, Ve){
+  eigenvalues = function(V){
+    eigen(0.5*(V+t(V)), symmetric=TRUE, only.values=TRUE)$values
+  }
   isCov = function(V, strict){
     V = as.matrix(V)
-    if((nrow(V)!=ncol(V)) || any(!is.finite(V))){
+    if((nrow(V)!=ncol(V)) || any(!is.finite(V)) || any(diag(V)<0 & strict)){
       return(FALSE)
     }
-    val = eigen(0.5*(V+t(V)), symmetric=TRUE, only.values=TRUE)$values
-    tolV = sqrt(.Machine$double.eps)*max(abs(val), 0)
+    # Each trait divided by its standard deviation, and one with no variance
+    # left as it is
+    s = sqrt(abs(diag(V)))
+    s[s==0] = 1
+    val = eigenvalues(V/tcrossprod(s))
     if(strict){
-      return(all(val>tolV))
+      # REML can estimate error correlations close to one, leaving an
+      # eigenvalue of about 1e-8, and such a fit can be started from, because
+      # the solvers raise the small eigenvalues of a start. A singular matrix
+      # has one at rounding level, far below this.
+      return(all(val>1e-12*max(abs(val))))
     }
-    return(all(val>=-tolV))
+    tol = sqrt(.Machine$double.eps)
+    if(all(val>=-tol*max(abs(val)))){
+      return(TRUE)
+    }
+    # A variance at rounding level next to the others, as a term can be left
+    # with on the boundary, makes the correlations of its trait meaningless
+    val = eigenvalues(V)
+    return(all(val>=-tol*max(abs(val))))
   }
   if(!all(vapply(Vu, isCov, logical(1), strict=FALSE)) ||
      !isCov(Ve, TRUE)){

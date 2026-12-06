@@ -17,5 +17,10 @@ positive semidefinite covariance matrix and Ve a positive definite one,
 allowing for rounding. A variance of zero is accepted, as REML often
 estimates for a dominance or SCA term. Used for the values REML starts
 from; values held fixed are checked by the solvers that use them.
+
+The matrices are checked with each trait divided by its standard
+deviation in the matrix. In the units of the traits, the eigenvalues of traits recorded
+on very different scales differ by the square of the ratio of the scales,
+and a valid matrix could not be told from a singular one.
 }
 \keyword{internal}

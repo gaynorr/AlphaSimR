@@ -1138,6 +1138,57 @@ test_that("models accept a function of the traits that returns a vector", {
   }
 })
 
+test_that("supplied variance components do not depend on the units of the traits", {
+  # Three traits whose genetic correlations are all one, so that Vu is
+  # singular and rounding leaves it with negative eigenvalues, on scales up to
+  # 1e8 apart
+  Vu = 0.02*tcrossprod(c(1, 0.7, 1.3))
+  Ve = matrix(c(1, 0.3, 0.2, 0.3, 1, 0.1, 0.2, 0.1, 1), 3)
+  set.seed(8050)
+  founderPop = quickHaplo(nInd=80, nChr=2, segSites=50)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(20, mean=rep(0, 3), var=rep(1, 3), corA=diag(3))
+  SP$addSnpChip(20)
+  SP$setVarE(h2=rep(0.5, 3))
+  pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
+  fit = function(units, ...){
+    p = pop
+    p@pheno = sweep(pop@pheno, 2, units, "*")
+    U = tcrossprod(units)
+    ans = RRBLUP(p, traits=1:3, Vu=Vu*U, Ve=Ve*U, simParam=SP, ...)
+    sweep(setEBV(p, ans, onlyValues=TRUE, simParam=SP), 2, units, "/")
+  }
+  ref = fit(rep(1, 3), estVarComp=FALSE)
+  for(units in list(c(1e3, 1, 1e-2), c(3000, 7e-5, 1), c(9000, 0.06, 6e-4),
+                    c(1e4, 1.7, 1e-4), c(6000, 8e-5, 1e-4))){
+    expect_equal(fit(units, estVarComp=FALSE), ref, tolerance=1e-6)
+    # And they can be started from, with either solver
+    expect_true(all(is.finite(fit(units, solver="direct"))))
+    expect_true(all(is.finite(suppressWarnings(fit(units)))))
+  }
+})
+
+test_that("starting values are checked whatever the units of the traits", {
+  ok = function(Vu, Ve) AlphaSimR:::checkVarComp(list(Vu), Ve)
+  units = tcrossprod(c(1e5, 1e-5))
+  Vu = matrix(c(1, 0.5, 0.5, 1), 2)
+  expect_null(ok(Vu*units, diag(2)*units))
+  # An error correlation as close to one as REML estimates
+  nearOne = matrix(c(1, 1-1e-8, 1-1e-8, 1), 2)
+  expect_null(ok(Vu*units, nearOne*units))
+  expect_error(ok(Vu*units, matrix(1, 2, 2)*units), "positive definite")
+  # Scales far enough apart make an impossible correlation look like rounding
+  units = tcrossprod(c(10, 0.1))
+  expect_error(ok(matrix(c(1, 1.1, 1.1, 1), 2)*units, diag(2)*units),
+               "positive semidefinite")
+  expect_error(ok(Vu, diag(c(1, 0))), "positive definite")
+  expect_error(ok(Vu, diag(c(1, -1))), "positive definite")
+  # A term or a trait with no genetic variance
+  expect_null(ok(matrix(0, 2, 2), diag(2)))
+  expect_null(ok(diag(c(1, 0)), diag(2)))
+})
+
 test_that("multiple trait fast mode RRBLUP is not affected by the number of threads", {
   skip_on_cran()
   skip_if(getNumThreads() < 2L)

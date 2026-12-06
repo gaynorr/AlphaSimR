@@ -872,11 +872,34 @@ void fastMKGivenVarComp(FastMKFit& fit, const arma::field<arma::mat>& VuIn,
                name.c_str());
   }
   // Each Vu is checked on its own scale, because after whitening its
-  // eigenvalues are measured against those of
-  // Ve^-1. A negative eigenvalue at rounding level is set to zero, and the
-  // Vu returned is the one fitted.
+  // eigenvalues are measured against those of Ve^-1. A negative eigenvalue at
+  // rounding level is set to zero, and the Vu returned is the one fitted. A Vu
+  // that is positive definite is left as it was given.
+  //
+  // That is done with each trait divided by its standard deviation in Vu. In
+  // the units of the traits, setting an eigenvalue to zero moves every
+  // element by about the rounding of the largest, which can be more than the
+  // whole variance of a trait recorded on a much smaller scale: with standard
+  // deviations 1e7 times apart the predictions were wrong by a tenth of a
+  // genetic standard deviation. The units are used only when that fails, as
+  // it can when a variance is itself rounding next to the others, and they
+  // decide whether Vu is refused.
   std::string psdMsg = name+": Vu must be positive semidefinite";
   for(arma::uword t=0; t<nTerm; ++t){
+    if(choleskySucceeds(fit.Vu[t])){
+      continue;
+    }
+    if(fit.Vu[t].is_finite()){
+      arma::vec s = arma::sqrt(arma::abs(fit.Vu[t].diag()));
+      s.elem(find(s==0.0)).ones();
+      const arma::mat units = s*s.t();
+      arma::vec val;
+      if(arma::eig_sym(val, arma::mat(fit.Vu[t]/units)) &&
+         (val.min()>=-std::sqrt(arma::datum::eps)*arma::abs(val).max())){
+        fit.Vu[t] = psdKernel(fit.Vu[t]/units, psdMsg)%units;
+        continue;
+      }
+    }
     fit.Vu[t] = psdKernel(fit.Vu[t], psdMsg);
   }
 }
