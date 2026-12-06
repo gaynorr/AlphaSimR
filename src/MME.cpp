@@ -420,7 +420,9 @@ arma::mat makeZ(arma::uvec& z, arma::uword nGeno){
 //' This is an independent implementation of the published method. It shares
 //' no code with the FaST-LMM software distributed by Microsoft.
 //'
-//' @param y a matrix with n rows and 1 column
+//' @param y a matrix with n rows and 1 column, for one trait, without
+//' missing values. Remove the row of a record with a missing value from every
+//' argument that has one row per record.
 //' @param X a matrix with n rows and x columns. Columns that are linearly
 //' dependent on the others are dropped and get a fixed effect of zero. An
 //' intercept, a column whose values are all the same, is always kept.
@@ -580,13 +582,27 @@ Rcpp::List solveRRBLUP(const arma::mat& y, const arma::mat& X,
                             Rcpp::Named("u")=u);
 }
 
+// Stops if any argument of an EM solver has a missing or infinite value, which
+// would otherwise make every result NaN without any error
+void checkFiniteEM(const std::vector<const arma::mat*>& args,
+                   const char* name){
+  for(const arma::mat* A : args){
+    if(!A->is_finite()){
+      Rcpp::stop("%s: no argument may contain missing or infinite values",
+                 name);
+    }
+  }
+}
+
 //' @title Solve RR-BLUP with EM
 //'
 //' @description
 //' Solves a univariate mixed model of form \eqn{y=X\beta+Mu+e} using
 //' the Expectation-Maximization algorithm.
 //'
-//' @param Y a matrix with n rows and 1 column
+//' @param Y a matrix with n rows and 1 column, for one trait, without
+//' missing values. Remove the row of a record with a missing value from every
+//' argument that has one row per record.
 //' @param X a matrix with n rows and x columns
 //' @param M a matrix with n rows and m columns
 //' @param Vu initial guess for variance of marker effects
@@ -610,12 +626,17 @@ Rcpp::List solveRRBLUP(const arma::mat& y, const arma::mat& X,
 //' are. With \code{useEM = FALSE} the choice is free and the cheaper method is
 //' taken.
 //'
+//' @return A list with the variance of the marker effects \code{Vu},
+//' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
+//' effects \code{u} and the number of iterations \code{iter}
+//'
 //' @export
 // [[Rcpp::export]]
 Rcpp::List solveRRBLUP_EM(arma::mat& Y, arma::mat& X,
                           arma::mat& M, double Vu, double Ve, 
                           double tol, int maxIter,
                           bool useEM){
+  checkFiniteEM({&Y, &X, &M}, "solveRRBLUP_EM");
   double lambda = Ve/Vu;
   double delta=0,VeN=0,VuN=0;
   int iter=0;
@@ -704,10 +725,12 @@ Rcpp::List solveRRBLUP_EM(arma::mat& Y, arma::mat& X,
 //' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+e} using
 //' the Expectation-Maximization algorithm.
 //'
-//' @param Y a matrix with n rows and 1 column
+//' @param Y a matrix with n rows and 1 column, for one trait, without
+//' missing values. Remove the row of a record with a missing value from every
+//' argument that has one row per record.
 //' @param X a matrix with n rows and x columns
-//' @param M1 a matrix with n rows and m1 columns
-//' @param M2 a matrix with n rows and m2 columns
+//' @param M1 a matrix with n rows and m columns
+//' @param M2 a matrix with n rows and m columns, as many as \code{M1}
 //' @param Vu1 initial guess for variance of the first marker effects
 //' @param Vu2 initial guess for variance of the second marker effects
 //' @param Ve initial guess for error variance
@@ -716,12 +739,17 @@ Rcpp::List solveRRBLUP_EM(arma::mat& Y, arma::mat& X,
 //' @param useEM should EM algorithm be used. If false, no estimation of
 //' variance components is performed. The initial values are treated as true.
 //'
+//' @return A list with the variance of the marker effects \code{Vu} for each term,
+//' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
+//' effects \code{u}, with a column for each term, and the number of iterations \code{iter}
+//'
 //' @export
 // [[Rcpp::export]]
 Rcpp::List solveRRBLUP_EM2(const arma::mat& Y, const arma::mat& X,
                            const arma::mat& M1, const arma::mat& M2, 
                            double Vu1, double Vu2, double Ve, 
                            double tol, int maxIter, bool useEM){
+  checkFiniteEM({&Y, &X, &M1, &M2}, "solveRRBLUP_EM2");
   double lambda1 = Ve/Vu1;
   double lambda2 = Ve/Vu2;
   double delta1=0,delta2=0,VeN=0,Vu1N=0,Vu2N=0;
@@ -829,11 +857,13 @@ Rcpp::List solveRRBLUP_EM2(const arma::mat& Y, const arma::mat& X,
 //' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+M_3u_3+e} using
 //' the Expectation-Maximization algorithm.
 //'
-//' @param Y a matrix with n rows and 1 column
+//' @param Y a matrix with n rows and 1 column, for one trait, without
+//' missing values. Remove the row of a record with a missing value from every
+//' argument that has one row per record.
 //' @param X a matrix with n rows and x columns
-//' @param M1 a matrix with n rows and m1 columns
-//' @param M2 a matrix with n rows and m2 columns
-//' @param M3 a matrix with n rows and m3 columns
+//' @param M1 a matrix with n rows and m columns
+//' @param M2 a matrix with n rows and m columns, as many as \code{M1}
+//' @param M3 a matrix with n rows and m columns, as many as \code{M1}
 //' @param Vu1 initial guess for variance of the first marker effects
 //' @param Vu2 initial guess for variance of the second marker effects
 //' @param Vu3 initial guess for variance of the third marker effects
@@ -843,6 +873,10 @@ Rcpp::List solveRRBLUP_EM2(const arma::mat& Y, const arma::mat& X,
 //' @param useEM should EM algorithm be used. If false, no estimation of
 //' variance components is performed. The initial values are treated as true.
 //'
+//' @return A list with the variance of the marker effects \code{Vu} for each term,
+//' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
+//' effects \code{u}, with a column for each term, and the number of iterations \code{iter}
+//'
 //' @export
 // [[Rcpp::export]]
 Rcpp::List solveRRBLUP_EM3(const arma::mat& Y, const arma::mat& X,
@@ -850,6 +884,7 @@ Rcpp::List solveRRBLUP_EM3(const arma::mat& Y, const arma::mat& X,
                            const arma::mat& M3, double Vu1, double Vu2, 
                            double Vu3, double Ve, double tol, 
                            int maxIter, bool useEM){
+  checkFiniteEM({&Y, &X, &M1, &M2, &M3}, "solveRRBLUP_EM3");
   double lambda1 = Ve/Vu1;
   double lambda2 = Ve/Vu2;
   double lambda3 = Ve/Vu3;
@@ -1533,26 +1568,6 @@ Rcpp::List callRRBLUP_MV(arma::mat Y, arma::uvec x,
                             ploidy,nThreads);
   arma::rowvec Mmean = mean(M);
   const bool warm = (VuStart.n_elem>0) && (VeStart.n_elem>0);
-  if(!Y.is_finite()){
-    // The rotation of solveRRBLUPMV needs every trait on every record, so
-    // with missing records the model is fitted by the multikernel solver,
-    // with a single term
-    arma::field<arma::mat> Mlist(1), VuList(warm ? 1 : 0);
-    Mlist(0) = std::move(M);
-    if(warm){
-      VuList(0) = VuStart;
-    }
-    Rcpp::List ans = fitRRBLUPMK(Y, X, Mlist, maxIter, arma::vec(), VuList,
-                                 VeStart);
-    arma::field<arma::mat> u = ans["u"];
-    arma::mat beta = ans["beta"];
-    Rcpp::List Vu = ans["Vu"];
-    return Rcpp::List::create(Rcpp::Named("alpha")=u(0),
-                              Rcpp::Named("beta")=negMeanProduct(Mmean,u(0)),
-                              Rcpp::Named("mu")=fittedIntercept(beta, x, Y),
-                              Rcpp::Named("Vu")=Vu[0],
-                              Rcpp::Named("Ve")=ans["Ve"]);
-  }
   Rcpp::List ans = solveRRBLUPMVStart(Y, X, M, maxIter, 1e-6,
                                       warm ? &VuStart : nullptr,
                                       warm ? &VeStart : nullptr);
@@ -1560,7 +1575,7 @@ Rcpp::List callRRBLUP_MV(arma::mat Y, arma::uvec x,
   arma::mat beta = ans["beta"];
   return Rcpp::List::create(Rcpp::Named("alpha")=u,
                             Rcpp::Named("beta")=-(Mmean*u),
-                            Rcpp::Named("mu")=beta.row(0),
+                            Rcpp::Named("mu")=fittedIntercept(beta, x, Y),
                             Rcpp::Named("Vu")=ans["Vu"],
                             Rcpp::Named("Ve")=ans["Ve"]);
 }

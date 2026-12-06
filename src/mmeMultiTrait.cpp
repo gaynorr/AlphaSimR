@@ -1,6 +1,12 @@
 #include "mme.h"
 #include "mmeChol.h"
 
+// Defined in mmeMultiKernel.cpp, for traits missing on some records
+Rcpp::List solvePartialMV(const arma::mat& Y, const arma::mat& X,
+                          const arma::mat& M, const arma::mat* K,
+                          int maxIter, double tol, const arma::mat* VuStart,
+                          const arma::mat* VeStart, const char* name);
+
 // Multiple trait, single kernel mixed models,
 //
 //   Y = X*B + G + E,  vec(G) ~ N(0, Vu (x) Kn),  vec(E) ~ N(0, Ve (x) I),
@@ -636,8 +642,9 @@ void checkInput(const arma::mat& Y, const arma::mat& X, const char* name){
   if(X.n_cols<1){
     Rcpp::stop("%s: X must have at least one column", name);
   }
-  if(!Y.is_finite() || !X.is_finite()){
-    Rcpp::stop("%s: Y and X must not contain missing or infinite values",
+  if(!X.is_finite() || Y.has_inf() || ((Y.n_cols==1) && !Y.is_finite())){
+    Rcpp::stop("%s: X, and Y for one trait, must not contain missing or "
+                 "infinite values, and Y must not contain infinite ones",
                name);
   }
 }
@@ -691,7 +698,12 @@ FixedDesign fixedEffectDesign(const arma::mat& X, const char* name){
 //' step fails to increase the likelihood. Iteration stops when the restricted
 //' log-likelihood changes by less than \code{tol}.
 //'
-//' @param Y a matrix with n rows and q columns
+//' The rotation needs every trait on every record, so when \code{Y} contains
+//' missing values the model is fitted by the method of
+//' \code{\link{solveRRBLUPMK}} instead, which takes more time and memory.
+//'
+//' @param Y a matrix with n rows and q columns, one per trait. It can contain
+//' missing values when there is more than one trait.
 //' @param X a matrix with n rows and x columns. Columns that are linearly
 //' dependent on the others are dropped and get a fixed effect of zero. An
 //' intercept, a column whose values are all the same, is always kept.
@@ -708,7 +720,9 @@ FixedDesign fixedEffectDesign(const arma::mat& X, const char* name){
 //'   \item{LL}{the restricted log-likelihood
 //'     \eqn{-\frac{1}{2}[(N-p)\log(2\pi)+\log|V|+\log|X'V^{-1}X|+y'Py]} of
 //'     \eqn{y=vec(Y)}, where N is nq, p is q times the rank of X and the
-//'     \eqn{\log|X'X|} term is excluded}
+//'     \eqn{\log|X'X|} term is excluded. With missing values, N is the number
+//'     of recorded values and p the sum over the traits of the rank of X on
+//'     their records}
 //'   \item{iter}{number of iterations taken}
 //' }
 //' A warning is given if \code{maxIter} is reached without convergence.
@@ -735,6 +749,10 @@ Rcpp::List solveRRBLUPMVStart(const arma::mat& Y, const arma::mat& X,
   checkInput(Y, X, name);
   if(M.n_rows!=Y.n_rows){
     Rcpp::stop("%s: Y and M must have the same number of rows", name);
+  }
+  if(!Y.is_finite()){
+    return solvePartialMV(Y, X, M, nullptr, maxIter, tol, VuStart, VeStart,
+                          name);
   }
   const FixedDesign fd = fixedEffectDesign(X, name);
   const arma::mat& Xr = fd.Q;
@@ -781,9 +799,12 @@ Rcpp::List solveRRBLUPMVStart(const arma::mat& Y, const arma::mat& X,
 //' \insertCite{zhou2014Efficient}{AlphaSimR}. K may be singular, and Z may
 //' map several records to one level. When there are fewer levels than
 //' records, K is factored as \eqn{K=FF'} and the method works with \eqn{ZF},
-//' so no matrix with n rows and n columns is formed.
+//' so no matrix with n rows and n columns is formed. When \code{Y} contains
+//' missing values, the model is fitted by the method of
+//' \code{\link{solveMKM}} instead.
 //'
-//' @param Y a matrix with n rows and q columns
+//' @param Y a matrix with n rows and q columns, one per trait. It can contain
+//' missing values when there is more than one trait.
 //' @param X a matrix with n rows and x columns. Columns that are linearly
 //' dependent on the others are dropped and get a fixed effect of zero. An
 //' intercept, a column whose values are all the same, is always kept.
@@ -801,7 +822,9 @@ Rcpp::List solveRRBLUPMVStart(const arma::mat& Y, const arma::mat& X,
 //'   \item{LL}{the restricted log-likelihood
 //'     \eqn{-\frac{1}{2}[(N-p)\log(2\pi)+\log|V|+\log|X'V^{-1}X|+y'Py]} of
 //'     \eqn{y=vec(Y)}, where N is nq, p is q times the rank of X and the
-//'     \eqn{\log|X'X|} term is excluded}
+//'     \eqn{\log|X'X|} term is excluded. With missing values, N is the number
+//'     of recorded values and p the sum over the traits of the rank of X on
+//'     their records}
 //'   \item{iter}{number of iterations taken}
 //' }
 //' A warning is given if \code{maxIter} is reached without convergence.
@@ -822,6 +845,9 @@ Rcpp::List solveMVM(const arma::mat& Y, const arma::mat& X,
   if( (K.n_rows!=Z.n_cols) || (K.n_cols!=Z.n_cols) ){
     Rcpp::stop("%s: K must be square with one row for each column of Z",
                name);
+  }
+  if(!Y.is_finite()){
+    return solvePartialMV(Y, X, Z, &K, maxIter, tol, nullptr, nullptr, name);
   }
   const FixedDesign fd = fixedEffectDesign(X, name);
   const arma::mat& Xr = fd.Q;

@@ -518,6 +518,7 @@ test_that("INPUT malformed arguments are refused with a message", {
   expect_error(solveRRBLUPMV(Y, matrix(0, n, 2), M), "nonzero column")
   Yna = Y
   Yna[3, 1] = NA
+  Yna[2, 1] = Inf
   expect_error(solveRRBLUPMV(Yna, X, M), "missing")
   expect_error(solveRRBLUPMV(Y, X, M[-1, ]), "Y and M")
   expect_error(solveMVM(Y, X, diag(n)[-1, ], diag(n)), "Y and Z")

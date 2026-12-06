@@ -7,7 +7,9 @@
 solveMKM(y, X, Zlist, Klist, maxIter = 40L, tol = 1e-04)
 }
 \arguments{
-\item{y}{a matrix with n rows and 1 column}
+\item{y}{a matrix with n rows and 1 column, or one column per trait for a
+multiple trait model. It can contain missing values only in a multiple
+trait model.}
 
 \item{X}{a matrix with n rows and x columns. Columns that are linearly
 dependent on the others are dropped and get a fixed effect of zero. An
@@ -28,13 +30,19 @@ BLUPs for each random term, the restricted log-likelihood \code{LL} at
 the estimates, and the number of iterations \code{iter}. \code{LL} is
 \eqn{-\frac{1}{2}[(n-p)\log(2\pi) + \log|V| + \log|X'V^{-1}X| + y'Py]},
 where p is the rank of X; it excludes the \eqn{\log|X'X|} term.
+
+For a multiple trait model, \code{Vu}, \code{Ve}, \code{beta}, \code{u} and
+\code{LL} are in the form described for \code{\link{solveRRBLUPMK}}.
 }
 \description{
-Solves a univariate mixed model with multiple random effects,
+Solves a mixed model with multiple random effects,
 \eqn{y = X\beta + \sum_i Z_i u_i + e}, where \eqn{u_i} has covariance
 \eqn{K_i V_{u_i}} and \eqn{e} has covariance \eqn{I V_e}. The variance
 components are estimated by average information REML
-\insertCite{gilmour1995Average,johnson1995Restricted}{AlphaSimR}.
+\insertCite{gilmour1995Average,johnson1995Restricted}{AlphaSimR}. When
+\code{y} has more than one column, a multiple trait model is fitted, in
+which each term's effects and the errors have unstructured covariance
+matrices among the traits.
 }
 \details{
 The model is fitted in whichever of two equivalent ways is cheaper. When
@@ -55,6 +63,11 @@ long as the likelihood would fall by increasing it. Iteration stops when
 the change in log-likelihood and the relative change in the variance
 components are both below \code{tol}, and a warning is given if
 \code{maxIter} is reached first.
+
+The multiple trait model is fitted as \code{\link{solveRRBLUPMK}} fits it,
+with \eqn{Z_i F_i} in the place of the marker matrices, and iteration stops
+when the restricted log-likelihood changes by less than \code{tol}. As
+there, \code{y} can contain missing values.
 }
 \examples{
 #Two kernels from two sets of markers
@@ -66,6 +79,12 @@ y = M1\%*\%rnorm(20, sd=0.3) + M2\%*\%rnorm(20, sd=0.3) + rnorm(n)
 Z = diag(n)
 K = list(tcrossprod(M1)/20, tcrossprod(M2)/20)
 ans = solveMKM(y, matrix(1, n, 1), list(Z, Z), K)
+ans$Vu
+
+#Two traits, the second missing on some records
+Y = cbind(y, 0.5*y+rnorm(n))
+Y[1:4,2] = NA
+ans = solveMKM(Y, matrix(1, n, 1), list(Z, Z), K)
 ans$Vu
 
 }

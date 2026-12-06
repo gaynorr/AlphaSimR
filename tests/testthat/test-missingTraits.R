@@ -449,7 +449,146 @@ test_that("INPUT a trait with too few records is named", {
   expect_error(solveRRBLUPMK(Y, s$X, s$Mlist), "infinite")
 })
 
-# ---- 7. Memory ----
+# ---- 7. The exported solvers ----
+
+# Two kernels on fewer levels than records, the second singular
+simKernels = function(seed=7320){
+  set.seed(seed)
+  n = 120
+  m = 70
+  Z = diag(m)[rep(1:m, length.out=n), ]
+  K1 = tcrossprod(matrix(rnorm(m*150), m))/150
+  F2 = matrix(rnorm(m*30), m)/sqrt(30)
+  F1 = t(chol(K1))
+  X = cbind(1, rnorm(n))
+  LG = matrix(c(1, 0.5, 0, 0.8), 2)
+  Y = X %*% matrix(c(3, 1, -2, 0.5), 2) +
+    Z %*% F1 %*% matrix(rnorm(m*2), m) %*% t(LG) +
+    Z %*% F2 %*% matrix(rnorm(30*2), 30) %*% t(LG) +
+    matrix(rnorm(n*2), n)
+  part = Y
+  part[71:n, 2] = NA
+  part[1:10, 1] = NA
+  return(list(Y=Y, part=part, X=X, Z=Z, K1=K1, K2=tcrossprod(F2), F1=F1,
+              F2=F2))
+}
+
+test_that("SOLVERS solveMKM fits several traits", {
+  d = simKernels()
+  Zlist = list(d$Z, d$Z)
+  Klist = list(d$K1, d$K2)
+  for(Y in list(d$Y, d$part)){
+    ans = solveMKM(Y, d$X, Zlist, Klist, maxIter=200L, tol=1e-9)
+    expect_equal(dim(ans$u[[2]]), c(70L, 2L))
+    # The model written out, with the factor of K in the place of markers
+    ref = denseFit(Y, d$X, list(d$Z %*% d$F1, d$Z %*% d$F2), ans$Vu, ans$Ve)
+    expect_equal(ans$LL, ref$LL, tolerance=1e-8)
+    expect_equal(ans$u[[1]], d$F1 %*% ref$u[[1]], tolerance=1e-6)
+    expect_equal(ans$u[[2]], d$F2 %*% ref$u[[2]], tolerance=1e-6)
+    # Both sides, and a design that is not an incidence matrix
+    for(side in 1:2){
+      a = AlphaSimR:::.solveMultiKernel(Y, d$X, Zlist, Klist, FALSE, 200L,
+                                        1e-9, side)
+      expect_equal(a$side, side)
+      expect_equal(a$u, ans$u, tolerance=1e-4)
+    }
+    b = solveMKM(Y, d$X, list(2*d$Z, d$Z), list(d$K1/4, d$K2),
+                 maxIter=200L, tol=1e-9)
+    expect_equal(b$LL, ans$LL, tolerance=1e-7)
+  }
+})
+
+test_that("SOLVERS solveMKM with one kernel is the model of solveMVM", {
+  d = simKernels()
+  for(Y in list(d$Y, d$part)){
+    a = solveMKM(Y, d$X, list(d$Z), list(d$K1), maxIter=200L, tol=1e-9)
+    b = solveMVM(Y, d$X, d$Z, d$K1, tol=1e-9)
+    expect_equal(a$LL, b$LL, tolerance=1e-7)
+    expect_equal(a$Vu[[1]], b$Vu, tolerance=1e-3)
+    expect_equal(a$Ve, b$Ve, tolerance=1e-3)
+    expect_equal(a$beta, b$beta, tolerance=1e-3)
+    expect_equal(a$u[[1]], b$u, tolerance=1e-3)
+  }
+})
+
+test_that("SOLVERS solveMKM accepts a kernel of zeros", {
+  d = simKernels()
+  zero = matrix(0, 70, 70)
+  for(Y in list(d$Y, d$part)){
+    a = solveMKM(Y, d$X, list(d$Z, d$Z), list(d$K1, zero), maxIter=200L,
+                 tol=1e-9)
+    b = solveMKM(Y, d$X, list(d$Z), list(d$K1), maxIter=200L, tol=1e-9)
+    expect_equal(a$Vu[[2]], matrix(0, 2, 2))
+    expect_equal(a$u[[2]], matrix(0, 70, 2))
+    expect_equal(a$LL, b$LL, tolerance=1e-7)
+  }
+})
+
+test_that("SOLVERS solveRRBLUPMV and solveMVM fit missing values", {
+  d = simKernels()
+  M = d$Z %*% d$F1
+  a = solveRRBLUPMV(d$part, d$X, M, tol=1e-9)
+  ref = solveRRBLUPMK(d$part, d$X, list(M), maxIter=200L)
+  expect_equal(names(a), c("Vu", "Ve", "beta", "u", "LL", "iter"))
+  expect_equal(names(a), names(solveRRBLUPMV(d$Y, d$X, M)))
+  expect_equal(a$LL, ref$LL, tolerance=1e-7)
+  expect_equal(a$Vu, ref$Vu[[1]], tolerance=1e-3)
+  expect_equal(a$u, ref$u[[1]], tolerance=1e-3)
+  b = solveMVM(d$part, d$X, d$Z, d$K1, tol=1e-9)
+  expect_equal(names(b), names(solveMVM(d$Y, d$X, d$Z, d$K1)))
+  expect_equal(b$LL, a$LL, tolerance=1e-7)
+  expect_equal(b$u, d$F1 %*% a$u, tolerance=1e-3)
+})
+
+test_that("SOLVERS missing values are refused where they cannot be fitted", {
+  d = simKernels()
+  M = d$Z %*% d$F1
+  y = d$part[, 1, drop=FALSE]
+  Z = list(d$Z)
+  K = list(d$K1)
+  expect_error(solveMKM(y, d$X, Z, K), "missing")
+  expect_error(solveRRBLUPMK(y, d$X, list(M)), "missing")
+  expect_error(solveMVM(y, d$X, d$Z, d$K1), "missing")
+  expect_error(solveRRBLUPMV(y, d$X, M), "missing")
+  expect_error(solveUVM(y, d$X, d$Z, d$K1), "missing")
+  expect_error(solveRRBLUP(y, d$X, M), "missing")
+  X = d$X
+  X[2, 2] = NA
+  expect_error(solveMVM(d$part, X, d$Z, d$K1), "missing")
+  expect_error(solveMKM(d$part, X, Z, K), "missing")
+  Y = d$part
+  Y[30, 1] = Inf
+  expect_error(solveMVM(Y, d$X, d$Z, d$K1), "infinite")
+  expect_error(solveMKM(Y, d$X, Z, K), "infinite")
+  K[[1]] = K[[1]] - 5*diag(70)
+  expect_error(solveMKM(d$part, d$X, Z, K), "positive semidefinite")
+  expect_error(solveMVM(d$part, d$X, d$Z, K[[1]]), "positive semidefinite")
+})
+
+test_that("SOLVERS the EM solvers refuse missing values", {
+  d = simKernels()
+  M = d$Z %*% d$F1
+  y = d$Y[, 1, drop=FALSE]
+  bad = function(A){
+    A[2, 1] = NA
+    A
+  }
+  em1 = function(y, X, M, useEM) solveRRBLUP_EM(y, X, M, 1, 1, 1e-4, 5L, useEM)
+  em2 = function(y, X, M, useEM) solveRRBLUP_EM2(y, X, M, M^2, 1, 1, 1, 1e-4,
+                                                 5L, useEM)
+  em3 = function(y, X, M, useEM) solveRRBLUP_EM3(y, X, M, M^2, M^3, 1, 1, 1, 1,
+                                                 1e-4, 5L, useEM)
+  for(fit in list(em1, em2, em3)){
+    for(useEM in c(TRUE, FALSE)){
+      expect_error(fit(bad(y), d$X, M, useEM), "missing")
+      expect_error(fit(y, bad(d$X), M, useEM), "missing")
+      expect_error(fit(y, d$X, bad(M), useEM), "missing")
+    }
+    expect_true(all(is.finite(unlist(fit(y, d$X, M, FALSE)))))
+  }
+})
+
+# ---- 8. Memory ----
 
 test_that("MEMORY RRBLUPMemUse counts missing records", {
   for(model in allModels){

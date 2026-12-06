@@ -7,7 +7,8 @@
 solveMVM(Y, X, Z, K, tol = 1e-06, maxIter = 1000L)
 }
 \arguments{
-\item{Y}{a matrix with n rows and q columns}
+\item{Y}{a matrix with n rows and q columns, one per trait. It can contain
+missing values when there is more than one trait.}
 
 \item{X}{a matrix with n rows and x columns. Columns that are linearly
 dependent on the others are dropped and get a fixed effect of zero. An
@@ -31,7 +32,9 @@ A list containing
   \item{LL}{the restricted log-likelihood
     \eqn{-\frac{1}{2}[(N-p)\log(2\pi)+\log|V|+\log|X'V^{-1}X|+y'Py]} of
     \eqn{y=vec(Y)}, where N is nq, p is q times the rank of X and the
-    \eqn{\log|X'X|} term is excluded}
+    \eqn{\log|X'X|} term is excluded. With missing values, N is the number
+    of recorded values and p the sum over the traits of the rank of X on
+    their records}
   \item{iter}{number of iterations taken}
 }
 A warning is given if \code{maxIter} is reached without convergence.
@@ -48,7 +51,9 @@ kernel \eqn{ZKZ'} on the records in place of \eqn{MM'}
 \insertCite{zhou2014Efficient}{AlphaSimR}. K may be singular, and Z may
 map several records to one level. When there are fewer levels than
 records, K is factored as \eqn{K=FF'} and the method works with \eqn{ZF},
-so no matrix with n rows and n columns is formed.
+so no matrix with n rows and n columns is formed. When \code{Y} contains
+missing values, the model is fitted by the method of
+\code{\link{solveMKM}} instead.
 }
 \references{
 \insertAllCited{}

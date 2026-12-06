@@ -8,7 +8,8 @@ solveRRBLUPMK(y, X, Mlist, maxIter = 40L)
 }
 \arguments{
 \item{y}{a matrix with n rows and 1 column, or one column per trait for a
-multiple trait model}
+multiple trait model. It can contain missing values only in a multiple
+trait model.}
 
 \item{X}{a matrix with n rows and x columns. Columns that are linearly
 dependent on the others are dropped and get a fixed effect of zero. An

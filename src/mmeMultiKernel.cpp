@@ -909,6 +909,45 @@ void checkZKlist(const arma::mat& y, const arma::field<arma::mat>& Zlist,
   }
 }
 
+// A factor F of a symmetric covariance matrix K, K = F*F', with a row per row
+// of K.
+//
+// Any factor gives the same model, since only Z*F*F'*Z' enters the likelihood
+// and the BLUPs F*a do not depend on which factor is used. A positive
+// definite K, which is the usual case, is recognized by its Cholesky
+// factorization, and its Cholesky factor serves. That costs a small fraction
+// of an eigendecomposition with its eigenvectors.
+//
+// Otherwise F = Q*diag(sqrt(lambda)) over the positive eigenvalues, so a
+// singular K is handled by having fewer columns. Every positive eigenvalue
+// is kept, however small next to the largest: Z can scale a direction back
+// up, so whether it matters is only known after Z is applied, and dropping it
+// here would fit a different model from the record side.
+arma::mat kernelFactor(const arma::mat& K, const char* name){
+  const arma::uword m = K.n_rows;
+  arma::mat F;
+  if(m==0){
+    F.set_size(0, 0);
+    return F;
+  }
+  if(arma::chol(F, K, "lower")){
+    return F;
+  }
+  arma::vec lambda(m);
+  arma::mat Q(m, m);
+  if(eigen2(lambda, Q, K)!=0){
+    Rcpp::stop("%s: eigendecomposition of K failed", name);
+  }
+  double maxLambda = arma::abs(lambda).max();
+  if(lambda.min() < -std::sqrt(arma::datum::eps)*maxLambda){
+    Rcpp::stop("%s: each K must be positive semidefinite", name);
+  }
+  arma::uvec keep = find(lambda>0.0);
+  F = Q.cols(keep);
+  F.each_row() %= sqrt(lambda(keep)).t();
+  return F;
+}
+
 // Fits either form of the model. In the RR-BLUP form (rrForm) the matrices
 // in Zlist are the marker matrices and Klist is not used. side is 0 to
 // choose the cheaper side, 1 for the record side and 2 for the coefficient
@@ -980,49 +1019,8 @@ Rcpp::List fitMultiKernel(const arma::mat& y, const arma::mat& X,
       L[i] = &D(i);
       R[i] = &Zlist(i);
     }else{
-      // Any F_i with K_i = F_i*F_i' gives the same model, since only
-      // Z_i*F_i*F_i'*Z_i' enters the likelihood and the BLUPs F_i*a_i do not
-      // depend on which factor is used. A positive definite K_i, which is
-      // the usual case, is recognized by its Cholesky factorization, and its
-      // Cholesky factor serves. That costs a small fraction of an
-      // eigendecomposition with its eigenvectors.
-      //
-      // Otherwise K_i = F_i*F_i' with F_i = Q*diag(sqrt(lambda)) over the
-      // positive eigenvalues, so a singular K_i is handled by having fewer
-      // columns. Every positive eigenvalue is kept, however small next to
-      // the largest: Z_i can scale a direction back up, so whether it
-      // matters is only known after Z_i is applied, and dropping it here
-      // would fit a different model from the record side.
-      arma::uword m = K.n_rows;
-      if( (m>0) && arma::chol(Fs(i), K, "lower") ){
-        D(i) = incidence ? arma::mat(Fs(i).rows(lev(i))) :
-          arma::mat(Z*Fs(i));
-        L[i] = &D(i);
-        R[i] = &D(i);
-        F[i] = &Fs(i);
-        continue;
-      }
-      arma::vec lambda(m);
-      arma::mat Q(m, m);
-      if(m>0){
-        if(eigen2(lambda, Q, K)!=0){
-          Rcpp::stop("%s: eigendecomposition of K failed", name);
-        }
-        double maxLambda = arma::abs(lambda).max();
-        if(lambda.min() < -std::sqrt(arma::datum::eps)*maxLambda){
-          Rcpp::stop("%s: each K must be positive semidefinite", name);
-        }
-        arma::uvec keep = find(lambda>0.0);
-        Fs(i) = Q.cols(keep);
-        Fs(i).each_row() %= sqrt(lambda(keep)).t();
-      }else{
-        Fs(i).set_size(0, 0);
-      }
-      if(incidence && (Fs(i).n_rows==m)){
-        D(i) = Fs(i).rows(lev(i));
-      }else{
-        D(i) = Z*Fs(i);
-      }
+      Fs(i) = kernelFactor(K, name);
+      D(i) = incidence ? arma::mat(Fs(i).rows(lev(i))) : arma::mat(Z*Fs(i));
       L[i] = &D(i);
       R[i] = &D(i);
       F[i] = &Fs(i);
@@ -2635,6 +2633,34 @@ Rcpp::List fitMultiKernelMV(const arma::mat& Y, const arma::mat& X,
   return out;
 }
 
+// Fits the multiple trait form of solveMKM. Each K_i is factored as F_i*F_i',
+// which makes it the RR-BLUP form with Z_i*F_i in the place of the markers,
+// and the BLUPs are F_i times the effects of that form. The inputs must
+// already have been checked.
+Rcpp::List fitKernelsMV(const arma::mat& Y, const arma::mat& X,
+                        const arma::field<arma::mat>& Zlist,
+                        const arma::field<arma::mat>& Klist, int maxIter,
+                        double tol, int sideRequest, const char* name,
+                        bool reportSide){
+  const arma::uword k = Zlist.n_elem;
+  arma::field<arma::mat> F(k), M(k);
+  for(arma::uword i=0; i<k; ++i){
+    F(i) = kernelFactor(0.5*(Klist(i)+Klist(i).t()), name);
+    arma::uvec lev;
+    M(i) = incidenceLevels(Zlist(i), lev) ? arma::mat(F(i).rows(lev)) :
+      arma::mat(Zlist(i)*F(i));
+  }
+  Rcpp::List ans = fitMultiKernelMV(Y, X, M, maxIter, tol, sideRequest, name,
+                                    reportSide);
+  Rcpp::List u = ans["u"];
+  for(arma::uword i=0; i<k; ++i){
+    arma::mat a = Rcpp::as<arma::mat>(u[i]);
+    u[i] = Rcpp::wrap(arma::mat(F(i)*a));
+  }
+  ans["u"] = u;
+  return ans;
+}
+
 // The checks of checkResponse for a response with any number of columns, in
 // which some values can be missing
 void checkResponseMV(const arma::mat& Y, const arma::mat& X, const char* name){
@@ -2691,6 +2717,44 @@ Rcpp::List remlMultiKernelGram(const arma::mat& Y, const arma::mat& X,
                             Rcpp::Named("iter")=iter);
 }
 
+// The models of solveRRBLUPMV and solveMVM when some traits are missing on
+// some records, which the rotation they use does not allow for. They are the
+// multiple trait multikernel model with a single term, with the markers M, or
+// with the design M and kernel K when K is given. The result is laid out as
+// theirs is. VuStart and VeStart, when given, are values to start REML from.
+// Used in mmeMultiTrait.cpp.
+Rcpp::List solvePartialMV(const arma::mat& Y, const arma::mat& X,
+                          const arma::mat& M, const arma::mat* K,
+                          int maxIter, double tol, const arma::mat* VuStart,
+                          const arma::mat* VeStart, const char* name){
+  checkResponseMV(Y, X, name);
+  arma::field<arma::mat> Mlist(1);
+  Mlist(0) = M;
+  Rcpp::List ans;
+  if(K!=nullptr){
+    arma::field<arma::mat> Klist(1);
+    Klist(0) = *K;
+    checkZKlist(Y, Mlist, Klist, name);
+    ans = fitKernelsMV(Y, X, Mlist, Klist, maxIter, tol, 0, name, false);
+  }else{
+    checkMlist(Y, Mlist, name);
+    std::vector<arma::mat> start;
+    if( (VuStart!=nullptr) && (VeStart!=nullptr) ){
+      start.push_back(*VuStart);
+      start.push_back(*VeStart);
+    }
+    ans = fitMultiKernelMV(Y, X, Mlist, maxIter, tol, 0, name, false,
+                           start.empty() ? nullptr : &start);
+  }
+  Rcpp::List Vu = ans["Vu"], u = ans["u"];
+  return Rcpp::List::create(Rcpp::Named("Vu")=Vu[0],
+                            Rcpp::Named("Ve")=ans["Ve"],
+                            Rcpp::Named("beta")=ans["beta"],
+                            Rcpp::Named("u")=u[0],
+                            Rcpp::Named("LL")=ans["LL"],
+                            Rcpp::Named("iter")=ans["iter"]);
+}
+
 // Fits either form of the multikernel model on a chosen side, for testing.
 // side is 0 to choose automatically, 1 for the record side and 2 for the
 // coefficient side, and the side used is returned as an extra element.
@@ -2704,6 +2768,11 @@ Rcpp::List solveMultiKernel(const arma::mat& y, const arma::mat& X,
     checkResponseMV(y, X, name);
     checkMlist(y, Zlist, name);
     return fitMultiKernelMV(y, X, Zlist, maxIter, tol, side, name, true);
+  }
+  if(y.n_cols>1){
+    checkResponseMV(y, X, name);
+    checkZKlist(y, Zlist, Klist, name);
+    return fitKernelsMV(y, X, Zlist, Klist, maxIter, tol, side, name, true);
   }
   checkResponse(y, X, name);
   if(rrForm){
@@ -2763,7 +2832,8 @@ Rcpp::List solveMultiKernel(const arma::mat& y, const arma::mat& X,
 //' log-likelihood changes by less than 1e-6.
 //'
 //' @param y a matrix with n rows and 1 column, or one column per trait for a
-//' multiple trait model
+//' multiple trait model. It can contain missing values only in a multiple
+//' trait model.
 //' @param X a matrix with n rows and x columns. Columns that are linearly
 //' dependent on the others are dropped and get a fixed effect of zero. An
 //' intercept, a column whose values are all the same, is always kept.
@@ -2891,11 +2961,14 @@ Rcpp::List solveRRBLUPMKStart(const arma::mat& y, const arma::mat& X,
 //' @title Solve Multikernel Model
 //'
 //' @description
-//' Solves a univariate mixed model with multiple random effects,
+//' Solves a mixed model with multiple random effects,
 //' \eqn{y = X\beta + \sum_i Z_i u_i + e}, where \eqn{u_i} has covariance
 //' \eqn{K_i V_{u_i}} and \eqn{e} has covariance \eqn{I V_e}. The variance
 //' components are estimated by average information REML
-//' \insertCite{gilmour1995Average,johnson1995Restricted}{AlphaSimR}.
+//' \insertCite{gilmour1995Average,johnson1995Restricted}{AlphaSimR}. When
+//' \code{y} has more than one column, a multiple trait model is fitted, in
+//' which each term's effects and the errors have unstructured covariance
+//' matrices among the traits.
 //'
 //' @details
 //' The model is fitted in whichever of two equivalent ways is cheaper. When
@@ -2917,7 +2990,14 @@ Rcpp::List solveRRBLUPMKStart(const arma::mat& y, const arma::mat& X,
 //' components are both below \code{tol}, and a warning is given if
 //' \code{maxIter} is reached first.
 //'
-//' @param y a matrix with n rows and 1 column
+//' The multiple trait model is fitted as \code{\link{solveRRBLUPMK}} fits it,
+//' with \eqn{Z_i F_i} in the place of the marker matrices, and iteration stops
+//' when the restricted log-likelihood changes by less than \code{tol}. As
+//' there, \code{y} can contain missing values.
+//'
+//' @param y a matrix with n rows and 1 column, or one column per trait for a
+//' multiple trait model. It can contain missing values only in a multiple
+//' trait model.
 //' @param X a matrix with n rows and x columns. Columns that are linearly
 //' dependent on the others are dropped and get a fixed effect of zero. An
 //' intercept, a column whose values are all the same, is always kept.
@@ -2932,6 +3012,9 @@ Rcpp::List solveRRBLUPMKStart(const arma::mat& y, const arma::mat& X,
 //' the estimates, and the number of iterations \code{iter}. \code{LL} is
 //' \eqn{-\frac{1}{2}[(n-p)\log(2\pi) + \log|V| + \log|X'V^{-1}X| + y'Py]},
 //' where p is the rank of X; it excludes the \eqn{\log|X'X|} term.
+//'
+//' For a multiple trait model, \code{Vu}, \code{Ve}, \code{beta}, \code{u} and
+//' \code{LL} are in the form described for \code{\link{solveRRBLUPMK}}.
 //'
 //' @references
 //' \insertAllCited{}
@@ -2948,6 +3031,12 @@ Rcpp::List solveRRBLUPMKStart(const arma::mat& y, const arma::mat& X,
 //' ans = solveMKM(y, matrix(1, n, 1), list(Z, Z), K)
 //' ans$Vu
 //'
+//' #Two traits, the second missing on some records
+//' Y = cbind(y, 0.5*y+rnorm(n))
+//' Y[1:4,2] = NA
+//' ans = solveMKM(Y, matrix(1, n, 1), list(Z, Z), K)
+//' ans$Vu
+//'
 //' @export
 // [[Rcpp::export]]
 Rcpp::List solveMKM(const arma::mat& y, const arma::mat& X,
@@ -2955,6 +3044,11 @@ Rcpp::List solveMKM(const arma::mat& y, const arma::mat& X,
                     const arma::field<arma::mat>& Klist,
                     int maxIter=40, double tol=1e-4){
   const char* name = "solveMKM";
+  if(y.n_cols>1){
+    checkResponseMV(y, X, name);
+    checkZKlist(y, Zlist, Klist, name);
+    return fitKernelsMV(y, X, Zlist, Klist, maxIter, tol, 0, name, false);
+  }
   checkResponse(y, X, name);
   checkZKlist(y, Zlist, Klist, name);
   return fitMultiKernel(y, X, Zlist, Klist, false, maxIter, tol, 0,

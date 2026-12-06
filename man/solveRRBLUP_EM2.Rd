@@ -7,13 +7,15 @@
 solveRRBLUP_EM2(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM)
 }
 \arguments{
-\item{Y}{a matrix with n rows and 1 column}
+\item{Y}{a matrix with n rows and 1 column, for one trait, without
+missing values. Remove the row of a record with a missing value from every
+argument that has one row per record.}
 
 \item{X}{a matrix with n rows and x columns}
 
-\item{M1}{a matrix with n rows and m1 columns}
+\item{M1}{a matrix with n rows and m columns}
 
-\item{M2}{a matrix with n rows and m2 columns}
+\item{M2}{a matrix with n rows and m columns, as many as \code{M1}}
 
 \item{Vu1}{initial guess for variance of the first marker effects}
 
@@ -27,6 +29,11 @@ solveRRBLUP_EM2(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM)
 
 \item{useEM}{should EM algorithm be used. If false, no estimation of
 variance components is performed. The initial values are treated as true.}
+}
+\value{
+A list with the variance of the marker effects \code{Vu} for each term,
+the error variance \code{Ve}, the fixed effects \code{beta}, the marker
+effects \code{u}, with a column for each term, and the number of iterations \code{iter}
 }
 \description{
 Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+e} using

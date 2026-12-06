@@ -332,10 +332,8 @@ test_that("INPUT mismatched dimensions are rejected", {
   d = simTwoKernels(seed=9111)
   Z = diag(d$n)
   expect_error(solveRRBLUPMK(d$y, d$X, list(d$M1[-1, ])), "one row per record")
-  # solveRRBLUPMK fits several columns as a multiple trait model, but
-  # solveMKM fits one trait only
-  expect_error(solveMKM(cbind(d$y, d$y), d$X, list(Z), list(diag(d$n))),
-               "exactly one column")
+  expect_error(solveMKM(d$y[, 0, drop=FALSE], d$X, list(Z),
+                        list(diag(d$n))), "exactly one column")
   expect_error(solveRRBLUPMK(d$y, d$X[-1, , drop=FALSE], list(d$M1)),
                "same number of rows")
   expect_error(solveRRBLUPMK(d$y, d$X, list()), "at least one matrix")

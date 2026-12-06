@@ -24,7 +24,9 @@
 #' This is an independent implementation of the published method. It shares
 #' no code with the FaST-LMM software distributed by Microsoft.
 #'
-#' @param y a matrix with n rows and 1 column
+#' @param y a matrix with n rows and 1 column, for one trait, without
+#' missing values. Remove the row of a record with a missing value from every
+#' argument that has one row per record.
 #' @param X a matrix with n rows and x columns. Columns that are linearly
 #' dependent on the others are dropped and get a fixed effect of zero. An
 #' intercept, a column whose values are all the same, is always kept.
@@ -47,7 +49,9 @@ solveRRBLUP <- function(y, X, M) {
 #' Solves a univariate mixed model of form \eqn{y=X\beta+Mu+e} using
 #' the Expectation-Maximization algorithm.
 #'
-#' @param Y a matrix with n rows and 1 column
+#' @param Y a matrix with n rows and 1 column, for one trait, without
+#' missing values. Remove the row of a record with a missing value from every
+#' argument that has one row per record.
 #' @param X a matrix with n rows and x columns
 #' @param M a matrix with n rows and m columns
 #' @param Vu initial guess for variance of marker effects
@@ -71,6 +75,10 @@ solveRRBLUP <- function(y, X, M) {
 #' are. With \code{useEM = FALSE} the choice is free and the cheaper method is
 #' taken.
 #'
+#' @return A list with the variance of the marker effects \code{Vu},
+#' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
+#' effects \code{u} and the number of iterations \code{iter}
+#'
 #' @export
 solveRRBLUP_EM <- function(Y, X, M, Vu, Ve, tol, maxIter, useEM) {
     .Call(`_AlphaSimR_solveRRBLUP_EM`, Y, X, M, Vu, Ve, tol, maxIter, useEM)
@@ -82,10 +90,12 @@ solveRRBLUP_EM <- function(Y, X, M, Vu, Ve, tol, maxIter, useEM) {
 #' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+e} using
 #' the Expectation-Maximization algorithm.
 #'
-#' @param Y a matrix with n rows and 1 column
+#' @param Y a matrix with n rows and 1 column, for one trait, without
+#' missing values. Remove the row of a record with a missing value from every
+#' argument that has one row per record.
 #' @param X a matrix with n rows and x columns
-#' @param M1 a matrix with n rows and m1 columns
-#' @param M2 a matrix with n rows and m2 columns
+#' @param M1 a matrix with n rows and m columns
+#' @param M2 a matrix with n rows and m columns, as many as \code{M1}
 #' @param Vu1 initial guess for variance of the first marker effects
 #' @param Vu2 initial guess for variance of the second marker effects
 #' @param Ve initial guess for error variance
@@ -93,6 +103,10 @@ solveRRBLUP_EM <- function(Y, X, M, Vu, Ve, tol, maxIter, useEM) {
 #' @param maxIter maximum iteration for attempting convergence
 #' @param useEM should EM algorithm be used. If false, no estimation of
 #' variance components is performed. The initial values are treated as true.
+#'
+#' @return A list with the variance of the marker effects \code{Vu} for each term,
+#' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
+#' effects \code{u}, with a column for each term, and the number of iterations \code{iter}
 #'
 #' @export
 solveRRBLUP_EM2 <- function(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM) {
@@ -105,11 +119,13 @@ solveRRBLUP_EM2 <- function(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM) {
 #' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+M_3u_3+e} using
 #' the Expectation-Maximization algorithm.
 #'
-#' @param Y a matrix with n rows and 1 column
+#' @param Y a matrix with n rows and 1 column, for one trait, without
+#' missing values. Remove the row of a record with a missing value from every
+#' argument that has one row per record.
 #' @param X a matrix with n rows and x columns
-#' @param M1 a matrix with n rows and m1 columns
-#' @param M2 a matrix with n rows and m2 columns
-#' @param M3 a matrix with n rows and m3 columns
+#' @param M1 a matrix with n rows and m columns
+#' @param M2 a matrix with n rows and m columns, as many as \code{M1}
+#' @param M3 a matrix with n rows and m columns, as many as \code{M1}
 #' @param Vu1 initial guess for variance of the first marker effects
 #' @param Vu2 initial guess for variance of the second marker effects
 #' @param Vu3 initial guess for variance of the third marker effects
@@ -118,6 +134,10 @@ solveRRBLUP_EM2 <- function(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM) {
 #' @param maxIter maximum iteration for attempting convergence
 #' @param useEM should EM algorithm be used. If false, no estimation of
 #' variance components is performed. The initial values are treated as true.
+#'
+#' @return A list with the variance of the marker effects \code{Vu} for each term,
+#' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
+#' effects \code{u}, with a column for each term, and the number of iterations \code{iter}
 #'
 #' @export
 solveRRBLUP_EM3 <- function(Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, useEM) {
@@ -451,7 +471,8 @@ callFastRRBLUP_SCA <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, 
 #' log-likelihood changes by less than 1e-6.
 #'
 #' @param y a matrix with n rows and 1 column, or one column per trait for a
-#' multiple trait model
+#' multiple trait model. It can contain missing values only in a multiple
+#' trait model.
 #' @param X a matrix with n rows and x columns. Columns that are linearly
 #' dependent on the others are dropped and get a fixed effect of zero. An
 #' intercept, a column whose values are all the same, is always kept.
@@ -494,11 +515,14 @@ solveRRBLUPMK <- function(y, X, Mlist, maxIter = 40L) {
 #' @title Solve Multikernel Model
 #'
 #' @description
-#' Solves a univariate mixed model with multiple random effects,
+#' Solves a mixed model with multiple random effects,
 #' \eqn{y = X\beta + \sum_i Z_i u_i + e}, where \eqn{u_i} has covariance
 #' \eqn{K_i V_{u_i}} and \eqn{e} has covariance \eqn{I V_e}. The variance
 #' components are estimated by average information REML
-#' \insertCite{gilmour1995Average,johnson1995Restricted}{AlphaSimR}.
+#' \insertCite{gilmour1995Average,johnson1995Restricted}{AlphaSimR}. When
+#' \code{y} has more than one column, a multiple trait model is fitted, in
+#' which each term's effects and the errors have unstructured covariance
+#' matrices among the traits.
 #'
 #' @details
 #' The model is fitted in whichever of two equivalent ways is cheaper. When
@@ -520,7 +544,14 @@ solveRRBLUPMK <- function(y, X, Mlist, maxIter = 40L) {
 #' components are both below \code{tol}, and a warning is given if
 #' \code{maxIter} is reached first.
 #'
-#' @param y a matrix with n rows and 1 column
+#' The multiple trait model is fitted as \code{\link{solveRRBLUPMK}} fits it,
+#' with \eqn{Z_i F_i} in the place of the marker matrices, and iteration stops
+#' when the restricted log-likelihood changes by less than \code{tol}. As
+#' there, \code{y} can contain missing values.
+#'
+#' @param y a matrix with n rows and 1 column, or one column per trait for a
+#' multiple trait model. It can contain missing values only in a multiple
+#' trait model.
 #' @param X a matrix with n rows and x columns. Columns that are linearly
 #' dependent on the others are dropped and get a fixed effect of zero. An
 #' intercept, a column whose values are all the same, is always kept.
@@ -536,6 +567,9 @@ solveRRBLUPMK <- function(y, X, Mlist, maxIter = 40L) {
 #' \eqn{-\frac{1}{2}[(n-p)\log(2\pi) + \log|V| + \log|X'V^{-1}X| + y'Py]},
 #' where p is the rank of X; it excludes the \eqn{\log|X'X|} term.
 #'
+#' For a multiple trait model, \code{Vu}, \code{Ve}, \code{beta}, \code{u} and
+#' \code{LL} are in the form described for \code{\link{solveRRBLUPMK}}.
+#'
 #' @references
 #' \insertAllCited{}
 #'
@@ -549,6 +583,12 @@ solveRRBLUPMK <- function(y, X, Mlist, maxIter = 40L) {
 #' Z = diag(n)
 #' K = list(tcrossprod(M1)/20, tcrossprod(M2)/20)
 #' ans = solveMKM(y, matrix(1, n, 1), list(Z, Z), K)
+#' ans$Vu
+#'
+#' #Two traits, the second missing on some records
+#' Y = cbind(y, 0.5*y+rnorm(n))
+#' Y[1:4,2] = NA
+#' ans = solveMKM(Y, matrix(1, n, 1), list(Z, Z), K)
 #' ans$Vu
 #'
 #' @export
@@ -587,7 +627,12 @@ solveMKM <- function(y, X, Zlist, Klist, maxIter = 40L, tol = 1e-4) {
 #' step fails to increase the likelihood. Iteration stops when the restricted
 #' log-likelihood changes by less than \code{tol}.
 #'
-#' @param Y a matrix with n rows and q columns
+#' The rotation needs every trait on every record, so when \code{Y} contains
+#' missing values the model is fitted by the method of
+#' \code{\link{solveRRBLUPMK}} instead, which takes more time and memory.
+#'
+#' @param Y a matrix with n rows and q columns, one per trait. It can contain
+#' missing values when there is more than one trait.
 #' @param X a matrix with n rows and x columns. Columns that are linearly
 #' dependent on the others are dropped and get a fixed effect of zero. An
 #' intercept, a column whose values are all the same, is always kept.
@@ -604,7 +649,9 @@ solveMKM <- function(y, X, Zlist, Klist, maxIter = 40L, tol = 1e-4) {
 #'   \item{LL}{the restricted log-likelihood
 #'     \eqn{-\frac{1}{2}[(N-p)\log(2\pi)+\log|V|+\log|X'V^{-1}X|+y'Py]} of
 #'     \eqn{y=vec(Y)}, where N is nq, p is q times the rank of X and the
-#'     \eqn{\log|X'X|} term is excluded}
+#'     \eqn{\log|X'X|} term is excluded. With missing values, N is the number
+#'     of recorded values and p the sum over the traits of the rank of X on
+#'     their records}
 #'   \item{iter}{number of iterations taken}
 #' }
 #' A warning is given if \code{maxIter} is reached without convergence.
@@ -631,9 +678,12 @@ solveRRBLUPMV <- function(Y, X, M, maxIter = 1000L, tol = 1e-6) {
 #' \insertCite{zhou2014Efficient}{AlphaSimR}. K may be singular, and Z may
 #' map several records to one level. When there are fewer levels than
 #' records, K is factored as \eqn{K=FF'} and the method works with \eqn{ZF},
-#' so no matrix with n rows and n columns is formed.
+#' so no matrix with n rows and n columns is formed. When \code{Y} contains
+#' missing values, the model is fitted by the method of
+#' \code{\link{solveMKM}} instead.
 #'
-#' @param Y a matrix with n rows and q columns
+#' @param Y a matrix with n rows and q columns, one per trait. It can contain
+#' missing values when there is more than one trait.
 #' @param X a matrix with n rows and x columns. Columns that are linearly
 #' dependent on the others are dropped and get a fixed effect of zero. An
 #' intercept, a column whose values are all the same, is always kept.
@@ -651,7 +701,9 @@ solveRRBLUPMV <- function(Y, X, M, maxIter = 1000L, tol = 1e-6) {
 #'   \item{LL}{the restricted log-likelihood
 #'     \eqn{-\frac{1}{2}[(N-p)\log(2\pi)+\log|V|+\log|X'V^{-1}X|+y'Py]} of
 #'     \eqn{y=vec(Y)}, where N is nq, p is q times the rank of X and the
-#'     \eqn{\log|X'X|} term is excluded}
+#'     \eqn{\log|X'X|} term is excluded. With missing values, N is the number
+#'     of recorded values and p the sum over the traits of the rank of X on
+#'     their records}
 #'   \item{iter}{number of iterations taken}
 #' }
 #' A warning is given if \code{maxIter} is reached without convergence.
@@ -683,7 +735,9 @@ solveMVM <- function(Y, X, Z, K, tol = 1e-6, maxIter = 1000L) {
 #' which it is zero are summarized analytically. \eqn{K} may be singular,
 #' and records may repeat levels.
 #'
-#' @param y a matrix with n rows and 1 column
+#' @param y a matrix with n rows and 1 column, for one trait, without
+#' missing values. Remove the row of a record with a missing value from every
+#' argument that has one row per record.
 #' @param X a matrix with n rows and x columns. Columns that are linearly
 #' dependent on the others are dropped and get a fixed effect of zero. An
 #' intercept, a column whose values are all the same, is always kept.

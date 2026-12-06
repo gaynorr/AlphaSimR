@@ -7,7 +7,9 @@
 solveRRBLUP_EM(Y, X, M, Vu, Ve, tol, maxIter, useEM)
 }
 \arguments{
-\item{Y}{a matrix with n rows and 1 column}
+\item{Y}{a matrix with n rows and 1 column, for one trait, without
+missing values. Remove the row of a record with a missing value from every
+argument that has one row per record.}
 
 \item{X}{a matrix with n rows and x columns}
 
@@ -23,6 +25,11 @@ solveRRBLUP_EM(Y, X, M, Vu, Ve, tol, maxIter, useEM)
 
 \item{useEM}{should EM algorithm be used. If false, no estimation of
 variance components is performed. The initial values are treated as true.}
+}
+\value{
+A list with the variance of the marker effects \code{Vu},
+the error variance \code{Ve}, the fixed effects \code{beta}, the marker
+effects \code{u} and the number of iterations \code{iter}
 }
 \description{
 Solves a univariate mixed model of form \eqn{y=X\beta+Mu+e} using
