@@ -46,6 +46,12 @@
 #include "mmeChol.h"
 #include "rng.h"
 
+// Defined in mmeMultiKernel.cpp
+Rcpp::List solvePartialMV(const arma::mat& Y, const arma::mat& X,
+                          const arma::mat& M, const arma::mat* K,
+                          int maxIter, double tol, const arma::mat* VuStart,
+                          const arma::mat* VeStart, const char* name);
+
 // Defined in MME.cpp
 arma::uvec deflationSubset(arma::uword nInd, arma::uword nSub);
 arma::rowvec fittedIntercept(const arma::mat& beta, const arma::uvec& x,
@@ -2809,7 +2815,26 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
   if(nEst==0){
     if(!d.partial){
       res.Ve = Ya.t()*Ya/(dn-rankX);
+      return res;
     }
+    // With missing records the REML estimate has no closed form. The
+    // starting value above is not it: it takes each trait's variance from
+    // that trait's own records, and so ignores any selection of the
+    // individuals it was recorded on. The direct REML is cheap without
+    // marker effects, however many records there are, so it is used, with a
+    // column of zeros in the place of the markers.
+    arma::mat Yo(n, t);
+    Yo.fill(arma::datum::nan);
+    for(arma::uword j=0; j<t; ++j){
+      for(arma::uword i : d.obs[j]){
+        Yo(i,j) = d.Yc(i,j);
+      }
+    }
+    Rcpp::List ans = solvePartialMV(Yo, d.X,
+                                    arma::mat(n, 1, arma::fill::zeros),
+                                    nullptr, 1000, 1.0e-6, nullptr, nullptr,
+                                    name.c_str());
+    res.Ve = Rcpp::as<arma::mat>(ans["Ve"]);
     return res;
   }
   // Ve is kept at or above a floor of 1e-8 of each trait's variance, on the

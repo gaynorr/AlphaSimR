@@ -2722,7 +2722,7 @@ Rcpp::List remlMultiKernelGram(const arma::mat& Y, const arma::mat& X,
 // multiple trait multikernel model with a single term, with the markers M, or
 // with the design M and kernel K when K is given. The result is laid out as
 // theirs is. VuStart and VeStart, when given, are values to start REML from.
-// Used in mmeMultiTrait.cpp.
+// Used in mmeMultiTrait.cpp and mmeFastMK.cpp.
 Rcpp::List solvePartialMV(const arma::mat& Y, const arma::mat& X,
                           const arma::mat& M, const arma::mat* K,
                           int maxIter, double tol, const arma::mat* VuStart,

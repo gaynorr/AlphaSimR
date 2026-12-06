@@ -397,6 +397,47 @@ test_that("CG predicts as the direct solver does on linked markers", {
   expect_gt(min(diag(cor(ebv(a), ebv(b)))), 0.98)
 })
 
+test_that("CG estimates the error variance when no marker varies", {
+  # Identical inbreds leave nothing to estimate but the errors. The second
+  # trait is recorded only on the best third for the first, so its variance,
+  # covariance and mean are right only if the two are fitted together.
+  set.seed(7314)
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=40)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(10, mean=c(0, 0), var=c(1, 1), corA=diag(2))
+  SP$addSnpChip(20)
+  SP$setVarE(h2=c(0.5, 0.5))
+  pop = makeDH(newPop(founderPop, simParam=SP)[1], 1, simParam=SP)
+  pop = self(pop, nProgeny=120, simParam=SP)
+  pop@fixEff = rep(1:2, 60)
+  z = rnorm(120)
+  y = cbind(z, 0.9*z+sqrt(1-0.81)*rnorm(120)) + 5*pop@fixEff
+  worst = order(z)[1:80]
+  y[worst, 2] = NA
+  pop@pheno = unname(y)
+  # What every solver says when no term can be estimated
+  fit = function(model, solver){
+    expect_warning(ans <- get(model)(pop, traits=1:2, solver=solver,
+                                     onMissing="none", simParam=SP),
+                   "no random term can be estimated")
+    ans
+  }
+  for(model in allModels){
+    a = fit(model, "direct")
+    b = fit(model, "cg")
+    expect_true(all(b@Vu==0), info=model)
+    expect_equal(unname(b@Ve), unname(a@Ve), tolerance=1e-4, info=model)
+    for(i in 1:2){
+      expect_equal(b@gv[[i]]@intercept, a@gv[[i]]@intercept,
+                   tolerance=1e-4, info=model)
+    }
+  }
+  # The records of the second trait alone understate both
+  expect_gt(b@Ve[2, 2], var(resid(lm(y[, 2]~pop@fixEff))))
+  expect_gt(b@Ve[1, 2], 0.6)
+})
+
 test_that("CG fits polyploids", {
   set.seed(7313)
   founderPop = quickHaplo(nInd=80, nChr=2, segSites=40, ploidy=4L)
