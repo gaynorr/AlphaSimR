@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "mme.h"
 #include "mmeChol.h"
 
@@ -1116,11 +1118,29 @@ Rcpp::List fitMultiKernel(const arma::mat& y, const arma::mat& X,
 // t by t products against traces of C^-1 that do not depend on a or b, and
 // those are worked out once per kernel.
 //
-// A trait that is not recorded on a record is missing in Y. The fit then
-// always uses the record side, with only the rows and columns of V that
-// belong to a recorded value. The matrices with one row per record and one
-// column per trait, such as P*y, hold zero where the value is missing, so the
-// products that use them need no change. Three things follow.
+// A trait that is not recorded on a record is missing in Y. The record side
+// then keeps only the rows and columns of V that belong to a recorded value.
+// On the coefficient side, R^-1 gives each record the inverse of Ve over the
+// traits it has, padded with zeros, which is the same for every record with
+// the same pattern of recorded traits. With R_q that matrix for pattern q,
+// T_q the rows of T for its records and F_r the trait factor of block r of
+// the design, the blocks of C become
+//
+//   sum_q (F_r'*R_q*F_s) (x) T_rq'*T_sq
+//
+// and the cross products T_q'*T_q are formed once for each pattern. The
+// traces for Ve are sums over the patterns in the same way. Those for Vu_i
+// are not: T_r'*R^-1*G_i*R^-1*T_s would pair the patterns with each other.
+// With B = W'*R^-1*(I (x) M_i), which is a single sum over the patterns,
+//
+//   tr(C^-1*W'*R^-1*(E_ab (x) G_i)*R^-1*W) = tr(E_ab*S),
+//
+// where S holds the traces of the m_i by m_i blocks of B'*C^-1*B, found from
+// Z = Lc^-1*B for the Cholesky factor Lc of C.
+//
+// The matrices with one row per record and one column per trait, such as P*y,
+// hold zero where the value is missing, so the products that use them need no
+// change. Three things follow.
 //
 // The fixed effects are fitted to each trait's own records, with a basis of
 // its own, because X can lose rank on them, as when a trait is not recorded
@@ -1147,6 +1167,7 @@ struct MvMkPoint {
   // Coefficient side
   arma::mat Lc;    // lower Cholesky factor of C
   arma::mat VeInv;
+  std::vector<arma::mat> Rq; // with missing records, R_q for each pattern
   arma::vec sol;
 };
 
@@ -1213,7 +1234,7 @@ public:
         yv = arma::vectorise(Y);
       }
     }else if(partial){
-      Rcpp::stop("missing records can only be fitted on the record side");
+      setPartialCoefficient();
     }else{
       // T = [Xr M_1 ... M_k], with T'*T, T'*Y and each T'*G_i*T formed once
       nSeg = k+1;
@@ -1306,12 +1327,12 @@ public:
   // With missing records, when partial is set: the records of each trait,
   // the position of its first one among the recorded values, the position of
   // each of the recorded values in vec(Y), the number of records each pair of
-  // traits share, and each trait's fixed effects with the least squares fit
+  // traits share, whether each value is recorded, and each trait's fixed effects with the least squares fit
   // taken off it. fd, B0, Xr and p are then not used.
   bool partial = false;
   std::vector<arma::uvec> obs;
   arma::uvec obsStart, obsIdx;
-  arma::umat nShared;
+  arma::umat nShared, recorded;
   std::vector<FixedDesign> fdTrait;
   std::vector<arma::vec> b0Trait;
 
@@ -1417,6 +1438,9 @@ public:
     if(side==Side::record){
       return evaluateRecord(pt);
     }
+    if(partial){
+      return evaluatePartial(pt);
+    }
     return evaluateCoefficient(pt);
   }
 
@@ -1426,6 +1450,8 @@ public:
   void derivatives(const MvMkPoint& pt, arma::vec& score, arma::mat& AI) const{
     if(side==Side::record){
       derivativesRecord(pt, score, AI);
+    }else if(partial){
+      derivativesPartial(pt, score, AI);
     }else{
       derivativesCoefficient(pt, score, AI);
     }
@@ -1607,7 +1633,12 @@ public:
       return fixedEffectsFromBasis(fd, betaBasis(pt)*arma::diagmat(ts.sd)+B0,
                                    nCol);
     }
-    arma::vec br = pt.Ainv*(pt.VinvX.t()*yv);
+    arma::vec br;
+    if(side==Side::record){
+      br = pt.Ainv*(pt.VinvX.t()*yv);
+    }else{
+      br = pt.sol.head(nFixed());
+    }
     arma::mat out(nCol, nT);
     arma::uword pos = 0;
     for(arma::uword j=0; j<nT; ++j){
@@ -1649,6 +1680,13 @@ public:
     if(side==Side::record){
       return Ms(i).t()*pt.A*pt.V[i];
     }
+    if(partial){
+      const PartialBlock& b = blocks[nT+i];
+      if(b.len==0){
+        return arma::mat(0, nT);
+      }
+      return blockCoef(b, pt.sol)*pt.Lf[i].t();
+    }
     arma::uword len = segLen(i+1);
     if(len==0){
       return arma::mat(0, nT);
@@ -1682,6 +1720,332 @@ private:
   arma::uvec segStart, segLen;
   arma::mat T, TtT, TtY;
   arma::field<arma::mat> GG; // T'*G_i*T
+  // Coefficient side with missing records. The design is in blocks: the fixed
+  // effects of each trait, and then each term. A block has len columns of T
+  // from start, and its coefficients are a len by width matrix from pos on,
+  // with a column per trait for a term and one for the fixed effects of a
+  // trait. T holds each trait's basis of the fixed effects, with zeros for the
+  // records it is missing on, and then the markers of every term.
+  struct PartialBlock {
+    arma::uword start, len, pos, width;
+  };
+  std::vector<PartialBlock> blocks;
+  std::vector<arma::uvec> patRows;   // the records of each pattern
+  std::vector<arma::uvec> patTraits; // and the traits they have
+  std::vector<arma::mat> TtTq;       // T_q'*T_q
+  std::vector<arma::vec> diagGq;     // for each term, the sums over the
+                                     // records of each pattern of diag(G_i)
+
+  void setPartialCoefficient(){
+    std::vector<std::vector<bool>> seen;
+    std::vector<std::vector<arma::uword>> rows;
+    for(arma::uword i=0; i<n; ++i){
+      std::vector<bool> has(nT);
+      std::vector<arma::uword> traits;
+      for(arma::uword j=0; j<nT; ++j){
+        has[j] = recorded(i,j)!=0;
+        if(has[j]) traits.push_back(j);
+      }
+      if(traits.empty()) continue; // such a record carries no information
+      arma::uword q = 0;
+      while( (q<seen.size()) && (seen[q]!=has) ){
+        ++q;
+      }
+      if(q==seen.size()){
+        seen.push_back(has);
+        rows.push_back(std::vector<arma::uword>());
+        patTraits.push_back(arma::uvec(traits));
+      }
+      rows[q].push_back(i);
+    }
+    arma::uword c = 0, pos = 0;
+    for(arma::uword j=0; j<nT; ++j){
+      arma::uword len = fdTrait[j].Q.n_cols;
+      blocks.push_back(PartialBlock{c, len, pos, 1});
+      c += len;
+      pos += len;
+    }
+    for(arma::uword i=0; i<k; ++i){
+      arma::uword len = Ms(i).n_cols;
+      blocks.push_back(PartialBlock{c, len, pos, nT});
+      c += len;
+      pos += len*nT;
+    }
+    nCoef = pos;
+    T.zeros(n, c);
+    for(arma::uword j=0; j<nT; ++j){
+      const arma::mat& Qj = fdTrait[j].Q;
+      for(arma::uword l=0; l<Qj.n_cols; ++l){
+        for(arma::uword r=0; r<Qj.n_rows; ++r){
+          T(obs[j](r), blocks[j].start+l) = Qj(r,l);
+        }
+      }
+    }
+    for(arma::uword i=0; i<k; ++i){
+      const PartialBlock& b = blocks[nT+i];
+      if(b.len>0){
+        T.cols(b.start, b.start+b.len-1) = Ms(i);
+      }
+    }
+    for(const std::vector<arma::uword>& r : rows){
+      patRows.push_back(arma::uvec(r));
+      arma::mat Tq = T.rows(patRows.back());
+      arma::mat TT = Tq.t()*Tq;
+      TtTq.push_back(0.5*(TT+TT.t())); // rounding only
+    }
+    for(arma::uword i=0; i<k; ++i){
+      arma::vec dg = arma::sum(arma::square(Ms(i)), 1);
+      arma::vec sums(patRows.size());
+      for(arma::uword q=0; q<patRows.size(); ++q){
+        sums(q) = arma::accu(dg.elem(patRows[q]));
+      }
+      diagGq.push_back(sums);
+    }
+  }
+
+  // F_r, the factor of a block of the design in the trait dimension: the
+  // trait itself for its fixed effects and L_i for term i
+  arma::mat blockFactor(const MvMkPoint& pt, arma::uword r) const{
+    if(r<nT){
+      arma::mat e(nT, 1, arma::fill::zeros);
+      e(r,0) = 1.0;
+      return e;
+    }
+    return pt.Lf[r-nT];
+  }
+
+  // A block's coefficients as a matrix
+  arma::mat blockCoef(const PartialBlock& b, const arma::vec& s) const{
+    return arma::reshape(s.subvec(b.pos, b.pos+b.len*b.width-1), b.len,
+                         b.width);
+  }
+
+  // A*R^-1 for an n by t matrix A, each record by the R_q of its pattern. The
+  // result is zero where a trait is missing, whatever A holds there.
+  arma::mat timesRinv(const MvMkPoint& pt, const arma::mat& A) const{
+    arma::mat res(A.n_rows, A.n_cols, arma::fill::zeros);
+    for(arma::uword q=0; q<patRows.size(); ++q){
+      res.rows(patRows[q]) = A.rows(patRows[q])*pt.Rq[q];
+    }
+    return res;
+  }
+
+  // W*s as an n by t matrix
+  arma::mat multPartial(const std::vector<arma::mat>& Fac,
+                        const arma::vec& s) const{
+    arma::mat res(n, nT, arma::fill::zeros);
+    for(arma::uword r=0; r<blocks.size(); ++r){
+      const PartialBlock& b = blocks[r];
+      if(b.len==0) continue;
+      res += T.cols(b.start, b.start+b.len-1)*
+        (blockCoef(b, s)*Fac[r].t());
+    }
+    return res;
+  }
+
+  // W'*vec(Z) for an n by t matrix Z
+  arma::vec crossPartial(const std::vector<arma::mat>& Fac,
+                         const arma::mat& Z) const{
+    arma::vec res(nCoef);
+    arma::mat TZ = T.t()*Z;
+    for(arma::uword r=0; r<blocks.size(); ++r){
+      const PartialBlock& b = blocks[r];
+      if(b.len==0) continue;
+      res.subvec(b.pos, b.pos+b.len*b.width-1) =
+        arma::vectorise(TZ.rows(b.start, b.start+b.len-1)*Fac[r]);
+    }
+    return res;
+  }
+
+  std::vector<arma::mat> blockFactors(const MvMkPoint& pt) const{
+    std::vector<arma::mat> Fac;
+    for(arma::uword r=0; r<blocks.size(); ++r){
+      Fac.push_back(blockFactor(pt, r));
+    }
+    return Fac;
+  }
+
+  // evaluateCoefficient with missing records
+  bool evaluatePartial(MvMkPoint& pt) const{
+    pt.ok = false;
+    const arma::uword nPat = patRows.size();
+    pt.Rq.assign(nPat, arma::mat(nT, nT, arma::fill::zeros));
+    double logDetR = 0.0;
+    for(arma::uword q=0; q<nPat; ++q){
+      arma::mat inv;
+      double ld;
+      if(!invAndLogDet(inv, ld, pt.V[k].submat(patTraits[q],
+                                               patTraits[q]))){
+        return false;
+      }
+      pt.Rq[q].submat(patTraits[q], patTraits[q]) = inv;
+      logDetR += double(patRows[q].n_elem)*ld;
+    }
+    const std::vector<arma::mat> Fac = blockFactors(pt);
+    // Only the lower triangle is needed, as in evaluateCoefficient
+    arma::mat C(nCoef, nCoef, arma::fill::zeros);
+    for(arma::uword q=0; q<nPat; ++q){
+      for(arma::uword r=0; r<blocks.size(); ++r){
+        const PartialBlock& br = blocks[r];
+        if(br.len==0) continue;
+        const arma::mat FR = Fac[r].t()*pt.Rq[q];
+        for(arma::uword s=0; s<=r; ++s){
+          const PartialBlock& bs = blocks[s];
+          if(bs.len==0) continue;
+          const arma::mat Frs = FR*Fac[s];
+          for(arma::uword t=0; t<br.width; ++t){
+            const arma::uword r0 = br.pos+t*br.len;
+            for(arma::uword u=0; u<bs.width; ++u){
+              if( ((s==r) && (u>t)) || (Frs(t,u)==0.0) ) continue;
+              const arma::uword s0 = bs.pos+u*bs.len;
+              C.submat(r0, s0, r0+br.len-1, s0+bs.len-1) +=
+                Frs(t,u)*TtTq[q].submat(br.start, bs.start,
+                                        br.start+br.len-1,
+                                        bs.start+bs.len-1);
+            }
+          }
+        }
+      }
+    }
+    for(arma::uword j=nFixed(); j<nCoef; ++j){
+      C(j,j) += 1.0;
+    }
+    if(!cholLowerInPlace(C)){
+      return false;
+    }
+    pt.Lc = std::move(C);
+    double logDetC = 2.0*arma::accu(arma::log(pt.Lc.diag()));
+    arma::vec rhs = crossPartial(Fac, timesRinv(pt, Y));
+    const arma::solve_opts::opts fast = arma::solve_opts::fast;
+    pt.sol = arma::solve(arma::trimatu(pt.Lc.t()),
+                         arma::solve(arma::trimatl(pt.Lc), rhs, fast), fast);
+    arma::mat E = Y - multPartial(Fac, pt.sol);
+    pt.A = timesRinv(pt, E);
+    double yPy = arma::accu(E%pt.A);
+    if(nFixed()<nCoef){
+      yPy += arma::accu(arma::square(pt.sol.tail(nCoef-nFixed())));
+    }
+    pt.LL = -0.5*(double(N-nFixed())*std::log(2.0*arma::datum::pi) +
+      logDetR + logDetC + yPy);
+    pt.ok = std::isfinite(pt.LL);
+    return pt.ok;
+  }
+
+  // derivativesCoefficient with missing records
+  void derivativesPartial(const MvMkPoint& pt, arma::vec& score,
+                          arma::mat& AI) const{
+    const arma::uword nTot = (k+1)*nPar;
+    const arma::uword nPat = patRows.size();
+    const std::vector<arma::mat> Fac = blockFactors(pt);
+    score.zeros(nTot);
+    arma::mat Cinv;
+    if(!cholInverse(Cinv, pt.Lc)){
+      Rcpp::stop("could not invert the Cholesky factor of C");
+    }
+    arma::mat Wv(n*nT, nTot, arma::fill::zeros);
+    for(arma::uword g=0; g<=k; ++g){
+      if( (g<k) && held(g) ) continue;
+      // Tr(a,b) is the trace of P over the pairs of the values of traits a
+      // and b, against G_g or the identity
+      arma::mat Tr(nT, nT, arma::fill::zeros);
+      arma::mat GA, AGA;
+      if(g<k){
+        const PartialBlock& bg = blocks[nT+g];
+        arma::mat B(nCoef, nT*bg.len, arma::fill::zeros);
+        for(arma::uword q=0; q<nPat; ++q){
+          Tr += diagGq[g](q)*pt.Rq[q];
+          for(arma::uword r=0; r<blocks.size(); ++r){
+            const PartialBlock& br = blocks[r];
+            if(br.len==0) continue;
+            const arma::mat FR = Fac[r].t()*pt.Rq[q];
+            for(arma::uword a=0; a<nT; ++a){
+              for(arma::uword t=0; t<br.width; ++t){
+                if(FR(t,a)==0.0) continue;
+                const arma::uword r0 = br.pos+t*br.len;
+                B.submat(r0, a*bg.len, r0+br.len-1, (a+1)*bg.len-1) +=
+                  FR(t,a)*TtTq[q].submat(br.start, bg.start,
+                                         br.start+br.len-1,
+                                         bg.start+bg.len-1);
+              }
+            }
+          }
+        }
+        B = arma::solve(arma::trimatl(pt.Lc), B, arma::solve_opts::fast);
+        for(arma::uword a=0; a<nT; ++a){
+          for(arma::uword b=0; b<=a; ++b){
+            // One column at a time, for the reason given for sumProd
+            double tr = 0.0;
+            for(arma::uword j=0; j<bg.len; ++j){
+              tr += arma::dot(B.col(a*bg.len+j), B.col(b*bg.len+j));
+            }
+            Tr(a,b) -= tr;
+            if(a!=b) Tr(b,a) -= tr;
+          }
+        }
+        arma::mat TA = Ms(g).t()*pt.A;
+        AGA = TA.t()*TA;
+        GA = Ms(g)*TA;
+      }else{
+        for(arma::uword q=0; q<nPat; ++q){
+          // The sum over the blocks of F_r*Gam(r,s)*F_s', where Gam(r,s)
+          // holds the traces of the blocks of C^-1 against T_rq'*T_sq, is the
+          // sum over the records of the covariance of their fitted values'
+          // errors
+          arma::mat Pev(nT, nT, arma::fill::zeros);
+          for(arma::uword r=0; r<blocks.size(); ++r){
+            const PartialBlock& br = blocks[r];
+            if(br.len==0) continue;
+            for(arma::uword s=0; s<=r; ++s){
+              const PartialBlock& bs = blocks[s];
+              if(bs.len==0) continue;
+              const arma::mat TTrs =
+                TtTq[q].submat(br.start, bs.start, br.start+br.len-1,
+                               bs.start+bs.len-1);
+              arma::mat Gam(br.width, bs.width);
+              for(arma::uword t=0; t<br.width; ++t){
+                for(arma::uword u=0; u<bs.width; ++u){
+                  const arma::uword r0 = br.pos+t*br.len;
+                  const arma::uword s0 = bs.pos+u*bs.len;
+                  Gam(t,u) = arma::accu(Cinv.submat(r0, s0, r0+br.len-1,
+                                                    s0+bs.len-1)%TTrs);
+                }
+              }
+              const arma::mat add = Fac[r]*Gam*Fac[s].t();
+              Pev += add;
+              if(s<r) Pev += add.t();
+            }
+          }
+          Tr += double(patRows[q].n_elem)*pt.Rq[q] -
+            pt.Rq[q]*Pev*pt.Rq[q];
+        }
+        AGA = pt.A.t()*pt.A;
+        GA = pt.A;
+      }
+      for(arma::uword q=0; q<nPar; ++q){
+        arma::uword a = rowIdx(q), b = colIdx(q);
+        double quad = (a==b) ? AGA(a,a) : AGA(a,b)+AGA(b,a);
+        double tr = (a==b) ? Tr(a,a) : Tr(a,b)+Tr(b,a);
+        score(g*nPar+q) = 0.5*(quad - tr);
+        Wv.col(g*nPar+q) = arma::vectorise(GA*unitMatrix(a, b));
+      }
+    }
+    // P*w = R^-1*(w - W*C^-1*W'*R^-1*w), with one product with C^-1 for every
+    // working variate
+    arma::mat Xs(nCoef, nTot);
+    for(arma::uword j=0; j<nTot; ++j){
+      const arma::mat wj(Wv.colptr(j), n, nT, false, true);
+      Xs.col(j) = crossPartial(Fac, timesRinv(pt, wj));
+    }
+    Xs = Cinv*Xs;
+    arma::mat PW(n*nT, nTot);
+    for(arma::uword j=0; j<nTot; ++j){
+      const arma::mat wj(Wv.colptr(j), n, nT, false, true);
+      PW.col(j) = arma::vectorise(
+        timesRinv(pt, wj-multPartial(Fac, Xs.col(j))));
+    }
+    AI = 0.5*(Wv.t()*PW);
+    AI = 0.5*(AI+AI.t()); // rounding only
+  }
 
   // Sets up the fixed effects and the responses. A least squares fit is
   // taken off Y and added back to the fixed effects, and the traits are
@@ -1744,6 +2108,7 @@ private:
     obsStart.set_size(nT);
     ts.sd.set_size(nT);
     Y.zeros(n, nT);
+    recorded.zeros(n, nT);
     N = 0;
     arma::uword nFix = 0;
     for(arma::uword j=0; j<nT; ++j){
@@ -1766,6 +2131,7 @@ private:
       ts.sd(j) = one.sd(0);
       for(arma::uword r=0; r<obs[j].n_elem; ++r){
         Y(obs[j](r),j) = one.Y(r,0);
+        recorded(obs[j](r),j) = 1;
       }
     }
     ts.Y = Y;
@@ -2175,6 +2541,37 @@ private:
   }
 };
 
+// Chooses the side with missing records, for c coefficients over every trait.
+//
+// With N recorded values and p patterns of recorded traits, an iteration of
+// the record side costs about N^3 and one of the coefficient side about
+// c^3+70*p*c^2, in the same units. The second part is the passes over
+// matrices of that size that build the equations and their traces pattern by
+// pattern; they do little arithmetic, but memory is slow. Both expressions
+// were fitted to timings with about 2,000 recorded values, 2, 3 and 5 traits,
+// 1 to 3 terms and 2 to 31 patterns. The two sides took the same time at c
+// equal to N with few patterns and at about three quarters of it with 31.
+bool usePartialCoefficient(const arma::mat& Y, arma::uword c){
+  std::vector<std::vector<bool>> seen;
+  double nVal = 0.0;
+  for(arma::uword i=0; i<Y.n_rows; ++i){
+    std::vector<bool> has(Y.n_cols);
+    bool any = false;
+    for(arma::uword j=0; j<Y.n_cols; ++j){
+      has[j] = std::isfinite(Y(i,j));
+      if(has[j]){
+        any = true;
+        nVal += 1.0;
+      }
+    }
+    if(any && (std::find(seen.begin(), seen.end(), has)==seen.end())){
+      seen.push_back(has);
+    }
+  }
+  const double dc = double(c);
+  return dc*dc*dc+70.0*double(seen.size())*dc*dc < nVal*nVal*nVal;
+}
+
 // Fits the multiple trait RR-BLUP form of the multikernel model, on the side
 // requested as in fitMultiKernel, with REML started from start when it is
 // given, see MvMultiKernelREML::fit. The inputs must already have been
@@ -2193,8 +2590,12 @@ Rcpp::List fitMultiKernelMV(const arma::mat& Y, const arma::mat& X,
   }else if(sideRequest==2){
     side = Side::coefficient;
   }else if(!Y.is_finite()){
-    // Only the record side can leave out missing records
-    side = Side::record;
+    arma::uword c = X.n_cols;
+    for(arma::uword i=0; i<k; ++i){
+      c += Mlist(i).n_cols;
+    }
+    side = usePartialCoefficient(Y, c*nT) ? Side::coefficient :
+      Side::record;
   }else{
     // The costs of useCoefficientSide with the records, the coefficients and
     // the parameters of the multiple trait model

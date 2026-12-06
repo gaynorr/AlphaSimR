@@ -75,8 +75,10 @@ denseFit = function(Y, X, Mlist, Vu, Ve){
   return(list(LL=as.numeric(LL), u=u, fitX=fitX))
 }
 
-fitMissing = function(Y, d, Mlist=d$Mlist){
-  AlphaSimR:::.solveMultiKernel(Y, d$X, Mlist, list(), TRUE, 500L, 1e-10, 0L)
+# On the record side by default, or with side 2 the coefficient side
+fitMissing = function(Y, d, side=1L){
+  AlphaSimR:::.solveMultiKernel(Y, d$X, d$Mlist, list(), TRUE, 500L, 1e-10,
+                                side)
 }
 
 # A population with two correlated traits, two fixed effect levels and some
@@ -102,10 +104,10 @@ missingTraitPop = function(seed=7303, nInd=80){
 test_that("DENSE the likelihood and solutions are those of the recorded values", {
   d = simMissing()
   pat = missingPatterns(d)
-  for(i in names(pat)){
+  for(i in names(pat)) for(side in 1:2){
     Y = pat[[i]]
-    ans = fitMissing(Y, d)
-    expect_equal(ans$side, 1)
+    ans = fitMissing(Y, d, side)
+    expect_equal(ans$side, side)
     ref = denseFit(Y, d$X, d$Mlist, ans$Vu, ans$Ve)
     if(i!="level"){
       # LL depends on which columns of X are kept when it loses rank
@@ -118,6 +120,42 @@ test_that("DENSE the likelihood and solutions are those of the recorded values",
     fitX[is.na(Y)] = NA
     expect_equal(fitX, ref$fitX, tolerance=1e-6, info=i)
   }
+})
+
+test_that("DENSE the two sides give the same fit", {
+  # They compute the same likelihood, scores and information, so they must
+  # take the same steps
+  d = simMissing()
+  pat = missingPatterns(d)
+  for(i in names(pat)){
+    for(term in list(1:2, 1L)){
+      e = d
+      e$Mlist = d$Mlist[term]
+      a = fitMissing(pat[[i]], e, 1L)
+      b = fitMissing(pat[[i]], e, 2L)
+      expect_equal(a$iter, b$iter, info=i)
+      expect_equal(a$LL, b$LL, tolerance=1e-8, info=i)
+      for(x in c("Vu", "Ve", "beta", "u")){
+        expect_equal(a[[x]], b[[x]], tolerance=1e-5, info=paste(i, x))
+      }
+    }
+  }
+})
+
+test_that("DENSE the cheaper side is chosen", {
+  # Many more recorded values than effects, and then the reverse
+  d = simMissing(n=600)
+  Y = d$Y
+  Y[301:600, 2] = NA
+  few = list(matrix(rnorm(600*2), 600))
+  side = function(Mlist){
+    AlphaSimR:::.solveMultiKernel(Y, d$X, Mlist, list(), TRUE, 100L, 1e-4,
+                                  0L)$side
+  }
+  expect_equal(side(few), 2)
+  d = simMissing(n=90)
+  Y = missingPatterns(d)$staged
+  expect_equal(side(d$Mlist), 1)
 })
 
 test_that("DENSE the estimates maximize the likelihood of the recorded values", {
@@ -150,12 +188,14 @@ test_that("DENSE a record with nothing recorded changes nothing", {
   e = d
   e$X = rbind(d$X, c(1, 1, 0))
   e$Mlist = lapply(d$Mlist, function(M) rbind(M, 1))
-  ans = fitMissing(rbind(d$Y, NA), e)
-  expect_equal(ans$LL, ref$LL, tolerance=1e-8)
-  expect_equal(ans$Vu, ref$Vu, tolerance=1e-4)
-  expect_equal(ans$Ve, ref$Ve, tolerance=1e-4)
-  expect_equal(ans$beta, ref$beta, tolerance=1e-4)
-  expect_equal(ans$u, ref$u, tolerance=1e-4)
+  for(side in 1:2){
+    ans = fitMissing(rbind(d$Y, NA), e, side)
+    expect_equal(ans$LL, ref$LL, tolerance=1e-8)
+    expect_equal(ans$Vu, ref$Vu, tolerance=1e-4)
+    expect_equal(ans$Ve, ref$Ve, tolerance=1e-4)
+    expect_equal(ans$beta, ref$beta, tolerance=1e-4)
+    expect_equal(ans$u, ref$u, tolerance=1e-4)
+  }
 })
 
 # ---- 3. Traits never recorded together ----
@@ -407,7 +447,4 @@ test_that("INPUT a trait with too few records is named", {
   expect_error(solveRRBLUPMK(Y, s$X, s$Mlist), "trait 2 must have more")
   Y[1, 1] = Inf
   expect_error(solveRRBLUPMK(Y, s$X, s$Mlist), "infinite")
-  expect_error(AlphaSimR:::.solveMultiKernel(missingPatterns(s)$staged, s$X,
-                                             s$Mlist, list(), TRUE, 10L,
-                                             1e-6, 2L), "record side")
 })
