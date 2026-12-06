@@ -114,6 +114,59 @@ inline arma::mat gradMatrix(const arma::vec& g, arma::uword offset, arma::uword 
   return G;
 }
 
+// Sets the elements of the error covariance matrix that the likelihood does
+// not depend on, the covariances of traits never recorded together, which
+// have a zero in nShared, to the values that give it the largest determinant.
+// Those make the two traits' errors independent given the errors of the other
+// traits, which for two traits is a covariance of zero. Zero itself would not
+// do for more: two traits whose errors are both strongly correlated with a
+// third's cannot be uncorrelated, and Ve would not be a covariance matrix.
+// log|Ve| is concave in these elements, and with the others fixed the best
+// value of one is the covariance the remaining traits c imply,
+// V_ac*V_cc^-1*V_cb, so they are set in turn until they settle. Returns false
+// if the result is not positive definite, with V left as it was.
+inline bool maxDetCompletion(arma::mat& V, const arma::umat& nShared){
+  const arma::uword t = V.n_rows;
+  arma::mat out = V;
+  for(int pass=0; pass<1000; ++pass){
+    double change = 0.0;
+    for(arma::uword b=0; b<t; ++b){
+      for(arma::uword a=b+1; a<t; ++a){
+        if(nShared(a,b)>0) continue;
+        double val = 0.0;
+        if(t>2){
+          std::vector<arma::uword> rest;
+          for(arma::uword c=0; c<t; ++c){
+            if( (c!=a) && (c!=b) ) rest.push_back(c);
+          }
+          arma::uvec c(rest), ub(1);
+          ub(0) = b;
+          arma::vec w;
+          if(!arma::solve(w, out.submat(c, c), out.submat(c, ub),
+                          arma::solve_opts::no_approx)){
+            return false;
+          }
+          arma::vec va = out.col(a);
+          val = arma::dot(va.elem(c), w);
+        }
+        change = std::max(change, std::abs(val-out(a,b))/
+                                    std::sqrt(out(a,a)*out(b,b)));
+        out(a,b) = val;
+        out(b,a) = val;
+      }
+    }
+    if(!(change>=1.0e-12)){
+      break;
+    }
+  }
+  arma::mat L;
+  if(!out.is_finite() || !arma::chol(L, out, "lower")){
+    return false;
+  }
+  V = out;
+  return true;
+}
+
 // The responses standardized trait by trait. The Newton steps floor the
 // eigenvalues of their Hessian with one threshold across every trait's
 // coordinates, and a trait's curvature there scales with the inverse square

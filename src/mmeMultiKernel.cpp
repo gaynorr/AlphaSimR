@@ -1320,55 +1320,15 @@ public:
     return partial ? Xf.n_cols : p*nT;
   }
 
-  // Sets the elements of Ve that the likelihood does not depend on, the
-  // covariances of traits never recorded together, to the values that give
-  // Ve the largest determinant. Those make the two traits' errors
-  // independent given the errors of the other traits, which for two traits
-  // is a covariance of zero. Zero itself would not do for more: two traits
-  // whose errors are both strongly correlated with a third's cannot be
-  // uncorrelated, and Ve would not be a covariance matrix. log|Ve| is concave
-  // in these elements, and with the others fixed the best value of one is
-  // the covariance the remaining traits c imply, V_ac*V_cc^-1*V_cb, so they
-  // are set in turn until they settle. The likelihood is unchanged.
-  //
-  // It is applied after every step, so that where the iteration has been
-  // does not decide the element. Ve is returned as it was if the result is
-  // not above the floor.
+  // Ve with the covariances of traits never recorded together, which the
+  // likelihood does not depend on, set by maxDetCompletion. It is applied
+  // after every step, so that where the iteration has been does not decide
+  // them. Ve is returned as it was if the result is not above the floor.
   arma::mat completeVe(const arma::mat& Ve) const{
-    if(!partial || arma::all(arma::vectorise(nShared)>0)){
-      return Ve;
-    }
     arma::mat out = Ve;
-    for(int pass=0; pass<1000; ++pass){
-      double change = 0.0;
-      for(arma::uword b=0; b<nT; ++b){
-        for(arma::uword a=b+1; a<nT; ++a){
-          if(nShared(a,b)>0) continue;
-          double val = 0.0;
-          if(nT>2){
-            std::vector<arma::uword> rest;
-            for(arma::uword c=0; c<nT; ++c){
-              if( (c!=a) && (c!=b) ) rest.push_back(c);
-            }
-            arma::uvec c(rest), ub(1);
-            ub(0) = b;
-            arma::vec w;
-            if(!arma::solve(w, out.submat(c, c), out.submat(c, ub),
-                            arma::solve_opts::no_approx)){
-              return Ve;
-            }
-            arma::vec va = out.col(a);
-            val = arma::dot(va.elem(c), w);
-          }
-          change = std::max(change, std::abs(val-out(a,b))/
-                                      std::sqrt(out(a,a)*out(b,b)));
-          out(a,b) = val;
-          out(b,a) = val;
-        }
-      }
-      if(change<1.0e-12){
-        break;
-      }
+    if(!partial || arma::all(arma::vectorise(nShared)>0) ||
+       !maxDetCompletion(out, nShared)){
+      return Ve;
     }
     return aboveFloor(out) ? out : Ve;
   }

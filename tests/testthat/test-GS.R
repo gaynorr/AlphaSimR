@@ -1138,12 +1138,6 @@ test_that("models accept a function of the traits that returns a vector", {
   }
 })
 
-test_that("multiple trait fast mode RRBLUP needs every trait recorded", {
-  expect_error(AlphaSimR:::checkCompleteRecords(matrix(c(1,NA,3,4), 2)),
-               "every trait recorded")
-  expect_null(AlphaSimR:::checkCompleteRecords(matrix(1:4, 2)))
-})
-
 test_that("multiple trait fast mode RRBLUP is not affected by the number of threads", {
   skip_on_cran()
   skip_if(getNumThreads() < 2L)

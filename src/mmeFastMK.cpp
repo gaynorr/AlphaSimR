@@ -48,6 +48,8 @@
 
 // Defined in MME.cpp
 arma::uvec deflationSubset(arma::uword nInd, arma::uword nSub);
+arma::rowvec fittedIntercept(const arma::mat& beta, const arma::uvec& x,
+                             const arma::mat& Y);
 void applyDeflation(arma::vec& v, const arma::mat& W, const arma::vec& shrink,
                     int nThreads);
 void applyDeflationMulti(arma::mat& V, const arma::mat& W, const arma::mat& S,
@@ -950,8 +952,11 @@ struct DirScale{
   double lamMax;
 };
 
+// With missing records, meanProj is the mean over the records of the
+// projectors of FastMKSystem, which the diagonal entries then go through, and
+// is otherwise empty.
 DirScale directionScale(const MarkerStats& stats, const Whitened& w,
-                        arma::uword nLoci){
+                        arma::uword nLoci, const arma::mat& meanProj){
   const arma::uword nTerm = w.F.size();
   const std::vector<arma::uword>& off = w.off;
   const arma::uword nR = off[nTerm];
@@ -968,12 +973,16 @@ DirScale directionScale(const MarkerStats& stats, const Whitened& w,
     // The diagonal of F_t'*F_t, which times the term's cross product at a
     // marker is that marker's diagonal entry, less the identity
     arma::vec ff = arma::sum(arma::square(w.F[t]), 0).t();
+    arma::vec fs = ff;
+    if(meanProj.n_elem>0){
+      fs = arma::sum(w.F[t]%(meanProj*w.F[t]), 0).t();
+    }
     arma::rowvec dkk = arma::clamp(stats.Dkl.row(t*nTerm+t), 0.0,
                                    arma::datum::inf);
     double meanD = arma::mean(dkk);
     double maxD = dkk.max();
     for(arma::uword c=0; c<ff.n_elem; ++c){
-      D.s(off[t]+c) = 1.0/(1.0+meanD*ff(c));
+      D.s(off[t]+c) = 1.0/(1.0+meanD*fs(c));
       D.lamMax = std::max(D.lamMax, 1.0+maxD*ff(c));
     }
   }
@@ -1037,6 +1046,11 @@ void applyScale(arma::mat& Z, const arma::mat& R, const DirScale& D){
 // in the null space of G*L, so W, built from the rows of Gs*L, is close to
 // orthogonal to them, and the projection that follows the preconditioner
 // removes what is left.
+//
+// With missing records, each record's rows of G go through its projector,
+// see FastMKSystem. Without that, the eigenvalues of a trait recorded on few
+// of the individuals would be taken as if it were recorded on all of them,
+// and deflated far below the rest.
 struct MKDeflation{
   arma::vec sqrtS;  // the diagonal of L
   arma::mat W;      // row j*nR+c for direction c of marker j
@@ -1047,7 +1061,9 @@ MKDeflation mkDeflation(const arma::Mat<unsigned char>& planes,
                         arma::uword ploidy, const std::vector<FastTerm>& terms,
                         const Whitened& w, const DirScale& P,
                         arma::uword nT, arma::uword nInd, arma::uword nLoci,
-                        arma::uword nPrecond, arma::uword maxRank){
+                        arma::uword nPrecond, arma::uword maxRank,
+                        const arma::uvec& pattern,
+                        const std::vector<arma::mat>& proj){
   MKDeflation D;
   const arma::uword nTerm = terms.size();
   const std::vector<arma::uword>& off = w.off;
@@ -1081,6 +1097,15 @@ MKDeflation mkDeflation(const arma::Mat<unsigned char>& planes,
     }
   }
 
+  // H_t through the projector of each pattern of missing traits
+  const bool partial = !proj.empty();
+  std::vector<std::vector<arma::mat>> Hp(partial ? nTerm : 0);
+  for(arma::uword t=0; t<Hp.size(); ++t){
+    for(const arma::mat& Pq : proj){
+      Hp[t].push_back((off[t+1]>off[t]) ? arma::mat(Pq*H[t]) : arma::mat());
+    }
+  }
+
   arma::uvec sub = deflationSubset(nInd, nSub);
   const arma::uword panelWidth = std::max<arma::uword>(
     16, 8388608/std::max<arma::uword>(nRow*nR, 1));
@@ -1108,6 +1133,12 @@ MKDeflation mkDeflation(const arma::Mat<unsigned char>& planes,
           for(arma::uword k=0; k<nT; ++k){
             double h = H[t](k,c-off[t]);
             double* pk = pc+k*nSub;
+            if(partial){
+              for(arma::uword i=0; i<nSub; ++i){
+                pk[i] += ct[i]*Hp[t][pattern(sub(i))](k,c-off[t]);
+              }
+              continue;
+            }
             for(arma::uword i=0; i<nSub; ++i){
               pk[i] += ct[i]*h;
             }
@@ -1403,6 +1434,26 @@ arma::mat levelOffsets(const arma::mat& Y, const arma::uvec& x,
       seen[l] = true;
       firstOfLevel(l) = i;
     }
+  }
+  if(!Y.is_finite()){
+    // Each trait's first recorded response of the level, and zero for a
+    // trait not recorded in it. A missing response is left as zero in Yc,
+    // where nothing reads it.
+    arma::mat levelOffset(nLevel, Y.n_cols, arma::fill::zeros);
+    Yc.zeros(nInd, Y.n_cols);
+    for(arma::uword j=0; j<Y.n_cols; ++j){
+      std::vector<bool> have(nLevel, false);
+      for(arma::uword i=0; i<nInd; ++i){
+        if(!std::isfinite(Y(i,j))) continue;
+        arma::uword l = x(i)-1;
+        if(!have[l]){
+          have[l] = true;
+          levelOffset(l,j) = Y(i,j);
+        }
+        Yc(i,j) = Y(i,j)-levelOffset(l,j);
+      }
+    }
+    return levelOffset;
   }
   arma::mat levelOffset = Y.rows(firstOfLevel);
   Yc = Y;
@@ -1774,7 +1825,61 @@ struct FastMKData{
   arma::mat offset;      // what multTerms takes off each term's codes
   arma::mat Yc;          // the responses less levelOffset
   arma::mat levelOffset; // one row per level of the fixed effects
+  // With missing records, when partial is set: each record's pattern of
+  // recorded traits, the traits of each pattern, the records of each trait
+  // with its fixed effects on them, and the number of records each pair of
+  // traits share. Each trait has fixed effects of its own because X can lose
+  // rank on its records, as when it is not recorded in one of the levels.
+  bool partial = false;
+  arma::uvec pattern;
+  std::vector<arma::uvec> patternTraits;
+  std::vector<arma::uvec> obs;
+  std::vector<FixedDesign> fdTrait;
+  arma::umat nShared;
 };
+
+// Fills in what a fit needs to know about its missing records
+void setPartial(FastMKData& d, const arma::mat& Y, const std::string& name){
+  d.partial = true;
+  d.pattern.set_size(d.nInd);
+  std::vector<std::vector<bool>> seen;
+  for(arma::uword i=0; i<d.nInd; ++i){
+    std::vector<bool> has(d.nT);
+    std::vector<arma::uword> traits;
+    for(arma::uword j=0; j<d.nT; ++j){
+      has[j] = std::isfinite(Y(i,j));
+      if(has[j]) traits.push_back(j);
+    }
+    arma::uword q = 0;
+    while( (q<seen.size()) && (seen[q]!=has) ){
+      ++q;
+    }
+    if(q==seen.size()){
+      seen.push_back(has);
+      d.patternTraits.push_back(arma::uvec(traits));
+    }
+    d.pattern(i) = q;
+  }
+  d.nShared.zeros(d.nT, d.nT);
+  for(arma::uword i=0; i<d.nInd; ++i){
+    const arma::uvec& o = d.patternTraits[d.pattern(i)];
+    d.nShared.submat(o, o) += 1;
+  }
+  d.obs.resize(d.nT);
+  d.fdTrait.resize(d.nT);
+  for(arma::uword j=0; j<d.nT; ++j){
+    arma::vec yj = Y.col(j);
+    d.obs[j] = arma::find_finite(yj);
+    if(d.obs[j].n_elem>0){
+      d.fdTrait[j] = fixedDesign(d.X.rows(d.obs[j]));
+    }
+    if( (d.fdTrait[j].keep.n_elem==0) ||
+        (d.fdTrait[j].Q.n_cols>=d.obs[j].n_elem) ){
+      Rcpp::stop("%s: trait %d must have more records than fixed effects",
+                 name.c_str(), int(j)+1);
+    }
+  }
+}
 
 // kinds lists the terms, and domCovariate adds the summed dominance code to
 // the fixed effects, as the direct form does for the models with dominance.
@@ -1794,9 +1899,8 @@ FastMKData fastMKData(const arma::mat& Y, arma::uvec x,
     Rcpp::stop("%s: the responses must have one row per individual",
                name.c_str());
   }
-  if(!Y.is_finite()){
-    Rcpp::stop("%s: every trait must be recorded on every individual",
-               name.c_str());
+  if(Y.has_inf()){
+    Rcpp::stop("%s: the responses must not be infinite", name.c_str());
   }
   for(TermKind kind : kinds){
     d.terms.push_back(makeTerm(kind, d.ploidy));
@@ -1824,6 +1928,9 @@ FastMKData fastMKData(const arma::mat& Y, arma::uvec x,
     d.offset.col(t) += d.terms[t].constant;
   }
   d.levelOffset = levelOffsets(Y, x, d.Yc);
+  if(!Y.is_finite()){
+    setPartial(d, Y, name);
+  }
   return d;
 }
 
@@ -1832,6 +1939,24 @@ FastMKData fastMKData(const arma::mat& Y, arma::uvec x,
 // the right hand sides, with the workspace their products share. nPrecond
 // and maxRank set the deflation of the preconditioner, see mkDeflation;
 // either of them zero leaves the scaling of directionScale alone.
+//
+// Missing records. With every trait recorded, the whitened records Le^-1*y
+// have independent errors of unit variance, and the fixed effects are
+// absorbed by the projector S = I-Q*Q'. A record with only the traits o has
+// the information matrix R = Ve_oo^-1, padded with zeros, where a complete one
+// has Ve^-1 = Le^-T*Le^-1. On the same whitened scale that is Le'*R*Le, and it
+// is the projector onto the rows of Le for the traits o: with
+// Le[o,]' = Qo*Ro it is Qo*Qo'. So the missing traits are left out by putting
+// each record's whitened values through its projector Pi, and the fixed
+// effects are absorbed afterward by an orthonormal basis Uf of their whitened
+// and projected design. Pi-Uf*Uf' is again a projector, in the place of S
+// wherever it occurs, so nothing else in the equations, the preconditioner
+// or the REML changes. The whitened records themselves are
+// Pi*Le^-1*y = Le'*R*y = Qo*Ro^-T*y_o, which does not involve what is missing
+// and is worked out that way, so that a Ve close to singular costs no
+// precision. Le'*R also takes the whitened residuals back to P*y, with zero
+// for a missing value. Simulated records need no change either: they are
+// simulated complete, and the projector leaves out what was not recorded.
 class FastMKSystem{
 public:
   const FastMKData& d;
@@ -1851,13 +1976,21 @@ public:
                const std::string& name) : d(data){
     auto t0 = std::chrono::steady_clock::now();
     w = whitenTerms(Vu, Ve, name);
-    P = directionScale(d.stats, w, d.nLoci);
+    arma::mat meanProj;
+    if(d.partial){
+      setProjectors(name);
+      meanProj.zeros(d.nT, d.nT);
+      for(arma::uword i=0; i<d.nInd; ++i){
+        meanProj += proj[d.pattern(i)]/double(d.nInd);
+      }
+    }
+    P = directionScale(d.stats, w, d.nLoci, meanProj);
     auto t1 = std::chrono::steady_clock::now();
     nullBasis = unseenDirections(d.stats, w, d.nT, d.nInd, d.nLoci,
                                  d.nThreads, anyNull);
     auto t2 = std::chrono::steady_clock::now();
     defl = mkDeflation(d.planes, d.ploidy, d.terms, w, P, d.nT, d.nInd,
-                       d.nLoci, nPrecond, maxRank);
+                       d.nLoci, nPrecond, maxRank, d.pattern, proj);
     auto t3 = std::chrono::steady_clock::now();
     secScale = std::chrono::duration<double>(t1-t0).count();
     secUnseen = std::chrono::duration<double>(t2-t1).count();
@@ -1873,6 +2006,43 @@ public:
   // it.
   arma::uword nR() const{
     return w.off[d.nTerm];
+  }
+
+  // Absorbs the fixed effects from whitened records, and leaves out the
+  // missing ones. Tin has one column per record and nT rows for each block.
+  void absorb(arma::mat& Tin) const{
+    if(!d.partial){
+      Tin -= (Tin*d.fd.Q)*d.fd.Q.t();
+      return;
+    }
+    eachRecord(Tin, proj);
+    absorbFixed(Tin);
+  }
+
+  // Whitens records with missing values, given on the scale of the traits,
+  // and absorbs the fixed effects from them
+  void whitenAbsorb(arma::mat& Tin) const{
+    eachRecord(Tin, white);
+    absorbFixed(Tin);
+  }
+
+  // Whitened residuals, one block of nT rows, to P*y
+  arma::mat unwhiten(const arma::mat& Ein) const{
+    if(!d.partial){
+      return w.Linv.t()*Ein;
+    }
+    arma::mat out = Ein;
+    eachRecord(out, whiteT);
+    return out;
+  }
+
+  // Generalized least squares estimates of the fixed effects with missing
+  // records, from the records less the genetic values, on the scale of the
+  // traits. They are for the basis of each trait's own design, trait by
+  // trait.
+  arma::vec fixedPartial(arma::mat Rin) const{
+    eachRecord(Rin, white);
+    return arma::solve(arma::trimatu(Rf), Uf.t()*arma::vectorise(Rin));
   }
 
   // Products with the coefficient matrix, out[b] = (I+F'*W'*S*W*F)*in[b],
@@ -1899,7 +2069,7 @@ public:
       }
     }
     rowsTerms(Tt, Ut);
-    Tt -= (Tt*d.fd.Q)*d.fd.Q.t(); // S applied to each trait
+    absorb(Tt); // S applied to each trait
     rowsTermsT(Wt, Tt);
     for(arma::uword b=0; b<nB; ++b){
       out[b] = *in[b];
@@ -2043,6 +2213,107 @@ public:
   }
 
 private:
+  // With missing records, for each pattern of recorded traits, the projector
+  // Pi and Le'*R with its transpose, and the basis of the fixed effects with
+  // the triangular factor of the design it was found from. Uf has a row for
+  // each trait within each record.
+  std::vector<arma::mat> proj, white, whiteT;
+  arma::mat Uf, Rf;
+
+  void setProjectors(const std::string& name){
+    const arma::uword nT = d.nT;
+    for(const arma::uvec& o : d.patternTraits){
+      arma::mat Pq(nT, nT, arma::fill::zeros), Wq(nT, nT, arma::fill::zeros);
+      if(o.n_elem>0){
+        arma::mat Qo, Ro, RoInvT;
+        arma::mat Lo = w.Le.rows(o);
+        if(!arma::qr_econ(Qo, Ro, Lo.t()) ||
+           !arma::inv(RoInvT, arma::trimatl(Ro.t()))){
+          Rcpp::stop("%s: Ve must be positive definite", name.c_str());
+        }
+        Pq = Qo*Qo.t();
+        Wq.cols(o) = Qo*RoInvT;
+      }
+      proj.push_back(Pq);
+      white.push_back(Wq);
+      whiteT.push_back(Wq.t());
+    }
+    arma::uword nFix = 0;
+    for(const FixedDesign& f : d.fdTrait){
+      nFix += f.Q.n_cols;
+    }
+    arma::mat D(nT*d.nInd, nFix, arma::fill::zeros);
+    arma::uword col = 0;
+    for(arma::uword j=0; j<nT; ++j){
+      const arma::mat& Qj = d.fdTrait[j].Q;
+      for(arma::uword c=0; c<Qj.n_cols; ++c, ++col){
+        for(arma::uword r=0; r<Qj.n_rows; ++r){
+          arma::uword i = d.obs[j](r);
+          const double* wj = white[d.pattern(i)].colptr(j);
+          for(arma::uword a=0; a<nT; ++a){
+            D(nT*i+a,col) = wj[a]*Qj(r,c);
+          }
+        }
+      }
+    }
+    if(!arma::qr_econ(Uf, Rf, D)){
+      Rcpp::stop("%s: QR decomposition of the fixed effects failed",
+                 name.c_str());
+    }
+  }
+
+  // Multiplies each record's values, in every block, by the matrix of its
+  // pattern. Each record is on its own, so the result does not depend on the
+  // number of threads.
+  void eachRecord(arma::mat& Tin, const std::vector<arma::mat>& M) const{
+    const arma::uword nT = d.nT;
+    const arma::uword nB = Tin.n_rows/nT;
+#ifdef _OPENMP
+#pragma omp parallel num_threads(d.nThreads)
+#endif
+    {
+      std::vector<double> y(nT);
+#ifdef _OPENMP
+#pragma omp for schedule(static)
+#endif
+      for(arma::uword i=0; i<Tin.n_cols; ++i){
+        const double* m = M[d.pattern(i)].memptr();
+        double* x = Tin.colptr(i);
+        for(arma::uword b=0; b<nB; ++b, x+=nT){
+          std::fill(y.begin(), y.end(), 0.0);
+          for(arma::uword c=0; c<nT; ++c){
+            for(arma::uword r=0; r<nT; ++r){
+              y[r] += m[r+c*nT]*x[c];
+            }
+          }
+          std::copy(y.begin(), y.end(), x);
+        }
+      }
+    }
+  }
+
+  // Tin-Uf*Uf'*Tin for each block, laid out as the rows of Uf are
+  void absorbFixed(arma::mat& Tin) const{
+    const arma::uword nT = d.nT;
+    const arma::uword nB = Tin.n_rows/nT;
+    arma::mat Z(nT*Tin.n_cols, nB);
+    for(arma::uword i=0; i<Tin.n_cols; ++i){
+      for(arma::uword b=0; b<nB; ++b){
+        for(arma::uword a=0; a<nT; ++a){
+          Z(nT*i+a,b) = Tin(nT*b+a,i);
+        }
+      }
+    }
+    Z -= Uf*(Uf.t()*Z);
+    for(arma::uword i=0; i<Tin.n_cols; ++i){
+      for(arma::uword b=0; b<nB; ++b){
+        for(arma::uword a=0; a<nT; ++a){
+          Tin(nT*b+a,i) = Z(nT*i+a,b);
+        }
+      }
+    }
+  }
+
   arma::mat tabs;
   std::vector<arma::mat> Ut, Wt;
   arma::mat Tt;
@@ -2213,6 +2484,13 @@ private:
 // trait the eigenvectors are the components themselves, and this is the
 // floor and active set of each variance. An EM step is taken if the step
 // cannot be formed.
+//
+// Missing records. FastMKSystem puts another projector in the place of S, and
+// every expression above holds with it. The quadratics and working variates
+// of Ve pair only the traits a record has, so for two traits never recorded
+// together both are zero: the likelihood does not depend on their error
+// covariance. That element is left out of the step and set by
+// maxDetCompletion after it.
 //
 // Starting values. Without start, half of each trait's residual variance
 // goes to the error and half is shared among the terms, see below. With
@@ -2414,6 +2692,39 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
 
   // The responses with the fixed effects absorbed, S*Y
   arma::mat Ya = d.Yc-Q*(Q.t()*d.Yc);
+  if(d.partial){
+    // Each trait on its own records, and zero where it is missing
+    Ya.zeros();
+    for(arma::uword j=0; j<t; ++j){
+      const arma::mat& Qj = d.fdTrait[j].Q;
+      arma::vec yj = d.Yc.col(j);
+      arma::vec yo = yj.elem(d.obs[j]);
+      yo -= Qj*(Qj.t()*yo);
+      for(arma::uword r=0; r<yo.n_elem; ++r){
+        Ya(d.obs[j](r),j) = yo(r);
+      }
+    }
+  }
+  // The elements of Ve the likelihood depends on, in the order of paramIndex
+  std::vector<bool> ident(nPar, true);
+  bool allIdent = true;
+  if(d.partial){
+    for(arma::uword p=0; p<nPar; ++p){
+      ident[p] = d.nShared(rowIdx(p), colIdx(p))>0;
+      allIdent = allIdent && ident[p];
+    }
+  }
+  // Sets the other elements of Ve, if the result keeps its eigenvalues at or
+  // above fl
+  auto complete = [&](arma::mat& Ve, double fl){
+    if(allIdent) return;
+    arma::mat Vc = Ve;
+    arma::vec val;
+    if(maxDetCompletion(Vc, d.nShared) && arma::eig_sym(val, Vc) &&
+       (val.min()>=fl)){
+      Ve = Vc;
+    }
+  };
 
   // Each term's contribution to the covariance of a record per unit of its
   // covariance, and the terms that can be estimated
@@ -2432,11 +2743,28 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
   // shared among the terms on the scale of the records, every matrix with
   // the correlation among the residuals, or diagonal if that is singular
   arma::rowvec vy = arma::sum(arma::square(Ya), 0)/(dn-rankX);
+  if(d.partial){
+    for(arma::uword j=0; j<t; ++j){
+      vy(j) *= (dn-rankX)/(double(d.obs[j].n_elem)-
+                           double(d.fdTrait[j].Q.n_cols));
+    }
+  }
   for(arma::uword j=0; j<t; ++j){
     if(!(vy(j)>0.0) || !std::isfinite(vy(j))) vy(j) = 1.0;
   }
   arma::vec sd = sqrt(vy.t());
   arma::mat rho = arma::cor(Ya);
+  if(d.partial){
+    // Over the records two traits share, and zero when they share none
+    for(arma::uword a=0; a<t; ++a){
+      for(arma::uword b=0; b<t; ++b){
+        arma::uvec both = arma::intersect(d.obs[a], d.obs[b]);
+        arma::vec ya = Ya.col(a), yb = Ya.col(b);
+        double len = arma::norm(ya.elem(both))*arma::norm(yb.elem(both));
+        rho(a,b) = (len>0.0) ? arma::dot(ya, yb)/len : 0.0;
+      }
+    }
+  }
   rho.diag().ones();
   if(!rho.is_finite()) rho = arma::eye(t, t);
   std::vector<arma::mat> V(nMat);
@@ -2456,7 +2784,9 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
   res.Vu.assign(V.begin(), V.begin()+k);
   res.Ve = V[k];
   if(nEst==0){
-    res.Ve = Ya.t()*Ya/(dn-rankX);
+    if(!d.partial){
+      res.Ve = Ya.t()*Ya/(dn-rankX);
+    }
     return res;
   }
   // Ve is kept at or above a floor of 1e-8 of each trait's variance, on the
@@ -2472,7 +2802,11 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
   }
   auto fromFactors = [&](){
     for(arma::uword g=0; g<nMat; ++g){
-      V[g] = Dsd*(Ls[g]*Ls[g].t())*Dsd;
+      arma::mat Vs = Ls[g]*Ls[g].t();
+      if(g==k){
+        complete(Vs, veFloor);
+      }
+      V[g] = Dsd*Vs*Dsd;
       V[g] = 0.5*(V[g]+V[g].t());
     }
   };
@@ -2566,7 +2900,13 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     // simulated set
     const arma::uword nB = 1+nMC;
     arma::mat Tt(nB*t, n);
-    Tt.rows(0, t-1) = w.Linv*Ya.t();
+    if(d.partial){
+      arma::mat Yw = Ya.t();
+      sys.whitenAbsorb(Yw);
+      Tt.rows(0, t-1) = Yw;
+    }else{
+      Tt.rows(0, t-1) = w.Linv*Ya.t();
+    }
     std::vector<arma::mat> H(k);
     if(nMC>0){
       std::vector<arma::mat> Us(k);
@@ -2581,7 +2921,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       arma::mat Ts(nMC*t, n);
       sys.fitted(Ts, Us);
       Ts += draws.Ze;
-      Ts -= (Ts*Q)*Q.t();
+      sys.absorb(Ts);
       Tt.rows(t, nB*t-1) = Ts;
     }
     std::vector<arma::mat> B = sys.rhsBlocks(Tt);
@@ -2661,12 +3001,12 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     arma::mat Et = Tt.rows(0, t-1);
     {
       arma::mat G = Fw.rows(0, rG-1);
-      G -= (G*Q)*Q.t();
+      sys.absorb(G);
       for(arma::uword g=0; g<k; ++g){
         if(hasDir(g)) Et -= G.rows(g*t, g*t+t-1);
       }
     }
-    arma::mat Ze = w.Linv.t()*Et; // Py', t by n
+    arma::mat Ze = sys.unwhiten(Et); // Py', t by n
     Dq[k] = Ze*Ze.t();
     for(arma::uword g=0; g<k; ++g){
       Dq[g] = hasDir(g) ? arma::mat(Zr[g]*Zr[g].t()) :
@@ -2678,10 +3018,35 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       for(arma::uword g=0; g<k; ++g){
         if(est[g]) Vfull += arma::kron(V[g], K[g]);
       }
-      arma::mat Vi = arma::inv_sympd(Vfull);
-      arma::mat Xt = arma::kron(arma::eye(t, t), Q);
-      arma::mat ViX = Vi*Xt;
-      arma::mat P = Vi-ViX*arma::inv_sympd(Xt.t()*ViX)*ViX.t();
+      arma::mat P;
+      if(d.partial){
+        // From the recorded values alone, with zeros for the rest
+        arma::uword nObs = 0, nFix = 0;
+        for(arma::uword j=0; j<t; ++j){
+          nObs += d.obs[j].n_elem;
+          nFix += d.fdTrait[j].Q.n_cols;
+        }
+        arma::uvec idx(nObs);
+        arma::mat Xt(nObs, nFix, arma::fill::zeros);
+        arma::uword r0 = 0, c0 = 0;
+        for(arma::uword j=0; j<t; ++j){
+          const arma::mat& Qj = d.fdTrait[j].Q;
+          idx.subvec(r0, r0+Qj.n_rows-1) = d.obs[j]+j*n;
+          Xt.submat(r0, c0, r0+Qj.n_rows-1, c0+Qj.n_cols-1) = Qj;
+          r0 += Qj.n_rows;
+          c0 += Qj.n_cols;
+        }
+        arma::mat Vi = arma::inv_sympd(arma::mat(Vfull.submat(idx, idx)));
+        arma::mat ViX = Vi*Xt;
+        P.zeros(n*t, n*t);
+        P.submat(idx, idx) = Vi-ViX*arma::inv_sympd(arma::mat(Xt.t()*ViX))*
+          ViX.t();
+      }else{
+        arma::mat Vi = arma::inv_sympd(Vfull);
+        arma::mat Xt = arma::kron(arma::eye(t, t), Q);
+        arma::mat ViX = Vi*Xt;
+        P = Vi-ViX*arma::inv_sympd(Xt.t()*ViX)*ViX.t();
+      }
       for(arma::uword g=0; g<nMat; ++g){
         Dt[g].zeros(t, t);
         if(!est[g]) continue;
@@ -2696,11 +3061,11 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     }else{
       for(arma::uword g=0; g<nMat; ++g) Dt[g].zeros(t, t);
       arma::mat Gs = Fw.rows(rG+rH, nRow-1);
-      Gs -= (Gs*Q)*Q.t();
+      sys.absorb(Gs);
       for(arma::uword s=0; s<nMC; ++s){
         arma::mat Es = Tt.rows((1+s)*t, (1+s)*t+t-1)-
           Gs.rows(s*t, s*t+t-1);
-        arma::mat Zes = w.Linv.t()*Es;
+        arma::mat Zes = sys.unwhiten(Es);
         Dt[k] += Zes*Zes.t();
         for(arma::uword g=0; g<k; ++g){
           if(!hasDir(g)) continue;
@@ -2755,10 +3120,18 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
         arma::mat f(t, n, arma::fill::zeros);
         f.row(a) += Hg.row(b);
         if(a!=b) f.row(b) += Hg.row(a);
-        Sf.rows((i*nPar+p)*t, (i*nPar+p)*t+t-1) = w.Linv*f;
+        if(d.partial){
+          Sf.rows((i*nPar+p)*t, (i*nPar+p)*t+t-1) = f;
+        }else{
+          Sf.rows((i*nPar+p)*t, (i*nPar+p)*t+t-1) = w.Linv*f;
+        }
       }
     }
-    Sf -= (Sf*Q)*Q.t();
+    if(d.partial){
+      sys.whitenAbsorb(Sf);
+    }else{
+      sys.absorb(Sf);
+    }
     std::vector<arma::mat> Bf = sys.rhsBlocks(Sf);
     arma::vec tolT(nFree);
     tolT.fill(aiTol);
@@ -2908,6 +3281,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
           }
         }
         const arma::uword nFreeDir = t-nHeld;
+        const std::size_t firstCol = cols.size();
         for(arma::uword c=0; c<t; ++c){
           for(arma::uword r=c; r<t; ++r){
             if((r>=nFreeDir) && (c>=nFreeDir)) continue;
@@ -2918,6 +3292,27 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
               col(i*nPar+p) = E(rowIdx(p), colIdx(p));
             }
             cols.push_back(col);
+          }
+        }
+        if((g==k) && !allIdent && (cols.size()>firstCol)){
+          // Only the changes that leave alone the elements of Ve the
+          // likelihood does not depend on, which complete() sets: the
+          // combinations of the columns whose values there are zero. Taking
+          // the columns themselves with those values dropped, which holds Ve
+          // less tightly when a direction is at its floor, stopped up to 1.8
+          // log-likelihood units below the optimum on 60 records of three
+          // traits with error correlations near one, two of them never
+          // recorded together, where this mostly stopped within 0.03.
+          arma::mat C(nFree, cols.size()-firstCol);
+          for(arma::uword q=0; q<C.n_cols; ++q) C.col(q) = cols[firstCol+q];
+          cols.resize(firstCol);
+          std::vector<arma::uword> un;
+          for(arma::uword p=0; p<nPar; ++p){
+            if(!ident[p]) un.push_back(i*nPar+p);
+          }
+          arma::mat N = arma::null(arma::mat(C.rows(arma::uvec(un))));
+          for(arma::uword q=0; q<N.n_cols; ++q){
+            cols.push_back(C*N.col(q));
           }
         }
       }
@@ -3196,12 +3591,17 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
             Vs(a,b) += sp;
             if(a!=b) Vs(b,a) += sp;
           }
+          // Before the floor, so that an element the step left behind does
+          // not bring the floor into play and move the others, and after it,
+          // because the floor moves every element
+          if(g==k) complete(Vs, veFloor);
           arma::vec val;
           arma::mat vec;
           if(arma::eig_sym(val, vec, 0.5*(Vs+Vs.t()))){
             double fl = (g==k) ? veFloor : uFloor(g);
             val.elem(find(val<fl)).fill(fl);
             Vs = vec*arma::diagmat(val)*vec.t();
+            if(g==k) complete(Vs, veFloor);
           }
           V[g] = Dsd*(0.5*(Vs+Vs.t()))*Dsd;
         }
@@ -3220,6 +3620,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       bool reversed = false;
       if(lastStep.n_elem==nFree){
         for(arma::uword q=0; q<nFree; ++q){
+          if((freeMat[q/nPar]==k) && !ident[q%nPar]) continue;
           if((stepC(q)*lastStep(q)<0.0) &&
              (std::abs(stepC(q))>=0.5*std::abs(lastStep(q)))){
             reversed = true;
@@ -3276,6 +3677,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
           double fl = (g==k) ? veFloor : uFloor(g);
           val.elem(find(val<fl)).fill(fl);
           Vs = vec*arma::diagmat(val)*vec.t();
+          if(g==k) complete(Vs, veFloor);
         }
         V[g] = Dsd*(0.5*(Vs+Vs.t()))*Dsd;
       }
@@ -3370,7 +3772,13 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
   // Right hand side, F'*W'*S*Y* for the whitened responses Y* = Y*Le^-T,
   // from the responses with each level's offset taken off, with the fixed
   // effects absorbed before the result is whitened
-  arma::mat Tt = sys.w.Linv*(d.Yc-Q*(Q.t()*d.Yc)).t();
+  arma::mat Tt;
+  if(d.partial){
+    Tt = d.Yc.t();
+    sys.whitenAbsorb(Tt);
+  }else{
+    Tt = sys.w.Linv*(d.Yc-Q*(Q.t()*d.Yc)).t();
+  }
   const arma::mat Bt = sys.rhs(Tt);
 
   // After REML the solve starts from the marker effects of the last
@@ -3429,9 +3837,41 @@ FastMKFit fastMultiKernel(const arma::mat& Y, arma::uvec x,
   // contrasts are each level's departure from it, so the offsets add their
   // mean to the intercept and their departures from it to the contrasts.
   const arma::uword nLevel = d.levelOffset.n_rows;
-  arma::mat Bq = Q.t()*(d.Yc-Tt.t());
-  fit.beta = fixedEffectsFromBasis(d.fd, Bq, d.X.n_cols);
-  if(nLevel>0){
+  if(d.partial){
+    // With missing records the traits' fixed effects are estimated together,
+    // each on the basis of its own design. The intercept is the mean of the
+    // levels a trait is recorded in, see fittedIntercept, so it is their mean
+    // offset that is added back. The contrasts between levels are not used.
+    arma::vec b = sys.fixedPartial(d.Yc.t()-Tt);
+    fit.beta.set_size(d.X.n_cols, d.nT);
+    arma::uword pos = 0;
+    for(arma::uword j=0; j<d.nT; ++j){
+      const arma::uword pj = d.fdTrait[j].Q.n_cols;
+      fit.beta.col(j) = fixedEffectsFromBasis(
+        d.fdTrait[j], arma::mat(b.subvec(pos, pos+pj-1)), d.X.n_cols);
+      pos += pj;
+    }
+    arma::rowvec mu = fittedIntercept(fit.beta, x, Y);
+    for(arma::uword j=0; j<d.nT; ++j){
+      std::vector<bool> seen(nLevel, false);
+      for(arma::uword i : d.obs[j]){
+        seen[x(i)-1] = true;
+      }
+      double total = 0.0, count = 0.0;
+      for(arma::uword l=0; l<nLevel; ++l){
+        if(seen[l]){
+          total += d.levelOffset(l,j);
+          count += 1.0;
+        }
+      }
+      mu(j) += total/count;
+    }
+    fit.beta.row(0) = mu;
+  }else{
+    arma::mat Bq = Q.t()*(d.Yc-Tt.t());
+    fit.beta = fixedEffectsFromBasis(d.fd, Bq, d.X.n_cols);
+  }
+  if((nLevel>0) && !d.partial){
     arma::rowvec offsetMean = arma::mean(d.levelOffset, 0);
     fit.beta.row(0) += offsetMean;
     for(arma::uword l=0; l+1<nLevel; ++l){

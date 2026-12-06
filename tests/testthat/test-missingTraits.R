@@ -243,7 +243,143 @@ test_that("MODELS a trait's intercept is the mean of the levels it is in", {
   }
 })
 
-# ---- 5. Input ----
+# ---- 5. Conjugate gradient ----
+
+# The models with the settings of their REML replaced; see test-GS.R
+realRemlControl = AlphaSimR:::fastRemlControl
+withRemlControl = function(expr, ...){
+  args = list(...)
+  testthat::with_mocked_bindings(expr,
+    fastRemlControl=function() do.call(realRemlControl, args),
+    .package="AlphaSimR")
+}
+
+# Three traits, fixed effects far apart, and a pattern of missing values
+cgMissingPop = function(pattern, seed=7310, n=150){
+  set.seed(seed)
+  founderPop = quickHaplo(nInd=40, nChr=2, segSites=60)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  C = matrix(0.4, 3, 3)
+  diag(C) = 1
+  SP$addTraitAD(25, mean=c(0, 50, -9), var=rep(1, 3), meanDD=rep(0, 3),
+                varDD=rep(0.2, 3), corA=C, corDD=diag(3))
+  SP$addSnpChip(15)
+  SP$setVarE(h2=rep(0.5, 3), corE=C)
+  pop = randCross(newPop(founderPop, simParam=SP), n, simParam=SP)
+  pop = setPheno(pop, simParam=SP)
+  pop@fixEff = rep(1:3, length.out=n)
+  pop@pheno = pop@pheno + c(0, 100, -40)[pop@fixEff]
+  pat = missingPatterns(list(Y=pop@pheno, x=pop@fixEff))
+  pop@pheno = pat[[pattern]]
+  return(list(pop=pop, SP=SP))
+}
+
+allModels = c("RRBLUP", "RRBLUP_D", "RRBLUP_GCA", "RRBLUP_SCA")
+
+test_that("CG gives the direct predictions with the same components", {
+  for(pattern in c("staged", "random", "apart", "level")){
+    d = cgMissingPop(pattern)
+    for(model in allModels){
+      fit = function(...) get(model)(d$pop, traits=1:3, onMissing="none",
+                                     simParam=d$SP, ...)
+      pred = function(ans) setEBV(d$pop, ans, value="gv", onlyValues=TRUE,
+                                  simParam=d$SP)
+      a = fit(solver="direct", maxIter=500L)
+      b = fit(solver="cg", varComp=a, estVarComp=FALSE)
+      expect_equal(pred(b), pred(a), tolerance=1e-6,
+                   info=paste(pattern, model))
+    }
+  }
+})
+
+test_that("CG REML with exact traces reaches the direct estimates", {
+  skip_on_cran()
+  for(pattern in c("staged", "random", "apart", "level")){
+    d = cgMissingPop(pattern)
+    for(model in c("RRBLUP", "RRBLUP_D")){
+      fit = function(...) get(model)(d$pop, traits=1:3, onMissing="none",
+                                     simParam=d$SP, ...)
+      a = fit(solver="direct", maxIter=500L)
+      b = withRemlControl(fit(solver="cg"), exact=TRUE, maxIter=200L,
+                          tol=1e-6)
+      info = paste(pattern, model)
+      expect_equal(unname(b@Ve), unname(a@Ve), tolerance=2e-3, info=info)
+      expect_equal(unname(b@Vu), unname(a@Vu), tolerance=2e-2, info=info)
+    }
+  }
+})
+
+test_that("CG the standard step reaches what the augmented one does", {
+  skip_on_cran()
+  d = cgMissingPop("apart")
+  fit = function(augmented){
+    withRemlControl(RRBLUP(d$pop, traits=1:3, onMissing="none",
+                           simParam=d$SP), exact=TRUE, maxIter=200L,
+                    tol=1e-6, augmented=augmented)
+  }
+  a = fit(TRUE)
+  b = fit(FALSE)
+  expect_equal(a@Ve, b@Ve, tolerance=1e-3)
+  expect_equal(a@Vu, b@Vu, tolerance=1e-2)
+})
+
+test_that("CG is repeated by its seed and does not depend on nThreads", {
+  d = cgMissingPop("random")
+  fit = function(nThreads){
+    set.seed(7311)
+    RRBLUP_D(d$pop, traits=1:3, onMissing="none", nThreads=nThreads,
+             simParam=d$SP)
+  }
+  a = suppressWarnings(fit(1L))
+  expect_identical(suppressWarnings(fit(1L)), a)
+  skip_if(getNumThreads() < 2)
+  expect_identical(suppressWarnings(fit(2L)), a)
+})
+
+test_that("CG predicts as the direct solver does on linked markers", {
+  skip_on_cran()
+  set.seed(7312)
+  founderPop = runMacs(nInd=50, nChr=5, segSites=150)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  C = matrix(c(1, 0.5, 0.5, 1), 2)
+  SP$addTraitA(30, mean=c(0, 0), var=c(1, 1), corA=C)
+  SP$addSnpChip(80)
+  SP$setVarE(h2=c(0.4, 0.4), corE=C)
+  pop = randCross(newPop(founderPop, simParam=SP), 100, nProgeny=8,
+                  simParam=SP)
+  pop = setPheno(pop, simParam=SP)
+  pop@pheno[401:800, 2] = NA
+  a = RRBLUP(pop, traits=1:2, solver="direct", onMissing="none", simParam=SP)
+  b = RRBLUP(pop, traits=1:2, onMissing="none", simParam=SP)
+  ebv = function(ans) setEBV(pop, ans, onlyValues=TRUE, simParam=SP)
+  expect_gt(min(diag(cor(ebv(a), ebv(b)))), 0.98)
+})
+
+test_that("CG fits polyploids", {
+  set.seed(7313)
+  founderPop = quickHaplo(nInd=80, nChr=2, segSites=40, ploidy=4L)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(20, mean=c(0, 0), var=c(1, 1), corA=diag(2))
+  SP$addSnpChip(20)
+  SP$setVarE(h2=c(0.5, 0.5))
+  pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
+  pop@pheno[51:80, 2] = NA
+  pop@pheno[1:8, 1] = NA
+  for(model in c("RRBLUP", "RRBLUP_D", "RRBLUP_GCA")){
+    a = get(model)(pop, traits=1:2, solver="direct", onMissing="none",
+                   maxIter=500L, simParam=SP)
+    b = get(model)(pop, traits=1:2, varComp=a, estVarComp=FALSE,
+                   onMissing="none", simParam=SP)
+    pred = function(ans) setEBV(pop, ans, value="gv", onlyValues=TRUE,
+                                simParam=SP)
+    expect_equal(pred(b), pred(a), tolerance=1e-6, info=model)
+  }
+})
+
+# ---- 6. Input ----
 
 test_that("INPUT partial records follow onMissing", {
   d = missingTraitPop()

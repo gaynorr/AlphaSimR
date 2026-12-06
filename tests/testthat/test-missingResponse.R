@@ -260,7 +260,7 @@ test_that("LEAVE models still refuse a response with no recorded values", {
                "none of the 200 individuals considered has a value")
 })
 
-test_that("LEAVE multiple trait models drop unrecorded rows but not partial ones", {
+test_that("LEAVE multiple trait models drop unrecorded rows", {
   set.seed(4128)
   founderPop = quickHaplo(nInd=100, nChr=2, segSites=50)
   SP = SimParam$new(founderPop)
@@ -275,32 +275,6 @@ test_that("LEAVE multiple trait models drop unrecorded rows but not partial ones
   set.seed(13)
   b = RRBLUP(pop[1:90], traits=1:2, simParam=SP)
   expect_equal(a, b)
-  pop@pheno[1,2] = NA
-  expect_error(RRBLUP(pop, traits=1:2, onMissing="none", simParam=SP),
-               "every trait recorded on every individual")
-})
-
-test_that("LEAVE an incomplete record stops every model with solver cg", {
-  set.seed(4131)
-  founderPop = quickHaplo(nInd=60, nChr=2, segSites=50)
-  SP = SimParam$new(founderPop)
-  SP$nThreads = 1L
-  SP$addTraitAD(20, mean=c(0,0), var=c(1,1), meanDD=c(0,0),
-                varDD=c(0.2,0.2), corA=diag(2), corDD=diag(2))
-  SP$addSnpChip(20)
-  SP$setVarE(h2=c(0.5,0.5))
-  pop = randCross(newPop(founderPop, simParam=SP), 60, simParam=SP)
-  pop = setPheno(pop, simParam=SP)
-  pop@pheno[60,] = NA
-  pop@pheno[1,2] = NA
-  # The individual with nothing recorded is left out, but the one with a
-  # single trait recorded can't be. test-missingTraits.R covers solver
-  # "direct", which fits it.
-  for(model in c("RRBLUP", "RRBLUP_D", "RRBLUP_GCA", "RRBLUP_SCA")){
-    expect_error(get(model)(pop, traits=1:2, solver="cg",
-                            onMissing="none", simParam=SP),
-                 "every trait recorded on every individual", info=model)
-  }
 })
 
 test_that("LEAVE writePlink writes -9 for a missing phenotype", {
