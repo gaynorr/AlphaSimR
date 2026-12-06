@@ -162,9 +162,6 @@ reference:
   - solveRRBLUP
   - solveRRBLUPMV
   - solveRRBLUPMK
-  - solveRRBLUP_EM
-  - solveRRBLUP_EM2
-  - solveRRBLUP_EM3
 
 - title: Values of individuals
   desc: >
@@ -257,3 +254,6 @@ reference:
   - RRBLUP_D2
   - RRBLUP_GCA2
   - RRBLUP_SCA2
+  - solveRRBLUP_EM
+  - solveRRBLUP_EM2
+  - solveRRBLUP_EM3

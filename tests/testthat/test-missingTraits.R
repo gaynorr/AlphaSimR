@@ -573,11 +573,16 @@ test_that("SOLVERS the EM solvers refuse missing values", {
     A[2, 1] = NA
     A
   }
-  em1 = function(y, X, M, useEM) solveRRBLUP_EM(y, X, M, 1, 1, 1e-4, 5L, useEM)
-  em2 = function(y, X, M, useEM) solveRRBLUP_EM2(y, X, M, M^2, 1, 1, 1, 1e-4,
-                                                 5L, useEM)
-  em3 = function(y, X, M, useEM) solveRRBLUP_EM3(y, X, M, M^2, M^3, 1, 1, 1, 1,
-                                                 1e-4, 5L, useEM)
+  em1 = function(y, X, M, useEM){
+    AlphaSimR:::.solveRRBLUP_EM(y, X, M, 1, 1, 1e-4, 5L, useEM)
+  }
+  em2 = function(y, X, M, useEM){
+    AlphaSimR:::.solveRRBLUP_EM2(y, X, M, M^2, 1, 1, 1, 1e-4, 5L, useEM)
+  }
+  em3 = function(y, X, M, useEM){
+    AlphaSimR:::.solveRRBLUP_EM3(y, X, M, M^2, M^3, 1, 1, 1, 1, 1e-4, 5L,
+                                 useEM)
+  }
   for(fit in list(em1, em2, em3)){
     for(useEM in c(TRUE, FALSE)){
       expect_error(fit(bad(y), d$X, M, useEM), "missing")

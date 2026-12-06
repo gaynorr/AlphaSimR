@@ -122,7 +122,7 @@ equations supply, so useEM = TRUE always uses the marker side, and there
 the old advice holds: it works best when the markers do not greatly
 outnumber the records. With useEM = FALSE the choice is free and the
 cheaper method is taken, so more markers than records is no longer a
-problem. \code{\link{RRBLUPMemUse}} takes a useEM argument for this reason
+problem. \code{\link{RRBLUPMemUse}} takes estVarComp for this reason
 and will tell you what either choice costs.
 }
 }

@@ -9,6 +9,9 @@
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` can fit several traits when some are missing on some individuals, such as a trait measured only at a later stage of testing, with either solver. They use every recorded value when `onMissing` is `"warning"` or `"none"`.
 * `solveMKM` fits multiple trait models, and `solveMKM`, `solveMVM`, `solveRRBLUPMK` and `solveRRBLUPMV` accept missing values in a multiple trait response.
+* `solveRRBLUPMK` takes `Vu` and `Ve` to hold the variance components of one trait fixed rather than estimating them.
+* Deprecated `solveRRBLUP_EM`, `solveRRBLUP_EM2` and `solveRRBLUP_EM3`. Use `solveRRBLUP` or `solveRRBLUPMK`, which estimate the variance components far faster, or `solveRRBLUPMK` with `Vu` and `Ve` in place of `useEM = FALSE`.
+* The `useEM` argument of `RRBLUPMemUse` is now `estVarComp`, the name the models use. The old name still works, with a deprecation warning.
 * New `nRecords` argument of `RRBLUPMemUse` estimates the memory of a fit with missing records.
 
 ## Selection and crossing
@@ -20,7 +23,7 @@
 
 ## Bug fixes
 
-* `solveRRBLUP_EM`, `solveRRBLUP_EM2` and `solveRRBLUP_EM3` stop with an error when given missing values, instead of returning `NaN`.
+* The deprecated `solveRRBLUP_EM`, `solveRRBLUP_EM2` and `solveRRBLUP_EM3` stop with an error when given missing values, instead of returning `NaN`.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits no longer refuse a valid earlier fit as `varComp` when the traits are recorded on very different scales, or when the fit's error correlations are close to one, and solver `"cg"` with `estVarComp=FALSE` no longer loses accuracy for traits on extremely different scales.
 * `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
 

@@ -49,7 +49,9 @@ Rcpp::List solveRRBLUPMV(const arma::mat& Y, const arma::mat& X,
                          double tol=1e-6);
 Rcpp::List solveRRBLUPMK(const arma::mat& y, const arma::mat& X,
                          const arma::field<arma::mat>& Mlist,
-                         int maxIter=40);
+                         int maxIter=40,
+                         Rcpp::Nullable<Rcpp::NumericVector> Vu=R_NilValue,
+                         Rcpp::Nullable<Rcpp::NumericVector> Ve=R_NilValue);
 Rcpp::List solveRRBLUPMKFixed(const arma::mat& y, const arma::mat& X,
                               const arma::field<arma::mat>& Mlist,
                               const arma::vec& theta);
@@ -594,44 +596,8 @@ void checkFiniteEM(const std::vector<const arma::mat*>& args,
   }
 }
 
-//' @title Solve RR-BLUP with EM
-//'
-//' @description
-//' Solves a univariate mixed model of form \eqn{y=X\beta+Mu+e} using
-//' the Expectation-Maximization algorithm.
-//'
-//' @param Y a matrix with n rows and 1 column, for one trait, without
-//' missing values. Remove the row of a record with a missing value from every
-//' argument that has one row per record.
-//' @param X a matrix with n rows and x columns
-//' @param M a matrix with n rows and m columns
-//' @param Vu initial guess for variance of marker effects
-//' @param Ve initial guess for error variance
-//' @param tol tolerance for declaring convergence
-//' @param maxIter maximum iteration for attempting convergence
-//' @param useEM should EM algorithm be used. If false, no estimation of
-//' variance components is performed. The initial values are treated as true.
-//'
-//' @details
-//' The model is solved in one of two ways. Henderson's mixed model equations
-//' work with a square matrix of the fixed effects plus the markers. Written
-//' on the records instead, the model works with a square matrix of the
-//' records. The two give the same answer, and the cost of each is the cost of
-//' the other with the number of records and the number of markers exchanged,
-//' so the smaller of those two numbers names the cheaper method.
-//'
-//' Estimating variance components requires the trace of the marker block of
-//' the inverse coefficient matrix, which only Henderson's equations supply, so
-//' \code{useEM = TRUE} always uses the marker side however many records there
-//' are. With \code{useEM = FALSE} the choice is free and the cheaper method is
-//' taken.
-//'
-//' @return A list with the variance of the marker effects \code{Vu},
-//' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
-//' effects \code{u} and the number of iterations \code{iter}
-//'
-//' @export
-// [[Rcpp::export]]
+// Called by solveRRBLUP_EM in R/deprecated.R, and by the numbered models
+// [[Rcpp::export(.solveRRBLUP_EM)]]
 Rcpp::List solveRRBLUP_EM(arma::mat& Y, arma::mat& X,
                           arma::mat& M, double Vu, double Ve, 
                           double tol, int maxIter,
@@ -719,32 +685,8 @@ Rcpp::List solveRRBLUP_EM(arma::mat& Y, arma::mat& X,
                             Rcpp::Named("iter")=iter);
 }
 
-//' @title Solve RR-BLUP with EM and 2 random effects
-//'
-//' @description
-//' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+e} using
-//' the Expectation-Maximization algorithm.
-//'
-//' @param Y a matrix with n rows and 1 column, for one trait, without
-//' missing values. Remove the row of a record with a missing value from every
-//' argument that has one row per record.
-//' @param X a matrix with n rows and x columns
-//' @param M1 a matrix with n rows and m columns
-//' @param M2 a matrix with n rows and m columns, as many as \code{M1}
-//' @param Vu1 initial guess for variance of the first marker effects
-//' @param Vu2 initial guess for variance of the second marker effects
-//' @param Ve initial guess for error variance
-//' @param tol tolerance for declaring convergence
-//' @param maxIter maximum iteration for attempting convergence
-//' @param useEM should EM algorithm be used. If false, no estimation of
-//' variance components is performed. The initial values are treated as true.
-//'
-//' @return A list with the variance of the marker effects \code{Vu} for each term,
-//' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
-//' effects \code{u}, with a column for each term, and the number of iterations \code{iter}
-//'
-//' @export
-// [[Rcpp::export]]
+// Called by solveRRBLUP_EM2 in R/deprecated.R, and by the numbered models
+// [[Rcpp::export(.solveRRBLUP_EM2)]]
 Rcpp::List solveRRBLUP_EM2(const arma::mat& Y, const arma::mat& X,
                            const arma::mat& M1, const arma::mat& M2, 
                            double Vu1, double Vu2, double Ve, 
@@ -851,34 +793,8 @@ Rcpp::List solveRRBLUP_EM2(const arma::mat& Y, const arma::mat& X,
                             Rcpp::Named("iter")=iter);
 }
 
-//' @title Solve RR-BLUP with EM and 3 random effects
-//'
-//' @description
-//' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+M_3u_3+e} using
-//' the Expectation-Maximization algorithm.
-//'
-//' @param Y a matrix with n rows and 1 column, for one trait, without
-//' missing values. Remove the row of a record with a missing value from every
-//' argument that has one row per record.
-//' @param X a matrix with n rows and x columns
-//' @param M1 a matrix with n rows and m columns
-//' @param M2 a matrix with n rows and m columns, as many as \code{M1}
-//' @param M3 a matrix with n rows and m columns, as many as \code{M1}
-//' @param Vu1 initial guess for variance of the first marker effects
-//' @param Vu2 initial guess for variance of the second marker effects
-//' @param Vu3 initial guess for variance of the third marker effects
-//' @param Ve initial guess for error variance
-//' @param tol tolerance for declaring convergence
-//' @param maxIter maximum iteration for attempting convergence
-//' @param useEM should EM algorithm be used. If false, no estimation of
-//' variance components is performed. The initial values are treated as true.
-//'
-//' @return A list with the variance of the marker effects \code{Vu} for each term,
-//' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
-//' effects \code{u}, with a column for each term, and the number of iterations \code{iter}
-//'
-//' @export
-// [[Rcpp::export]]
+// Called by solveRRBLUP_EM3 in R/deprecated.R, and by the numbered models
+// [[Rcpp::export(.solveRRBLUP_EM3)]]
 Rcpp::List solveRRBLUP_EM3(const arma::mat& Y, const arma::mat& X,
                            const arma::mat& M1, const arma::mat& M2, 
                            const arma::mat& M3, double Vu1, double Vu2, 

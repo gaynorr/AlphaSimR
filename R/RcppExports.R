@@ -43,104 +43,15 @@ solveRRBLUP <- function(y, X, M) {
     .Call(`_AlphaSimR_solveRRBLUP`, y, X, M)
 }
 
-#' @title Solve RR-BLUP with EM
-#'
-#' @description
-#' Solves a univariate mixed model of form \eqn{y=X\beta+Mu+e} using
-#' the Expectation-Maximization algorithm.
-#'
-#' @param Y a matrix with n rows and 1 column, for one trait, without
-#' missing values. Remove the row of a record with a missing value from every
-#' argument that has one row per record.
-#' @param X a matrix with n rows and x columns
-#' @param M a matrix with n rows and m columns
-#' @param Vu initial guess for variance of marker effects
-#' @param Ve initial guess for error variance
-#' @param tol tolerance for declaring convergence
-#' @param maxIter maximum iteration for attempting convergence
-#' @param useEM should EM algorithm be used. If false, no estimation of
-#' variance components is performed. The initial values are treated as true.
-#'
-#' @details
-#' The model is solved in one of two ways. Henderson's mixed model equations
-#' work with a square matrix of the fixed effects plus the markers. Written
-#' on the records instead, the model works with a square matrix of the
-#' records. The two give the same answer, and the cost of each is the cost of
-#' the other with the number of records and the number of markers exchanged,
-#' so the smaller of those two numbers names the cheaper method.
-#'
-#' Estimating variance components requires the trace of the marker block of
-#' the inverse coefficient matrix, which only Henderson's equations supply, so
-#' \code{useEM = TRUE} always uses the marker side however many records there
-#' are. With \code{useEM = FALSE} the choice is free and the cheaper method is
-#' taken.
-#'
-#' @return A list with the variance of the marker effects \code{Vu},
-#' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
-#' effects \code{u} and the number of iterations \code{iter}
-#'
-#' @export
-solveRRBLUP_EM <- function(Y, X, M, Vu, Ve, tol, maxIter, useEM) {
+.solveRRBLUP_EM <- function(Y, X, M, Vu, Ve, tol, maxIter, useEM) {
     .Call(`_AlphaSimR_solveRRBLUP_EM`, Y, X, M, Vu, Ve, tol, maxIter, useEM)
 }
 
-#' @title Solve RR-BLUP with EM and 2 random effects
-#'
-#' @description
-#' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+e} using
-#' the Expectation-Maximization algorithm.
-#'
-#' @param Y a matrix with n rows and 1 column, for one trait, without
-#' missing values. Remove the row of a record with a missing value from every
-#' argument that has one row per record.
-#' @param X a matrix with n rows and x columns
-#' @param M1 a matrix with n rows and m columns
-#' @param M2 a matrix with n rows and m columns, as many as \code{M1}
-#' @param Vu1 initial guess for variance of the first marker effects
-#' @param Vu2 initial guess for variance of the second marker effects
-#' @param Ve initial guess for error variance
-#' @param tol tolerance for declaring convergence
-#' @param maxIter maximum iteration for attempting convergence
-#' @param useEM should EM algorithm be used. If false, no estimation of
-#' variance components is performed. The initial values are treated as true.
-#'
-#' @return A list with the variance of the marker effects \code{Vu} for each term,
-#' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
-#' effects \code{u}, with a column for each term, and the number of iterations \code{iter}
-#'
-#' @export
-solveRRBLUP_EM2 <- function(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM) {
+.solveRRBLUP_EM2 <- function(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM) {
     .Call(`_AlphaSimR_solveRRBLUP_EM2`, Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM)
 }
 
-#' @title Solve RR-BLUP with EM and 3 random effects
-#'
-#' @description
-#' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+M_3u_3+e} using
-#' the Expectation-Maximization algorithm.
-#'
-#' @param Y a matrix with n rows and 1 column, for one trait, without
-#' missing values. Remove the row of a record with a missing value from every
-#' argument that has one row per record.
-#' @param X a matrix with n rows and x columns
-#' @param M1 a matrix with n rows and m columns
-#' @param M2 a matrix with n rows and m columns, as many as \code{M1}
-#' @param M3 a matrix with n rows and m columns, as many as \code{M1}
-#' @param Vu1 initial guess for variance of the first marker effects
-#' @param Vu2 initial guess for variance of the second marker effects
-#' @param Vu3 initial guess for variance of the third marker effects
-#' @param Ve initial guess for error variance
-#' @param tol tolerance for declaring convergence
-#' @param maxIter maximum iteration for attempting convergence
-#' @param useEM should EM algorithm be used. If false, no estimation of
-#' variance components is performed. The initial values are treated as true.
-#'
-#' @return A list with the variance of the marker effects \code{Vu} for each term,
-#' the error variance \code{Ve}, the fixed effects \code{beta}, the marker
-#' effects \code{u}, with a column for each term, and the number of iterations \code{iter}
-#'
-#' @export
-solveRRBLUP_EM3 <- function(Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, useEM) {
+.solveRRBLUP_EM3 <- function(Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, useEM) {
     .Call(`_AlphaSimR_solveRRBLUP_EM3`, Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter, useEM)
 }
 
@@ -470,6 +381,10 @@ callFastRRBLUP_SCA <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, 
 #' not keep the likelihood from falling. Iteration stops when the restricted
 #' log-likelihood changes by less than 1e-6.
 #'
+#' When \code{Vu} and \code{Ve} are supplied, nothing is estimated: the fixed
+#' effects and marker effects are those of the model with these variance
+#' components, and \code{maxIter} is not used.
+#'
 #' @param y a matrix with n rows and 1 column, or one column per trait for a
 #' multiple trait model. It can contain missing values only in a multiple
 #' trait model.
@@ -478,6 +393,10 @@ callFastRRBLUP_SCA <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, 
 #' intercept, a column whose values are all the same, is always kept.
 #' @param Mlist a list of M matrices
 #' @param maxIter maximum number of iterations
+#' @param Vu the variance of the marker effects of each matrix in
+#' \code{Mlist}, to hold fixed rather than estimate. It is supplied together
+#' with Ve, and only for one trait.
+#' @param Ve the error variance to hold fixed; see Vu
 #'
 #' @return A list with the variance components \code{Vu} (one per matrix in
 #' \code{Mlist}) and \code{Ve}, the fixed effects \code{beta}, a list
@@ -508,8 +427,8 @@ callFastRRBLUP_SCA <- function(Y, x, pop, lociPerChr, lociLoc, Vu, Ve, maxIter, 
 #' ans$Vu
 #'
 #' @export
-solveRRBLUPMK <- function(y, X, Mlist, maxIter = 40L) {
-    .Call(`_AlphaSimR_solveRRBLUPMK`, y, X, Mlist, maxIter)
+solveRRBLUPMK <- function(y, X, Mlist, maxIter = 40L, Vu = NULL, Ve = NULL) {
+    .Call(`_AlphaSimR_solveRRBLUPMK`, y, X, Mlist, maxIter, Vu, Ve)
 }
 
 #' @title Solve Multikernel Model

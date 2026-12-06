@@ -824,7 +824,7 @@ the REML of `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fits, with a
 single term for `RRBLUP`, once at the supplied values, on whichever of
 the variance matrix of the records and Henderson's equations is cheaper,
 and a term whose variance is zero is left out. `RRBLUPMemUse` with
-`useEM=FALSE` reports the memory this needs; without it, `RRBLUPMemUse`
+`estVarComp=FALSE` reports the memory this needs; without it, `RRBLUPMemUse`
 reports the memory of the full fit for each model and choice of
 `solver`.
 

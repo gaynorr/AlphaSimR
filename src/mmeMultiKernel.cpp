@@ -2784,6 +2784,11 @@ Rcpp::List solveMultiKernel(const arma::mat& y, const arma::mat& X,
                         name, true);
 }
 
+// Defined below
+Rcpp::List solveRRBLUPMKFixed(const arma::mat& y, const arma::mat& X,
+                              const arma::field<arma::mat>& Mlist,
+                              const arma::vec& theta);
+
 //' @title Solve Multikernel RR-BLUP
 //'
 //' @description
@@ -2831,6 +2836,10 @@ Rcpp::List solveMultiKernel(const arma::mat& y, const arma::mat& X,
 //' not keep the likelihood from falling. Iteration stops when the restricted
 //' log-likelihood changes by less than 1e-6.
 //'
+//' When \code{Vu} and \code{Ve} are supplied, nothing is estimated: the fixed
+//' effects and marker effects are those of the model with these variance
+//' components, and \code{maxIter} is not used.
+//'
 //' @param y a matrix with n rows and 1 column, or one column per trait for a
 //' multiple trait model. It can contain missing values only in a multiple
 //' trait model.
@@ -2839,6 +2848,10 @@ Rcpp::List solveMultiKernel(const arma::mat& y, const arma::mat& X,
 //' intercept, a column whose values are all the same, is always kept.
 //' @param Mlist a list of M matrices
 //' @param maxIter maximum number of iterations
+//' @param Vu the variance of the marker effects of each matrix in
+//' \code{Mlist}, to hold fixed rather than estimate. It is supplied together
+//' with Ve, and only for one trait.
+//' @param Ve the error variance to hold fixed; see Vu
 //'
 //' @return A list with the variance components \code{Vu} (one per matrix in
 //' \code{Mlist}) and \code{Ve}, the fixed effects \code{beta}, a list
@@ -2872,8 +2885,29 @@ Rcpp::List solveMultiKernel(const arma::mat& y, const arma::mat& X,
 // [[Rcpp::export]]
 Rcpp::List solveRRBLUPMK(const arma::mat& y, const arma::mat& X,
                          const arma::field<arma::mat>& Mlist,
-                         int maxIter=40){
+                         int maxIter=40,
+                         Rcpp::Nullable<Rcpp::NumericVector> Vu=R_NilValue,
+                         Rcpp::Nullable<Rcpp::NumericVector> Ve=R_NilValue){
   const char* name = "solveRRBLUPMK";
+  if(Vu.isNotNull()!=Ve.isNotNull()){
+    Rcpp::stop("%s: supply both Vu and Ve, or neither", name);
+  }
+  if(Vu.isNotNull()){
+    if(y.n_cols>1){
+      Rcpp::stop("%s: Vu and Ve can only be held fixed for one trait", name);
+    }
+    Rcpp::NumericVector vu(Vu), ve(Ve);
+    if( (arma::uword(vu.size())!=Mlist.n_elem) || (ve.size()!=1) ){
+      Rcpp::stop("%s: Vu must have one value for each matrix in Mlist, and Ve "
+                   "one value", name);
+    }
+    arma::vec theta(Mlist.n_elem+1);
+    for(arma::uword i=0; i<Mlist.n_elem; ++i){
+      theta(i) = vu[i];
+    }
+    theta(Mlist.n_elem) = ve[0];
+    return solveRRBLUPMKFixed(y, X, Mlist, theta);
+  }
   if(y.n_cols>1){
     checkResponseMV(y, X, name);
     checkMlist(y, Mlist, name);

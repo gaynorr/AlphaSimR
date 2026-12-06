@@ -1056,7 +1056,7 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
 #' the old advice holds: it works best when the markers do not greatly
 #' outnumber the records. With useEM = FALSE the choice is free and the
 #' cheaper method is taken, so more markers than records is no longer a
-#' problem. \code{\link{RRBLUPMemUse}} takes a useEM argument for this reason
+#' problem. \code{\link{RRBLUPMemUse}} takes estVarComp for this reason
 #' and will tell you what either choice costs.
 #' }
 #'
@@ -3170,14 +3170,14 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' \code{\link{RRBLUP_GCA}} and \code{\link{RRBLUP_SCA}}: "cg", conjugate
 #' gradient, their default and this one's, or "direct". Ignored by every
 #' other model.
-#' @param useEM whether the variance components will be estimated. FALSE is
-#' for a numbered model with useEM FALSE, or for an unnumbered model with
-#' estVarComp FALSE, which solves without estimating them. With solver "direct"
-#' that is for one trait only. Starting values do not change the memory
-#' needed.
+#' @param estVarComp whether the variance components will be estimated. FALSE
+#' is for a model with estVarComp FALSE, or a numbered model with useEM FALSE,
+#' which solves without estimating them. With solver "direct" that is for one
+#' trait only. Starting values do not change the memory needed.
 #' @param nRecords the number of recorded values over every trait, when
 #' several traits are fitted and some are missing on some individuals. If
 #' \code{NULL}, every trait is recorded on every individual.
+#' @param useEM deprecated, the former name of estVarComp
 #'
 #' @details
 #' The models differ in what they have to hold in memory, and the differences
@@ -3197,10 +3197,10 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' that matrix, which is reached through the inverse of its Cholesky factor,
 #' so it costs one more matrix of the same size.
 #'
-#' With the variance components fixed, which is useEM false, the numbered
+#' With the variance components fixed, which is estVarComp FALSE, the numbered
 #' models write the model on the records instead when there are fewer
-#' records than marker effects, so their estimate depends on useEM, and with
-#' useEM false it grows with the number of records once the marker effects
+#' records than marker effects, so their estimate depends on estVarComp, and
+#' with estVarComp FALSE it grows with the number of records once the marker effects
 #' outnumber them. The unnumbered models given Vu and Ve with solver "direct"
 #' use the solver of the REML fit of the GCA, SCA and dominance models,
 #' with a single term for \code{\link{RRBLUP}}, and are estimated as that
@@ -3251,13 +3251,17 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' # variance components and given them
 #' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", solver="direct")
 #' RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", solver="direct",
-#'              useEM=FALSE)
+#'              estVarComp=FALSE)
 #'
 #' @export
 RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
                         nFixEff=1L, solver=c("cg", "direct"),
-                        useEM=TRUE, nRecords=NULL){
+                        estVarComp=TRUE, nRecords=NULL, useEM=NULL){
   solver = match.arg(solver)
+  if(!is.null(useEM)){
+    .Deprecated(msg="The useEM argument of RRBLUPMemUse is deprecated. Use estVarComp.")
+    estVarComp = useEM
+  }
   n = as.double(nInd)
   m = as.double(nMarker)
   q = as.double(nFixEff)
@@ -3293,7 +3297,7 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
   # solver with one term rather than the spectral one, evaluated once. The
   # estimate for the REML fit holds a little more than a single evaluation
   # does, so it serves as an upper bound.
-  fixedVc = direct & !useEM &
+  fixedVc = direct & !estVarComp &
     (model %in% c("RRBLUP","RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA"))
   if(fixedVc & (nTraits>1)){
     stop("variance components can be supplied for several traits only ",
@@ -3343,11 +3347,11 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       doubles = n*m+5*n^2
     }
   }else if(model=="RRBLUP2"){
-    if(useEM | (m<=n)){
+    if(estVarComp | (m<=n)){
       # Henderson's equations, whose coefficient matrix is the fixed effects
       # plus the markers. The EM algorithm also holds the inverse of its
       # Cholesky factor, because that is what supplies the trace it needs
-      if(useEM){
+      if(estVarComp){
         doubles = n*m+3*(q+m)^2
       }else{
         doubles = n*m+2*(q+m)^2
@@ -3371,7 +3375,7 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     # their orthonormal basis
     nR = nKernel*nT
     iterDoubles = 5*nR*m+6*nKernel*nT*m+nKernel^2*m+3*nT*n+2*(q+1)*n
-    if(useEM){
+    if(estVarComp){
       # REML on every record solves the records together with five sets of
       # simulated records of every trait, each with its own copy of the
       # iteration's matrices, which also keeps each block's right hand side
@@ -3433,7 +3437,7 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       # The whitened fixed effects of every trait, their orthonormal basis and
       # the copies its decomposition takes, and a copy of each block's records
       # while the fixed effects are absorbed
-      nBlock = if(useEM) max(6, (nKernel+1)*nT*(nT+1)/2) else 1
+      nBlock = if(estVarComp) max(6, (nKernel+1)*nT*(nT+1)/2) else 1
       doubles = doubles+4*(nT*n)*(nT*(q+1))+2*nT*n*nBlock
     }
   }else if(partial & (model %in% c("RRBLUP","RRBLUP_D","RRBLUP_GCA",
@@ -3510,7 +3514,7 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     }
   }else if(model %in% c("RRBLUP_D2","RRBLUP_GCA2","RRBLUP_SCA2")){
     nKernel = if(model=="RRBLUP_SCA2") 3 else 2
-    if(useEM){
+    if(estVarComp){
       doubles = nKernel*n*m+3*(q+nKernel*m)^2
     }else if(n<(nKernel*m)){
       # With the variance components fixed and fewer records than marker
