@@ -239,6 +239,8 @@ SimParam = R6Class(
       # chosen here and never changed, because populations made under one
       # setting cannot be read under the other.
       private$.genoStorage = genoStorage
+      private$.onShortfall = "warning"
+      private$.onMissing = "error"
       private$.hapChunks = list()
       private$.hapChunk = integer()
       private$.hapCol = integer()
@@ -2223,6 +2225,8 @@ SimParam = R6Class(
     # src/ibd.h) of founder haplotype segments, and .genomeTag, which
     # holds the tag of the batch that made it (see newGenomeTag).
     .genoStorage = "character",
+    .onShortfall = "character",
+    .onMissing = "character",
     .hapChunks = "list",
     .hapChunk = "integer",
     .hapCol = "integer",
@@ -2444,6 +2448,47 @@ SimParam = R6Class(
                call.=FALSE)
         }
         private$.nThreads = valueInt
+      }
+    },
+
+    #' @field onShortfall what the selection functions do by default when
+    #' fewer suitable candidates are available than requested: "warning"
+    #' (the default) warns and returns all of them, "error" stops, and
+    #' "none" returns them silently. A value given to a function's own
+    #' \code{onShortfall} argument takes precedence.
+    onShortfall=function(value){
+      if(missing(value)){
+        # A SimParam saved before the setting existed has no value for it
+        if(is.null(private$.onShortfall)) "warning" else private$.onShortfall
+      }else{
+        if(!is.character(value) || length(value)!=1L || is.na(value) ||
+           !(value%in%c("warning","error","none"))){
+          stop("`$onShortfall` must be \"warning\", \"error\" or \"none\"",
+               call.=FALSE)
+        }
+        private$.onShortfall = value
+      }
+    },
+
+    #' @field onMissing what selection, model fitting and
+    #' \code{\link{writePlink}} do by default with individuals that have
+    #' no value for the trait: "error" (the default) stops, because a
+    #' missing value usually means that phenotypes were never set; "warning"
+    #' leaves those individuals out with a warning; and "none" leaves them
+    #' out silently. Set it to "warning" or "none" for a simulation with a
+    #' sex-limited trait or with cohorts that are not phenotyped. A value
+    #' given to a function's own \code{onMissing} argument takes precedence.
+    onMissing=function(value){
+      if(missing(value)){
+        # A SimParam saved before the setting existed has no value for it
+        if(is.null(private$.onMissing)) "error" else private$.onMissing
+      }else{
+        if(!is.character(value) || length(value)!=1L || is.na(value) ||
+           !(value%in%c("error","warning","none"))){
+          stop("`$onMissing` must be \"error\", \"warning\" or \"none\"",
+               call.=FALSE)
+        }
+        private$.onMissing = value
       }
     },
 

@@ -5,9 +5,15 @@
 * New experimental `genoStorage = "founder"` argument of `SimParam$new()`. The `SimParam` then keeps the founders' haplotypes and, for each individual, the founder haplotype segments its chromosomes are made of, and a population holds only a key to each of its individuals, so populations take far less memory. A simulation gives the same results from a seed with either setting. A population stored this way can only be used with the `SimParam` that created it.
 * New `SP$pruneGenomes()` frees the stored genotypes of every population except those given to it, and new `densifyPop()` gives a population its own genotypes, so that it can be saved or used on its own.
 
+## Selection and crossing
+
+* `selectInd`, `selectFam`, `selectWithinFam`, and so `selectCross` and `selectOP`, check for missing values only among the individuals left after the `sex` and `candidates` filters, so an individual those filters exclude, such as a male on a trait recorded only on females, no longer needs a value.
+* New `onMissing` argument of `selectInd`, `selectFam`, `selectWithinFam`, `selectOP`, `selectCross`, `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA`, `pedBLUP` and `writePlink` says what to do with individuals that have no value for the trait. The default, `"error"`, stops as before, because a missing value usually means phenotypes were never set. `"warning"` and `"none"` leave those individuals out, with or without a warning, for simulations with a sex-limited trait or a cohort that has not been phenotyped yet. Selection then ranks only individuals with a value and counts the rest toward `onShortfall`, the models fit only the individuals with a record and `setEBV` still predicts the others, and `writePlink` writes the missing phenotype code -9.
+* New `SP$onShortfall` and `SP$onMissing` set the defaults of the `onShortfall` and `onMissing` arguments for a whole simulation, as `SP$nThreads` does for `nThreads`. A value given in a call still takes precedence.
+* `writePlink` stops when a recorded phenotype would be written as -9, which PLINK reads as missing.
+
 ## Bug fixes
 
-* Individuals with a missing value for the selection trait, such as a cohort that has not been phenotyped yet, no longer stop selection, model fitting or `writePlink` for the whole population. The selection functions rank only individuals with a value and count the rest toward `onShortfall`. `RRBLUP`, its variants and `pedBLUP` fit only the individuals with a record, and `setEBV` still predicts the others. A multiple trait model leaves out individuals with no trait recorded, but still needs every trait on each individual it keeps. `writePlink` writes a missing phenotype as -9.
 * `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
 
 # AlphaSimR 3.0.2

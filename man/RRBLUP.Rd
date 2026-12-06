@@ -18,7 +18,8 @@ RRBLUP(
   Vu = NULL,
   Ve = NULL,
   varComp = NULL,
-  estVarComp = TRUE
+  estVarComp = TRUE,
+  onMissing = NULL
 )
 }
 \arguments{
@@ -78,6 +79,17 @@ same markers. See Vu, estVarComp and the genomic selection vignette.}
 TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
 when they are supplied. FALSE holds the supplied values fixed and solves
 only for the marker effects, so they must be supplied. See details.}
+
+\item{onMissing}{what to do when individuals have no value for the
+traits. "error" stops, because a missing value usually means that
+phenotypes were never set. "warning" fits the model without them and
+warns, and "none" does so silently. Those individuals can still be
+predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
+\code{simParam$onMissing} is used, which is "error" unless it has been
+changed. An individual with only
+some traits recorded is an error whatever \code{onMissing} says, because
+the models need every trait on every record. This argument occurs after
+..., so the argument name must be matched exactly.}
 }
 \description{
 Fits an additive ridge regression BLUP (RR-BLUP) model for genomic

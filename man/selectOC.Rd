@@ -19,7 +19,7 @@ selectOC(
   returnPop = TRUE,
   simParam = NULL,
   nThreads = NULL,
-  onShortfall = "warning",
+  onShortfall = NULL,
   usePed = FALSE,
   ...
 )
@@ -79,10 +79,12 @@ global environment.}
 If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 
 \item{onShortfall}{what to do when fewer suitable candidates are
-available than requested. "warning" (the default) warns and selects
-from all of them, "error" stops, and "none" does so silently. When
-no candidates of a required sex are available, selection is not
-possible and an error is raised whatever the value.}
+available than requested. "warning" warns and selects from all of
+them, "error" stops, and "none" does so silently. If \code{NULL}, the
+value of \code{simParam$onShortfall} is used, which is "warning" unless
+it has been changed. When no candidates of a required sex are
+available, selection is not possible and an error is raised whatever
+the value.}
 
 \item{usePed}{should the pedigree relationship matrix of
 \code{\link{pedigreeA}} be used instead of genotypes to measure

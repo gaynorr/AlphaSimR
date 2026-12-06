@@ -142,6 +142,21 @@ Assign \code{NULL} to reset to \code{getNumThreads()}.
 See \code{vignette("parallelization", package="AlphaSimR")}
 for setup details.}
 
+\item{\code{onShortfall}}{what the selection functions do by default when
+fewer suitable candidates are available than requested: "warning"
+(the default) warns and returns all of them, "error" stops, and
+"none" returns them silently. A value given to a function's own
+\code{onShortfall} argument takes precedence.}
+
+\item{\code{onMissing}}{what selection, model fitting and
+\code{\link{writePlink}} do by default with individuals that have
+no value for the trait: "error" (the default) stops, because a
+missing value usually means that phenotypes were never set; "warning"
+leaves those individuals out with a warning; and "none" leaves them
+out silently. Set it to "warning" or "none" for a simulation with a
+sex-limited trait or with cohorts that are not phenotyped. A value
+given to a function's own \code{onMissing} argument takes precedence.}
+
 \item{\code{traitNames}}{vector of trait names}
 
 \item{\code{snpChipNames}}{vector of chip names}
