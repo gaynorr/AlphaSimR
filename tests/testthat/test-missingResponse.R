@@ -280,6 +280,31 @@ test_that("LEAVE multiple trait models drop unrecorded rows but not partial ones
                "every trait recorded on every individual")
 })
 
+test_that("LEAVE an incomplete record stops every model on either solver", {
+  set.seed(4131)
+  founderPop = quickHaplo(nInd=60, nChr=2, segSites=50)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitAD(20, mean=c(0,0), var=c(1,1), meanDD=c(0,0),
+                varDD=c(0.2,0.2), corA=diag(2), corDD=diag(2))
+  SP$addSnpChip(20)
+  SP$setVarE(h2=c(0.5,0.5))
+  pop = randCross(newPop(founderPop, simParam=SP), 60, simParam=SP)
+  pop = setPheno(pop, simParam=SP)
+  pop@pheno[60,] = NA
+  pop@pheno[1,2] = NA
+  # The individual with nothing recorded is left out, but the one with a
+  # single trait recorded can't be, whatever the solver
+  for(model in c("RRBLUP", "RRBLUP_D", "RRBLUP_GCA", "RRBLUP_SCA")){
+    for(solver in c("cg", "direct")){
+      expect_error(get(model)(pop, traits=1:2, solver=solver,
+                              onMissing="none", simParam=SP),
+                   "every trait recorded on every individual",
+                   info=paste(model, solver))
+    }
+  }
+})
+
 test_that("LEAVE writePlink writes -9 for a missing phenotype", {
   d = missingPop()
   dir = tempfile("asr_")

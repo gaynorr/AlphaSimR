@@ -60,9 +60,9 @@ convertTraitsToIndex = function(traits, simParam=NULL){
 #'
 #' @description The multiple trait models need every trait recorded on every
 #' individual. Their solvers would stop on a missing value too, but not with
-#' a message that says why, so the wrappers call this first. Every multiple
-#' trait wrapper goes through it, so supporting missing records later starts
-#' here.
+#' a message that says why, so the wrappers call this first, through
+#' dropUnrecorded before they choose a solver. Every multiple trait wrapper
+#' goes through it, so supporting missing records later starts here.
 #'
 #' @param y the matrix of responses
 #'
@@ -80,21 +80,27 @@ checkCompleteRecords = function(y){
 # Otherwise individuals with no value for any trait, such as a cohort that
 # has not been phenotyped yet, are left out of the fit and can be predicted
 # with setEBV. An individual with some traits recorded and others missing
-# is kept, so a multiple trait model still stops on it in
+# is kept, and a multiple trait model stops on it here in
 # checkCompleteRecords. Returns a list with the population and the
 # response.
 dropUnrecorded = function(pop, y, onMissing, call=sys.call(-1)){
-  n = if(is.matrix(y)) nrow(y) else length(y)
+  n = NROW(y)
   keep = dropMissing(y, seq_len(n), onMissing, call=call)
-  if(length(keep)==n){
-    return(list(pop=pop, y=y))
+  if(length(keep)<n){
+    pop = pop[keep]
+    if(is.matrix(y)){
+      y = y[keep, , drop=FALSE]
+    }else{
+      y = y[keep]
+    }
   }
-  if(is.matrix(y)){
-    y = y[keep, , drop=FALSE]
-  }else{
-    y = y[keep]
+  # Checked here, before a model chooses its solver, so that every model
+  # and solver refuses an incomplete record with the same message. The
+  # direct solver of RRBLUP has no check of its own in R.
+  if(NCOL(y)>1L){
+    checkCompleteRecords(y)
   }
-  return(list(pop=pop[keep], y=y))
+  return(list(pop=pop, y=y))
 }
 
 #' @title Marker variances of a multiple trait multikernel fit
