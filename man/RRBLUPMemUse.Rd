@@ -11,7 +11,9 @@ RRBLUPMemUse(
   nTraits = 1L,
   nFixEff = 1L,
   solver = c("cg", "direct"),
-  useEM = TRUE
+  estVarComp = TRUE,
+  nRecords = NULL,
+  useEM = NULL
 )
 }
 \arguments{
@@ -39,11 +41,16 @@ distinct values in the population's fixEff slot.}
 gradient, their default and this one's, or "direct". Ignored by every
 other model.}
 
-\item{useEM}{whether the variance components will be estimated. FALSE is
-for a numbered model with useEM FALSE, or for an unnumbered model with
-estVarComp FALSE, which solves without estimating them. With solver "direct"
-that is for one trait only. Starting values do not change the memory
-needed.}
+\item{estVarComp}{whether the variance components will be estimated. FALSE
+is for a model with estVarComp FALSE, or a numbered model with useEM FALSE,
+which solves without estimating them. With solver "direct" that is for one
+trait only. Starting values do not change the memory needed.}
+
+\item{nRecords}{the number of recorded values over every trait, when
+several traits are fitted and some are missing on some individuals. If
+\code{NULL}, every trait is recorded on every individual.}
+
+\item{useEM}{deprecated, the former name of estVarComp}
 }
 \value{
 Returns an estimate for the required gigabytes of RAM
@@ -76,10 +83,10 @@ Estimating variance components needs the trace of part of the inverse of
 that matrix, which is reached through the inverse of its Cholesky factor,
 so it costs one more matrix of the same size.
 
-With the variance components fixed, which is useEM false, the numbered
+With the variance components fixed, which is estVarComp FALSE, the numbered
 models write the model on the records instead when there are fewer
-records than marker effects, so their estimate depends on useEM, and with
-useEM false it grows with the number of records once the marker effects
+records than marker effects, so their estimate depends on estVarComp, and
+with estVarComp FALSE it grows with the number of records once the marker effects
 outnumber them. The unnumbered models given Vu and Ve with solver "direct"
 use the solver of the REML fit of the GCA, SCA and dominance models,
 with a single term for \code{\link{RRBLUP}}, and are estimated as that
@@ -110,7 +117,10 @@ demanding of the set when the marker effects outnumber the records.
 Fitted to several traits, both forms grow with the number of traits: the
 square matrix of the records has one row per record and trait, and
 Henderson's equations one per marker effect and trait, so the memory
-needed grows with the square of the number of traits.
+needed grows with the square of the number of traits. With missing
+records the matrix of the records has one row per recorded value, and
+\code{\link{RRBLUP}} is fitted in the same way as the other three. The
+estimate then assumes that every combination of missing traits occurs.
 }
 \examples{
 RRBLUPMemUse(nInd=1000, nMarker=5000)
@@ -125,6 +135,6 @@ RRBLUPMemUse(nInd=5000, nMarker=2000, model="RRBLUP_SCA")
 # variance components and given them
 RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", solver="direct")
 RRBLUPMemUse(nInd=1000, nMarker=10000, model="RRBLUP", solver="direct",
-             useEM=FALSE)
+             estVarComp=FALSE)
 
 }

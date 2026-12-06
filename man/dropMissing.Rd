@@ -27,6 +27,6 @@ example before it was merged with a phenotyped one. Simulations with a
 sex-limited trait, or with a cohort that has not been phenotyped yet,
 can instead leave those individuals out. Only an individual with no
 value for any trait is left out. One with some traits recorded is kept,
-so a model that needs every trait stops on it later.
+for the multiple trait models, which can use it.
 }
 \keyword{internal}

@@ -1037,8 +1037,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // solveRRBLUPMK
-Rcpp::List solveRRBLUPMK(const arma::mat& y, const arma::mat& X, const arma::field<arma::mat>& Mlist, int maxIter);
-RcppExport SEXP _AlphaSimR_solveRRBLUPMK(SEXP ySEXP, SEXP XSEXP, SEXP MlistSEXP, SEXP maxIterSEXP) {
+Rcpp::List solveRRBLUPMK(const arma::mat& y, const arma::mat& X, const arma::field<arma::mat>& Mlist, int maxIter, Rcpp::Nullable<Rcpp::NumericVector> Vu, Rcpp::Nullable<Rcpp::NumericVector> Ve);
+RcppExport SEXP _AlphaSimR_solveRRBLUPMK(SEXP ySEXP, SEXP XSEXP, SEXP MlistSEXP, SEXP maxIterSEXP, SEXP VuSEXP, SEXP VeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1046,7 +1046,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
     Rcpp::traits::input_parameter< const arma::field<arma::mat>& >::type Mlist(MlistSEXP);
     Rcpp::traits::input_parameter< int >::type maxIter(maxIterSEXP);
-    rcpp_result_gen = Rcpp::wrap(solveRRBLUPMK(y, X, Mlist, maxIter));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type Vu(VuSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type Ve(VeSEXP);
+    rcpp_result_gen = Rcpp::wrap(solveRRBLUPMK(y, X, Mlist, maxIter, Vu, Ve));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1323,7 +1325,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_callFastRRBLUP_GCA", (DL_FUNC) &_AlphaSimR_callFastRRBLUP_GCA, 14},
     {"_AlphaSimR_callFastRRBLUP_SCA", (DL_FUNC) &_AlphaSimR_callFastRRBLUP_SCA, 14},
     {"_AlphaSimR_solveMultiKernel", (DL_FUNC) &_AlphaSimR_solveMultiKernel, 8},
-    {"_AlphaSimR_solveRRBLUPMK", (DL_FUNC) &_AlphaSimR_solveRRBLUPMK, 4},
+    {"_AlphaSimR_solveRRBLUPMK", (DL_FUNC) &_AlphaSimR_solveRRBLUPMK, 6},
     {"_AlphaSimR_solveMKM", (DL_FUNC) &_AlphaSimR_solveMKM, 6},
     {"_AlphaSimR_solveRRBLUPMV", (DL_FUNC) &_AlphaSimR_solveRRBLUPMV, 5},
     {"_AlphaSimR_solveMVM", (DL_FUNC) &_AlphaSimR_solveMVM, 6},

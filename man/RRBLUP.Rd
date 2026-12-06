@@ -86,9 +86,9 @@ phenotypes were never set. "warning" fits the model without them and
 warns, and "none" does so silently. Those individuals can still be
 predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
 \code{simParam$onMissing} is used, which is "error" unless it has been
-changed. An individual with only
-some traits recorded is an error whatever \code{onMissing} says, because
-the models need every trait on every record. This argument occurs after
+changed. When several traits are fitted, an individual with only some of
+them recorded counts as missing for "error", and is otherwise kept in the
+fit, with a warning for "warning". This argument occurs after
 ..., so the argument name must be matched exactly.}
 }
 \description{
@@ -143,6 +143,34 @@ maxIter iterations. The Vu and Ve slots of the result hold the two
 covariance matrices.
 }
 
+\subsection{Missing records}{
+A multiple trait model can be fitted when some traits are missing on some
+individuals, as when an expensive trait is measured only on the
+individuals kept for a later stage of testing, or a trait is recorded on
+one sex. Set onMissing to "warning" or "none" to allow it. Every recorded
+value is used, and nothing is imputed: each record has the rows and
+columns of \eqn{V_e} for the traits it has. Each trait's fixed effects are
+fitted to its own records. A trait that is not recorded in some levels of
+fixEff has as its intercept the mean of the levels it is recorded in.
+
+REML allows for values that are missing because of selection only when
+the trait selected on is in the model. If only the best individuals for
+one trait are measured for a second, fit the two together, with the first
+recorded on every candidate.
+
+The records say nothing about the residual covariance of two traits that
+are never recorded on the same individual. It is set to the value that
+makes their errors independent given those of the other traits, which is
+zero for two traits. It does not affect the predictions.
+
+Solver "direct" uses a different method with missing records, the one of
+\code{\link{RRBLUP_D}} with a single term, because the rotation of the
+records needs every trait on every record. It takes more time and memory;
+see \code{\link{RRBLUPMemUse}}. The Monte Carlo error of solver "cg" is
+largest with few records of a trait, so solver "direct" is the better
+choice for a small training population.
+}
+
 \subsection{Conjugate gradient}{
 With solver "cg", the default, the model is fitted fast and in little
 memory, also on training populations too large to fit directly. It fits
@@ -169,8 +197,8 @@ the preconditioner of \insertCite{frangella2023Randomized;textual}{AlphaSimR},
 which estimates the eigenvectors from a random sketch instead. It changes
 how quickly the iteration converges, not the solution it converges to.
 
-For several traits, every trait must be recorded on every individual, and
-the effects of every trait are solved for together as one system.
+For several traits, the effects of every trait are solved for together as
+one system.
 
 The model is fitted as \code{\link{RRBLUP_D}} fits its own with solver
 "cg", with a single additive term. Unless they are held fixed, the

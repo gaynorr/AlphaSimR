@@ -49,7 +49,9 @@ Rcpp::List solveRRBLUPMV(const arma::mat& Y, const arma::mat& X,
                          double tol=1e-6);
 Rcpp::List solveRRBLUPMK(const arma::mat& y, const arma::mat& X,
                          const arma::field<arma::mat>& Mlist,
-                         int maxIter=40);
+                         int maxIter=40,
+                         Rcpp::Nullable<Rcpp::NumericVector> Vu=R_NilValue,
+                         Rcpp::Nullable<Rcpp::NumericVector> Ve=R_NilValue);
 Rcpp::List solveRRBLUPMKFixed(const arma::mat& y, const arma::mat& X,
                               const arma::field<arma::mat>& Mlist,
                               const arma::vec& theta);
@@ -345,6 +347,45 @@ arma::mat makeX(arma::uvec& x){
   return X;
 }
 
+// The intercept of each trait's fit, from fixed effects whose first columns
+// are the design of makeX for the levels x. With every trait on every record
+// it is the first fixed effect, the mean of the levels. A trait that is not
+// recorded in some of the levels says nothing about them, and its fit drops a
+// contrast, so that its first fixed effect is no longer a mean of anything.
+// Its intercept is then the mean over the levels it is recorded in.
+arma::rowvec fittedIntercept(const arma::mat& beta, const arma::uvec& x,
+                             const arma::mat& Y){
+  arma::rowvec mu = beta.row(0);
+  if(Y.is_finite()){
+    return mu;
+  }
+  const arma::uword nLevels = x.max();
+  for(arma::uword j=0; j<Y.n_cols; ++j){
+    std::vector<bool> seen(nLevels, false);
+    for(arma::uword i=0; i<Y.n_rows; ++i){
+      if(std::isfinite(Y(i,j))){
+        seen[x(i)-1] = true;
+      }
+    }
+    double total = 0.0, count = 0.0, last = 0.0;
+    for(arma::uword l=0; l+1<nLevels; ++l){
+      if(seen[l]){
+        total += beta(1+l,j);
+        count += 1.0;
+      }
+      last -= beta(1+l,j);
+    }
+    if(seen[nLevels-1]){
+      total += last;
+      count += 1.0;
+    }
+    if( (count>0.0) && (count<double(nLevels)) ){
+      mu(j) += total/count;
+    }
+  }
+  return mu;
+}
+
 // Produces a genotype design matrix
 // z is an indicator vector matching y to individuals in G
 // nGeno is the number of genotypes in the G matrix
@@ -381,7 +422,9 @@ arma::mat makeZ(arma::uvec& z, arma::uword nGeno){
 //' This is an independent implementation of the published method. It shares
 //' no code with the FaST-LMM software distributed by Microsoft.
 //'
-//' @param y a matrix with n rows and 1 column
+//' @param y a matrix with n rows and 1 column, for one trait, without
+//' missing values. Remove the row of a record with a missing value from every
+//' argument that has one row per record.
 //' @param X a matrix with n rows and x columns. Columns that are linearly
 //' dependent on the others are dropped and get a fixed effect of zero. An
 //' intercept, a column whose values are all the same, is always kept.
@@ -541,42 +584,25 @@ Rcpp::List solveRRBLUP(const arma::mat& y, const arma::mat& X,
                             Rcpp::Named("u")=u);
 }
 
-//' @title Solve RR-BLUP with EM
-//'
-//' @description
-//' Solves a univariate mixed model of form \eqn{y=X\beta+Mu+e} using
-//' the Expectation-Maximization algorithm.
-//'
-//' @param Y a matrix with n rows and 1 column
-//' @param X a matrix with n rows and x columns
-//' @param M a matrix with n rows and m columns
-//' @param Vu initial guess for variance of marker effects
-//' @param Ve initial guess for error variance
-//' @param tol tolerance for declaring convergence
-//' @param maxIter maximum iteration for attempting convergence
-//' @param useEM should EM algorithm be used. If false, no estimation of
-//' variance components is performed. The initial values are treated as true.
-//'
-//' @details
-//' The model is solved in one of two ways. Henderson's mixed model equations
-//' work with a square matrix of the fixed effects plus the markers. Written
-//' on the records instead, the model works with a square matrix of the
-//' records. The two give the same answer, and the cost of each is the cost of
-//' the other with the number of records and the number of markers exchanged,
-//' so the smaller of those two numbers names the cheaper method.
-//'
-//' Estimating variance components requires the trace of the marker block of
-//' the inverse coefficient matrix, which only Henderson's equations supply, so
-//' \code{useEM = TRUE} always uses the marker side however many records there
-//' are. With \code{useEM = FALSE} the choice is free and the cheaper method is
-//' taken.
-//'
-//' @export
-// [[Rcpp::export]]
+// Stops if any argument of an EM solver has a missing or infinite value, which
+// would otherwise make every result NaN without any error
+void checkFiniteEM(const std::vector<const arma::mat*>& args,
+                   const char* name){
+  for(const arma::mat* A : args){
+    if(!A->is_finite()){
+      Rcpp::stop("%s: no argument may contain missing or infinite values",
+                 name);
+    }
+  }
+}
+
+// Called by solveRRBLUP_EM in R/deprecated.R, and by the numbered models
+// [[Rcpp::export(.solveRRBLUP_EM)]]
 Rcpp::List solveRRBLUP_EM(arma::mat& Y, arma::mat& X,
                           arma::mat& M, double Vu, double Ve, 
                           double tol, int maxIter,
                           bool useEM){
+  checkFiniteEM({&Y, &X, &M}, "solveRRBLUP_EM");
   double lambda = Ve/Vu;
   double delta=0,VeN=0,VuN=0;
   int iter=0;
@@ -659,30 +685,13 @@ Rcpp::List solveRRBLUP_EM(arma::mat& Y, arma::mat& X,
                             Rcpp::Named("iter")=iter);
 }
 
-//' @title Solve RR-BLUP with EM and 2 random effects
-//'
-//' @description
-//' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+e} using
-//' the Expectation-Maximization algorithm.
-//'
-//' @param Y a matrix with n rows and 1 column
-//' @param X a matrix with n rows and x columns
-//' @param M1 a matrix with n rows and m1 columns
-//' @param M2 a matrix with n rows and m2 columns
-//' @param Vu1 initial guess for variance of the first marker effects
-//' @param Vu2 initial guess for variance of the second marker effects
-//' @param Ve initial guess for error variance
-//' @param tol tolerance for declaring convergence
-//' @param maxIter maximum iteration for attempting convergence
-//' @param useEM should EM algorithm be used. If false, no estimation of
-//' variance components is performed. The initial values are treated as true.
-//'
-//' @export
-// [[Rcpp::export]]
+// Called by solveRRBLUP_EM2 in R/deprecated.R, and by the numbered models
+// [[Rcpp::export(.solveRRBLUP_EM2)]]
 Rcpp::List solveRRBLUP_EM2(const arma::mat& Y, const arma::mat& X,
                            const arma::mat& M1, const arma::mat& M2, 
                            double Vu1, double Vu2, double Ve, 
                            double tol, int maxIter, bool useEM){
+  checkFiniteEM({&Y, &X, &M1, &M2}, "solveRRBLUP_EM2");
   double lambda1 = Ve/Vu1;
   double lambda2 = Ve/Vu2;
   double delta1=0,delta2=0,VeN=0,Vu1N=0,Vu2N=0;
@@ -784,33 +793,14 @@ Rcpp::List solveRRBLUP_EM2(const arma::mat& Y, const arma::mat& X,
                             Rcpp::Named("iter")=iter);
 }
 
-//' @title Solve RR-BLUP with EM and 3 random effects
-//'
-//' @description
-//' Solves a univariate mixed model of form \eqn{y=X\beta+M_1u_1+M_2u_2+M_3u_3+e} using
-//' the Expectation-Maximization algorithm.
-//'
-//' @param Y a matrix with n rows and 1 column
-//' @param X a matrix with n rows and x columns
-//' @param M1 a matrix with n rows and m1 columns
-//' @param M2 a matrix with n rows and m2 columns
-//' @param M3 a matrix with n rows and m3 columns
-//' @param Vu1 initial guess for variance of the first marker effects
-//' @param Vu2 initial guess for variance of the second marker effects
-//' @param Vu3 initial guess for variance of the third marker effects
-//' @param Ve initial guess for error variance
-//' @param tol tolerance for declaring convergence
-//' @param maxIter maximum iteration for attempting convergence
-//' @param useEM should EM algorithm be used. If false, no estimation of
-//' variance components is performed. The initial values are treated as true.
-//'
-//' @export
-// [[Rcpp::export]]
+// Called by solveRRBLUP_EM3 in R/deprecated.R, and by the numbered models
+// [[Rcpp::export(.solveRRBLUP_EM3)]]
 Rcpp::List solveRRBLUP_EM3(const arma::mat& Y, const arma::mat& X,
                            const arma::mat& M1, const arma::mat& M2, 
                            const arma::mat& M3, double Vu1, double Vu2, 
                            double Vu3, double Ve, double tol, 
                            int maxIter, bool useEM){
+  checkFiniteEM({&Y, &X, &M1, &M2, &M3}, "solveRRBLUP_EM3");
   double lambda1 = Ve/Vu1;
   double lambda2 = Ve/Vu2;
   double lambda3 = Ve/Vu3;
@@ -1358,6 +1348,8 @@ Rcpp::List callRRBLUP_D(arma::mat y, arma::uvec x,
   M.reset();
   Rcpp::List ans = fitRRBLUPMK(y, X, Mlist, maxIter, theta, VuStart,
                                VeStart);
+  arma::mat beta = ans["beta"];
+  arma::rowvec mu = fittedIntercept(beta, x, y);
 
   // Clear memory
   y.reset();
@@ -1367,7 +1359,6 @@ Rcpp::List callRRBLUP_D(arma::mat y, arma::uvec x,
   // Solve for average effect, trait by trait. The frequencies above are the
   // same for every trait, and a multiple trait fit has one column of fixed
   // effects and of marker effects per trait.
-  arma::mat beta = ans["beta"];
   arma::field<arma::mat> u = ans["u"];
   arma::mat alpha, d;
   domAverageEffects(freqMat, fixed, u(0), u(1), beta.row(beta.n_rows-1),
@@ -1378,7 +1369,7 @@ Rcpp::List callRRBLUP_D(arma::mat y, arma::uvec x,
     Rcpp::Named("beta")=negMeanProduct(Mmean,alpha),
     Rcpp::Named("a")=u(0),
     Rcpp::Named("d")=d,
-    Rcpp::Named("mu")=beta.row(0),
+    Rcpp::Named("mu")=mu,
     Rcpp::Named("Vu")=ans["Vu"],
     Rcpp::Named("Ve")=ans["Ve"]
   );
@@ -1477,6 +1468,8 @@ Rcpp::List callRRBLUP_D2(arma::mat y, arma::uvec x,
 }
 
 // Called by RRBLUP function
+// Y can have missing values, for traits not recorded on some individuals, as
+// it can for the multiple trait models below.
 // VuStart and VeStart are values to start REML from, or empty for its own
 // [[Rcpp::export]]
 Rcpp::List callRRBLUP_MV(arma::mat Y, arma::uvec x,
@@ -1498,7 +1491,7 @@ Rcpp::List callRRBLUP_MV(arma::mat Y, arma::uvec x,
   arma::mat beta = ans["beta"];
   return Rcpp::List::create(Rcpp::Named("alpha")=u,
                             Rcpp::Named("beta")=-(Mmean*u),
-                            Rcpp::Named("mu")=beta.row(0),
+                            Rcpp::Named("mu")=fittedIntercept(beta, x, Y),
                             Rcpp::Named("Vu")=ans["Vu"],
                             Rcpp::Named("Ve")=ans["Ve"]);
 }
@@ -1531,7 +1524,7 @@ Rcpp::List callRRBLUP_GCA(arma::mat y, arma::uvec x,
                             Rcpp::Named("alpha2")=u(1),
                             Rcpp::Named("beta1")=negMeanProduct(Mmean1,u(0)),
                             Rcpp::Named("beta2")=negMeanProduct(Mmean2,u(1)),
-                            Rcpp::Named("mu")=beta.row(0),
+                            Rcpp::Named("mu")=fittedIntercept(beta, x, y),
                             Rcpp::Named("Vu")=ans["Vu"],
                             Rcpp::Named("Ve")=ans["Ve"]);
 }
@@ -1619,6 +1612,8 @@ Rcpp::List callRRBLUP_SCA(arma::mat y, arma::uvec x,
   
   Rcpp::List ans = fitRRBLUPMK(y, X, Mlist, maxIter, theta, VuStart,
                                VeStart);
+  arma::mat beta = ans["beta"];
+  arma::rowvec mu = fittedIntercept(beta, x, y);
   
   // Clear memory
   y.reset();
@@ -1628,7 +1623,6 @@ Rcpp::List callRRBLUP_SCA(arma::mat y, arma::uvec x,
   // Solve for average effect, trait by trait. The frequencies above are the
   // same for every trait, and a multiple trait fit has one column of fixed
   // effects and of marker effects per trait.
-  arma::mat beta = ans["beta"];
   arma::field<arma::mat> u = ans["u"];
   arma::mat alpha1, alpha2, d;
   scaAverageEffects(Mmean1, Mmean2, p12, fixed, u(0), u(1), u(2),
@@ -1642,7 +1636,7 @@ Rcpp::List callRRBLUP_SCA(arma::mat y, arma::uvec x,
     Rcpp::Named("a1")=u(0),
     Rcpp::Named("a2")=u(1),
     Rcpp::Named("d")=d,
-    Rcpp::Named("mu")=beta.row(0),
+    Rcpp::Named("mu")=mu,
     Rcpp::Named("Vu")=ans["Vu"],
     Rcpp::Named("Ve")=ans["Ve"]
   );

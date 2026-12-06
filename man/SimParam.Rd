@@ -165,7 +165,9 @@ to every function with an \code{onMissing} argument:
 \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}},
 \code{\link{RRBLUP_SCA}}, \code{\link{pedBLUP}} and
 \code{\link{writePlink}}, which writes a missing phenotype as -9
-rather than leaving the individual out. A value given to a function's
+rather than leaving the individual out. The genomic selection models
+fitted to several traits keep an individual with at least one of them
+recorded. A value given to a function's
 own \code{onMissing} argument takes precedence. The functions without
 that argument still stop on any missing value: \code{\link{selectOC}},
 and so \code{\link{selectCross}} with \code{restrInbr=TRUE},

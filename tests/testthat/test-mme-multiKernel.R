@@ -332,10 +332,8 @@ test_that("INPUT mismatched dimensions are rejected", {
   d = simTwoKernels(seed=9111)
   Z = diag(d$n)
   expect_error(solveRRBLUPMK(d$y, d$X, list(d$M1[-1, ])), "one row per record")
-  # solveRRBLUPMK fits several columns as a multiple trait model, but
-  # solveMKM fits one trait only
-  expect_error(solveMKM(cbind(d$y, d$y), d$X, list(Z), list(diag(d$n))),
-               "exactly one column")
+  expect_error(solveMKM(d$y[, 0, drop=FALSE], d$X, list(Z),
+                        list(diag(d$n))), "exactly one column")
   expect_error(solveRRBLUPMK(d$y, d$X[-1, , drop=FALSE], list(d$M1)),
                "same number of rows")
   expect_error(solveRRBLUPMK(d$y, d$X, list()), "at least one matrix")
@@ -876,11 +874,14 @@ test_that("MULTITRAIT SHAPES one column keeps the single trait results", {
   expect_equal(dim(many$u[[2]]), c(15L, 3L))
 })
 
-test_that("MULTITRAIT INPUT missing values are rejected and inputs left alone", {
+test_that("MULTITRAIT INPUT infinite values are rejected and inputs left alone", {
   d = simTwoKernelsMV()
   Y = d$Y
-  Y[2, 3] = NA
-  expect_error(solveRRBLUPMK(Y, d$X, list(d$M1)), "missing or infinite")
+  Y[2, 3] = Inf
+  expect_error(solveRRBLUPMK(Y, d$X, list(d$M1)), "infinite")
+  X = d$X
+  X[2, 2] = NA
+  expect_error(solveRRBLUPMK(d$Y, X, list(d$M1)), "missing or infinite")
   Y0 = d$Y + 0
   M0 = d$M1 + 0L
   solveRRBLUPMK(d$Y, d$X, list(d$M1, d$M2), maxIter=200L)
@@ -1035,4 +1036,64 @@ test_that("MULTITRAIT the hybrid models are not affected by the number of thread
     expect_identical(one@Vu, two@Vu)
     expect_identical(one@gv[[2]]@addEff, two@gv[[2]]@addEff)
   }
+})
+
+# The deprecated EM solvers, and what replaces them
+
+test_that("FIXED solveRRBLUPMK given Vu and Ve replaces the EM solvers", {
+  # Once with more records than effects and once with fewer, which the
+  # solvers fit in different ways
+  for(m in c(8, 60)){
+    set.seed(9131)
+    n = 50
+    X = cbind(1, rnorm(n))
+    M = lapply(1:3, function(i) matrix(rnorm(n*m), n))
+    y = M[[1]] %*% rnorm(m, sd=0.3) + rnorm(n)
+    Vu = c(0.1, 0.02, 0.3)
+    old = suppressWarnings(list(
+      solveRRBLUP_EM(y, X, M[[1]], Vu[1], 0.7, 1e-6, 10L, FALSE),
+      solveRRBLUP_EM2(y, X, M[[1]], M[[2]], Vu[1], Vu[2], 0.7, 1e-6, 10L,
+                      FALSE),
+      solveRRBLUP_EM3(y, X, M[[1]], M[[2]], M[[3]], Vu[1], Vu[2], Vu[3], 0.7,
+                      1e-6, 10L, FALSE)), classes="deprecatedWarning")
+    for(k in 1:3){
+      ans = solveRRBLUPMK(y, X, M[1:k], Vu=Vu[1:k], Ve=0.7)
+      expect_equal(c(ans$Vu), Vu[1:k])
+      expect_equal(c(ans$Ve), 0.7)
+      expect_equal(c(ans$beta), c(old[[k]]$beta), tolerance=1e-8)
+      expect_equal(unlist(ans$u), c(old[[k]]$u), tolerance=1e-8)
+    }
+    # At the estimates, it is the fit that estimated them
+    est = solveRRBLUPMK(y, X, M[1:2], maxIter=500L)
+    ans = solveRRBLUPMK(y, X, M[1:2], Vu=c(est$Vu), Ve=c(est$Ve))
+    expect_equal(ans$u, est$u, tolerance=1e-8)
+    expect_equal(ans$LL, est$LL, tolerance=1e-8)
+  }
+})
+
+test_that("FIXED malformed Vu and Ve are refused", {
+  d = simTwoKernels(seed=9132)
+  M = list(d$M1, d$M2)
+  expect_error(solveRRBLUPMK(d$y, d$X, M, Vu=c(1, 1)), "both Vu and Ve")
+  expect_error(solveRRBLUPMK(d$y, d$X, M, Ve=1), "both Vu and Ve")
+  expect_error(solveRRBLUPMK(d$y, d$X, M, Vu=1, Ve=1), "one value for each")
+  expect_error(solveRRBLUPMK(d$y, d$X, M, Vu=c(1, 1), Ve=c(1, 1)),
+               "one value for each")
+  expect_error(solveRRBLUPMK(d$y, d$X, M, Vu=c(1, -1), Ve=1), "negative")
+  expect_error(solveRRBLUPMK(d$y, d$X, M, Vu=c(1, NA), Ve=1), "negative")
+  expect_error(solveRRBLUPMK(d$y, d$X, M, Vu=c(1, 1), Ve=0), "positive")
+  expect_error(solveRRBLUPMK(cbind(d$y, d$y), d$X, M, Vu=c(1, 1), Ve=1),
+               "one trait")
+})
+
+test_that("DEPRECATED the EM solvers name what replaces them", {
+  d = simTwoKernels(seed=9133)
+  M = matrix(rnorm(d$n*5), d$n)
+  expect_warning(solveRRBLUP_EM(d$y, d$X, M, 1, 1, 1e-4, 5L, FALSE),
+                 "use solveRRBLUP[.]", class="deprecatedWarning")
+  expect_warning(solveRRBLUP_EM2(d$y, d$X, M, M^2, 1, 1, 1, 1e-4, 5L, FALSE),
+                 "use solveRRBLUPMK[.]", class="deprecatedWarning")
+  expect_warning(solveRRBLUP_EM3(d$y, d$X, M, M^2, M^3, 1, 1, 1, 1, 1e-4, 5L,
+                                 FALSE),
+                 "Vu=c[(]Vu1, Vu2, Vu3[)]", class="deprecatedWarning")
 })

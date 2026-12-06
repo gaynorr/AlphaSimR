@@ -4,11 +4,12 @@
 \alias{solveRRBLUPMK}
 \title{Solve Multikernel RR-BLUP}
 \usage{
-solveRRBLUPMK(y, X, Mlist, maxIter = 40L)
+solveRRBLUPMK(y, X, Mlist, maxIter = 40L, Vu = NULL, Ve = NULL)
 }
 \arguments{
 \item{y}{a matrix with n rows and 1 column, or one column per trait for a
-multiple trait model}
+multiple trait model. It can contain missing values only in a multiple
+trait model.}
 
 \item{X}{a matrix with n rows and x columns. Columns that are linearly
 dependent on the others are dropped and get a fixed effect of zero. An
@@ -17,6 +18,12 @@ intercept, a column whose values are all the same, is always kept.}
 \item{Mlist}{a list of M matrices}
 
 \item{maxIter}{maximum number of iterations}
+
+\item{Vu}{the variance of the marker effects of each matrix in
+\code{Mlist}, to hold fixed rather than estimate. It is supplied together
+with Ve, and only for one trait.}
+
+\item{Ve}{the error variance to hold fixed; see Vu}
 }
 \value{
 A list with the variance components \code{Vu} (one per matrix in
@@ -32,6 +39,8 @@ q by q covariance matrices, one per matrix in \code{Mlist}, \code{Ve} is a
 q by q matrix, \code{beta} has one column per trait, and each element of
 \code{u} has one column per trait. \code{LL} is then that of
 \eqn{y=vec(Y)}, with nq records and p equal to q times the rank of X.
+With missing values, it is that of the recorded values, and p is the sum
+over the traits of the rank of X on their records.
 }
 \description{
 Solves a mixed model with multiple random effects, where random term i
@@ -62,7 +71,11 @@ the change in log-likelihood and the relative change in the variance
 components are both below 1e-6, and a warning is given if
 \code{maxIter} is reached first.
 
-The multiple trait model needs every trait recorded on every record. Its
+In the multiple trait model, \code{y} can contain missing values. Every
+recorded value is then used, each trait's fixed effects are fitted to its
+own records, and the covariance in \code{Ve} of two traits never recorded
+together, which the likelihood does not depend on, is set to the value
+that gives \code{Ve} the largest determinant. The model's
 covariance matrices start with half of each trait's residual variance from
 the least squares fit assigned to the error and half shared equally among
 the random terms, with the correlation among the least squares residuals
@@ -73,6 +86,10 @@ semidefinite. Unlike \code{\link{solveRRBLUPMV}}, it starts with no EM
 iterations, and an EM step is taken only when halving a Newton step does
 not keep the likelihood from falling. Iteration stops when the restricted
 log-likelihood changes by less than 1e-6.
+
+When \code{Vu} and \code{Ve} are supplied, nothing is estimated: the fixed
+effects and marker effects are those of the model with these variance
+components, and \code{maxIter} is not used.
 }
 \examples{
 set.seed(1)

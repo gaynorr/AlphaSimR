@@ -7,7 +7,8 @@
 solveRRBLUPMV(Y, X, M, maxIter = 1000L, tol = 1e-06)
 }
 \arguments{
-\item{Y}{a matrix with n rows and q columns}
+\item{Y}{a matrix with n rows and q columns, one per trait. It can contain
+missing values when there is more than one trait.}
 
 \item{X}{a matrix with n rows and x columns. Columns that are linearly
 dependent on the others are dropped and get a fixed effect of zero. An
@@ -29,7 +30,9 @@ A list containing
   \item{LL}{the restricted log-likelihood
     \eqn{-\frac{1}{2}[(N-p)\log(2\pi)+\log|V|+\log|X'V^{-1}X|+y'Py]} of
     \eqn{y=vec(Y)}, where N is nq, p is q times the rank of X and the
-    \eqn{\log|X'X|} term is excluded}
+    \eqn{\log|X'X|} term is excluded. With missing values, N is the number
+    of recorded values and p the sum over the traits of the rank of X on
+    their records}
   \item{iter}{number of iterations taken}
 }
 A warning is given if \code{maxIter} is reached without convergence.
@@ -62,6 +65,10 @@ estimate on the boundary of the parameter space, such as a correlation of
 one, is reached without leaving it. An EM step is taken whenever a Newton
 step fails to increase the likelihood. Iteration stops when the restricted
 log-likelihood changes by less than \code{tol}.
+
+The rotation needs every trait on every record, so when \code{Y} contains
+missing values the model is fitted by the method of
+\code{\link{solveRRBLUPMK}} instead, which takes more time and memory.
 }
 \references{
 \insertAllCited{}

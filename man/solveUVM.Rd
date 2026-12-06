@@ -7,7 +7,9 @@
 solveUVM(y, X, Z, K)
 }
 \arguments{
-\item{y}{a matrix with n rows and 1 column}
+\item{y}{a matrix with n rows and 1 column, for one trait, without
+missing values. Remove the row of a record with a missing value from every
+argument that has one row per record.}
 
 \item{X}{a matrix with n rows and x columns. Columns that are linearly
 dependent on the others are dropped and get a fixed effect of zero. An

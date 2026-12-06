@@ -26,7 +26,9 @@
 //' which it is zero are summarized analytically. \eqn{K} may be singular,
 //' and records may repeat levels.
 //'
-//' @param y a matrix with n rows and 1 column
+//' @param y a matrix with n rows and 1 column, for one trait, without
+//' missing values. Remove the row of a record with a missing value from every
+//' argument that has one row per record.
 //' @param X a matrix with n rows and x columns. Columns that are linearly
 //' dependent on the others are dropped and get a fixed effect of zero. An
 //' intercept, a column whose values are all the same, is always kept.
