@@ -195,7 +195,8 @@ best = selectInd(mixed, nInd = 10, onMissing = "warning", simParam = SP)
 
 The same argument is taken by `selectFam`, `selectWithinFam`, `selectOP`
 and `selectCross`; by `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA`
-and `pedBLUP`, which then fit only the individuals with a record; and by
+and `pedBLUP`, which then fit only the individuals with a record, for at
+least one of the traits when several are fitted together; and by
 `writePlink`, which writes a missing phenotype as -9. The other
 functions that rank on a trait still need a value for every individual:
 `selectOC`, and so `selectCross` with `restrInbr = TRUE`, `selectPop`,

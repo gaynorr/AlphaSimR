@@ -2746,7 +2746,11 @@ Rcpp::List solveMultiKernel(const arma::mat& y, const arma::mat& X,
 //' components are both below 1e-6, and a warning is given if
 //' \code{maxIter} is reached first.
 //'
-//' The multiple trait model needs every trait recorded on every record. Its
+//' In the multiple trait model, \code{y} can contain missing values. Every
+//' recorded value is then used, each trait's fixed effects are fitted to its
+//' own records, and the covariance in \code{Ve} of two traits never recorded
+//' together, which the likelihood does not depend on, is set to the value
+//' that gives \code{Ve} the largest determinant. The model's
 //' covariance matrices start with half of each trait's residual variance from
 //' the least squares fit assigned to the error and half shared equally among
 //' the random terms, with the correlation among the least squares residuals
@@ -2779,6 +2783,8 @@ Rcpp::List solveMultiKernel(const arma::mat& y, const arma::mat& X,
 //' q by q matrix, \code{beta} has one column per trait, and each element of
 //' \code{u} has one column per trait. \code{LL} is then that of
 //' \eqn{y=vec(Y)}, with nq records and p equal to q times the rank of X.
+//' With missing values, it is that of the recorded values, and p is the sum
+//' over the traits of the rank of X on their records.
 //'
 //' @references
 //' \insertAllCited{}

@@ -27,8 +27,7 @@ RRBLUP_SCA(
 
 \item{traits}{an integer indicating the trait or traits to model, a vector
 of trait names, or a function of the traits returning a single value.
-Several traits are fitted together as a multiple trait model, which needs
-every trait recorded on every individual. See details.}
+Several traits are fitted together as a multiple trait model. See details.}
 
 \item{use}{train model using phenotypes "pheno", genetic values "gv",
 estimated breeding values "ebv", breeding values "bv", or randomly "rand"}
@@ -91,9 +90,9 @@ phenotypes were never set. "warning" fits the model without them and
 warns, and "none" does so silently. Those individuals can still be
 predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
 \code{simParam$onMissing} is used, which is "error" unless it has been
-changed. An individual with only
-some traits recorded is an error whatever \code{onMissing} says, because
-the models need every trait on every record. This argument occurs after
+changed. When several traits are fitted, an individual with only some of
+them recorded counts as missing for "error", and is otherwise kept in the
+fit, with a warning for "warning". This argument occurs after
 ..., so the argument name must be matched exactly.}
 }
 \description{
@@ -135,8 +134,8 @@ Henderson's mixed model equations otherwise.
 
 \subsection{Several traits}{
 When traits gives more than one trait, the traits are fitted together as a
-multiple trait model, which needs every trait recorded on every
-individual. The female, male and dominance effects of each marker and the
+multiple trait model. Some traits can be missing on some individuals, see
+the section on missing records in \code{\link{RRBLUP}}. The female, male and dominance effects of each marker and the
 errors of each record each have an unstructured covariance matrix among
 the traits. These are estimated by REML, with Newton steps using the
 average information matrix \insertCite{gilmour1995Average}{AlphaSimR} and

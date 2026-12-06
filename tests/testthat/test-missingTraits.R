@@ -448,3 +448,41 @@ test_that("INPUT a trait with too few records is named", {
   Y[1, 1] = Inf
   expect_error(solveRRBLUPMK(Y, s$X, s$Mlist), "infinite")
 })
+
+# ---- 7. Memory ----
+
+test_that("MEMORY RRBLUPMemUse counts missing records", {
+  for(model in allModels){
+    for(solver in c("cg", "direct")){
+      use = function(...) RRBLUPMemUse(nInd=1000, nMarker=2000, model=model,
+                                       nTraits=3, solver=solver, ...)
+      # Every value recorded is the complete case
+      expect_equal(use(nRecords=3000), use())
+      expect_true(is.finite(use(nRecords=2000)) && use(nRecords=2000)>0)
+    }
+    # More recorded values make a larger matrix of them
+    expect_lt(RRBLUPMemUse(1000, 2000, model, 3, solver="direct",
+                           nRecords=1500),
+              RRBLUPMemUse(1000, 2000, model, 3, solver="direct",
+                           nRecords=2900))
+  }
+  # With far more records than markers it grows with the markers
+  expect_lt(RRBLUPMemUse(50000, 200, "RRBLUP", 3, solver="direct",
+                         nRecords=90000), 5)
+  expect_error(RRBLUPMemUse(100, 50, nTraits=2, nRecords=50), "nRecords")
+  expect_error(RRBLUPMemUse(100, 50, nTraits=2, nRecords=201), "nRecords")
+})
+
+test_that("MEMORY RRBLUPMemUse covers the measured peaks of direct fits", {
+  # Peak private memory against the memory in use before the fit, measured as
+  # for complete records in test-GS.R, with about 60 percent of the values
+  # recorded. The first two fits work with the recorded values and the others
+  # with the marker effects.
+  covers = function(measured, nRecords, ...){
+    expect_gt(RRBLUPMemUse(..., solver="direct", nRecords=nRecords), measured)
+  }
+  covers(0.315, 2700, nInd=2000, nMarker=3000, nTraits=2)
+  covers(0.226, 2200, nInd=1200, nMarker=2000, nTraits=3, model="RRBLUP_D")
+  covers(0.504, 11900, nInd=6000, nMarker=1000, nTraits=3)
+  covers(0.798, 9900, nInd=5000, nMarker=500, nTraits=3, model="RRBLUP_SCA")
+})

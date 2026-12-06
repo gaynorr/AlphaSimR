@@ -148,7 +148,7 @@ resolveOnMissing = function(onMissing, simParam){
 #' sex-limited trait, or with a cohort that has not been phenotyped yet,
 #' can instead leave those individuals out. Only an individual with no
 #' value for any trait is left out. One with some traits recorded is kept,
-#' so a model that needs every trait stops on it later.
+#' for the multiple trait models, which can use it.
 #'
 #' @param response the response, as getResponse returns it with
 #' allowNA=TRUE: a vector or a matrix with a row per individual

@@ -269,9 +269,15 @@ both covariance matrices are estimated by REML, so a trait with a low
 heritability can borrow information from a correlated trait with a high
 one. `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` all do this,
 fitted directly or not, except that variance components supplied with
-`solver="direct"` are for one trait. Every trait must be recorded on every
-individual in the training population, and a missing value stops the
-fit.
+`solver="direct"` are for one trait.
+
+Not every trait has to be recorded on every individual. An expensive trait
+might be measured only on the individuals that reach a later stage of
+testing, for example. A missing value stops the fit by default, because it
+usually means that phenotypes were never set, and `onMissing="none"` or
+`onMissing="warning"` fits the model to every value that was recorded.
+When which individuals are measured depends on selection, include the
+trait they were selected on in the model.
 
 The example below uses two correlated traits with dominance, the second
 with a lower heritability:

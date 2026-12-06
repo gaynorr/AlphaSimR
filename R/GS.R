@@ -644,6 +644,34 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' covariance matrices.
 #' }
 #'
+#' \subsection{Missing records}{
+#' A multiple trait model can be fitted when some traits are missing on some
+#' individuals, as when an expensive trait is measured only on the
+#' individuals kept for a later stage of testing, or a trait is recorded on
+#' one sex. Set onMissing to "warning" or "none" to allow it. Every recorded
+#' value is used, and nothing is imputed: each record has the rows and
+#' columns of \eqn{V_e} for the traits it has. Each trait's fixed effects are
+#' fitted to its own records. A trait that is not recorded in some levels of
+#' fixEff has as its intercept the mean of the levels it is recorded in.
+#'
+#' REML allows for values that are missing because of selection only when
+#' the trait selected on is in the model. If only the best individuals for
+#' one trait are measured for a second, fit the two together, with the first
+#' recorded on every candidate.
+#'
+#' The records say nothing about the residual covariance of two traits that
+#' are never recorded on the same individual. It is set to the value that
+#' makes their errors independent given those of the other traits, which is
+#' zero for two traits. It does not affect the predictions.
+#'
+#' Solver "direct" uses a different method with missing records, the one of
+#' \code{\link{RRBLUP_D}} with a single term, because the rotation of the
+#' records needs every trait on every record. It takes more time and memory;
+#' see \code{\link{RRBLUPMemUse}}. The Monte Carlo error of solver "cg" is
+#' largest with few records of a trait, so solver "direct" is the better
+#' choice for a small training population.
+#' }
+#'
 #' \subsection{Conjugate gradient}{
 #' With solver "cg", the default, the model is fitted fast and in little
 #' memory, also on training populations too large to fit directly. It fits
@@ -670,8 +698,8 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' which estimates the eigenvectors from a random sketch instead. It changes
 #' how quickly the iteration converges, not the solution it converges to.
 #'
-#' For several traits, every trait must be recorded on every individual, and
-#' the effects of every trait are solved for together as one system.
+#' For several traits, the effects of every trait are solved for together as
+#' one system.
 #'
 #' The model is fitted as \code{\link{RRBLUP_D}} fits its own with solver
 #' "cg", with a single additive term. Unless they are held fixed, the
@@ -761,9 +789,9 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' warns, and "none" does so silently. Those individuals can still be
 #' predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
 #' \code{simParam$onMissing} is used, which is "error" unless it has been
-#' changed. An individual with only
-#' some traits recorded is an error whatever \code{onMissing} says, because
-#' the models need every trait on every record. This argument occurs after
+#' changed. When several traits are fitted, an individual with only some of
+#' them recorded counts as missing for "error", and is otherwise kept in the
+#' fit, with a warning for "warning". This argument occurs after
 #' ..., so the argument name must be matched exactly.
 #'
 #' @references
@@ -1138,8 +1166,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param pop a \code{\link{Pop-class}} to serve as the training population
 #' @param traits an integer indicating the trait or traits to model, a vector
 #' of trait names, or a function of the traits returning a single value.
-#' Several traits are fitted together as a multiple trait model, which needs
-#' every trait recorded on every individual. See details.
+#' Several traits are fitted together as a multiple trait model. See details.
 #' @param use train model using phenotypes "pheno", genetic values "gv",
 #' estimated breeding values "ebv", breeding values "bv", or randomly "rand"
 #' @param snpChip an integer indicating which SNP chip genotype
@@ -1189,9 +1216,9 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' warns, and "none" does so silently. Those individuals can still be
 #' predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
 #' \code{simParam$onMissing} is used, which is "error" unless it has been
-#' changed. An individual with only
-#' some traits recorded is an error whatever \code{onMissing} says, because
-#' the models need every trait on every record. This argument occurs after
+#' changed. When several traits are fitted, an individual with only some of
+#' them recorded counts as missing for "error", and is otherwise kept in the
+#' fit, with a warning for "warning". This argument occurs after
 #' ..., so the argument name must be matched exactly.
 #'
 #' @details
@@ -1230,8 +1257,9 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #'
 #' \subsection{Several traits}{
 #' When traits gives more than one trait, the traits are fitted together as a
-#' multiple trait model, which needs every trait recorded on every
-#' individual. The additive effects of each marker, its dominance effects and
+#' multiple trait model. Some traits can be missing on some individuals, see
+#' the section on missing records in \code{\link{RRBLUP}}. The additive
+#' effects of each marker, its dominance effects and
 #' the errors of each record each have an unstructured covariance matrix
 #' among the traits. These are estimated by REML, with Newton steps using
 #' the average information matrix \insertCite{gilmour1995Average}{AlphaSimR}
@@ -1670,8 +1698,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param pop a \code{\link{Pop-class}} to serve as the training population
 #' @param traits an integer indicating the trait or traits to model, a vector
 #' of trait names, or a function of the traits returning a single value.
-#' Several traits are fitted together as a multiple trait model, which needs
-#' every trait recorded on every individual. See details.
+#' Several traits are fitted together as a multiple trait model. See details.
 #' @param use train model using phenotypes "pheno", genetic values "gv",
 #' estimated breeding values "ebv", breeding values "bv", or randomly "rand"
 #' @param snpChip an integer indicating which SNP chip genotype
@@ -1721,9 +1748,9 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' warns, and "none" does so silently. Those individuals can still be
 #' predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
 #' \code{simParam$onMissing} is used, which is "error" unless it has been
-#' changed. An individual with only
-#' some traits recorded is an error whatever \code{onMissing} says, because
-#' the models need every trait on every record. This argument occurs after
+#' changed. When several traits are fitted, an individual with only some of
+#' them recorded counts as missing for "error", and is otherwise kept in the
+#' fit, with a warning for "warning". This argument occurs after
 #' ..., so the argument name must be matched exactly.
 #'
 #' @details
@@ -1757,8 +1784,9 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #'
 #' \subsection{Several traits}{
 #' When traits gives more than one trait, the traits are fitted together as a
-#' multiple trait model, which needs every trait recorded on every
-#' individual. The female effects of each marker, its male effects and the
+#' multiple trait model. Some traits can be missing on some individuals, see
+#' the section on missing records in \code{\link{RRBLUP}}. The female
+#' effects of each marker, its male effects and the
 #' errors of each record each have an unstructured covariance matrix among
 #' the traits. These are estimated by REML, with Newton steps using the
 #' average information matrix \insertCite{gilmour1995Average}{AlphaSimR} and
@@ -2226,8 +2254,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' @param pop a \code{\link{Pop-class}} to serve as the training population
 #' @param traits an integer indicating the trait or traits to model, a vector
 #' of trait names, or a function of the traits returning a single value.
-#' Several traits are fitted together as a multiple trait model, which needs
-#' every trait recorded on every individual. See details.
+#' Several traits are fitted together as a multiple trait model. See details.
 #' @param use train model using phenotypes "pheno", genetic values "gv",
 #' estimated breeding values "ebv", breeding values "bv", or randomly "rand"
 #' @param snpChip an integer indicating which SNP chip genotype
@@ -2277,9 +2304,9 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' warns, and "none" does so silently. Those individuals can still be
 #' predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
 #' \code{simParam$onMissing} is used, which is "error" unless it has been
-#' changed. An individual with only
-#' some traits recorded is an error whatever \code{onMissing} says, because
-#' the models need every trait on every record. This argument occurs after
+#' changed. When several traits are fitted, an individual with only some of
+#' them recorded counts as missing for "error", and is otherwise kept in the
+#' fit, with a warning for "warning". This argument occurs after
 #' ..., so the argument name must be matched exactly.
 #'
 #' @details
@@ -2314,8 +2341,8 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #'
 #' \subsection{Several traits}{
 #' When traits gives more than one trait, the traits are fitted together as a
-#' multiple trait model, which needs every trait recorded on every
-#' individual. The female, male and dominance effects of each marker and the
+#' multiple trait model. Some traits can be missing on some individuals, see
+#' the section on missing records in \code{\link{RRBLUP}}. The female, male and dominance effects of each marker and the
 #' errors of each record each have an unstructured covariance matrix among
 #' the traits. These are estimated by REML, with Newton steps using the
 #' average information matrix \insertCite{gilmour1995Average}{AlphaSimR} and
@@ -3126,6 +3153,9 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' estVarComp FALSE, which solves without estimating them. With solver "direct"
 #' that is for one trait only. Starting values do not change the memory
 #' needed.
+#' @param nRecords the number of recorded values over every trait, when
+#' several traits are fitted and some are missing on some individuals. If
+#' \code{NULL}, every trait is recorded on every individual.
 #'
 #' @details
 #' The models differ in what they have to hold in memory, and the differences
@@ -3179,7 +3209,10 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' Fitted to several traits, both forms grow with the number of traits: the
 #' square matrix of the records has one row per record and trait, and
 #' Henderson's equations one per marker effect and trait, so the memory
-#' needed grows with the square of the number of traits.
+#' needed grows with the square of the number of traits. With missing
+#' records the matrix of the records has one row per recorded value, and
+#' \code{\link{RRBLUP}} is fitted in the same way as the other three. The
+#' estimate then assumes that every combination of missing traits occurs.
 #'
 #' @return Returns an estimate for the required gigabytes of RAM
 #'
@@ -3201,7 +3234,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' @export
 RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
                         nFixEff=1L, solver=c("cg", "direct"),
-                        useEM=TRUE){
+                        useEM=TRUE, nRecords=NULL){
   solver = match.arg(solver)
   n = as.double(nInd)
   m = as.double(nMarker)
@@ -3221,6 +3254,18 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     solver = "cg"
   }
   direct = (solver=="direct")
+  # Missing records make a difference only to a multiple trait fit, whose
+  # number of patterns of recorded traits is at most that of every
+  # combination of them
+  partial = FALSE
+  if(!is.null(nRecords)){
+    if((length(nRecords)!=1L) || !is.finite(nRecords) || (nRecords<nInd) ||
+       (nRecords>nInd*nTraits)){
+      stop("nRecords must be between nInd and nInd times nTraits")
+    }
+    partial = (nRecords<nInd*nTraits)
+  }
+  nPattern = min(2^nT-1, n)
   # With solver "direct", a model given its variance components solves one trait
   # with the solver of its REML fit, which for RRBLUP is the multikernel
   # solver with one term rather than the spectral one, evaluated once. The
@@ -3237,7 +3282,7 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
   # dosages, so both are held while the conversion runs
   genoBytes = n*m
 
-  if((model=="RRBLUP") & !fixedVc & direct){
+  if((model=="RRBLUP") & !fixedVc & direct & !partial){
     if(nT>1){
       # The Newton steps of the REML fit work with square matrices over the
       # t*(t+1) parameters of Vu and Ve, which grow with the fourth power of
@@ -3362,6 +3407,35 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       deflDoubles = max(nDir*(k+1), buildDoubles)
     }
     doubles = iterDoubles+deflDoubles
+    if(partial){
+      # The whitened fixed effects of every trait, their orthonormal basis and
+      # the copies its decomposition takes, and a copy of each block's records
+      # while the fixed effects are absorbed
+      nBlock = if(useEM) max(6, (nKernel+1)*nT*(nT+1)/2) else 1
+      doubles = doubles+4*(nT*n)*(nT*(q+1))+2*nT*n*nBlock
+    }
+  }else if(partial & (model %in% c("RRBLUP","RRBLUP_D","RRBLUP_GCA",
+                                   "RRBLUP_SCA"))){
+    nKernel = switch(model, RRBLUP=1, RRBLUP_SCA=3, 2)
+    # The side is chosen by the costs of usePartialCoefficient in
+    # src/mmeMultiKernel.cpp. Both hold the optimizer's square matrices over
+    # the parameters and the working variates with their products with P.
+    nRec = as.double(nRecords)
+    nCoef = nT*(q+nKernel*m)
+    nPar = (nKernel+1)*nT*(nT+1)/2
+    optimDoubles = 8*nPar^2+2*n*nT*nPar
+    if(nCoef^3+70*nPattern*nCoef^2 < nRec^3){
+      # The dosages and a scaled copy of them, the design of all the effects,
+      # its cross product for each pattern, and the coefficient matrix as for
+      # complete records, with the right hand sides of the traces, which are
+      # about as large, and their solution
+      c = nT*q+nKernel*m
+      doubles = 3*nKernel*n*m+nPattern*c^2+5*nCoef^2+optimDoubles
+    }else{
+      # The dosages and a scaled copy of them, the kernel of each term, and
+      # the variance matrix of the recorded values as for complete records
+      doubles = 2*nKernel*n*m+(nKernel+1)*n^2+5*nRec^2+optimDoubles
+    }
   }else if(model %in% c("RRBLUP_D","RRBLUP_GCA","RRBLUP_SCA") & (nT>1)){
     nKernel = if(model=="RRBLUP_SCA") 3 else 2
     # The multiple trait form chooses between the same two sides, on the

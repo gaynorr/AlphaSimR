@@ -11,7 +11,8 @@ RRBLUPMemUse(
   nTraits = 1L,
   nFixEff = 1L,
   solver = c("cg", "direct"),
-  useEM = TRUE
+  useEM = TRUE,
+  nRecords = NULL
 )
 }
 \arguments{
@@ -44,6 +45,10 @@ for a numbered model with useEM FALSE, or for an unnumbered model with
 estVarComp FALSE, which solves without estimating them. With solver "direct"
 that is for one trait only. Starting values do not change the memory
 needed.}
+
+\item{nRecords}{the number of recorded values over every trait, when
+several traits are fitted and some are missing on some individuals. If
+\code{NULL}, every trait is recorded on every individual.}
 }
 \value{
 Returns an estimate for the required gigabytes of RAM
@@ -110,7 +115,10 @@ demanding of the set when the marker effects outnumber the records.
 Fitted to several traits, both forms grow with the number of traits: the
 square matrix of the records has one row per record and trait, and
 Henderson's equations one per marker effect and trait, so the memory
-needed grows with the square of the number of traits.
+needed grows with the square of the number of traits. With missing
+records the matrix of the records has one row per recorded value, and
+\code{\link{RRBLUP}} is fitted in the same way as the other three. The
+estimate then assumes that every combination of missing traits occurs.
 }
 \examples{
 RRBLUPMemUse(nInd=1000, nMarker=5000)

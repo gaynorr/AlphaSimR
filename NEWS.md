@@ -1,9 +1,14 @@
-# AlphaSimR 3.0.2.9002
+# AlphaSimR 3.0.2.9003
 
 ## Genotype storage
 
 * New experimental `genoStorage = "founder"` argument of `SimParam$new()`. The `SimParam` then keeps the founders' haplotypes and, for each individual, the founder haplotype segments its chromosomes are made of, and a population holds only a key to each of its individuals, so populations take far less memory. A simulation gives the same results from a seed with either setting. A population stored this way can only be used with the `SimParam` that created it.
 * New `SP$pruneGenomes()` frees the stored genotypes of every population except those given to it, and new `densifyPop()` gives a population its own genotypes, so that it can be saved or used on its own.
+
+## Genomic selection
+
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` can fit several traits when some are missing on some individuals, such as a trait measured only at a later stage of testing, with either solver. They use every recorded value when `onMissing` is `"warning"` or `"none"`. `solveRRBLUPMK` accepts missing values in a multiple trait response too.
+* New `nRecords` argument of `RRBLUPMemUse` estimates the memory of a fit with missing records.
 
 ## Selection and crossing
 
