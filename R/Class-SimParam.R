@@ -2454,7 +2454,11 @@ SimParam = R6Class(
     #' @field onShortfall what the selection functions do by default when
     #' fewer suitable candidates are available than requested: "warning"
     #' (the default) warns and returns all of them, "error" stops, and
-    #' "none" returns them silently. A value given to a function's own
+    #' "none" returns them silently. It applies to every function with an
+    #' \code{onShortfall} argument: \code{\link{selectInd}},
+    #' \code{\link{selectFam}}, \code{\link{selectWithinFam}},
+    #' \code{\link{selectOP}}, \code{\link{selectCross}} and
+    #' \code{\link{selectOC}}. A value given to a function's own
     #' \code{onShortfall} argument takes precedence.
     onShortfall=function(value){
       if(missing(value)){
@@ -2470,14 +2474,26 @@ SimParam = R6Class(
       }
     },
 
-    #' @field onMissing what selection, model fitting and
-    #' \code{\link{writePlink}} do by default with individuals that have
-    #' no value for the trait: "error" (the default) stops, because a
-    #' missing value usually means that phenotypes were never set; "warning"
-    #' leaves those individuals out with a warning; and "none" leaves them
-    #' out silently. Set it to "warning" or "none" for a simulation with a
-    #' sex-limited trait or with cohorts that are not phenotyped. A value
-    #' given to a function's own \code{onMissing} argument takes precedence.
+    #' @field onMissing what to do by default with individuals that have no
+    #' value for the trait: "error" (the default) stops, because a missing
+    #' value usually means that phenotypes were never set; "warning" leaves
+    #' those individuals out with a warning; and "none" leaves them out
+    #' silently. Set it to "warning" or "none" for a simulation with a
+    #' sex-limited trait or with cohorts that are not phenotyped. It applies
+    #' to every function with an \code{onMissing} argument:
+    #' \code{\link{selectInd}}, \code{\link{selectFam}},
+    #' \code{\link{selectWithinFam}}, \code{\link{selectOP}},
+    #' \code{\link{selectCross}}, \code{\link{RRBLUP}},
+    #' \code{\link{RRBLUP_D}}, \code{\link{RRBLUP_GCA}},
+    #' \code{\link{RRBLUP_SCA}}, \code{\link{pedBLUP}} and
+    #' \code{\link{writePlink}}, which writes a missing phenotype as -9
+    #' rather than leaving the individual out. A value given to a function's
+    #' own \code{onMissing} argument takes precedence. The functions without
+    #' that argument still stop on any missing value: \code{\link{selectOC}},
+    #' and so \code{\link{selectCross}} with \code{restrInbr=TRUE},
+    #' \code{\link{selectPop}}, \code{\link{selectMultiPop}},
+    #' \code{\link{usefulness}} and the deprecated models such as
+    #' \code{\link{RRBLUP2}}.
     onMissing=function(value){
       if(missing(value)){
         # A SimParam saved before the setting existed has no value for it
