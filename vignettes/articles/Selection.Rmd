@@ -168,6 +168,43 @@ small = selectInd(pop[1:5], nInd = 10, onShortfall = "none", simParam = SP)
 nInd(small)
 ```
 
+A candidate with no value for the selection trait cannot be ranked, and
+by default it stops selection, because a missing value usually means
+that phenotypes were never set on part of a population, for example
+before it was merged with a phenotyped one. Some simulations have
+individuals without values on purpose: a cohort that has not been
+phenotyped yet, or one sex on a trait recorded only on the other. Below,
+the last family stands in for such a cohort.
+
+```{r, error = TRUE}
+mixed = pop
+mixed@pheno[991:1000, ] = NA
+best = selectInd(mixed, nInd = 10, simParam = SP)
+```
+
+Only the candidates are checked, after `candidates` and `sex` have been
+applied, so leaving the cohort out of the candidates is enough. Where
+that is awkward, `onMissing = "warning"` leaves out the individuals
+without a value and warns, and `onMissing = "none"` does so silently.
+Individuals left out count toward `onShortfall`.
+
+```{r}
+best = selectInd(mixed, nInd = 10, candidates = 1:990, simParam = SP)
+best = selectInd(mixed, nInd = 10, onMissing = "warning", simParam = SP)
+```
+
+The same argument is taken by `selectFam`, `selectWithinFam`, `selectOP`
+and `selectCross`; by `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA`
+and `pedBLUP`, which then fit only the individuals with a record; and by
+`writePlink`, which writes a missing phenotype as -9. The other
+functions that rank on a trait still need a value for every individual:
+`selectOC`, and so `selectCross` with `restrInbr = TRUE`, `selectPop`,
+`selectMultiPop`, `usefulness` and the deprecated models such as
+`RRBLUP2`. To change the default of `onMissing` or `onShortfall` for the
+whole simulation, set `SP$onMissing` or `SP$onShortfall`, as
+`SP$nThreads` sets the number of threads. A value given in a call still
+takes precedence.
+
 `attrition` is the opposite of selection: it removes individuals at
 random, each with probability `p`, to model losses that have nothing to
 do with merit, such as plants that fail to establish.

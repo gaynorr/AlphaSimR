@@ -12,8 +12,8 @@ checkCompleteRecords(y)
 \description{
 The multiple trait models need every trait recorded on every
 individual. Their solvers would stop on a missing value too, but not with
-a message that says why, so the wrappers call this first. Every multiple
-trait wrapper goes through it, so supporting missing records later starts
-here.
+a message that says why, so the wrappers call this first, through
+dropUnrecorded before they choose a solver. Every multiple trait wrapper
+goes through it, so supporting missing records later starts here.
 }
 \keyword{internal}

@@ -232,6 +232,15 @@
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
 #' @param ... additional arguments if using a function for traits
+#' @param onMissing what to do when individuals have no value for the
+#' trait. "error" stops, because a missing value usually means that
+#' phenotypes were never set. "warning" fits the model without them and
+#' warns, and "none" does so silently. Those individuals stay in the
+#' pedigree when they are ancestors of individuals with a record, and
+#' \code{\link{setEBV}} predicts all of them. If \code{NULL}, the value
+#' of \code{simParam$onMissing} is used, which is "error" unless it has
+#' been changed. This argument occurs after
+#' ..., so the argument name must be matched exactly.
 #'
 #' @details
 #' The model is \eqn{y = Xb + Zu + e}, where \eqn{X} has one column for
@@ -314,7 +323,8 @@
 #'
 #' @export
 pedBLUP = function(pop, traits=1, use="pheno", Vu=NULL, Ve=NULL,
-                   varComp=NULL, simParam=NULL, ..., estVarComp=TRUE){
+                   varComp=NULL, simParam=NULL, ..., estVarComp=TRUE,
+                   onMissing=NULL){
   simParam = getSimParam(simParam)
   .checkPedPop(pop)
   if(length(traits)!=1L){
@@ -338,10 +348,15 @@ pedBLUP = function(pop, traits=1, use="pheno", Vu=NULL, Ve=NULL,
          call.=FALSE)
   }
   y = as.matrix(getResponse(pop=pop, trait=traits, use=use,
-                            simParam=simParam, ...))
+                            simParam=simParam, allowNA=TRUE, ...))
   if(ncol(y)!=1L){
     stop("pedBLUP models one trait at a time", call.=FALSE)
   }
+  # Individuals without a record are left out of the fit if onMissing
+  # allows it; setEBV predicts them from their relatives
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  pop = rec$pop
+  y = rec$y
   # Supplied values, which .fitPedBLUP checks, are where the search starts
   lambdaGuess = .lambdaGuess(traits, use, simParam)
   if(estVarComp && !is.null(Vu) && !is.null(Ve) && is.numeric(Vu) &&

@@ -9,10 +9,14 @@
 #' global environment.
 #' @param nThreads number of threads to use if OpenMP is available.
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#' @param allowNA if \code{TRUE}, missing values are returned for the
+#' caller to handle, such as by leaving those individuals out. If
+#' \code{FALSE}, a missing value is an error.
 #' @param ... are additional arguments passed to trait when trait is a function
 #'
 #' @keywords internal
-getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,...){
+getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,
+                       allowNA=FALSE,...){
   simParam = getSimParam(simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
@@ -81,10 +85,116 @@ getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,...){
       stop("use must be a character or a function")
     }
   }
-  if(any(is.na(response))){
+  if(!allowNA && any(is.na(response))){
     stop("selection trait has missing values, phenotype may need to be set")
   }
   return(response)
+}
+
+#' Check the onMissing argument
+#'
+#' @param onMissing what to do when individuals have no value:
+#' "error", "warning" or "none"
+#'
+#' @return the validated value
+#'
+#' @keywords internal
+checkOnMissing = function(onMissing){
+  match.arg(onMissing, c("error","warning","none"))
+}
+
+#' Resolve the onShortfall argument
+#'
+#' @param onShortfall the value given to a function, or NULL to use the
+#' SimParam's
+#' @param simParam an object of class \code{\link{SimParam}}
+#'
+#' @return the validated value
+#'
+#' @keywords internal
+resolveShortfall = function(onShortfall, simParam){
+  if(is.null(onShortfall)){
+    onShortfall = simParam$onShortfall
+    # A SimParam saved by an earlier version may have no setting at all
+    if(is.null(onShortfall)) onShortfall = "warning"
+  }
+  checkShortfall(onShortfall)
+}
+
+#' Resolve the onMissing argument
+#'
+#' @param onMissing the value given to a function, or NULL to use the
+#' SimParam's
+#' @param simParam an object of class \code{\link{SimParam}}
+#'
+#' @return the validated value
+#'
+#' @keywords internal
+resolveOnMissing = function(onMissing, simParam){
+  if(is.null(onMissing)){
+    onMissing = simParam$onMissing
+    # A SimParam saved by an earlier version may have no setting at all
+    if(is.null(onMissing)) onMissing = "error"
+  }
+  checkOnMissing(onMissing)
+}
+
+#' Handle individuals without a value
+#'
+#' Checks the response of the individuals being considered for missing
+#' values. By default a missing value is an error, because it most often
+#' means that phenotypes were never set on part of a population, for
+#' example before it was merged with a phenotyped one. Simulations with a
+#' sex-limited trait, or with a cohort that has not been phenotyped yet,
+#' can instead leave those individuals out. Only an individual with no
+#' value for any trait is left out. One with some traits recorded is kept,
+#' so a model that needs every trait stops on it later.
+#'
+#' @param response the response, as getResponse returns it with
+#' allowNA=TRUE: a vector or a matrix with a row per individual
+#' @param eligible indices of the individuals being considered
+#' @param onMissing "error", "warning" or "none"
+#' @param call the call to report
+#'
+#' @return the elements of eligible that are kept
+#'
+#' @keywords internal
+dropMissing = function(response, eligible, onMissing, call=sys.call(-1)){
+  if(length(eligible)==0L){
+    return(eligible)
+  }
+  if(is.matrix(response)){
+    y = response[eligible,,drop=FALSE]
+    anyMissing = rowSums(is.na(y))>0L
+    noneRecorded = rowSums(!is.na(y))==0L
+  }else{
+    anyMissing = is.na(response[eligible])
+    noneRecorded = anyMissing
+  }
+  if(!any(anyMissing)){
+    return(eligible)
+  }
+  if(onMissing=="error"){
+    stop(simpleError(paste0(
+      "selection trait has missing values, phenotype may need to be set (",
+      sum(anyMissing), " of ", length(eligible),
+      " individuals considered); onMissing=\"warning\" or \"none\", ",
+      "or SP$onMissing for the whole simulation, leaves out individuals ",
+      "without a value"), call))
+  }
+  # Leaving everyone out is almost always a mistake, such as phenotypes
+  # that were never set, so it stays an error
+  if(all(noneRecorded)){
+    stop(simpleError(paste0(
+      "none of the ", length(eligible), " individuals considered has a ",
+      "value for the selection trait, phenotype may need to be set"), call))
+  }
+  if(onMissing=="warning" && any(noneRecorded)){
+    warning(simpleWarning(paste0(
+      sum(noneRecorded), " of ", length(eligible),
+      " individuals considered have no value and were left out"), call))
+  }
+  return(eligible[!noneRecorded])
 }
 
 #' @title Calculate values from Pop or MultiPop objects
@@ -723,8 +833,19 @@ getFam = function(pop,famType){
 #'   individuals is returned.
 #' @param candidates an optional vector of eligible selection candidates.
 #' @param onShortfall what to do when fewer suitable candidates are
-#'   available than requested. "warning" (the default) warns and returns
-#'   all of them, "error" stops, and "none" returns them silently.
+#'   available than requested. "warning" warns and returns all of them,
+#'   "error" stops, and "none" returns them silently. If \code{NULL}, the
+#'   value of \code{simParam$onShortfall} is used, which is "warning"
+#'   unless it has been changed.
+#' @param onMissing what to do when suitable candidates have no value for
+#'   the selection trait. "error" stops, because a missing value usually
+#'   means that phenotypes were never set. "warning" leaves
+#'   those candidates out with a warning, and "none" leaves them out
+#'   silently; candidates left out count toward \code{onShortfall}. The
+#'   \code{sex} and \code{candidates} filters are applied first, so
+#'   individuals they exclude never need a value. If \code{NULL}, the
+#'   value of \code{simParam$onMissing} is used, which is "error" unless
+#'   it has been changed.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -783,10 +904,11 @@ getFam = function(pop,famType){
 selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
                      selectTop=TRUE,returnPop=TRUE,
                      candidates=NULL,simParam=NULL,nThreads=NULL,
-                     onShortfall="warning",...){
+                     onShortfall=NULL,onMissing=NULL,...){
   if(nInd<0) stop("nInd must be >= 0")
-  onShortfall = checkShortfall(onShortfall)
   simParam = getSimParam(simParam)
+  onShortfall = resolveShortfall(onShortfall, simParam)
+  onMissing = resolveOnMissing(onMissing, simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -801,7 +923,7 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
                 use=use, sex=sex, selectTop=selectTop,
                 returnPop=TRUE, candidates=NULL,
                 simParam=simParam, nThreads=nThreads,
-                onShortfall=onShortfall, ...)
+                onShortfall=onShortfall, onMissing=onMissing, ...)
     }, ...)
     return(pop)
   }
@@ -813,6 +935,13 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
     candidates = getCandidates(pop=pop,candidates=candidates)
     eligible = eligible[eligible%in%candidates]
   }
+  response = getResponse(pop=pop,trait=trait,use=use,
+                         simParam=simParam,nThreads=nThreads,
+                         allowNA=TRUE,...)
+  if(is.matrix(response)){
+    if(ncol(response)!=1) stop("response must have a single column")
+  }
+  eligible = dropMissing(response, eligible, onMissing)
   if(length(eligible)<nInd){
     reportShortfall(paste0("Suitable candidates smaller than nInd, returning ",
                            length(eligible)," individuals"),
@@ -820,11 +949,6 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
                     paste0("Only ", length(eligible),
                            " suitable candidates for nInd = ", nInd))
     nInd = length(eligible)
-  }
-  response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
   }
   take = order(response,decreasing=selectTop)
   take = take[take%in%eligible]
@@ -871,8 +995,20 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
 #'   individuals is returned.
 #' @param candidates an optional vector of eligible selection candidates.
 #' @param onShortfall what to do when fewer suitable candidates are
-#'   available than requested. "warning" (the default) warns and returns
-#'   all of them, "error" stops, and "none" returns them silently.
+#'   available than requested. "warning" warns and returns all of them,
+#'   "error" stops, and "none" returns them silently. If \code{NULL}, the
+#'   value of \code{simParam$onShortfall} is used, which is "warning"
+#'   unless it has been changed.
+#' @param onMissing what to do when suitable candidates have no value for
+#'   the selection trait. "error" stops, because a missing value usually
+#'   means that phenotypes were never set. "warning" leaves
+#'   those candidates out with a warning, and "none" leaves them out
+#'   silently. Family means are then taken over the candidates with a
+#'   value, and only those candidates are returned. The \code{sex} and
+#'   \code{candidates} filters are applied first, so individuals they
+#'   exclude never need a value. If \code{NULL}, the value of
+#'   \code{simParam$onMissing} is used, which is "error" unless it has
+#'   been changed.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -909,10 +1045,11 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
 selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
                      famType="B",selectTop=TRUE,returnPop=TRUE,
                      candidates=NULL,simParam=NULL,nThreads=NULL,
-                     onShortfall="warning",...){
+                     onShortfall=NULL,onMissing=NULL,...){
   if(nFam<0) stop("nFam must be >= 0")
-  onShortfall = checkShortfall(onShortfall)
   simParam = getSimParam(simParam)
+  onShortfall = resolveShortfall(onShortfall, simParam)
+  onMissing = resolveOnMissing(onMissing, simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -927,7 +1064,8 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
                 use=use, sex=sex, famType=famType,
                 selectTop=selectTop, returnPop=TRUE,
                 candidates=NULL, simParam=simParam,
-                nThreads=nThreads, onShortfall=onShortfall, ...)
+                nThreads=nThreads, onShortfall=onShortfall,
+                onMissing=onMissing, ...)
     }, ...)
     return(pop)
   }
@@ -938,6 +1076,18 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
   if(!is.null(candidates)){
     candidates = getCandidates(pop=pop,candidates=candidates)
     eligible = eligible[eligible%in%candidates]
+  }
+  # Family means use only the individuals kept by onMissing. With no
+  # eligible individuals there is nothing to rank, so no response is
+  # drawn, which keeps use="rand" from moving R's random stream.
+  if(length(eligible)>0L){
+    response = getResponse(pop=pop,trait=trait,use=use,
+                           simParam=simParam,nThreads=nThreads,
+                           allowNA=TRUE,...)
+    if(is.matrix(response)){
+      if(ncol(response)!=1) stop("response must have a single column")
+    }
+    eligible = dropMissing(response, eligible, onMissing)
   }
   allFam = getFam(pop=pop,famType=famType)
   availFam = allFam[eligible]
@@ -956,11 +1106,6 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
     }else{
       return(integer(0))
     }
-  }
-  response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
   }
   response = response[eligible]
   #Calculate family means
@@ -1015,10 +1160,21 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
 #'   individuals is returned.
 #' @param candidates an optional vector of eligible selection candidates.
 #' @param onShortfall what to do when a family has fewer suitable
-#'   candidates than \code{nInd}. "warning" (the default) warns and
-#'   returns all of that family's candidates, "error" stops, and "none"
-#'   returns them silently. Use "none" when \code{nInd} is meant as a cap
-#'   on family size, so that small families are expected.
+#'   candidates than \code{nInd}. "warning" warns and returns all of
+#'   that family's candidates, "error" stops, and "none" returns them
+#'   silently. Use "none" when \code{nInd} is meant as a cap on family
+#'   size, so that small families are expected. If \code{NULL}, the value
+#'   of \code{simParam$onShortfall} is used, which is "warning" unless it
+#'   has been changed.
+#' @param onMissing what to do when suitable candidates have no value for
+#'   the selection trait. "error" stops, because a missing value usually
+#'   means that phenotypes were never set. "warning" leaves
+#'   those candidates out with a warning, and "none" leaves them out
+#'   silently; candidates left out count toward \code{onShortfall}. The
+#'   \code{sex} and \code{candidates} filters are applied first, so
+#'   individuals they exclude never need a value. If \code{NULL}, the
+#'   value of \code{simParam$onMissing} is used, which is "error" unless
+#'   it has been changed.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -1055,10 +1211,11 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
 selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
                            famType="B",selectTop=TRUE,returnPop=TRUE,
                            candidates=NULL,simParam=NULL,nThreads=NULL,
-                           onShortfall="warning",...){
+                           onShortfall=NULL,onMissing=NULL,...){
   if(nInd<0) stop("nInd must be >= 0")
-  onShortfall = checkShortfall(onShortfall)
   simParam = getSimParam(simParam)
+  onShortfall = resolveShortfall(onShortfall, simParam)
+  onMissing = resolveOnMissing(onMissing, simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -1073,7 +1230,8 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
                       use=use, sex=sex, famType=famType,
                       selectTop=selectTop, returnPop=TRUE,
                       candidates=NULL, simParam=simParam,
-                      nThreads=nThreads, onShortfall=onShortfall, ...)
+                      nThreads=nThreads, onShortfall=onShortfall,
+                      onMissing=onMissing, ...)
     }, ...)
     return(pop)
   }
@@ -1087,10 +1245,12 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
   }
   families = getFam(pop=pop,famType=famType)
   response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,...)
+                         simParam=simParam,nThreads=nThreads,
+                         allowNA=TRUE,...)
   if(is.matrix(response)){
     if(ncol(response)!=1) stop("response must have a single column")
   }
+  eligible = dropMissing(response, eligible, onMissing)
   nShort = 0L
   selInFam = function(selFam){
     index = which(families%in%selFam)
@@ -1152,8 +1312,19 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
 #'   Selects lowest values if false.
 #' @param candidates an optional vector of eligible selection candidates.
 #' @param onShortfall what to do when fewer suitable candidates are
-#'   available than requested. "warning" (the default) warns and returns
-#'   all of them, "error" stops, and "none" returns them silently.
+#'   available than requested. "warning" warns and returns all of them,
+#'   "error" stops, and "none" returns them silently. If \code{NULL}, the
+#'   value of \code{simParam$onShortfall} is used, which is "warning"
+#'   unless it has been changed.
+#' @param onMissing what to do when suitable candidates have no value for
+#'   the selection trait. "error" stops, because a missing value usually
+#'   means that phenotypes were never set. "warning" leaves
+#'   those candidates out with a warning, and "none" leaves them out
+#'   silently; candidates left out count toward \code{onShortfall}. Only
+#'   the selected plants need a value; any plant can still be a pollen
+#'   donor. Individuals excluded by \code{candidates} never need a value.
+#'   If \code{NULL}, the value of \code{simParam$onMissing} is used,
+#'   which is "error" unless it has been changed.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -1190,10 +1361,11 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
                     pollenControl=FALSE,trait=1,
                     use="pheno",selectTop=TRUE,
                     candidates=NULL,simParam=NULL,nThreads=NULL,
-                    onShortfall="warning",...){
+                    onShortfall=NULL,onMissing=NULL,...){
   if(nInd<0) stop("nInd must be >= 0")
-  onShortfall = checkShortfall(onShortfall)
   simParam = getSimParam(simParam)
+  onShortfall = resolveShortfall(onShortfall, simParam)
+  onMissing = resolveOnMissing(onMissing, simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -1208,7 +1380,7 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
                pollenControl=pollenControl, trait=trait, use=use,
                selectTop=selectTop, candidates=NULL,
                simParam=simParam, nThreads=nThreads,
-               onShortfall=onShortfall, ...)
+               onShortfall=onShortfall, onMissing=onMissing, ...)
     }, ...)
     return(pop)
   }
@@ -1217,7 +1389,7 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
                      use=use,sex="B",selectTop=selectTop,
                      returnPop=FALSE,candidates=candidates,
                      simParam=simParam,nThreads=nThreads,
-                     onShortfall=onShortfall,...)
+                     onShortfall=onShortfall,onMissing=onMissing,...)
   # selectInd returns at most as many individuals as there are eligible
   # candidates, which can be fewer than nInd. Everything below indexes
   # female, so the count has to come from female itself.

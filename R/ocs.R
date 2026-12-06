@@ -420,10 +420,12 @@
 #' to measure expected fixation. If TRUE, snpChip specifies which
 #' trait's QTL to use.
 #' @param onShortfall what to do when fewer suitable candidates are
-#' available than requested. "warning" (the default) warns and selects
-#' from all of them, "error" stops, and "none" does so silently. When
-#' no candidates of a required sex are available, selection is not
-#' possible and an error is raised whatever the value.
+#' available than requested. "warning" warns and selects from all of
+#' them, "error" stops, and "none" does so silently. If \code{NULL}, the
+#' value of \code{simParam$onShortfall} is used, which is "warning" unless
+#' it has been changed. When no candidates of a required sex are
+#' available, selection is not possible and an error is raised whatever
+#' the value.
 #' @param usePed should the pedigree relationship matrix of
 #' \code{\link{pedigreeA}} be used instead of genotypes to measure
 #' expected fixation. The pedigree must have been tracked from the
@@ -618,9 +620,9 @@ selectOC = function(pop, nInd=NULL, nFemale=NULL, nMale=NULL, trait=1,
                     use="pheno", selectTop=TRUE, inbrTarget=0.01,
                     inbrType="relative", snpChip=1, useQtl=FALSE,
                     returnPop=TRUE, simParam=NULL, nThreads=NULL,
-                    onShortfall="warning", usePed=FALSE, ...){
-  onShortfall = checkShortfall(onShortfall)
+                    onShortfall=NULL, usePed=FALSE, ...){
   simParam = getSimParam(simParam)
+  onShortfall = resolveShortfall(onShortfall, simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{

@@ -13,7 +13,8 @@ pedBLUP(
   varComp = NULL,
   simParam = NULL,
   ...,
-  estVarComp = TRUE
+  estVarComp = TRUE,
+  onMissing = NULL
 )
 }
 \arguments{
@@ -49,6 +50,16 @@ global environment.}
 TRUE, the default, estimates them, starting from Vu and Ve, or varComp,
 when they are supplied. FALSE holds the supplied values fixed and only
 solves the mixed model equations, so they must be supplied.}
+
+\item{onMissing}{what to do when individuals have no value for the
+trait. "error" stops, because a missing value usually means that
+phenotypes were never set. "warning" fits the model without them and
+warns, and "none" does so silently. Those individuals stay in the
+pedigree when they are ancestors of individuals with a record, and
+\code{\link{setEBV}} predicts all of them. If \code{NULL}, the value
+of \code{simParam$onMissing} is used, which is "error" unless it has
+been changed. This argument occurs after
+..., so the argument name must be matched exactly.}
 }
 \value{
 Returns an object of \code{\link{PedSol-class}}

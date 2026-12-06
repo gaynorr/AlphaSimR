@@ -28,6 +28,21 @@
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #' @param ... additional arguments if using a function for 
 #' traits
+#' @param onMissing what to do when individuals have no value for the
+#' trait. "error" stops, because a missing value usually means that
+#' phenotypes were never set. "warning" writes PLINK's code for a missing
+#' phenotype, -9, and warns, and "none" does so silently. If \code{NULL},
+#' the value of \code{simParam$onMissing} is used, which is "error" unless
+#' it has been changed. This argument occurs after ..., so the argument
+#' name must be matched exactly.
+#'
+#' @details
+#' The phenotype is written to the sixth column of the .ped file. PLINK
+#' reads -9 there as missing, so a recorded value that would be written as
+#' -9 is an error. PLINK treats the column as a quantitative trait when any
+#' value is outside -9, 0, 1 and 2; otherwise it reads the column as
+#' case/control, where 1 is unaffected, 2 is affected and 0 is also
+#' missing.
 #'
 #' @examples 
 #' #Create founder haplotypes
@@ -51,7 +66,7 @@
 #' @export
 writePlink = function(pop, baseName, traits=1, use="pheno", 
                       snpChip=1, useQtl=FALSE, simParam=NULL, 
-                      nThreads=NULL, ...){
+                      nThreads=NULL, ..., onMissing=NULL){
   if(pop@ploidy!=2L){
     stop("writePlink() only supports ploidy=2")
   } 
@@ -64,7 +79,17 @@ writePlink = function(pop, baseName, traits=1, use="pheno",
   
   # Pull "phenotype" data indicated by traits
   y = getResponse(pop=pop, trait=traits, use=use,
-                  simParam=simParam, nThreads=nThreads, ...)
+                  simParam=simParam, nThreads=nThreads,
+                  allowNA=TRUE, ...)
+  # Individuals without a value stay in the files, coded as missing below,
+  # unless onMissing makes a missing value an error
+  onMissing = resolveOnMissing(onMissing, simParam)
+  if(onMissing=="error"){
+    dropMissing(y, seq_len(pop@nInd), onMissing)
+  }else if(onMissing=="warning" && anyNA(y)){
+    warning(sum(is.na(c(y))), " individuals have no value and are ",
+            "written with the missing phenotype code -9")
+  }
   
   # Pull QTL/SNP data indicated by snpChip and useQtl
   if(useQtl){
@@ -106,12 +131,20 @@ writePlink = function(pop, baseName, traits=1, use="pheno",
   mother = pop@id[match(pop@mother, pop@id)]
   mother[is.na(mother)] = "0"
   
+  # PLINK's code for a missing phenotype is -9, so a recorded value written
+  # as -9 would be read back as missing without any message
+  phenoChar = as.character(c(y))
+  if(any(phenoChar[!is.na(c(y))]=="-9")){
+    stop("a phenotype is written as -9, which PLINK reads as missing")
+  }
+  phenoChar[is.na(c(y))] = "-9"
+
   fam = rbind(rep("1", pop@nInd), # Family ID
               pop@id, # Within-family ID
               father, # Within-family ID of father
               mother, # Within-family ID of mother
               sex, # Sex
-              as.character(c(y))) # Phenotype
+              phenoChar) # Phenotype
   
   # Weave together haplotype data for writing to a file with 
   # the write function (requires a transposed matrix)

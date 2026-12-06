@@ -24,7 +24,8 @@ selectCross(
   snpChip = 1,
   useQtl = FALSE,
   usePed = FALSE,
-  onShortfall = "warning"
+  onShortfall = NULL,
+  onMissing = NULL
 )
 }
 \arguments{
@@ -110,8 +111,22 @@ argument occurs after ..., so the argument name must be matched
 exactly.}
 
 \item{onShortfall}{what to do when fewer suitable candidates are
-available than requested. "warning" (the default) warns and uses all
-of them, "error" stops, and "none" uses them silently. This argument
+available than requested. "warning" warns and uses all of them,
+"error" stops, and "none" uses them silently. If \code{NULL}, the value
+of \code{simParam$onShortfall} is used, which is "warning" unless it
+has been changed. This argument occurs after ..., so the argument name
+must be matched exactly.}
+
+\item{onMissing}{what to do when suitable candidates have no value for
+the selection trait, as in \code{\link{selectInd}}. "error" stops,
+"warning" leaves them out with a warning, and "none" leaves them out
+silently. If \code{NULL}, the value of \code{simParam$onMissing} is
+used, which is "error" unless it has been changed. With \code{nFemale} and \code{nMale}, each
+sex is checked only for its own candidates, but a sex with no values at
+all cannot be ranked and is an error whatever \code{onMissing} says;
+for a trait recorded on one sex only, select on estimated breeding
+values instead. Not used when \code{restrInbr=TRUE}: selection with
+restricted inbreeding needs a value for every individual. This argument
 occurs after ..., so the argument name must be matched exactly.}
 }
 \value{

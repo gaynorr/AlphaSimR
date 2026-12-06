@@ -60,9 +60,9 @@ convertTraitsToIndex = function(traits, simParam=NULL){
 #'
 #' @description The multiple trait models need every trait recorded on every
 #' individual. Their solvers would stop on a missing value too, but not with
-#' a message that says why, so the wrappers call this first. Every multiple
-#' trait wrapper goes through it, so supporting missing records later starts
-#' here.
+#' a message that says why, so the wrappers call this first, through
+#' dropUnrecorded before they choose a solver. Every multiple trait wrapper
+#' goes through it, so supporting missing records later starts here.
 #'
 #' @param y the matrix of responses
 #'
@@ -73,6 +73,34 @@ checkCompleteRecords = function(y){
          "but the responses contain missing values")
   }
   invisible(NULL)
+}
+
+# Leaves out individuals without records, as onMissing directs. With
+# onMissing "error", any missing value stops the fit, as it always did.
+# Otherwise individuals with no value for any trait, such as a cohort that
+# has not been phenotyped yet, are left out of the fit and can be predicted
+# with setEBV. An individual with some traits recorded and others missing
+# is kept, and a multiple trait model stops on it here in
+# checkCompleteRecords. Returns a list with the population and the
+# response.
+dropUnrecorded = function(pop, y, onMissing, call=sys.call(-1)){
+  n = NROW(y)
+  keep = dropMissing(y, seq_len(n), onMissing, call=call)
+  if(length(keep)<n){
+    pop = pop[keep]
+    if(is.matrix(y)){
+      y = y[keep, , drop=FALSE]
+    }else{
+      y = y[keep]
+    }
+  }
+  # Checked here, before a model chooses its solver, so that every model
+  # and solver refuses an incomplete record with the same message. The
+  # direct solver of RRBLUP has no check of its own in R.
+  if(NCOL(y)>1L){
+    checkCompleteRecords(y)
+  }
+  return(list(pop=pop, y=y))
 }
 
 #' @title Marker variances of a multiple trait multikernel fit
@@ -729,6 +757,16 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #' @param ... additional arguments if using a function for
 #' traits
+#' @param onMissing what to do when individuals have no value for the
+#' traits. "error" stops, because a missing value usually means that
+#' phenotypes were never set. "warning" fits the model without them and
+#' warns, and "none" does so silently. Those individuals can still be
+#' predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
+#' \code{simParam$onMissing} is used, which is "error" unless it has been
+#' changed. An individual with only
+#' some traits recorded is an error whatever \code{onMissing} says, because
+#' the models need every trait on every record. This argument occurs after
+#' ..., so the argument name must be matched exactly.
 #'
 #' @references
 #' \insertAllCited{}
@@ -770,7 +808,7 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
                   useQtl=FALSE, maxIter=1000L,
                   simParam=NULL, nThreads=NULL, ...,
                   solver=c("cg", "direct"), Vu=NULL, Ve=NULL,
-                  varComp=NULL, estVarComp=TRUE){
+                  varComp=NULL, estVarComp=TRUE, onMissing=NULL){
   simParam = getSimParam(simParam)
   # direct, which solver replaced, would otherwise go into ... unnoticed
   if("direct" %in% ...names()){
@@ -786,7 +824,11 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  pop = rec$pop
+  y = rec$y
 
   # Supplied variance components are held fixed with estVarComp FALSE, and
   # are otherwise the values REML starts from
@@ -1143,6 +1185,16 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #' @param ... additional arguments if using a function for
 #' traits
+#' @param onMissing what to do when individuals have no value for the
+#' traits. "error" stops, because a missing value usually means that
+#' phenotypes were never set. "warning" fits the model without them and
+#' warns, and "none" does so silently. Those individuals can still be
+#' predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
+#' \code{simParam$onMissing} is used, which is "error" unless it has been
+#' changed. An individual with only
+#' some traits recorded is an error whatever \code{onMissing} says, because
+#' the models need every trait on every record. This argument occurs after
+#' ..., so the argument name must be matched exactly.
 #'
 #' @details
 #' \subsection{The model}{
@@ -1294,7 +1346,7 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                     useQtl=FALSE, maxIter=NULL,
                     simParam=NULL, nThreads=NULL, ...,
                     solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
-                    estVarComp=TRUE){
+                    estVarComp=TRUE, onMissing=NULL){
   simParam = getSimParam(simParam)
   # direct, which solver replaced, would otherwise go into ... unnoticed
   if("direct" %in% ...names()){
@@ -1310,7 +1362,11 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  pop = rec$pop
+  y = rec$y
   # A function of the traits can return a plain vector, which has no columns
   # to count
   y = as.matrix(y)
@@ -1664,6 +1720,16 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #' @param ... additional arguments if using a function for
 #' traits
+#' @param onMissing what to do when individuals have no value for the
+#' traits. "error" stops, because a missing value usually means that
+#' phenotypes were never set. "warning" fits the model without them and
+#' warns, and "none" does so silently. Those individuals can still be
+#' predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
+#' \code{simParam$onMissing} is used, which is "error" unless it has been
+#' changed. An individual with only
+#' some traits recorded is an error whatever \code{onMissing} says, because
+#' the models need every trait on every record. This argument occurs after
+#' ..., so the argument name must be matched exactly.
 #'
 #' @details
 #' \subsection{The model}{
@@ -1815,7 +1881,7 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
                       solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
-                      estVarComp=TRUE){
+                      estVarComp=TRUE, onMissing=NULL){
   simParam = getSimParam(simParam)
   # direct, which solver replaced, would otherwise go into ... unnoticed
   if("direct" %in% ...names()){
@@ -1831,7 +1897,11 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  pop = rec$pop
+  y = rec$y
   # A function of the traits can return a plain vector, which has no columns
   # to count
   y = as.matrix(y)
@@ -2209,6 +2279,16 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #' @param ... additional arguments if using a function for
 #' traits
+#' @param onMissing what to do when individuals have no value for the
+#' traits. "error" stops, because a missing value usually means that
+#' phenotypes were never set. "warning" fits the model without them and
+#' warns, and "none" does so silently. Those individuals can still be
+#' predicted with \code{\link{setEBV}}. If \code{NULL}, the value of
+#' \code{simParam$onMissing} is used, which is "error" unless it has been
+#' changed. An individual with only
+#' some traits recorded is an error whatever \code{onMissing} says, because
+#' the models need every trait on every record. This argument occurs after
+#' ..., so the argument name must be matched exactly.
 #'
 #' @details
 #' \subsection{The model}{
@@ -2362,7 +2442,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       useQtl=FALSE, maxIter=NULL,
                       simParam=NULL, nThreads=NULL, ...,
                       solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
-                      estVarComp=TRUE){
+                      estVarComp=TRUE, onMissing=NULL){
   simParam = getSimParam(simParam)
   # direct, which solver replaced, would otherwise go into ... unnoticed
   if("direct" %in% ...names()){
@@ -2383,7 +2463,11 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   }
 
   y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,...)
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  pop = rec$pop
+  y = rec$y
   # A function of the traits can return a plain vector, which has no columns
   # to count
   y = as.matrix(y)

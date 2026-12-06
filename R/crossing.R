@@ -298,8 +298,21 @@ randCross = function(pop, nCrosses, nProgeny=1,
 #' argument occurs after ..., so the argument name must be matched
 #' exactly.
 #' @param onShortfall what to do when fewer suitable candidates are
-#' available than requested. "warning" (the default) warns and uses all
-#' of them, "error" stops, and "none" uses them silently. This argument
+#' available than requested. "warning" warns and uses all of them,
+#' "error" stops, and "none" uses them silently. If \code{NULL}, the value
+#' of \code{simParam$onShortfall} is used, which is "warning" unless it
+#' has been changed. This argument occurs after ..., so the argument name
+#' must be matched exactly.
+#' @param onMissing what to do when suitable candidates have no value for
+#' the selection trait, as in \code{\link{selectInd}}. "error" stops,
+#' "warning" leaves them out with a warning, and "none" leaves them out
+#' silently. If \code{NULL}, the value of \code{simParam$onMissing} is
+#' used, which is "error" unless it has been changed. With \code{nFemale} and \code{nMale}, each
+#' sex is checked only for its own candidates, but a sex with no values at
+#' all cannot be ranked and is an error whatever \code{onMissing} says;
+#' for a trait recorded on one sex only, select on estimated breeding
+#' values instead. Not used when \code{restrInbr=TRUE}: selection with
+#' restricted inbreeding needs a value for every individual. This argument
 #' occurs after ..., so the argument name must be matched exactly.
 #'
 #' @details
@@ -349,9 +362,11 @@ selectCross = function(pop, nInd=NULL, nFemale=NULL, nMale=NULL, nCrosses,
                        simParam=NULL, nThreads=NULL, ..., balance=TRUE,
                        restrInbr=FALSE, inbrTarget=0.01,
                        inbrType="relative", snpChip=1, useQtl=FALSE,
-                       usePed=FALSE, onShortfall="warning"){
-  onShortfall = checkShortfall(onShortfall)
+                       usePed=FALSE, onShortfall=NULL,
+                       onMissing=NULL){
   simParam = getSimParam(simParam)
+  onShortfall = resolveShortfall(onShortfall, simParam)
+  onMissing = resolveOnMissing(onMissing, simParam)
   if(is.null(nThreads)){
     nThreads = simParam$nThreads
   }else{
@@ -379,7 +394,8 @@ selectCross = function(pop, nInd=NULL, nFemale=NULL, nMale=NULL, nCrosses,
     parents = selectInd(pop=pop, nInd=nInd, trait=trait, use=use,
                         sex="B", selectTop=selectTop,
                         returnPop=FALSE, simParam=simParam,
-                        nThreads=nThreads, onShortfall=onShortfall, ...)
+                        nThreads=nThreads, onShortfall=onShortfall,
+                        onMissing=onMissing, ...)
   }else{
     if(simParam$sexes=="no")
       stop("You must specify nInd when simParam$sexes is `no`")
@@ -390,11 +406,13 @@ selectCross = function(pop, nInd=NULL, nFemale=NULL, nMale=NULL, nCrosses,
     females = selectInd(pop=pop, nInd=nFemale, trait=trait, use=use,
                         sex="F", selectTop=selectTop,
                         returnPop=FALSE, simParam=simParam,
-                        nThreads=nThreads, onShortfall=onShortfall, ...)
+                        nThreads=nThreads, onShortfall=onShortfall,
+                        onMissing=onMissing, ...)
     males = selectInd(pop=pop, nInd=nMale, trait=trait, use=use,
                       sex="M", selectTop=selectTop,
                       returnPop=FALSE, simParam=simParam,
-                      nThreads=nThreads, onShortfall=onShortfall, ...)
+                      nThreads=nThreads, onShortfall=onShortfall,
+                      onMissing=onMissing, ...)
     parents = c(females,males)
   }
   

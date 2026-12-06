@@ -4,7 +4,15 @@
 \alias{getResponse}
 \title{Returns a vector response from a population}
 \usage{
-getResponse(pop, trait, use, simParam = NULL, nThreads = NULL, ...)
+getResponse(
+  pop,
+  trait,
+  use,
+  simParam = NULL,
+  nThreads = NULL,
+  allowNA = FALSE,
+  ...
+)
 }
 \arguments{
 \item{pop}{an object of class Pop or HybridPop}
@@ -20,6 +28,10 @@ global environment.}
 
 \item{nThreads}{number of threads to use if OpenMP is available.
 If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{allowNA}{if \code{TRUE}, missing values are returned for the
+caller to handle, such as by leaving those individuals out. If
+\code{FALSE}, a missing value is an error.}
 
 \item{...}{are additional arguments passed to trait when trait is a function}
 }
