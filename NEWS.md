@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9007
+# AlphaSimR 3.0.2.9008
 
 ## Changes to results from a seed
 
@@ -26,7 +26,7 @@
 * New `onMissing` argument of `selectInd`, `selectFam`, `selectWithinFam`, `selectOP`, `selectCross`, `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA`, `pedBLUP` and `writePlink` says what to do with individuals that have no value for the trait. The default, `"error"`, stops as before, because a missing value usually means phenotypes were never set. `"warning"` and `"none"` leave those individuals out, with or without a warning, for simulations with a sex-limited trait or a cohort that has not been phenotyped yet. Selection then ranks only individuals with a value and counts the rest toward `onShortfall`, the models fit only the individuals with a record and `setEBV` still predicts the others, and `writePlink` writes the missing phenotype code -9.
 * New `SP$onShortfall` and `SP$onMissing` set the defaults of the `onShortfall` and `onMissing` arguments for a whole simulation, as `SP$nThreads` does for `nThreads`. A value given in a call still takes precedence.
 * `writePlink` stops when a recorded phenotype would be written as -9, which PLINK reads as missing.
-* `pedigreeCross` warns when `"0"` is used as a parent, is not in `id` and is added as an individual, which makes the individuals using it related through one shared founder. Many pedigree files write an unknown parent as 0, which needs `unknownParent = "0"`.
+* `pedigreeCross` with `matchID=FALSE` warns when `"0"` is used as a parent, is not in `id` and is added as an individual, which makes the individuals using it related through one shared founder. Many pedigree files write an unknown parent as 0, which needs `unknownParent = "0"`.
 
 ## Performance
 

@@ -110,10 +110,10 @@ and anything else is coerced to one. A parent is unknown if it is
 \code{NA} or one of the values given as unknownParent, and any other
 value names an individual. By default \code{NA} is the only unknown
 value, so a parent of \code{0} names an individual called "0" unless
-\code{unknownParent="0"} is given. A warning is given when such an
-individual is added, because many pedigree files use 0 for an unknown
-parent. An id of \code{NA}, or an id that is
-one of the unknownParent values, is not allowed.
+\code{unknownParent="0"} is given. If matchID is FALSE, a warning is given
+when such an individual is added, because many pedigree files use 0 for an
+unknown parent. An id of \code{NA}, or an id that is one of the
+unknownParent values, is not allowed.
 
 The pedigree is extended backwards before it is used, so that every
 parent is either another row of the pedigree or unknown. An individual

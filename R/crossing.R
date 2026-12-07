@@ -1154,8 +1154,10 @@ checkPedigreeInput = function(id, mother, father, DH, nSelf,
 
   # Many pedigree files write an unknown parent as 0. Unless unknownParent
   # says so, "0" names an individual, and adding it makes every individual
-  # that uses it related through one shared founder, so say so
-  if("0"%in%toAdd){
+  # that uses it related through one shared founder, so say so. With matchID
+  # an added name is only simulated if it is matched, which is deliberate, and
+  # otherwise it is either skipped or an error, so there is nothing to warn of
+  if(!matchID & "0"%in%toAdd){
     warning("\"0\" is used as a parent but is not in id, so it is added as ",
             "an individual and the individuals using it are related through ",
             "it. If \"0\" means an unknown parent, use unknownParent=\"0\"",
@@ -1377,10 +1379,10 @@ resolveFounders = function(id, mother, father, founderIds, nFounderInd,
 #' \code{NA} or one of the values given as unknownParent, and any other
 #' value names an individual. By default \code{NA} is the only unknown
 #' value, so a parent of \code{0} names an individual called "0" unless
-#' \code{unknownParent="0"} is given. A warning is given when such an
-#' individual is added, because many pedigree files use 0 for an unknown
-#' parent. An id of \code{NA}, or an id that is
-#' one of the unknownParent values, is not allowed.
+#' \code{unknownParent="0"} is given. If matchID is FALSE, a warning is given
+#' when such an individual is added, because many pedigree files use 0 for an
+#' unknown parent. An id of \code{NA}, or an id that is one of the
+#' unknownParent values, is not allowed.
 #'
 #' The pedigree is extended backwards before it is used, so that every
 #' parent is either another row of the pedigree or unknown. An individual

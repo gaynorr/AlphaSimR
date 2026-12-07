@@ -809,16 +809,17 @@ test_that("CHECKPED only NA is an unknown parent by default", {
   expect_equal(r$nAdded, 1L)
 })
 
-test_that("CHECKPED warns only when \"0\" is added as an individual", {
+test_that("CHECKPED warns only when \"0\" is added without matchID", {
   # Used once, "0" is dropped as unknown like any other single name
   expect_warning(checkPed(id=c("A","B"), mother=c("0",NA),
                           father=c(NA,NA)), NA)
   # A "0" that has a row of its own is a real individual
   expect_warning(checkPed(id=c("0","A","B"), mother=c(NA,"0","0"),
                           father=c(NA,NA,NA)), NA)
-  # With matchID every missing name is added, so one use is enough
-  expect_warning(checkPed(id=c("A","B"), mother=c("0",NA),
-                          father=c(NA,NA), matchID=TRUE), "unknownParent")
+  # With matchID "0" is added, but it is only simulated if it is matched
+  expect_warning(r <- checkPed(id=c("A","B"), mother=c("0","0"),
+                               father=c("0","0"), matchID=TRUE), NA)
+  expect_true("0" %in% r$id)
   # Other added names do not warn
   expect_warning(checkPed(id=c("A","B"), mother=c("X","X"),
                           father=c(NA,NA)), NA)
