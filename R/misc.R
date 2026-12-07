@@ -174,7 +174,11 @@ getPed = function(pop, nGen=1, simParam=NULL){
   gen = 1
   while(gen<nGen && length(cur)>0L){
     cur = unique(c(ped[cur,1:2]))
-    cur = cur[cur>0L & !keep[cur]]
+    # Drop unknown parents (0) first: keep[0] returns nothing, which would
+    # misalign the two conditions when founders and non-founders are
+    # reached in the same generation
+    cur = cur[cur>0L]
+    cur = cur[!keep[cur]]
     keep[cur] = TRUE
     gen = gen + 1
   }
