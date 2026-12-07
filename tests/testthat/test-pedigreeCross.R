@@ -328,15 +328,17 @@ test_that("EXTEND zero is a name unless unknownParent says otherwise", {
   d = pedSP(nInd=4, seed=12031)
   pop = newPop(d$map, simParam=d$SP)
 
-  # Used twice, so "0" names an individual and is added
-  out = pedigreeCross(pop, id=c("3","4"), mother=c("0","0"),
-                      father=c(NA,NA), simParam=d$SP)
+  # Used twice, so "0" names an individual and is added, with a warning
+  expect_warning(out <- pedigreeCross(pop, id=c("3","4"), mother=c("0","0"),
+                                      father=c(NA,NA), simParam=d$SP),
+                 "unknownParent")
   expect_true("0" %in% out@id)
   expect_equal(out@mother[out@id=="3"], "0")
 
   # Saying that "0" means unknown makes both rows founders instead
-  out = pedigreeCross(pop, id=c("3","4"), mother=c("0","0"),
-                      father=c(NA,NA), unknownParent="0", simParam=d$SP)
+  expect_warning(out <- pedigreeCross(pop, id=c("3","4"), mother=c("0","0"),
+                                      father=c(NA,NA), unknownParent="0",
+                                      simParam=d$SP), NA)
   expect_equal(out@id, c("3","4"))
   expect_true(all(is.na(out@mother)))
   expect_true(all(is.na(out@father)))
@@ -799,11 +801,28 @@ test_that("CHECKPED extension keeps the supplied per individual vectors", {
 
 test_that("CHECKPED only NA is an unknown parent by default", {
   # "0" names an individual unless it is given as unknownParent
-  r = checkPed(id=c("A","B"), mother=c("0","0"), father=c(NA,NA))
+  expect_warning(r <- checkPed(id=c("A","B"), mother=c("0","0"),
+                               father=c(NA,NA)), "unknownParent")
 
   expect_equal(r$id, c("0","A","B"))
   expect_equal(r$mother, c(NA_character_, "0", "0"))
   expect_equal(r$nAdded, 1L)
+})
+
+test_that("CHECKPED warns only when \"0\" is added without matchID", {
+  # Used once, "0" is dropped as unknown like any other single name
+  expect_warning(checkPed(id=c("A","B"), mother=c("0",NA),
+                          father=c(NA,NA)), NA)
+  # A "0" that has a row of its own is a real individual
+  expect_warning(checkPed(id=c("0","A","B"), mother=c(NA,"0","0"),
+                          father=c(NA,NA,NA)), NA)
+  # With matchID "0" is added, but it is only simulated if it is matched
+  expect_warning(r <- checkPed(id=c("A","B"), mother=c("0","0"),
+                               father=c("0","0"), matchID=TRUE), NA)
+  expect_true("0" %in% r$id)
+  # Other added names do not warn
+  expect_warning(checkPed(id=c("A","B"), mother=c("X","X"),
+                          father=c(NA,NA)), NA)
 })
 
 test_that("CHECKPED unknownParent recodes the parent vectors", {
