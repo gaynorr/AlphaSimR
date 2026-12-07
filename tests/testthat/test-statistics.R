@@ -118,3 +118,56 @@ test_that("samplePoisson matches its target moments and zero probability", {
     expect_equal(mean(drawsR == 0L), p, tolerance = zeroTol[i])
   }
 })
+
+test_that("gamma deviates follow the gamma distribution", {
+  skip_on_cran()
+
+  # Shapes below one use a different method. A shape of one is the shape of
+  # the type 2 pathway of crossovers and 2.6 and 3.6 are those of the default
+  # interference. The seeds are fixed, so a failure is not due to chance.
+  shapes = c(0.1, 0.5, 1, 2.6, 3.6, 11)
+  for (i in seq_along(shapes)) {
+    draws = as.vector(AlphaSimR:::rngDiagnosticsSampleGamma(
+      shape = shapes[i],
+      scale = 0.2,
+      reps = 200000L,
+      seed = 200L + i
+    ))
+    expect_true(all(draws >= 0))
+    expect_equal(mean(draws), shapes[i] * 0.2, tolerance = 0.02)
+    test = suppressWarnings(ks.test(draws, "pgamma", shape = shapes[i],
+                                    scale = 0.2))
+    expect_gt(test$p.value, 0.001)
+  }
+})
+
+test_that("crossovers occur at the rate of the genetic map", {
+  skip_on_cran()
+
+  # A chromosome this long has about 120 chiasmata, which is more than
+  # meiosis keeps on the stack. Without interference, adjacent loci 1 cM
+  # apart recombine with the probability given by Haldane's map function.
+  # With interference of either kind, crossovers that cancel out between
+  # adjacent loci are rarer or more common, but the average is one crossover
+  # per Morgan.
+  nLoci = 6001
+  haplo = rbind(rep(0L, nLoci), rep(1L, nLoci))
+  founderPop = newMapPop(list(seq(0, 60, length.out = nLoci)), list(haplo),
+                         inbred = TRUE)
+  haldane = (nLoci - 1) * 0.5 * (1 - exp(-0.02))
+  settings = list(c(1, 0), c(2.6, 1), c(2.6, 0), c(2.6, 0.2), c(0.8, 0))
+  expected = c(haldane, haldane, 60, 60, 60)
+  for (i in seq_along(settings)) {
+    set.seed(300 + i)
+    SP = SimParam$new(founderPop)
+    SP$nThreads = 1L
+    SP$v = settings[[i]][1]
+    SP$p = settings[[i]][2]
+    pop = newPop(founderPop, simParam = SP)
+    f1 = makeCross(pop, matrix(1:2, nrow = 1), simParam = SP)
+    dh = makeDH(f1, nDH = 300, simParam = SP)
+    geno = pullSegSiteHaplo(dh, haplo = 1, simParam = SP)
+    crossovers = rowSums(geno[, -1] != geno[, -nLoci])
+    expect_equal(mean(crossovers), expected[i], tolerance = 0.05)
+  }
+})

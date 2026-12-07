@@ -1,4 +1,8 @@
-# AlphaSimR 3.0.2.9004
+# AlphaSimR 3.0.2.9005
+
+## Changes to results from a seed
+
+* Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method. Their distribution has not changed.
 
 ## Genotype storage
 
@@ -23,6 +27,7 @@
 
 ## Performance
 
+* Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
 * `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.
 * `randCross`, `randCross2` and `selectCross` are faster when a few males are used in very many balanced crosses.
 

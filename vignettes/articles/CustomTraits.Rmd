@@ -210,9 +210,9 @@ varP(burnIn)
 ```
 
 Five generations of strong selection removed most of the additive
-variance, in two ways. Allele frequencies changed: four of the five loci
-of large effect were fixed and the fifth nearly so, which shows as the
-fall in genic variance, the variance the population would have at its
+variance, in two ways. Allele frequencies changed: the five loci of
+large effect were all fixed or nearly so, which shows as the fall in
+genic variance, the variance the population would have at its
 allele frequencies in linkage equilibrium. Selection also created
 negative linkage disequilibrium between the loci that still segregate,
 which is the Bulmer effect [@bulmer1971Effect]: the additive variance is
@@ -234,8 +234,8 @@ for(i in 1:3){
 summarize(relaxed, SPmix)
 ```
 
-The additive variance rose from 1 to about 1.6, nearly the genic
-variance, while the genic variance itself hardly changed. Rescaling
+The additive variance rose most of the way to the genic variance, while
+the genic variance itself hardly changed. Rescaling
 against a population still in strong disequilibrium therefore gives a
 scale whose additive variance will not stay at the requested value. This
 is most noticeable if the selection intensity subsequently changes, as

@@ -713,6 +713,10 @@ rngDiagnosticsSamplePoisson <- function(lambda, reps, seed) {
     .Call(`_AlphaSimR_rngDiagnosticsSamplePoisson`, lambda, reps, seed)
 }
 
+rngDiagnosticsSampleGamma <- function(shape, scale, reps, seed) {
+    .Call(`_AlphaSimR_rngDiagnosticsSampleGamma`, shape, scale, reps, seed)
+}
+
 .segSitesTreeMoments <- function(n, sizes, times, tolerance) {
     .Call(`_AlphaSimR_segSitesTreeMoments`, n, sizes, times, tolerance)
 }

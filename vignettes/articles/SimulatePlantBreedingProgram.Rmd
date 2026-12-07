@@ -631,12 +631,12 @@ more accurate Stage 2 trial, and that decides directly which clones
 reach Stage 3, so Stage 3 is better from year 2, when the first clones
 tested under the alternative's Stage 2 reach it. Stage 1 benefits only
 through the parents, and only partly. The 10 Stage 3 clones are a sixth
-of the 60 parents, and the other 50, the Stage 2 clones, are chosen by
-the Stage 1 trial, which the alternative does not improve. So the
-advantage that reaches Stage 1 is a fraction of the one in Stage 3, and
-small next to the variation between replicates. A scenario can look
-little better in one stage and clearly better in another, so it is worth
-recording more than one stage.
+of the 60 parents. The other 50, the Stage 2 clones, are chosen by the
+Stage 1 trial, and there the alternative selects less intensely, because
+it has fewer Stage 1 clones to choose from. The two effects roughly
+cancel, so the alternative shows little or no advantage in Stage 1. A
+scenario can look no better in one stage and clearly better in another,
+so it is worth recording more than one stage.
 
 To compare the scenarios, average each replicate's results over the
 future years, and take the difference between the scenarios within each
@@ -665,13 +665,12 @@ rbind(mean=colMeans(diffScenario),
       se=apply(diffScenario, 2, sd)/sqrt(nReps))
 ```
 
-Ten replicates keep this article quick to build, but they are too few
-for a reliable conclusion; with five, the difference in Stage 3 does not
-show at all. A real study would use enough replicates for the standard
-errors to be small next to the difference between the scenarios, and
-would look at the genetic variance as well as the mean, because a
-scenario that gains faster by using up genetic variance may fall behind
-over a longer horizon.
+Ten replicates keep this article quick to build, but they are too few to
+estimate the differences precisely. A real study would use enough
+replicates for the standard errors to be small next to the difference
+between the scenarios, and would look at the genetic variance as well as
+the mean, because a scenario that gains faster by using up genetic
+variance may fall behind over a longer horizon.
 
 ## Miscellaneous comments
 

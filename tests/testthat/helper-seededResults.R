@@ -13,8 +13,8 @@
 # MaCS founders are not used: the coalescent compares continuous values so
 # often that a last-bit difference in a math library between platforms
 # could change its output. quickHaplo draws from R's generator, and
-# crossing draws from dqrng with Boost distributions, which are the same on
-# every platform.
+# crossing draws from dqrng with distributions compiled from source, which
+# are the same on every platform.
 
 # An order-sensitive checksum of an integer matrix. Every term is an
 # integer below 2^53, so the sum is exact whatever the platform.

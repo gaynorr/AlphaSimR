@@ -252,7 +252,8 @@ first, and then across them, caps how many individuals any one family
 contributes.
 
 The comparison below runs three strategies for 15 generations from the
-same population. Each keeps 20 parents a generation and makes 20
+same population, in 20 replicates with founders and a trait of their
+own. Each strategy keeps 20 parents a generation and makes 20
 full-sib families of 10:
 
 - **truncation**: the best 20 individuals, regardless of family;
@@ -261,10 +262,20 @@ full-sib families of 10:
   those, so that no family supplies more than two parents.
 
 ```{r}
-startPop = randCross(basePop, nCrosses = 20, nProgeny = 10, simParam = SP)
+makeStart = function(){
+  founderPop = quickHaplo(nInd = 100, nChr = 10, segSites = 100)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(nQtlPerChr = 50)
+  SP$setVarE(h2 = 0.3)
+  basePop = newPop(founderPop, simParam = SP)
+  pop = randCross(basePop, nCrosses = 20, nProgeny = 10, simParam = SP)
+  list(pop = pop, SP = SP)
+}
 
-runStrategy = function(strategy, nGen = 15){
-  pop = startPop
+runStrategy = function(strategy, start, nGen = 15){
+  pop = start$pop
+  SP = start$SP
   out = data.frame(generation = 0, meanG = meanG(pop)[1],
                    genicVarA = genicVarA(pop, simParam = SP)[1],
                    nFamilies = NA)
@@ -284,8 +295,17 @@ runStrategy = function(strategy, nGen = 15){
 }
 
 strategies = c("truncation", "within", "twoStage")
-results = lapply(strategies, runStrategy)
-names(results) = strategies
+names(strategies) = strategies
+nReps = 20
+runs = lapply(1:nReps, function(i){
+  start = makeStart()
+  lapply(strategies, runStrategy, start = start)
+})
+
+# Average the replicates of each strategy, for plotting
+results = lapply(strategies, function(s){
+  Reduce(`+`, lapply(runs, `[[`, s)) / nReps
+})
 ```
 
 ```{r fig.width=7, fig.height=3.5}
@@ -307,22 +327,34 @@ for(i in seq_along(results)){
 ```{r}
 # Families contributing parents, averaged over the generations,
 # and the state of the population after the last generation
-round(sapply(results, function(x){
-  c(nFamilies = mean(x$nFamilies, na.rm = TRUE),
-    meanG = x$meanG[nrow(x)],
-    genicVarA = x$genicVarA[nrow(x)])
-}), 3)
+final = sapply(runs, function(run){
+  sapply(run, function(x){
+    c(nFamilies = mean(x$nFamilies, na.rm = TRUE),
+      meanG = x$meanG[nrow(x)],
+      genicVarA = x$genicVarA[nrow(x)])
+  })
+}, simplify = "array")
+
+# Averages over the replicates
+round(apply(final, 1:2, mean), 3)
+
+# Differences from truncation within each replicate: their means and
+# standard errors
+difference = final[, -1, ] - final[, c(1, 1), ]
+round(apply(difference, 1:2, mean), 3)
+round(apply(difference, 1:2, sd) / sqrt(nReps), 3)
 ```
 
-In this run truncation selection gave the most gain over 15 generations,
-but it drew its parents from about 12 of the 20 families on average and
-lost the most genic variance. Selecting the best individual of every
-family kept all 20 families and the most variance, at the cost of the
-least gain, because it ignores the information in family means
-altogether. The two-stage scheme falls between the two. Which balance is
-right depends on the time horizon: variance lost now is gain that cannot
-be made later, and over a longer horizon than this one the ranking of
-the strategies can change.
+Selecting the best individual of every family kept all 20 families and
+the most variance, at the cost of far less gain, because it ignores the
+information in family means altogether. Truncation drew its parents from
+about 12 of the 20 families on average and lost the most genic variance.
+The two-stage scheme used about one family more than truncation and kept
+somewhat more variance, and its gain was about the same: the difference
+is only about one standard error. Which balance is right depends on the
+time horizon: variance lost now is gain that cannot be made later, and
+over a longer horizon than this one the ranking of the strategies can
+change.
 
 Genic variance is used here rather than genetic variance because it
 depends only on allele frequencies, so it measures diversity that has
@@ -331,8 +363,10 @@ linkage disequilibrium that selection creates, and that part is
 recovered when selection stops (see the [Quantitative
 Genetics](QuanGen.html) article).
 
-A single simulation is one realization. A real comparison repeats each
-strategy many times and compares the averages.
+A single simulation is one realization, and in some of the replicates
+the two-stage scheme gained more than truncation and in others less.
+That is why the strategies are compared by their averages, with standard
+errors.
 
 ## Selecting and crossing in one step
 
