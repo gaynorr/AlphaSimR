@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9003
+# AlphaSimR 3.0.2.9004
 
 ## Genotype storage
 
@@ -21,8 +21,14 @@
 * New `SP$onShortfall` and `SP$onMissing` set the defaults of the `onShortfall` and `onMissing` arguments for a whole simulation, as `SP$nThreads` does for `nThreads`. A value given in a call still takes precedence.
 * `writePlink` stops when a recorded phenotype would be written as -9, which PLINK reads as missing.
 
+## Performance
+
+* `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.
+* `randCross`, `randCross2` and `selectCross` are faster when a few males are used in very many balanced crosses.
+
 ## Bug fixes
 
+* `selectWithinFam` with `returnPop=FALSE` always returns a plain vector of indices. It returned a matrix when every family gave the same number of individuals, if more than one, and otherwise a vector named by family.
 * The deprecated `solveRRBLUP_EM`, `solveRRBLUP_EM2` and `solveRRBLUP_EM3` stop with an error when given missing values, instead of returning `NaN`.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits no longer refuse a valid earlier fit as `varComp` when the traits are recorded on very different scales, or when the fit's error correlations are close to one, and solver `"cg"` with `estVarComp=FALSE` no longer loses accuracy for traits on extremely different scales.
 * `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.

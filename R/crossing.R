@@ -201,15 +201,7 @@ randCross = function(pop, nCrosses, nProgeny=1,
       female = female[sample.int(nFemale, nFemale)]
       female = rep(female, length.out=nCrosses)
       tmp = male[sample.int(nMale, nMale)]
-      n = nCrosses%/%nMale + 1
-      male = NULL
-      for(i in seq_len(n)){
-        take = nMale - (i:(nMale+i-1))%%nMale
-        male = c(male, tmp[take])
-      }
-      # seq_len, because 1:0 would keep one male and cbind would then drop
-      # the empty female column
-      male = male[seq_len(nCrosses)]
+      male = .balanceMales(tmp, nCrosses)
       crossPlan = cbind(female,male)
     }else{
       crossPlan = sampAllComb(nFemale,
@@ -639,15 +631,7 @@ randCross2 = function(females, males, nCrosses, nProgeny=1,
     female = female[sample.int(nFemale, nFemale)]
     female = rep(female, length.out=nCrosses)
     tmp = male[sample.int(nMale, nMale)]
-    n = nCrosses%/%nMale + 1
-    male = NULL
-    for(i in seq_len(n)){
-      take = nMale - (i:(nMale+i-1))%%nMale
-      male = c(male, tmp[take])
-    }
-    # seq_len, because 1:0 would keep one male and cbind would then drop
-    # the empty female column
-    male = male[seq_len(nCrosses)]
+    male = .balanceMales(tmp, nCrosses)
     crossPlan = cbind(female,male)
   }else{
     crossPlan = sampAllComb(nFemale,
@@ -1717,6 +1701,17 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
   }
   
   return(output)
+}
+
+# Males of a balanced crossing plan, with each used as equally as possible.
+# The males are taken in reverse order, over and over, starting one place
+# further along on each pass, so that when there are as many females as
+# males, or a multiple, a female meets a different male each time.
+.balanceMales = function(male, nCrosses){
+  nMale = length(male)
+  cross = seq_len(nCrosses) - 1L
+  pass = cross%/%nMale + 1L
+  male[nMale - (pass + cross%%nMale)%%nMale]
 }
 
 # Meiosis -----------------------------------------------------------------------

@@ -1251,26 +1251,26 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
     if(ncol(response)!=1) stop("response must have a single column")
   }
   eligible = dropMissing(response, eligible, onMissing)
-  nShort = 0L
-  selInFam = function(selFam){
-    index = which(families%in%selFam)
-    y = response[index]
-    index = index[order(y,decreasing=selectTop)]
-    index = index[index%in%eligible]
-    if(length(index)<nInd){
-      nShort <<- nShort + 1L
-      return(index)
-    }else{
-      return(index[0:nInd])
-    }
-  }
-  take = unlist(sapply(unique(families),selInFam))
+  # All families are ranked together, because searching the population
+  # for the members of one family at a time takes time proportional to the
+  # number of families times the number of individuals. Both sorts keep
+  # ties in their existing order, so the second groups the candidates by
+  # family, in the order the families first appear, and leaves them ranked
+  # within each.
+  uniqueFam = unique(families)
+  famIndex = match(families,uniqueFam)
+  take = eligible[order(response[eligible],decreasing=selectTop)]
+  take = take[order(famIndex[take])]
+  # Families without candidates are counted too, as falling short
+  famSize = tabulate(famIndex[take],nbins=length(uniqueFam))
+  take = take[sequence(famSize)<=nInd]
+  nShort = sum(famSize<nInd)
   if(nShort>0L){
-    reportShortfall(paste0(nShort, " of ", length(unique(families)),
+    reportShortfall(paste0(nShort, " of ", length(uniqueFam),
                            " families have fewer suitable candidates than ",
                            "nInd; all of their candidates are returned"),
                     onShortfall,
-                    paste0(nShort, " of ", length(unique(families)),
+                    paste0(nShort, " of ", length(uniqueFam),
                            " families have fewer suitable candidates than ",
                            "nInd = ", nInd))
   }
@@ -1400,20 +1400,33 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
   }else{
     male = seq_len(pop@nInd)
   }
-  crossPlan = lapply(seq_len(nInd),function(x){
-    male = male[!male==female[x]]
-    if(length(male)==1){
-      #Account for "convenience" feature of sample when length = 1
-      cbind(rep(female[x],nSeeds),
-            c(rep(female[x],nSelf[x]),
-              rep(male,nSeeds-nSelf[x])))
+  # Each female's selfed seeds come first, and the rest are outcrossed to
+  # males other than herself. The males of all females are drawn in one
+  # call, because removing each female from the males in turn takes time
+  # proportional to the number of females times the number of males. A
+  # draw is a position among the other males, so it moves up by one when
+  # it is at or past the female's own position. This makes the same random
+  # draws as sampling for one female at a time.
+  plant = rep(seq_len(nInd),each=nSeeds)
+  mother = female[plant]
+  father = mother
+  outcross = which(rep(seq_len(nSeeds),times=nInd)>nSelf[plant])
+  if(length(outcross)>0L){
+    nOther = length(male)-1L
+    if(nOther==1L){
+      # No choice to make, so no random numbers are drawn
+      pollen = rep(1L,length(outcross))
     }else{
-      cbind(rep(female[x],nSeeds),
-            c(rep(female[x],nSelf[x]),
-              sample(male,nSeeds-nSelf[x],replace=TRUE)))
+      pollen = sample.int(nOther,length(outcross),replace=TRUE)
     }
-  })
-  crossPlan = mergeMultIntMat(crossPlan,rep(nSeeds,nInd),2L)
+    if(pollenControl){
+      ownPosition = plant[outcross]
+    }else{
+      ownPosition = mother[outcross]
+    }
+    father[outcross] = male[pollen+(pollen>=ownPosition)]
+  }
+  crossPlan = cbind(mother,father,deparse.level=0)
   return(makeCross(pop=pop,crossPlan=crossPlan,simParam=simParam,
                    nThreads=nThreads))
 }

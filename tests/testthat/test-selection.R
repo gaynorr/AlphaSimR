@@ -2019,3 +2019,60 @@ test_that("UNKNOWN parents of 0 or NA each form their own family", {
   expect_equal(nInd(selectWithinFam(ped, 1, famType="F", simParam=d$SP)),
                4L)
 })
+
+test_that("WITHINFAM ranks each family as selecting from it alone would", {
+  set.seed(1)
+  founders = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founders)
+  SP$nThreads = 1L
+  SP$addTraitA(10)
+  SP$setSexes("yes_sys")
+  SP$setVarE(h2=0.5)
+  pop = newPop(founders, simParam=SP)
+  pop = randCross(pop, nCrosses=12, nProgeny=8, simParam=SP)
+  # Families are interleaved and of unequal size, and rounding the
+  # phenotypes makes ties, which go to the individual that comes first
+  pop = pop[sample(nInd(pop), 70)]
+  pop@pheno = round(pop@pheno)
+  expect_true(anyDuplicated(pop@pheno[,1])>0)
+
+  oneAtATime = function(nInd, sex, famType, selectTop, candidates){
+    eligible = intersect(which(sex=="B" | pop@sex==sex), candidates)
+    families = AlphaSimR:::getFam(pop, famType)
+    take = lapply(unique(families), function(f){
+      index = which(families==f)
+      index = index[order(pop@pheno[index,1], decreasing=selectTop)]
+      head(index[index%in%eligible], nInd)
+    })
+    unlist(take)
+  }
+
+  for(sex in c("B", "F")){
+    for(famType in c("B", "F", "M")){
+      for(selectTop in c(TRUE, FALSE)){
+        for(candidates in list(1:70, 70:31)){
+          for(n in c(0, 1, 3, 100)){
+            expect_identical(
+              selectWithinFam(pop, n, sex=sex, famType=famType,
+                              selectTop=selectTop, returnPop=FALSE,
+                              candidates=candidates, onShortfall="none",
+                              simParam=SP),
+              oneAtATime(n, sex, famType, selectTop, candidates))
+          }
+        }
+      }
+    }
+  }
+})
+
+test_that("WITHINFAM families without candidates fall short", {
+  d = shortfallSP()
+  expect_warning(out <- selectWithinFam(d$fam, 1, candidates=1,
+                                        simParam=d$SP),
+                 "2 of 3 families have fewer suitable candidates than nInd")
+  expect_identical(out@id, d$fam@id[1])
+  expect_warning(out <- selectWithinFam(d$fam, 1, candidates=integer(0),
+                                        simParam=d$SP),
+                 "3 of 3 families have fewer suitable candidates than nInd")
+  expect_equal(nInd(out), 0L)
+})
