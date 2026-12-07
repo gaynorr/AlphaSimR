@@ -483,6 +483,46 @@ test_that("CROSS crossing does not copy alleles into new haplotypes", {
   expect_identical(p2@geno$key, 37:66)
 })
 
+test_that("CROSS many generations give the same genomes on any threads", {
+  skip_if(getNumThreads() < 2)
+  # Enough generations for chromosomes of many segments, and full sibs, whose
+  # parents' genomes are read once for the family
+  expectSameModes(function(SP, founderPop){
+    pop = newPop(founderPop, simParam=SP)
+    for(i in 1:15){
+      pop = randCross(pop, nCrosses=30, nProgeny=3, simParam=SP)
+    }
+    list(pop, makeDH(pop, nDH=2, simParam=SP))
+  }, nInd=20, segSites=400, founderThreads=2L)
+})
+
+test_that("CROSS histories that do not match the parents are refused", {
+  # Packed records of one chromosome: -nChr, the ploidy, the number of rows
+  # for each copy, then each copy's sources and sites
+  diploid = c(-1L, 2L, 1L, 1L, 1L, 1L, 2L, 1L)
+  compose = function(rec, par=diploid, nThreads=2L){
+    # The bad record is in the last of several work blocks
+    AlphaSimR:::composeGenomes(c(rep(list(diploid), 99), list(rec)),
+                               rep(list(par), 100), rep(list(par), 100),
+                               nThreads)
+  }
+  # Each progeny takes its mother's first copy and its father's second
+  expect_identical(compose(diploid), rep(list(diploid), 100))
+  for(nThreads in 1:2){
+    expect_error(compose(c(-1L, 2L, 1L, 1L, 1L, 1L, 3L, 1L), nThreads=nThreads),
+                 "missing parental chromosome")
+    expect_error(compose(c(-2L, 1L, 1L, 1L, 1L, 1L, 1L, 1L), nThreads=nThreads),
+                 "different number of chromosomes")
+    expect_error(compose(diploid[-8], nThreads=nThreads),
+                 "Invalid packed recombination record")
+  }
+  expect_error(compose("a"), "Invalid packed recombination record")
+  expect_error(AlphaSimR:::composeGenomes(list(diploid), list(), list(), 1L),
+               "same length")
+  expect_identical(AlphaSimR:::composeGenomes(list(), list(), list(), 1L),
+                   list())
+})
+
 test_that("CROSS parents from another SimParam are refused", {
   s = storeSP()
   other = storeSP()
@@ -738,6 +778,47 @@ test_that("EDIT an edit that changes nothing keeps the keys", {
                  simParam=s$SP)
   expect_identical(e@geno, pop@geno)
   expect_identical(mutate(pop, mutRate=0, simParam=s$SP)@geno, pop@geno)
+})
+
+test_that("EDIT every copy an edit changed, and no other, is stored anew", {
+  s = storeSP(nInd=12, nChr=3)
+  pop = randCross(newPop(s$map, simParam=s$SP), nCrosses=12, simParam=s$SP)
+  # The number of haplotypes in the store
+  nHap = function() length(storePrivate(s$SP)$.hapChunk)
+  # The number of chromosome copies that differ between two populations
+  nDiff = function(x, y){
+    sum(mapply(function(a, b) sum(apply(a!=b, c(2, 3), any)),
+               decoded(x, s$SP), decoded(y, s$SP)))
+  }
+  # A rate low enough that some individuals have no mutation, so that those
+  # decoded are not numbered as they are in the population
+  n = nHap()
+  out = mutate(pop, mutRate=0.005, returnPos=TRUE, simParam=s$SP)
+  pos = out[[2]]
+  expect_true(length(unique(pos$individual))<pop@nInd)
+  expect_false(all(seq_len(max(pos$individual)) %in% pos$individual))
+  nCopy = nrow(unique(pos[, c("individual", "chromosome", "haplotype")]))
+  expect_identical(nHap()-n, nCopy)
+  expect_identical(nDiff(out[[1]], pop), nCopy)
+  # Individuals given out of order
+  n = nHap()
+  e = editGenome(pop, ind=c(9, 2, 5), chr=c(3, 1), segSites=c(4, 18),
+                 allele=c(1, 0), simParam=s$SP)
+  expect_true(nHap()>n)
+  expect_identical(nDiff(e, pop), nHap()-n)
+  expect_true(all(pullSegSiteGeno(e[c(2, 5, 9)], chr=3,
+                                  simParam=s$SP)[, 4]==2))
+  expect_true(all(pullSegSiteGeno(e[c(2, 5, 9)], chr=1,
+                                  simParam=s$SP)[, 18]==0))
+  # Markers on some of the chromosomes only
+  n = nHap()
+  H = cbind(pullSegSiteHaplo(pop, chr=1, simParam=s$SP)[, 5, drop=FALSE],
+            pullSegSiteHaplo(pop, chr=3, simParam=s$SP)[, 20, drop=FALSE])
+  H[c(3, 8), 1] = 1L-H[c(3, 8), 1]
+  H[24, 2] = 1L-H[24, 2]
+  e = setMarkerHaplo(pop, H, simParam=s$SP)
+  expect_identical(nHap()-n, 3L)
+  expect_identical(nDiff(e, pop), 3L)
 })
 
 test_that("EDIT edited genomes survive pruning", {

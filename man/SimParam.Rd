@@ -270,7 +270,8 @@ relative to all active QTL}
     chromosomes are made of, and a population holds only a key to each
     of its individuals. Such a population can only be used with the
     SimParam that created it; see
-    \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}}.}
+    \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}} and the
+    \href{https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html}{Genotype Storage article}.}
 }
 }
 

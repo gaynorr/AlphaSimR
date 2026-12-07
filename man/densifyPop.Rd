@@ -36,6 +36,9 @@ The result cannot be crossed or merged with the populations of a
 simulation that stores genotypes by founder haplotype, which hold keys.
 A population that already holds its own genotypes is returned
 unchanged.
+
+See the \href{https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html}{Genotype Storage article}
+for how the two kinds of storage differ.
 }
 \examples{
 #Create founder haplotypes

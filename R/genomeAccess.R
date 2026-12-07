@@ -160,9 +160,16 @@
 # geno, or 0 for an individual not decoded. ind names the individuals that
 # may be edited; every individual of a population holding its own
 # genotypes may be.
+#
+# The list also holds touched, a logical matrix with a column for each
+# chromosome and a row for each chromosome copy, ordered by individual of
+# geno and then by copy. Whoever edits geno must set it to TRUE for every
+# copy written to. An edit to a copy not marked is silently lost when the
+# population is stored by founder haplotype.
 .editableGeno = function(pop, ind, simParam, nThreads){
   if(!.isGenomeKeys(pop@geno)){
-    return(list(geno=pop@geno, pos=seq_len(pop@nInd)))
+    return(list(geno=pop@geno, pos=seq_len(pop@nInd),
+                touched=matrix(FALSE, pop@nInd*pop@ploidy, pop@nChr)))
   }
   ind = sort(unique(as.integer(ind)))
   geno = simParam$decodeGeno(.genomeKeys(pop@geno$key[ind],
@@ -170,11 +177,12 @@
                              pop@ploidy, nThreads)
   pos = integer(pop@nInd)
   pos[ind] = seq_along(ind)
-  return(list(geno=geno, pos=pos, ind=ind, before=geno))
+  return(list(geno=geno, pos=pos, ind=ind, before=geno,
+              touched=matrix(FALSE, length(ind)*pop@ploidy, pop@nChr)))
 }
 
 # Returns pop holding the genotypes of edit, as returned by .editableGeno
-# with its geno element edited
+# with its geno element edited and the copies edited marked in touched
 .storeEditedGeno = function(pop, edit, simParam){
   if(!.isGenomeKeys(pop@geno)){
     pop@geno = edit$geno
@@ -182,7 +190,7 @@
   }
   ind = edit$ind
   keys = simParam$addEditedGenomes(pop@geno$key[ind], pop@geno$tag[ind],
-                                   edit$before, edit$geno)
+                                   edit$before, edit$geno, edit$touched)
   key = pop@geno$key
   tag = pop@geno$tag
   key[ind] = keys$key
@@ -211,6 +219,9 @@
 #' simulation that stores genotypes by founder haplotype, which hold keys.
 #' A population that already holds its own genotypes is returned
 #' unchanged.
+#'
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html}{Genotype Storage article}
+#' for how the two kinds of storage differ.
 #'
 #' @param pop an object of \code{\link{Pop-class}} or
 #' \code{\link{MultiPop-class}}

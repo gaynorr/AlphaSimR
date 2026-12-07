@@ -1763,7 +1763,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
                     simParam$quadProb,
                     nThreads)
     geno = .composeProgeny(tmp$recHist, females, mother, males, father,
-                           simParam)
+                           simParam, nThreads)
   }else{
     tmp = cross(females@geno,
                 mother,
@@ -1802,7 +1802,8 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
     tmp = createDH2Hist(pop@ploidy, nDH, genMap, genLen,
                         simParam$v, simParam$p, nThreads)
     parent = rep(seq_len(pop@nInd), times=nDH)
-    geno = .composeProgeny(tmp$recHist, pop, parent, pop, parent, simParam)
+    geno = .composeProgeny(tmp$recHist, pop, parent, pop, parent, simParam,
+                           nThreads)
   }else{
     tmp = createDH2(pop@geno, nDH, genMap, genLen,
                     simParam$v, simParam$p, simParam$isTrackRec, nThreads)
@@ -1822,7 +1823,8 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
                                   simParam$v, simParam$p, pop@ploidy,
                                   centromere, simParam$quadProb, nThreads)
     parent = rep(seq_len(pop@nInd), times=nProgeny)
-    geno = .composeProgeny(tmp$recHist, pop, parent, pop, parent, simParam)
+    geno = .composeProgeny(tmp$recHist, pop, parent, pop, parent, simParam,
+                           nThreads)
   }else{
     tmp = createReducedGenome(pop@geno, nProgeny, genMap, genLen,
                               simParam$v, simParam$p, simParam$isTrackRec,
@@ -1839,7 +1841,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
 # histories, whose sources are the chromosome copies of females[mother] and
 # males[father], and returns their keys
 .composeProgeny = function(recHist, females, mother, males, father,
-                           simParam){
+                           simParam, nThreads){
   if(!.isGenomeKeys(females@geno) || !.isGenomeKeys(males@geno)){
     stop("parents hold their own genotypes, but the SimParam stores ",
          "genotypes by founder haplotype")
@@ -1848,6 +1850,6 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
                                females@geno$tag[mother])
   fatherRec = simParam$genomes(males@geno$key[father],
                                males@geno$tag[father])
-  records = composeGenomes(recHist, motherRec, fatherRec)
+  records = composeGenomes(recHist, motherRec, fatherRec, nThreads)
   return(simParam$addGenomes(records))
 }

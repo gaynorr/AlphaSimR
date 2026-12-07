@@ -197,7 +197,8 @@ doubleGenome = function(pop, keepParents=TRUE,
   if(isFounderMode){
     hist = packHist(hist)
     parent = seq_len(pop@nInd)
-    geno = .composeProgeny(hist, pop, parent, pop, parent, simParam)
+    geno = .composeProgeny(hist, pop, parent, pop, parent, simParam,
+                           nThreads)
   }else{
     geno = pop@geno
     for(i in seq_len(pop@nChr)){
@@ -353,7 +354,7 @@ mergeGenome = function(females,males,crossPlan,simParam=NULL,nThreads=NULL){
   if(isFounderMode){
     hist = packHist(hist)
     geno = .composeProgeny(hist, females, crossPlan[,1], males, crossPlan[,2],
-                           simParam)
+                           simParam, nThreads)
   }
   if(!simParam$isTrackRec){
     hist = NULL

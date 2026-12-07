@@ -28,7 +28,8 @@
 #'     chromosomes are made of, and a population holds only a key to each
 #'     of its individuals. Such a population can only be used with the
 #'     SimParam that created it; see
-#'     \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}}.}
+#'     \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}} and the
+#'     \href{https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html}{Genotype Storage article}.}
 #' }
 #'
 #' @details
@@ -2102,15 +2103,18 @@ SimParam = R6Class(
 
     # For internal use only. Stores the results of editing genotypes in
     # place, as editGenome, mutate and setMarkerHaplo do, and returns keys
-    # for the edited genomes; called by .editGenomeKeys. before and after
+    # for the edited genomes; called by .storeEditedGeno. before and after
     # hold the genotypes of the genomes named by key and tag, fully
-    # decoded, before and after the edit. Each chromosome copy that the
+    # decoded, before and after the edit. touched says which chromosome
+    # copies the edit may have changed, see .editableGeno, and only those
+    # are compared, because comparing every copy of every genome takes far
+    # longer than a typical edit does. Each chromosome copy that the
     # edit changed becomes a founder haplotype of its own, recording the
     # genome it was made from, and each genome with such a copy becomes a
     # new genome with a new key. The old genome is left as it was, so a
     # population still holding its key reads what it read before. Genomes
     # the edit did not change keep their keys.
-    addEditedGenomes = function(key, tag, before, after){
+    addEditedGenomes = function(key, tag, before, after, touched){
       stopifnot(.isFounderStorage(self))
       records = self$genomes(key, tag)
       nChr = length(after)
@@ -2118,17 +2122,23 @@ SimParam = R6Class(
       nInd = dim(after[[1L]])[3L]
       editInd = editBlock = editHap = integer()
       for(chr in seq_len(nChr)){
-        changed = apply(before[[chr]]!=after[[chr]], c(2L,3L), any)
-        if(!any(changed)){
+        # The changed copies, ordered by individual and then by copy. A
+        # touched copy need not have changed, since an edit can set an
+        # allele to what it already was.
+        idx = which(touched[,chr])
+        if(length(idx)==0L){
           next
         }
-        # The changed copies, ordered by individual and then by copy
-        idx = which(changed)
+        y = before[[chr]]
+        x = after[[chr]]
+        dim(x) = dim(y) = c(dim(x)[1L], ploidy*nInd)
+        idx = idx[colSums(y[, idx, drop=FALSE]!=x[, idx, drop=FALSE])>0]
+        nNew = length(idx)
+        if(nNew==0L){
+          next
+        }
         copy = (idx-1L)%%ploidy + 1L
         ind = (idx-1L)%/%ploidy + 1L
-        nNew = length(idx)
-        x = after[[chr]]
-        dim(x) = c(dim(x)[1L], ploidy*nInd)
         # A chunk of its own, holding alleles only on this chromosome. Its
         # arrays for the other chromosomes have no columns, since none of
         # its haplotypes is used on them.
