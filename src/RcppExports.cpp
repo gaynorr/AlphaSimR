@@ -646,15 +646,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // composeGenomes
-Rcpp::List composeGenomes(const Rcpp::List& recHist, const Rcpp::List& mother, const Rcpp::List& father);
-RcppExport SEXP _AlphaSimR_composeGenomes(SEXP recHistSEXP, SEXP motherSEXP, SEXP fatherSEXP) {
+Rcpp::List composeGenomes(const Rcpp::List& recHist, const Rcpp::List& mother, const Rcpp::List& father, int nThreads);
+RcppExport SEXP _AlphaSimR_composeGenomes(SEXP recHistSEXP, SEXP motherSEXP, SEXP fatherSEXP, SEXP nThreadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const Rcpp::List& >::type recHist(recHistSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type mother(motherSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type father(fatherSEXP);
-    rcpp_result_gen = Rcpp::wrap(composeGenomes(recHist, mother, father));
+    Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(composeGenomes(recHist, mother, father, nThreads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1316,7 +1317,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_packHist", (DL_FUNC) &_AlphaSimR_packHist, 1},
     {"_AlphaSimR_unpackHist", (DL_FUNC) &_AlphaSimR_unpackHist, 1},
     {"_AlphaSimR_computeIbd", (DL_FUNC) &_AlphaSimR_computeIbd, 7},
-    {"_AlphaSimR_composeGenomes", (DL_FUNC) &_AlphaSimR_composeGenomes, 3},
+    {"_AlphaSimR_composeGenomes", (DL_FUNC) &_AlphaSimR_composeGenomes, 4},
     {"_AlphaSimR_replaceGenomeCopies", (DL_FUNC) &_AlphaSimR_replaceGenomeCopies, 4},
     {"_AlphaSimR_createIbdMat", (DL_FUNC) &_AlphaSimR_createIbdMat, 5},
     {"_AlphaSimR_cross", (DL_FUNC) &_AlphaSimR_cross, 17},

@@ -1,6 +1,9 @@
 #include "alphasimr.h"
 #include "ibd.h"
 #include <algorithm>
+#include <exception>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace {
@@ -21,24 +24,39 @@ public:
   int ploidy;
   std::vector<Block> blocks;
 
-  PackedView() : nChr(0), ploidy(0) {}
+  PackedView() : nChr(0), ploidy(0), record(nullptr) {}
 
-  PackedView(const int* data, R_xlen_t len){
+  PackedView(const int* data, R_xlen_t len) : PackedView() {
+    view(data, len);
+  }
+
+  // Points an existing view at another record, reusing its memory. Siblings
+  // usually follow one another, so a view of the same record is left as it
+  // is, which is only safe while the record stays in memory.
+  //
+  // Errors here and in the functions below are standard exceptions rather
+  // than Rcpp::stop, because these run inside a parallel region, where
+  // nothing may call R. Rcpp turns them into R errors all the same.
+  void view(const int* data, R_xlen_t len){
+    if((data==record) && (data!=nullptr)){
+      return;
+    }
+    record = nullptr;
     if((len<2) || (data[0]>=0) || (data[1]<1)){
-      Rcpp::stop("Invalid packed recombination record");
+      throw std::runtime_error("Invalid packed recombination record");
     }
     nChr = -data[0];
     ploidy = data[1];
     R_xlen_t nBlock = R_xlen_t(nChr)*ploidy;
     if(len<(2+nBlock)){
-      Rcpp::stop("Invalid packed recombination record");
+      throw std::runtime_error("Invalid packed recombination record");
     }
     blocks.resize(nBlock);
     R_xlen_t pos = 2+nBlock;
     for(R_xlen_t i=0; i<nBlock; ++i){
       int n = data[2+i];
       if((n<1) || ((pos+2*R_xlen_t(n))>len)){
-        Rcpp::stop("Invalid packed recombination record");
+        throw std::runtime_error("Invalid packed recombination record");
       }
       blocks[i].src = data+pos;
       blocks[i].site = data+pos+n;
@@ -46,13 +64,17 @@ public:
       pos += 2*R_xlen_t(n);
     }
     if(pos!=len){
-      Rcpp::stop("Invalid packed recombination record");
+      throw std::runtime_error("Invalid packed recombination record");
     }
+    record = data;
   }
 
   const Block& get(int chr, int copy) const{
     return blocks[std::size_t(chr)*ploidy+copy];
   }
+
+private:
+  const int* record; // The record in view, or nullptr if there is none
 };
 
 // Views a packed record held by R. Founders' records are not packed and are
@@ -117,9 +139,9 @@ int intervalSearchInt(const int* x, int n, int value){
 
 // Appends rows from to to (inclusive) of a parental block
 void appendRows(Segs& X, const Block& par, int from, int to){
-  for(int r=from; r<=to; ++r){
-    X.src.push_back(par.src[r]);
-    X.site.push_back(par.site[r]);
+  if(from<=to){
+    X.src.insert(X.src.end(), par.src+from, par.src+to+1);
+    X.site.insert(X.site.end(), par.site+from, par.site+to+1);
   }
 }
 
@@ -137,7 +159,7 @@ void nextSection(Segs& X, const Block& par, int recStart, int matEnd){
   // Determine row at or just before recombination
   int matStart = intervalSearchInt(par.site, par.n, recStart);
   if((matStart<0) || X.src.empty()){
-    Rcpp::stop("Invalid recombination history");
+    throw std::runtime_error("Invalid recombination history");
   }
 
   // Check if previous IBD section matches section after recombination
@@ -209,16 +231,19 @@ std::vector<int> founderIbd(const Rcpp::IntegerVector& founder, int nChr){
   return packSegs(segs, nChr, ploidy);
 }
 
-// IBD of a non-founder from its recombination history and its parents' IBD
-std::vector<int> nonFounderIbd(const PackedView& rec,
-                               const PackedView& mother,
-                               const PackedView& father){
+// IBD of a non-founder from its recombination history and its parents' IBD.
+// The packed record is added to the end of out. X is working memory. Both
+// are the caller's so that their memory is reused between individuals.
+void nonFounderIbd(const PackedView& rec,
+                   const PackedView& mother,
+                   const PackedView& father,
+                   Segs& X, std::vector<int>& out){
   int nChr = rec.nChr;
   int ploidy = rec.ploidy;
   int motherPloidy = mother.ploidy;
   int fatherPloidy = father.ploidy;
   if((mother.nChr!=nChr) || (father.nChr!=nChr)){
-    Rcpp::stop("Parents have a different number of chromosomes");
+    throw std::runtime_error("Parents have a different number of chromosomes");
   }
 
   // Test ploidy levels of parents
@@ -234,20 +259,25 @@ std::vector<int> nonFounderIbd(const PackedView& rec,
     motherPloidy *= 2;
   }else{
     // No idea what happened
-    Rcpp::stop("Unexpected parental ploidy levels");
+    throw std::runtime_error("Unexpected parental ploidy levels");
   }
 
-  std::vector<Segs> segs(std::size_t(nChr)*ploidy);
+  // The row counts are filled in as each chromosome copy is finished
+  std::size_t count = out.size()+2;
+  out.push_back(-nChr);
+  out.push_back(ploidy);
+  out.resize(out.size()+std::size_t(nChr)*ploidy);
   for(int i=0; i<nChr; ++i){
     for(int j=0; j<ploidy; ++j){
       const PackedView& par = (j<motherPloidy/2) ? mother : father;
       const Block& h = rec.get(i, j);
       for(int k=0; k<h.n; ++k){
         if((h.src[k]<1) || (h.src[k]>par.ploidy)){
-          Rcpp::stop("Recombination history names a missing parental chromosome");
+          throw std::runtime_error("Recombination history names a missing parental chromosome");
         }
       }
-      Segs& X = segs[std::size_t(i)*ploidy+j];
+      X.src.clear();
+      X.site.clear();
       int nCO = h.n-1;
       if(nCO==0){
         // Direct copy of chromosome IBD
@@ -265,9 +295,12 @@ std::vector<int> nonFounderIbd(const PackedView& rec,
         // Transfer last section
         lastSection(X, par.get(i, h.src[nCO]-1), h.site[nCO]);
       }
+      out[count] = int(X.src.size());
+      ++count;
+      out.insert(out.end(), X.src.begin(), X.src.end());
+      out.insert(out.end(), X.site.begin(), X.site.end());
     }
   }
-  return packSegs(segs, nChr, ploidy);
 }
 
 } // namespace
@@ -420,6 +453,8 @@ Rcpp::List computeIbd(const Rcpp::IntegerVector& uid,
     return viewR(hap[iid-1]);
   };
 
+  Segs segs;
+  std::vector<int> packed;
   for(R_xlen_t i=0; i<n; ++i){
     if(isFounder[i]){
       result[i] = founderIbd(Rcpp::as<Rcpp::IntegerVector>(recHist[i]), nChr);
@@ -427,7 +462,10 @@ Rcpp::List computeIbd(const Rcpp::IntegerVector& uid,
       PackedView rec = viewR(recHist[i]);
       PackedView m = parentView(mother[i], i);
       PackedView f = parentView(father[i], i);
-      result[i] = nonFounderIbd(rec, m, f);
+      packed.clear();
+      nonFounderIbd(rec, m, f, segs, packed);
+      // Copied, so that a result takes only the memory it needs
+      result[i].assign(packed.begin(), packed.end());
     }
   }
 
@@ -446,23 +484,99 @@ Rcpp::List computeIbd(const Rcpp::IntegerVector& uid,
 // father hold one parent's record for each individual, and give the same
 // record twice where the individual has one parent, as a doubled haploid or
 // a reduced genome does.
+//
+// The individuals are split into a fixed number of work blocks, and each
+// block's records are collected in one vector, because R vectors cannot be
+// made inside the parallel region. Nothing here is random, so the result
+// cannot depend on the thread count.
 // [[Rcpp::export]]
 Rcpp::List composeGenomes(const Rcpp::List& recHist,
                           const Rcpp::List& mother,
-                          const Rcpp::List& father){
+                          const Rcpp::List& father,
+                          int nThreads){
   R_xlen_t n = recHist.size();
   if((mother.size()!=n) || (father.size()!=n)){
     Rcpp::stop("recHist, mother and father must have the same length");
   }
-  Rcpp::List out(n);
-  for(R_xlen_t i=0; i<n; ++i){
-    PackedView rec = viewR(recHist[i]);
-    PackedView m = viewR(mother[i]);
-    PackedView f = viewR(father[i]);
-    std::vector<int> r = nonFounderIbd(rec, m, f);
-    out[i] = Rcpp::IntegerVector(r.begin(), r.end());
+
+  // Where each individual's history and parents are held, looked up here
+  // because R objects cannot be read inside the parallel region
+  struct Record{
+    const int* data;
+    R_xlen_t len;
+  };
+  auto find = [](const Rcpp::List& x){
+    std::vector<Record> out(x.size());
+    for(R_xlen_t i=0; i<x.size(); ++i){
+      SEXP e = x[i];
+      if(TYPEOF(e)!=INTSXP){
+        Rcpp::stop("Invalid packed recombination record");
+      }
+      out[i].data = INTEGER(e);
+      out[i].len = Rf_xlength(e);
+    }
+    return out;
+  };
+  const std::vector<Record> recs = find(recHist);
+  const std::vector<Record> mothers = find(mother);
+  const std::vector<Record> fathers = find(father);
+
+  arma::uword nBlocks = countBlocks(n);
+  if(nBlocks < static_cast<arma::uword>(std::max(nThreads, 1))){
+    nThreads = static_cast<int>(nBlocks);
   }
-  return out;
+  if(nThreads < 1){
+    nThreads = 1;
+  }
+  // Each block's records, where each individual's record ends in its block,
+  // and the error that stopped each block, if any
+  std::vector<std::vector<int> > packed(nBlocks);
+  std::vector<std::size_t> recEnd(n);
+  std::vector<std::string> error(nBlocks);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword block=0; block<nBlocks; ++block){
+    // An exception must not leave the parallel region
+    try{
+      arma::uword start = blockStart(n, nBlocks, block);
+      arma::uword end = blockStart(n, nBlocks, block+1);
+      PackedView rec, m, f;
+      Segs segs;
+      std::vector<int> out;
+      for(arma::uword i=start; i<end; ++i){
+        rec.view(recs[i].data, recs[i].len);
+        m.view(mothers[i].data, mothers[i].len);
+        f.view(fathers[i].data, fathers[i].len);
+        nonFounderIbd(rec, m, f, segs, out);
+        recEnd[i] = out.size();
+      }
+      packed[block].swap(out);
+    }catch(std::exception& e){
+      error[block] = e.what();
+    }
+  }
+  for(const std::string& e : error){
+    if(!e.empty()){
+      Rcpp::stop(e);
+    }
+  }
+
+  Rcpp::List result(n);
+  for(arma::uword block=0; block<nBlocks; ++block){
+    arma::uword start = blockStart(n, nBlocks, block);
+    arma::uword end = blockStart(n, nBlocks, block+1);
+    const int* from = packed[block].data();
+    std::size_t pos = 0;
+    for(arma::uword i=start; i<end; ++i){
+      result[i] = Rcpp::IntegerVector(from+pos, from+recEnd[i]);
+      pos = recEnd[i];
+    }
+    // Freed as soon as it is copied, so that the two copies of the records
+    // are never all held at once
+    std::vector<int>().swap(packed[block]);
+  }
+  return result;
 }
 
 // Returns genome records with some chromosome copies replaced, for edits
