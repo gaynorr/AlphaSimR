@@ -338,7 +338,7 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
         if(!subset){
           for(int s=0; s<blk.n; ++s){
             int stop = (s+1<blk.n) ? blk.site[s+1] : endSite;
-            transferGeno(blk.hap[s], o, nBins[chr], blk.site[s], stop);
+            transferGeno(blk.hap[s], o, blk.site[s], stop);
           }
         }else{
           // Copy the wanted bytes, walking the segments alongside them since

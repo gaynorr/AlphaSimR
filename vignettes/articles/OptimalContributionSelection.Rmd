@@ -75,79 +75,111 @@ preselected and their own fixation is not a sensible reference.
 The example uses `runMacs` founders, so that markers and QTL are in
 linkage disequilibrium as they would be in a real population, and tracks
 the pedigree from the start, which the pedigree version of the method
-needs.
+needs. Any one population is a single draw of a random process, so ten
+are made, each with its own founders and trait, and the comparisons
+below are averaged over them.
 
 ```{r}
 set.seed(1997)
 
-founderPop = runMacs(nInd = 200, nChr = 10, segSites = 300)
+makeStart = function(){
+  founderPop = runMacs(nInd = 200, nChr = 10, segSites = 300)
 
-SP = SimParam$new(founderPop)
+  SP = SimParam$new(founderPop)
+  SP$setTrackPed(TRUE)
+  SP$restrSegSites(minQtlPerChr = 50, minSnpPerChr = 200)
+  SP$addTraitA(nQtlPerChr = 50)
+  SP$addSnpChip(nSnpPerChr = 200)
+  SP$setVarE(h2 = 0.3)
+
+  basePop = newPop(founderPop, simParam = SP)
+  pop = randCross(basePop, nCrosses = 40, nProgeny = 5, simParam = SP)
+  list(pop = pop, SP = SP)
+}
+
+nReps = 10
+starts = lapply(1:nReps, function(i) makeStart())
 ```
 
 ```{r include=FALSE}
-SP$nThreads = 1L
+for(start in starts) start$SP$nThreads = 1L
 ```
 
-```{r}
-SP$setTrackPed(TRUE)
-SP$restrSegSites(minQtlPerChr = 50, minSnpPerChr = 200)
-SP$addTraitA(nQtlPerChr = 50)
-SP$addSnpChip(nSnpPerChr = 200)
-SP$setVarE(h2 = 0.3)
-
-basePop = newPop(founderPop, simParam = SP)
-pop = randCross(basePop, nCrosses = 40, nProgeny = 5, simParam = SP)
-```
-
-Selecting 40 parents from 40 families of five, first by truncation and
-then by `selectOC`:
+Each population has 40 families of five, from which 40 parents are
+selected. With the first population:
 
 ```{r}
+pop = starts[[1]]$pop
+SP = starts[[1]]$SP
 nParents = 40
-family = function(x) paste(x@mother, x@father)
 
-truncated = selectInd(pop, nInd = nParents, simParam = SP)
 restricted = selectOC(pop, nInd = nParents, simParam = SP)
 ```
 
 `selectOC` reports the value of the Lagrange multiplier $\kappa$ it
 settled on, the expected fixation achieved, the target, and the expected
-fixation of the whole population. Here $\kappa$ is zero: the 40 best
-phenotypes already come from enough families to meet the default target,
-and when that happens the result is ordinary truncation selection. A
-tighter target, half the default, makes the restriction bind:
+fixation of the whole population. When the best phenotypes already meet
+the target, $\kappa$ is zero and the result is ordinary truncation
+selection. Otherwise $\kappa$ is above zero, and the more it has to be
+raised to meet the target, the more merit is given up.
+
+The function below compares truncation, the default target and a target
+half as large in one population. It reports the genetic superiority of
+the selected parents over the population, the rise in expected fixation
+relative to what remains, which is what the target limits, and the
+number of families the parents come from:
 
 ```{r}
-tighter = selectOC(pop, nInd = nParents, inbrTarget = 0.005,
-                   simParam = SP)
-```
-
-Comparing the three sets:
-
-```{r}
-fixation = function(x){
-  p = colMeans(pullSnpGeno(x, simParam = SP)) / 2
+fixation = function(x, simParam){
+  p = colMeans(pullSnpGeno(x, simParam = simParam)) / 2
   mean((2 * p - 1)^2)
 }
 
-round(rbind(
-  truncation = c(meanG = unname(meanG(truncated)[1]), F = fixation(truncated),
-                 families = length(unique(family(truncated)))),
-  OCS = c(meanG = unname(meanG(restricted)[1]), F = fixation(restricted),
-          families = length(unique(family(restricted)))),
-  tighter = c(meanG = unname(meanG(tighter)[1]), F = fixation(tighter),
-              families = length(unique(family(tighter))))
-), 4)
+compareSets = function(start){
+  pop = start$pop
+  SP = start$SP
+  sets = suppressMessages(list(
+    truncation = selectInd(pop, nInd = nParents, simParam = SP),
+    OCS = selectOC(pop, nInd = nParents, simParam = SP),
+    tighter = selectOC(pop, nInd = nParents, inbrTarget = 0.005,
+                       simParam = SP)))
+  f = fixation(pop, SP)
+  sapply(sets, function(x){
+    c(superiority = unname(meanG(x) - meanG(pop)),
+      riseF = (fixation(x, SP) - f) / (1 - f),
+      families = length(unique(paste(x@mother, x@father))))
+  })
+}
+
+sets = sapply(starts, compareSets, simplify = "array")
+dim(sets) # measures, sets and replicates
 ```
 
-At the default target the two sets are the same. With the tighter
-target, `selectOC` gives up a little merit to draw its parents from more
-families and bring the expected fixation under the target. The fixation
-values are large, around 0.45, because they are measured relative to
-allele frequencies of 0.5, and few loci in a real or `runMacs`
-population are at 0.5. What the restriction controls is the change from
-one generation to the next.
+The averages over the replicates are:
+
+```{r}
+round(apply(sets, 1:2, mean), 4)
+```
+
+The sets within a replicate come from the same population, so they are
+compared by their difference from truncation in each replicate. The mean
+differences and their standard errors are:
+
+```{r}
+fromTruncation = function(x){
+  x = x[, -1, ] - x[, rep(1, dim(x)[2] - 1), ]
+  list(mean = round(apply(x, 1:2, mean), 4),
+       se = round(apply(x, 1:2, sd) / sqrt(dim(x)[3]), 4))
+}
+
+fromTruncation(sets)
+```
+
+Both targets clearly reduce the rise in fixation, which under truncation
+is above the default target of 0.01 on average. The tighter
+target also draws the parents from more families. The cost in
+superiority is small: with ten replicates, neither difference from
+truncation is more than two standard errors from zero.
 
 ## Using the selected individuals
 
@@ -173,8 +205,8 @@ approximately equal.
 ## Over many generations
 
 The real test is what happens over many generations. The simulation
-below runs three strategies for 20 generations from the same population,
-each selecting 40 parents on phenotype and crossing them in a circle:
+below runs three strategies for 20 generations from each of the ten
+populations, each selecting 40 parents on phenotype and crossing them in a circle:
 
 - **truncation**: the best 40 phenotypes;
 - **OCS, markers**: `selectOC` with the default target, measured at the
@@ -187,15 +219,16 @@ generation are recorded, along with the mean genetic value and the genic
 variance.
 
 ```{r}
-runStrategy = function(strategy, nGen = 20){
-  x = pop
+runStrategy = function(strategy, start, nGen = 20){
+  x = start$pop
+  SP = start$SP
   out = NULL
   for(gen in 0:nGen){
     out = rbind(out, data.frame(
       generation = gen,
       meanG = meanG(x)[1],
       genicVarA = genicVarA(x, simParam = SP)[1],
-      fixation = fixation(x),
+      fixation = fixation(x, SP),
       pedigreeF = mean(pedigreeInbreeding(x, simParam = SP))))
     if(gen == nGen) break
     parents = switch(strategy,
@@ -211,8 +244,15 @@ runStrategy = function(strategy, nGen = 20){
 }
 
 strategies = c("truncation", "markers", "pedigree")
-results = lapply(strategies, runStrategy)
-names(results) = strategies
+names(strategies) = strategies
+runs = lapply(starts, function(start){
+  lapply(strategies, runStrategy, start = start)
+})
+
+# Average the replicates of each strategy, for plotting
+results = lapply(strategies, function(s){
+  Reduce(`+`, lapply(runs, `[[`, s)) / nReps
+})
 ```
 
 ```{r fig.width=7, fig.height=6}
@@ -243,12 +283,18 @@ rate = function(f){
   mean((f[-1] - f[-n]) / (1 - f[-n]))
 }
 
-round(sapply(results, function(x){
-  c(meanG = x$meanG[nrow(x)],
-    genicVarA = x$genicVarA[nrow(x)],
-    rateFixation = rate(x$fixation),
-    ratePedigreeF = rate(x$pedigreeF))
-}), 4)
+final = sapply(runs, function(run){
+  sapply(run, function(x){
+    c(meanG = x$meanG[nrow(x)],
+      genicVarA = x$genicVarA[nrow(x)],
+      rateFixation = rate(x$fixation),
+      ratePedigreeF = rate(x$pedigreeF))
+  })
+}, simplify = "array")
+
+# Averages over the replicates, then differences from truncation
+round(apply(final, 1:2, mean), 4)
+fromTruncation(final)
 ```
 
 Each version of `selectOC` holds the rate it measures close to the
@@ -256,20 +302,18 @@ target of 0.01: the marker version for fixation at the SNP chip, and the
 pedigree version for pedigree inbreeding. Truncation exceeds the target
 on both measures. Neither restriction controls the other's measure
 exactly, as @sonesson2012Genomic also found. The pedigree version let
-fixation at the SNP chip rise faster than truncation did, because the
-pedigree cannot see which alleles individuals carry, and the marker
-version let pedigree inbreeding rise somewhat above the target.
+fixation at the SNP chip rise well above the target, though less than
+truncation did, because the pedigree cannot see which alleles
+individuals carry, and the marker version let pedigree inbreeding rise
+somewhat above the target.
 
-Both restricted strategies also made more gain than truncation over 20
-generations in this run. That is not guaranteed: restricting inbreeding
-costs gain in the short term, and the return comes from the variance it
-preserves. Over the 20 generations here the genic variance differed
-little between the strategies, so the ranking of gains is not a robust
-result of this single run.
-
-A single run is one realization of a random process, and these
-strategies differ by amounts comparable to the variation between runs. A
-real comparison repeats each strategy many times.
+Both restricted strategies also kept more genic variance than
+truncation. These differences are many standard errors from zero. The
+differences in gain are not: after 20 generations, neither restricted
+strategy differs from truncation by as much as two standard errors.
+Restricting inbreeding costs gain in the short term, and the return
+comes later, from the variance it preserves. Telling the strategies
+apart on gain would take more replicates, more generations or both.
 
 ## Markers or pedigree
 
@@ -300,8 +344,8 @@ A few consequences:
   frequencies of 0.5, which is not. The two targets are not
   interchangeable, although both express a rate.
 - Markers usually allow more gain at the same target, because they
-  separate sibs. The run above is not a counterexample to that, since
-  the two versions met targets on different measures.
+  separate sibs. The comparison above is not a test of that, since the
+  two versions met targets on different measures.
 - With markers, the target can sometimes be met with fewer selected
   individuals than $1/(k\Delta F)$, by choosing individuals whose
   alleles balance each other, but most of the restriction is then spent

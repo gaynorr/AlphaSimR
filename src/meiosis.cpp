@@ -129,6 +129,32 @@ Rcpp::List RecHist::pack(){
   return output;
 }
 
+// Positions along a chromosome, held on the stack unless there are unusually
+// many of them. Meiosis fills one for every gamete, and allocating memory
+// each time is a noticeable part of its cost.
+class PosBuffer{
+public:
+  void push_back(double x){
+    if(n<kStack){
+      small[n] = x;
+    }else{
+      if(n==kStack){
+        large.assign(small, small+kStack);
+      }
+      large.push_back(x);
+    }
+    ++n;
+  }
+  std::size_t size() const { return n; }
+  double* begin(){ return (n<=kStack) ? small : large.data(); }
+  double* end(){ return begin()+n; }
+private:
+  static const std::size_t kStack = 64;
+  double small[kStack];
+  std::vector<double> large;
+  std::size_t n = 0;
+};
+
 // Samples the locations for chiasmata via a gamma process
 // end, the length of the interval used to sample
 // v, the interference parameter
@@ -140,8 +166,8 @@ Rcpp::List RecHist::pack(){
 // sampleFirstChiasma, so only the deviates that fall on the chromosome are
 // sampled. The type 2 (non-interfering) chiasmata come from a Poisson
 // process, which is memoryless and so needs no equilibrium start.
-arma::vec sampleChiasmata(double end, double v,
-                          double p, alphasimrRng::rngEngine& rng){
+void sampleChiasmata(double end, double v, double p, PosBuffer& pos,
+                     alphasimrRng::rngEngine& rng){
   if((1.0-p)<1.0e-6){
     // No crossover interference
     // Switching to count-location model
@@ -149,45 +175,40 @@ arma::vec sampleChiasmata(double end, double v,
     // Positions are uniform over the chromosome, so the deviates have to be
     // scaled by its genetic length. Without the scale every chiasma lands in
     // the first Morgan.
-    arma::vec x = alphasimrRng::runifVec(n, rng)*end;
-    return sort(x);
-
-  }else{
-    // Using gamma or gamma-sprinkling model
-    std::vector<double> pos;
-    pos.reserve(static_cast<std::size_t>(2.0*end)+8);
-
-    // Sample type 1 chiasmata
-    double scale;
-    if(p<1.0e-6){ // Gamma model
-      scale = 1.0/(2.0*v);
-    }else{ // Gamma sprinkling model
-      scale = 1.0/(2.0*v*(1.0-p));
+    for(arma::uword i=0; i<n; ++i){
+      pos.push_back(alphasimrRng::runif(rng)*end);
     }
+    std::sort(pos.begin(), pos.end());
+    return;
+  }
+  // Using gamma or gamma-sprinkling model
+  // Sample type 1 chiasmata
+  double scale;
+  if(p<1.0e-6){ // Gamma model
+    scale = 1.0/(2.0*v);
+  }else{ // Gamma sprinkling model
+    scale = 1.0/(2.0*v*(1.0-p));
+  }
+  double x = sampleFirstChiasma(v, scale, rng);
+  if(x<end){
     alphasimrRng::gammaSampler sampleGap(v, scale);
-    double x = sampleFirstChiasma(v, scale, rng);
-    while(x<end){
+    do{
       pos.push_back(x);
       x += sampleGap(rng);
+    }while(x<end);
+  }
+
+  if(!(p<1.0e-6)){ // Gamma sprinkling model
+    // Sample type 2 chiasmata from a Poisson process
+    alphasimrRng::gammaSampler sampleSprinkle(1.0, 1.0/(2.0*p));
+    x = sampleSprinkle(rng);
+    while(x<end){
+      pos.push_back(x);
+      x += sampleSprinkle(rng);
     }
 
-    if(!(p<1.0e-6)){ // Gamma sprinkling model
-      // Sample type 2 chiasmata from a Poisson process
-      alphasimrRng::gammaSampler sampleSprinkle(1.0, 1.0/(2.0*p));
-      x = sampleSprinkle(rng);
-      while(x<end){
-        pos.push_back(x);
-        x += sampleSprinkle(rng);
-      }
-
-      // Combine type 1 and type 2 crossovers in order
-      std::sort(pos.begin(), pos.end());
-    }
-
-    if(pos.empty()){
-      return arma::vec();
-    }
-    return arma::vec(pos.data(), pos.size());
+    // Combine type 1 and type 2 crossovers in order
+    std::sort(pos.begin(), pos.end());
   }
 }
 
@@ -382,47 +403,50 @@ arma::Mat<int> removeDoubleCO(const arma::Mat<int>& X){
 // genLen, which can lie past the last locus, and chiasmata are sampled over
 // all of it. Those falling before the first locus are resolved to site 1,
 // and those after the last locus affect no locus and are not recorded.
-arma::Mat<int> findBivalentCO(const arma::vec& genMap, double genLen,
-                              double v, double p,
-                              alphasimrRng::rngEngine& rng){
-  arma::uword nBefore=0, readChr=0, nCO;
-  
+//
+// The result is written to hist, whose memory is reused between gametes.
+void findBivalentCO(const arma::vec& genMap, double genLen,
+                    double v, double p, arma::Mat<int>& hist,
+                    alphasimrRng::rngEngine& rng){
   // Find crossover positions
-  arma::vec posCO = sampleChiasmata(genLen, v, p, rng);
-  if(posCO.n_elem==0){
-    arma::Mat<int> output(1,2,arma::fill::ones);
-    return output;
-  }
-  
-  // Thin crossovers 
-  arma::vec thin = alphasimrRng::runifVec(posCO.n_elem, rng);
-  posCO = posCO(find(thin>0.5));
-  nCO = posCO.n_elem;
-  
-  arma::Mat<int> output(nCO+1,2);
-  if(nCO==0){
-    output.ones();
-    return output;
-  }
-  
-  // Find crossover sites on map
-  // Crossovers are sorted, so once one falls after the last locus every
-  // later one does too
-  output.row(0).ones();
-  arma::uword nRows = 1;
-  for(arma::uword i=0; i<nCO; ++i){
-    ++readChr;
-    readChr = readChr%2;
-    nBefore = countLociBefore(genMap,posCO(i),nBefore);
+  PosBuffer pos;
+  sampleChiasmata(genLen, v, p, pos, rng);
+
+  // Thin chiasmata, keeping those that involve this gamete, and find their
+  // sites. Each one switches chromosome, so two at the same site cancel and
+  // neither is observed, and any at site 1 only change the chromosome the
+  // gamete starts on. The sites left therefore increase, and the chromosome
+  // alternates between them. Sites overwrite the positions already read.
+  double* site = pos.begin();
+  std::size_t nSite = 0;
+  int startChr = 1;
+  arma::uword nBefore = 0;
+  bool pastEnd = false;
+  for(std::size_t i=0; i<pos.size(); ++i){
+    // A number is drawn for every chiasma, needed or not
+    bool keep = alphasimrRng::runif(rng)>0.5;
+    if(!keep || pastEnd) continue;
+    nBefore = countLociBefore(genMap, site[i], nBefore);
     if(nBefore==genMap.n_elem){
-      break;
+      // Chiasmata are sorted, so later ones are past the last locus too
+      pastEnd = true;
+    }else if(nBefore==0){
+      startChr = 3-startChr;
+    }else if(nSite>0 && site[nSite-1]==double(nBefore+1)){
+      --nSite;
+    }else{
+      site[nSite] = double(nBefore+1);
+      ++nSite;
     }
-    output(nRows,0) = readChr+1;
-    output(nRows,1) = nBefore+1;
-    ++nRows;
   }
-  
-  return removeDoubleCO(output.head_rows(nRows));
+
+  hist.set_size(nSite+1, 2);
+  hist(0,0) = startChr;
+  hist(0,1) = 1;
+  for(std::size_t i=0; i<nSite; ++i){
+    hist(i+1,0) = 3-hist(i,0);
+    hist(i+1,1) = int(site[i]);
+  }
 }
 
 /*
@@ -822,63 +846,42 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
 
 // Copies packed genotypes for sites [start, stop) from inChr to outChr.
 // start and stop are 1-indexed site numbers, as recorded in a recombination
-// history. Both haplotypes hold nBytes bytes.
+// history.
 //
 // The haplotypes are passed as pointers rather than as arma::Col so that a
 // caller can hand over a column of a cube without Armadillo materializing a
 // temporary copy of it.
 void transferGeno(const unsigned char* inChr,
                   unsigned char* outChr,
-                  arma::uword nBytes,
                   int start,
                   int stop){
   start -= 1; // R to C++
   stop -= 1; // R to C++
-  std::bitset<8> inBits, outBits;
   int startByte = start / 8;
   int stopByte = stop / 8;
-  int startBit = start % 8;
-  int stopBit = stop % 8;
-  // Transfer partial start
-  if(startBit != 0){
-    inBits = toBits(inChr[startByte]);
-    outBits = toBits(outChr[startByte]);
-    if(stopByte > startByte){
-      // Transferring more than this byte
-      for(int i=startBit; i<8; ++i){
-        outBits[i] = inBits[i];
-      }
-      outChr[startByte] = toByte(outBits);
-      startBit = 0;
-      ++startByte;
-    }else{
-      // Only transferring within this byte
-      for(int i=startBit; i<stopBit; ++i){
-        outBits[i] = inBits[i];
-      }
-      outChr[startByte] = toByte(outBits);
-      return;
+  // Bits of the first byte from start on, and of the last byte before stop
+  unsigned int first = (0xFFu << (start % 8)) & 0xFFu;
+  unsigned int last = (1u << (stop % 8)) - 1u;
+  // Takes the bits in mask from inChr and leaves the others as they are
+  auto merge = [&](int byte, unsigned int mask){
+    outChr[byte] = static_cast<unsigned char>(
+      (inChr[byte] & mask) | (outChr[byte] & ~mask));
+  };
+  if(startByte == stopByte){
+    // A byte past the end is never read, because its mask is zero
+    if(first & last){
+      merge(startByte, first & last);
     }
-  }
-  // Transfer full bytes
-  if(stopByte >  startByte){
-    std::memcpy(outChr+startByte, inChr+startByte,
-                static_cast<std::size_t>(stopByte-startByte));
-    startByte = stopByte;
-  }
-  // Transfer partial stop
-  if(nBytes == static_cast<arma::uword>(startByte) ){
-    // End has been reached
     return;
-  }else{
-    if(stopBit > startBit){
-      inBits = toBits(inChr[startByte]);
-      outBits = toBits(outChr[startByte]);
-      for(int i = startBit; i<stopBit; ++i){
-        outBits[i] = inBits[i];
-      }
-      outChr[startByte] = toByte(outBits);
-    }
+  }
+  if(first != 0xFFu){
+    merge(startByte, first);
+    ++startByte;
+  }
+  std::memcpy(outChr+startByte, inChr+startByte,
+              static_cast<std::size_t>(stopByte-startByte));
+  if(last != 0u){
+    merge(stopByte, last);
   }
 }
 
@@ -899,7 +902,7 @@ void bivalent(const unsigned char* chr1,
               unsigned char* output,
               arma::Mat<int>& hist,
               alphasimrRng::rngEngine& rng){
-  hist = findBivalentCO(genMap, genLen, v, p, rng);
+  findBivalentCO(genMap, genLen, v, p, hist, rng);
   if(output==nullptr){
     // Only the recombination history is wanted, as when genotypes are
     // stored by founder haplotype. The random draws are those above, so
@@ -918,11 +921,11 @@ void bivalent(const unsigned char* chr1,
     for(arma::uword i=0; i<(hist.n_rows-1); ++i){
       switch(hist(i,0)){
       case 1: //Chromosome 1
-        transferGeno(chr1, output, nBins,
+        transferGeno(chr1, output,
                      hist(i,1), hist(i+1,1));
         break;
       case 2: //Chromosome 2
-        transferGeno(chr2, output, nBins,
+        transferGeno(chr2, output,
                      hist(i,1), hist(i+1,1));
       }
     }
@@ -930,12 +933,12 @@ void bivalent(const unsigned char* chr1,
     // Fill-in last sites
     switch(hist(hist.n_rows-1,0)){
     case 1:
-      transferGeno(chr1, output, nBins,
+      transferGeno(chr1, output,
                    hist(hist.n_rows-1,1),
                    nSites);
       break;
     case 2:
-      transferGeno(chr2, output, nBins,
+      transferGeno(chr2, output,
                    hist(hist.n_rows-1,1),
                    nSites);
     }
@@ -957,12 +960,12 @@ void resolveQuadGamete(const unsigned char* const chr[4],
 
   // Fill-in based on recombination history
   for(arma::uword i=0; i<(hist.n_rows-1); ++i){
-    transferGeno(chr[hist(i,0)-1], output, nBins,
+    transferGeno(chr[hist(i,0)-1], output,
                  hist(i,1), hist(i+1,1));
   }
 
   // Fill-in last sites
-  transferGeno(chr[hist(hist.n_rows-1,0)-1], output, nBins,
+  transferGeno(chr[hist(hist.n_rows-1,0)-1], output,
                hist(hist.n_rows-1,1),
                int(nBins)*8+1);
 }

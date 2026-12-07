@@ -30,11 +30,10 @@ Rcpp::RawVector newChrGeno(arma::uword nBins, arma::uword ploidy,
 arma::uword mapRow(const arma::uword& k, const arma::uword& n);
 
 // Copies packed genotypes for the 1-indexed sites [start, stop) from one
-// haplotype of nBytes bytes to another. Defined in meiosis.cpp, and also
+// haplotype to another. Defined in meiosis.cpp, and also
 // used by the genome store's decoder in genomeStore.cpp.
 void transferGeno(const unsigned char* inChr,
                   unsigned char* outChr,
-                  arma::uword nBytes,
                   int start,
                   int stop);
 arma::uword mapCol(const arma::uword& row, const arma::uword& k, const arma::uword& n);

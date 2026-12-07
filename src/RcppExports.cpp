@@ -1231,6 +1231,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rngDiagnosticsSampleGamma
+arma::vec rngDiagnosticsSampleGamma(double shape, double scale, arma::uword reps, uint64_t seed);
+RcppExport SEXP _AlphaSimR_rngDiagnosticsSampleGamma(SEXP shapeSEXP, SEXP scaleSEXP, SEXP repsSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type shape(shapeSEXP);
+    Rcpp::traits::input_parameter< double >::type scale(scaleSEXP);
+    Rcpp::traits::input_parameter< arma::uword >::type reps(repsSEXP);
+    Rcpp::traits::input_parameter< uint64_t >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(rngDiagnosticsSampleGamma(shape, scale, reps, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
 // segSitesTreeMoments
 Rcpp::NumericVector segSitesTreeMoments(int n, Rcpp::NumericVector sizes, Rcpp::NumericVector times, double tolerance);
 RcppExport SEXP _AlphaSimR_segSitesTreeMoments(SEXP nSEXP, SEXP sizesSEXP, SEXP timesSEXP, SEXP toleranceSEXP) {
@@ -1338,6 +1352,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_calcPedMME", (DL_FUNC) &_AlphaSimR_calcPedMME, 8},
     {"_AlphaSimR_rngDiagnosticsSampleInt", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleInt, 4},
     {"_AlphaSimR_rngDiagnosticsSamplePoisson", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSamplePoisson, 3},
+    {"_AlphaSimR_rngDiagnosticsSampleGamma", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleGamma, 4},
     {"_AlphaSimR_segSitesTreeMoments", (DL_FUNC) &_AlphaSimR_segSitesTreeMoments, 4},
     {"_AlphaSimR_MaCS", (DL_FUNC) &_AlphaSimR_MaCS, 6},
     {NULL, NULL, 0}

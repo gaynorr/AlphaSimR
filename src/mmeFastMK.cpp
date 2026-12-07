@@ -2555,9 +2555,9 @@ private:
 // The tolerance the simulated records are solved to is
 // max(pcgTol, min(mcTolMax, mcTolScale*change)) for the last change, and
 // the records are solved the same way with recTolMax and recTolScale. The
-// working variates are solved to aiTol. The augmented solve holds its
-// records' part to max(pcgTol, min(augTolMax, augTolScale*change)), scaled
-// down with the step it is solving for, see solveAug.
+// working variates are solved to aiTol. The augmented solve is held to
+// max(augTolMin, min(augTolMax, augTolScale*change)) in the energy of its
+// error, see solveAug.
 //
 // The simulated records set the length of the main solve: they are solved
 // together with the records in passes of all their rows, and the records
@@ -2580,7 +2580,8 @@ const double mcTolScale = 3.0e-2;
 const double recTolMax = 1.0e-3;
 const double recTolScale = 1.0e-4;
 const double aiTol = 1.0e-2;
-const double augTolMax = 1.0e-3;
+const double augTolMin = 1.0e-10;
+const double augTolMax = 1.0e-4;
 const double augTolScale = 1.0e-2;
 // The largest step of the REML, see fastMKReml
 const double maxRemlStep = 0.3;
@@ -2927,8 +2928,6 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
   std::vector<arma::mat> A, Tsol;
   std::vector<arma::mat> Uprev; // each term's effects at the last solve
   double lastChange = 1.0;
-  // The norm of the last step from the augmented solve, see solveAug
-  double lastAugStep = 0.0;
   double prevChange = arma::datum::inf;
   arma::vec lastStep;
   double damp = 1.0;
@@ -3461,7 +3460,10 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
           FFr(j,i) = v;
         }
       }
-      FFr.diag() += 1.0e-12*std::max(FFr.diag().max(), 1.0e-300);
+      // Raised in proportion to each element, because the elements can
+      // differ by a factor of 1e10 when Ve is close to singular, and a raise
+      // relative to the largest would then swamp the smallest
+      FFr.diag() *= 1.0+1.0e-12;
       arma::mat FFinv;
       if(!arma::inv_sympd(FFinv, FFr)) return false;
       // Preconditioned conjugate gradient on (s, d), preconditioned by
@@ -3499,40 +3501,32 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       arma::mat rs = rTop-ys;
       sys.project(rs);
       arma::vec rd = rBot-yd;
-      // The two parts are tested apart: the records' effects against
-      // their right hand side, at the records' tolerance, and the step
-      // against its first residual, at the tolerance of the average
-      // information. A test on the whole residual is decided by the
-      // records, which start close to their solution, and stopped with
-      // the step still unresolved.
+      // The solve stops when the energy of its error is a small part of the
+      // energy it has gained. From (s^, 0), that gain is twice the rise in
+      // the log-likelihood the step predicts, and the preconditioned
+      // residual rz estimates the energy still missing. Neither depends on
+      // how the records are whitened, which any test on the residuals of
+      // the records' part does. Where Ve is close to singular, whitening
+      // makes one direction's right hand side about 1e8 times the others',
+      // and a tolerance relative to the norm of all of them passed after
+      // one product with the rest of the step unresolved: REML then
+      // reported convergence up to 0.9 log-likelihood units below the
+      // optimum, on 150 records of three traits with the third recorded on
+      // 30.
       //
-      // The test of the step passes within a product or two, because the
-      // preconditioner solves its block almost exactly, but the step is
-      // not resolved by then: it can still be wrong by its own size. It is
-      // the records' part that resolves it, through the coupling Bfr, so
-      // that part sets both the length of the solve and the accuracy of
-      // the step. It is held only as tightly as the step needs, not to the
-      // records' tolerance of the main solve, since s is not used.
+      // The tolerance is augTolMax, or augTolScale times the last change in
+      // the components when that is smaller, so that the steps are more
+      // accurate near convergence. On 5,000 and 20,000 records with the
+      // default settings, augTolMax took the same time, and the same number
+      // of REML iterations, as the test on the residuals it replaced, and
+      // 1e-6 took 3 to 14 percent longer.
       //
-      // The coupling's share of the records' residual is proportional to
-      // the step, so the tolerance has to follow the size of this step,
-      // not of the last. It is augTolScale times the last change, scaled
-      // down by the ratio of the step's norm so far to the last solve's
-      // final step. Without that ratio, a step a hundred times smaller
-      // than the last, as near convergence, met the tolerance after one
-      // product, unresolved, and REML took an extra iteration to correct
-      // it. The cap augTolMax binds in the first REML iteration, which has
-      // no last change: at 1e-2 the first step left a small component
-      // unresolved, and RRBLUP with 50,000 records took an extra
-      // iteration. Over RRBLUP, RRBLUP_D and RRBLUP_SCA with 1,000 to
-      // 100,000 records, 4,000 or 20,000 markers and h2 from 0.1 to 0.6,
-      // this took about 5 percent less REML time than
-      // min(1e-3, 1e-4*change), with the same number of REML iterations
-      // in every case, and moved the variances by 2e-4 or less.
-      const double topNorm = std::sqrt(arma::accu(arma::square(rTop)));
+      // The step's own residual is also tested, against its first value,
+      // because rz can be small with that residual not yet reduced.
       const double botNorm0 = arma::norm(rd);
-      const double tolA = std::max(pcgTol, std::min(augTolMax,
-                                                    augTolScale*lastChange));
+      const double tolA = std::max(augTolMin, std::min(augTolMax,
+                                                       augTolScale*lastChange));
+      double energy = 0.0;
       arma::mat zs;
       arma::vec zd;
       precAug(rs, rd, zs, zd);
@@ -3544,13 +3538,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       while(its<maxIter){
         // The step is zero before the first product, so the solve always
         // takes one
-        double tolNow = tolA;
-        if(lastAugStep>0.0){
-          tolNow = std::max(pcgTol, tolA*std::min(1.0, arma::norm(dl)/
-                                                       lastAugStep));
-        }
-        if((its>=2) &&
-           (std::sqrt(arma::accu(arma::square(rs)))<=tolNow*topNorm) &&
+        if((its>=2) && (rz<=tolA*energy) &&
            (arma::norm(rd)<=aiTol*botNorm0)){
           conv = true;
           break;
@@ -3560,6 +3548,7 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
         double pAp = arma::accu(ps%ys)+arma::dot(pd, yd);
         if(!(pAp>0.0)) break;
         double alpha = rz/pAp;
+        energy += alpha*rz;
         s += alpha*ps;
         dl += alpha*pd;
         rs -= alpha*ys;
@@ -3577,9 +3566,6 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
       }
       augIters += its;
       stepRed = dl;
-      if(stepRed.is_finite() && (arma::norm(stepRed)>0.0)){
-        lastAugStep = arma::norm(stepRed);
-      }
       return conv && stepRed.is_finite();
     };
     // Solves for the step, forcing the directions it carries through their

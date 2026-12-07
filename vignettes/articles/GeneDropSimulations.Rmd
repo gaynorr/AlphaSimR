@@ -508,8 +508,9 @@ selfDrop = pedigreeCross(founderPop = founderPop,
 mean(pullSegSiteGeno(selfDrop)["L1", ] == 1)
 ```
 
-The result is a line that is mostly, but not entirely, homozygous, as an
-F5 should be.
+An F5 keeps on average one sixteenth of the heterozygosity of the F1, so
+the line is nearly homozygous, and may have no heterozygous sites at
+all.
 
 # Recombination settings
 
