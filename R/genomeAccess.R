@@ -220,6 +220,9 @@
 #' A population that already holds its own genotypes is returned
 #' unchanged.
 #'
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html}{Genotype Storage article}
+#' for how the two kinds of storage differ.
+#'
 #' @param pop an object of \code{\link{Pop-class}} or
 #' \code{\link{MultiPop-class}}
 #' @param simParam an object of class \code{\link{SimParam}}. If

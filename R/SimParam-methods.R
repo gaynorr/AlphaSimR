@@ -194,6 +194,9 @@ NULL
 #' population in \code{founderPop}, if it has been replaced by one from
 #' the simulation, is always kept.
 #'
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html}{Genotype Storage article}
+#' for when to use it.
+#'
 #' @eval .simParamUsage("pruneGenomes")
 #'
 #' @section Arguments:

@@ -1,0 +1,317 @@
+---
+title: "Genotype Storage in AlphaSimR"
+author: "Chris Gaynor"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Genotype Storage in AlphaSimR}
+  %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+
+library(AlphaSimR)
+```
+
+## Introduction
+
+AlphaSimR can store genotypes in two ways. With **dense** storage, the
+default, each population holds the allele of every individual at every
+locus. With **founder** storage, which is experimental, the `SimParam`
+holds the founders' haplotypes, and every later individual is recorded
+as a list of the founder segments its chromosomes are made of.
+
+The choice affects memory, not results: a simulation gives the same
+answer from a seed either way. This article explains which to choose
+and how to use founder storage, in particular how to free memory with
+`pruneGenomes`.
+
+## Which one to use
+
+Start with dense storage. It needs no management, and most simulations
+fit in memory with it. Consider founder storage when memory becomes the
+limit.
+
+| Your simulation | Storage |
+|---|---|
+| Fits in memory already | Dense |
+| About a thousand loci per chromosome, or fewer | Dense |
+| Tens of thousands of loci per chromosome | Founder |
+| Large populations, or several held at the same time, with many loci | Founder |
+| Mutates or edits many individuals every generation | Dense |
+| Uses code that reads the `geno` slot of a population directly | Dense |
+
+Founder storage is not always the smaller of the two. Dense storage
+frees a population's genotypes once R no longer holds the population,
+while founder storage keeps those of every individual until it is told
+to let them go. Used without `pruneGenomes`, it can need more memory
+than dense storage does.
+
+## How they differ
+
+Dense storage uses one bit per allele, so each chromosome copy takes a
+fixed amount of memory, set by its number of loci. Founder storage
+instead records where each segment of a chromosome copy starts and which
+founder haplotype it came from, which takes the same memory however many
+loci the segment spans.
+
+The figure shows the segments on one chromosome of five individuals,
+after one and after ten generations of random mating. Each row is a
+chromosome copy, and each color a founder haplotype.
+
+```{r, fig.width=7, fig.height=3.2, fig.alt="Colored bars showing the founder segments on ten chromosome copies. After one generation each copy has one to a few long segments. After ten generations each copy has more and shorter segments."}
+set.seed(1)
+founderPop = quickHaplo(nInd = 8, nChr = 1, segSites = 1000)
+SP = SimParam$new(founderPop)
+SP$setTrackRec(TRUE) # Needed for the figure, not for founder storage
+
+pop = newPop(founderPop)
+gen1 = randCross(pop, nCrosses = 50)
+gen10 = gen1
+for(i in 2:10){
+  gen10 = randCross(gen10, nCrosses = 50)
+}
+
+plotSegments = function(pop, main){
+  image(t(pullIbdHaplo(pop[1:5])), col = hcl.colors(16, "Spectral"),
+        zlim = c(1, 16), axes = FALSE, main = main,
+        xlab = "Position on chromosome")
+  abline(h = (seq_len(9) - 0.5) / 9, col = "white", lwd = 4)
+}
+par(mfrow = c(1, 2), mar = c(3, 1, 2, 1), mgp = c(1, 1, 0))
+plotSegments(gen1, "1 generation")
+plotSegments(gen10, "10 generations")
+```
+
+Crossovers divide chromosomes into more segments as generations pass, so
+the saving from founder storage shrinks in a long simulation. A segment
+takes 8 bytes, as much as 64 alleles, which gives a rough guide:
+**a chromosome copy is smaller in founder storage when it has more than
+64 loci for each segment.** A chromosome of one Morgan gains about one
+segment per generation at first, so after 20 generations it would need
+more than about 1,300 loci. Beyond that, the saving grows with the
+number of loci.
+
+The founders' haplotypes are stored in full, so a population that is not
+much larger than the set of founders it descends from gains little.
+
+## Using founder storage
+
+Set `genoStorage` when creating the `SimParam`. It cannot be changed
+afterward, and nothing else in the simulation needs to.
+
+```{r}
+set.seed(2)
+founderPop = quickHaplo(nInd = 50, nChr = 10, segSites = 10000)
+
+SP = SimParam$new(founderPop, genoStorage = "founder")
+SP$addTraitA(nQtlPerChr = 100)
+SP$setVarE(h2 = 0.3)
+
+pop = newPop(founderPop)
+pop = randCross(pop, nCrosses = 100)
+meanG(pop)
+```
+
+The founders here come from `quickHaplo` only because it is fast. Their
+loci are not in linkage disequilibrium, which does not affect memory but
+makes them unsuitable for studying genomic selection.
+
+## Freeing memory with pruneGenomes
+
+A population in founder storage does not hold genotypes. It holds keys
+to genotypes in the `SimParam`, which cannot tell which populations you
+still have, so it keeps everything. `pruneGenomes` is how you tell it:
+**name the populations you still need, and it frees the rest.**
+
+```{r}
+parents = selectInd(pop, nInd = 10)
+progeny = randCross(parents, nCrosses = 100)
+
+SP$pruneGenomes(parents, progeny)
+```
+
+The parents and progeny can still be used. `pop` was not named, so the
+genotypes of its unselected individuals are gone, and using them is an
+error:
+
+```{r, error = TRUE}
+randCross(pop, nCrosses = 10)
+```
+
+What the population itself holds, such as its genetic values and
+phenotypes, is still there:
+
+```{r}
+meanG(pop)
+```
+
+### What to keep
+
+Name every population whose genotypes will be read again. That includes
+any that will be crossed, be used to train a genomic selection model or
+have genetic values recalculated. Populations can be given one by one,
+in a list, or as a `MultiPop`.
+
+- **Ancestors are not needed.** Keeping the progeny above would have
+  been enough, had the parents not been wanted for more crosses.
+- **Naming some individuals keeps only those.** Pruning with `parents`
+  did not keep the rest of `pop`.
+- **Copies count as the same individuals.** Adding phenotypes or
+  estimated breeding values to a population does not change its
+  genotypes, so naming one version keeps them all. `mutate` and
+  `editGenome` do change them, so there the version named is the one
+  kept.
+
+Pruning cannot be undone. If in doubt about a population, name it.
+
+Pruning frees only genotypes. The pedigree and recombination history, if
+they are tracked, are kept for every individual.
+
+### Pruning in a breeding program
+
+The natural place to prune is at the end of each cycle. The program
+below runs for 20 cycles and holds the two most recent populations, as
+it might to train a genomic selection model.
+
+```{r}
+runProgram = function(genoStorage, prune = FALSE, nCycles = 20){
+  set.seed(3)
+  SP = SimParam$new(founderPop, genoStorage = genoStorage)
+  SP$addTraitA(nQtlPerChr = 100)
+  SP$setVarE(h2 = 0.3)
+
+  pop = newPop(founderPop, simParam = SP)
+  recent = list()
+  size = numeric(nCycles)
+  for(cycle in seq_len(nCycles)){
+    parents = selectInd(pop, nInd = 20, simParam = SP)
+    pop = randCross(parents, nCrosses = 100, nProgeny = 5,
+                    simParam = SP)
+
+    # Hold the two most recent populations
+    recent = tail(c(recent, list(pop)), 2)
+    if(prune){
+      SP$pruneGenomes(recent)
+    }
+
+    # Size of everything the simulation holds, in MB
+    size[cycle] = length(serialize(list(SP, recent), NULL)) / 1e6
+  }
+  list(size = size, meanG = meanG(pop))
+}
+
+dense = runProgram("dense")
+unpruned = runProgram("founder")
+pruned = runProgram("founder", prune = TRUE)
+```
+
+All three finish with the same genetic gain:
+
+```{r}
+identical(dense$meanG, unpruned$meanG)
+identical(dense$meanG, pruned$meanG)
+```
+
+They differ in the memory needed to get there:
+
+```{r, fig.width=6, fig.height=4, fig.alt="Line chart of size in megabytes against cycle. Dense storage levels off at the second cycle. Founder storage without pruning grows every cycle. Founder storage with pruning stays the lowest."}
+size = cbind(dense$size, unpruned$size, pruned$size)
+cols = c("black", "red", "blue")
+par(mar = c(4, 4, 1, 1))
+matplot(size, type = "l", lty = 1, lwd = 2, col = cols,
+        ylim = c(0, max(size)), xlab = "Cycle", ylab = "Size (MB)")
+legend("bottomright", bty = "n", lwd = 2, col = cols,
+       legend = c("Dense", "Founder, not pruned", "Founder, pruned"))
+```
+
+Dense storage levels off once two populations are held, because older
+ones are freed as they are dropped. Founder storage without pruning
+keeps growing, and grows faster over time, because every individual is
+kept and later ones have more segments. With pruning it grows only
+slowly, as the segments of the individuals still held become more
+numerous. Most of what is left is not genotypes at all, but the genetic
+map and the rest of the `SimParam`, which either kind of storage needs.
+
+## Measuring memory
+
+`object.size` is misleading in founder storage. A population looks tiny,
+because its genotypes are in the `SimParam`, and the `SimParam` looks
+tiny because `object.size` does not look inside it:
+
+```{r}
+print(object.size(progeny), units = "MB")
+print(object.size(SP), units = "MB")
+```
+
+The program above instead used the length of the serialized simulation,
+which works for either kind of storage:
+
+```{r}
+length(serialize(list(SP, parents, progeny), NULL)) / 1e6 # MB
+```
+
+This is an approximation. It is the size of the simulation saved without
+compression, which counts data that R shares between objects more than
+once, and it leaves out memory used only while a function is running. Some functions need a lot of that whichever storage
+is used. `pullSegSiteGeno`, for example, returns a matrix that is many
+times larger than the genotypes it was made from.
+
+## Saving simulations and sharing populations
+
+A population in founder storage works only with the `SimParam` that made
+it, so save the two together, in one file:
+
+```{r}
+file = tempfile(fileext = ".rds")
+saveRDS(list(SP = SP, progeny = progeny), file)
+
+saved = readRDS(file)
+meanG(randCross(saved$progeny, nCrosses = 10, simParam = saved$SP))
+```
+
+```{r, include = FALSE}
+unlink(file)
+```
+
+Pruning before saving makes the file smaller.
+
+The loaded `SimParam` is a copy of the original. Either can use the
+populations made before the copy, but neither can use populations that
+the other makes after it. The same is true of replicates run on parallel
+workers from one saved simulation.
+
+Use `densifyPop` for a population that has to leave its simulation, such
+as one sent back from a parallel worker. The result holds its own
+genotypes, as in dense storage:
+
+```{r}
+standalone = densifyPop(progeny)
+print(object.size(standalone), units = "MB")
+```
+
+It can then be saved by itself and read with functions such as
+`pullSegSiteGeno`, using a `SimParam` with the same genetic map. It
+cannot be merged or crossed with populations in founder storage.
+
+## Limitations
+
+- **It is experimental.** Details may change in later versions.
+- **Mutation and editing use up the savings.** A chromosome copy that is
+  changed by `mutate`, `editGenome` or `setMarkerHaplo` is stored in
+  full. That hardly matters at low mutation rates, but changing many
+  chromosomes every generation brings memory use closer to that of dense
+  storage.
+- **Code that reads genotypes directly does not work.** The `geno` slot
+  of a population holds keys rather than genotypes. Use the functions
+  that pull genotypes, such as `pullSegSiteGeno`, or `densifyPop`.
