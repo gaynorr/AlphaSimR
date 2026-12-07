@@ -740,6 +740,47 @@ test_that("EDIT an edit that changes nothing keeps the keys", {
   expect_identical(mutate(pop, mutRate=0, simParam=s$SP)@geno, pop@geno)
 })
 
+test_that("EDIT every copy an edit changed, and no other, is stored anew", {
+  s = storeSP(nInd=12, nChr=3)
+  pop = randCross(newPop(s$map, simParam=s$SP), nCrosses=12, simParam=s$SP)
+  # The number of haplotypes in the store
+  nHap = function() length(storePrivate(s$SP)$.hapChunk)
+  # The number of chromosome copies that differ between two populations
+  nDiff = function(x, y){
+    sum(mapply(function(a, b) sum(apply(a!=b, c(2, 3), any)),
+               decoded(x, s$SP), decoded(y, s$SP)))
+  }
+  # A rate low enough that some individuals have no mutation, so that those
+  # decoded are not numbered as they are in the population
+  n = nHap()
+  out = mutate(pop, mutRate=0.005, returnPos=TRUE, simParam=s$SP)
+  pos = out[[2]]
+  expect_true(length(unique(pos$individual))<pop@nInd)
+  expect_false(all(seq_len(max(pos$individual)) %in% pos$individual))
+  nCopy = nrow(unique(pos[, c("individual", "chromosome", "haplotype")]))
+  expect_identical(nHap()-n, nCopy)
+  expect_identical(nDiff(out[[1]], pop), nCopy)
+  # Individuals given out of order
+  n = nHap()
+  e = editGenome(pop, ind=c(9, 2, 5), chr=c(3, 1), segSites=c(4, 18),
+                 allele=c(1, 0), simParam=s$SP)
+  expect_true(nHap()>n)
+  expect_identical(nDiff(e, pop), nHap()-n)
+  expect_true(all(pullSegSiteGeno(e[c(2, 5, 9)], chr=3,
+                                  simParam=s$SP)[, 4]==2))
+  expect_true(all(pullSegSiteGeno(e[c(2, 5, 9)], chr=1,
+                                  simParam=s$SP)[, 18]==0))
+  # Markers on some of the chromosomes only
+  n = nHap()
+  H = cbind(pullSegSiteHaplo(pop, chr=1, simParam=s$SP)[, 5, drop=FALSE],
+            pullSegSiteHaplo(pop, chr=3, simParam=s$SP)[, 20, drop=FALSE])
+  H[c(3, 8), 1] = 1L-H[c(3, 8), 1]
+  H[24, 2] = 1L-H[24, 2]
+  e = setMarkerHaplo(pop, H, simParam=s$SP)
+  expect_identical(nHap()-n, 3L)
+  expect_identical(nDiff(e, pop), 3L)
+})
+
 test_that("EDIT edited genomes survive pruning", {
   s = storeSP()
   pop = newPop(s$map, simParam=s$SP)

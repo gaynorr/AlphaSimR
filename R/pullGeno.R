@@ -2000,6 +2000,7 @@ setMarkerHaplo = function(pop, haplo, simParam=NULL, nThreads=NULL){
                   lociMap$lociLoc, nThreads)
   dim(geno) = NULL # Account for matrix bug in RcppArmadillo
   edit$geno = geno
+  edit$touched[, lociMap$lociPerChr>0L] = TRUE
   pop = .storeEditedGeno(pop, edit, simParam)
 
   if(is(pop, "Pop")){

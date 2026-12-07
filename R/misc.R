@@ -361,6 +361,7 @@ editGenome = function (pop, ind, chr, segSites, allele, simParam = NULL,
           TMP[BIT] = allele[i]
           TMP = packBits(TMP)
           edit$geno[[selChr]][BYTE, j, selInd] = TMP
+          edit$touched[(selInd-1L)*pop@ploidy + j, selChr] = TRUE
         }
       }
     }
@@ -773,6 +774,7 @@ setMethod("mutate",
         TMP[BIT] = ifelse(TMP[BIT], as.raw(0L), as.raw(1L))
         TMP = packBits(TMP)
         edit$geno[[chr]][BYTE,hap,edit$pos[ind]] = TMP
+        edit$touched[(edit$pos[ind]-1L)*pop@ploidy + hap, chr] = TRUE
 
         # Record results
         if(returnPos){
