@@ -194,9 +194,8 @@ test_that("LEAVE selectWithinFam ranks within families on members with a value",
   d = familyPop()
   pop = d$pop
   fam = paste(pop@mother, pop@father, sep="_")
-  # The indices come back named by family
-  take = unname(selectWithinFam(pop, 2, returnPop=FALSE, onMissing="none",
-                                onShortfall="none", simParam=d$SP))
+  take = selectWithinFam(pop, 2, returnPop=FALSE, onMissing="none",
+                         onShortfall="none", simParam=d$SP)
   expect_false(any(is.na(pop@pheno[take,1])))
   expect_equal(length(take), 18L)
   for(f in unique(fam[take])){

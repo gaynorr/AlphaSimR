@@ -795,3 +795,68 @@ test_that("REFUSE parent genotypes that are not packed raw arrays",{
   flat = lapply(pop@geno, as.vector)
   expect_error(doCross(flat), regexp = "three dimensional")
 })
+
+test_that("SELECTOP draws the males it would draw one female at a time",{
+  founders = quickHaplo(nInd=12,nChr=1,segSites=10)
+  SP = SimParam$new(founderPop=founders)
+  SP$nThreads = 1L
+  SP$addTraitA(nQtlPerChr=10)
+  pop = newPop(founders,simParam=SP)
+  for(n in c(2,12)){
+    for(nInd in unique(c(2,n%/%2+1,n))){
+      for(pollenControl in c(FALSE,TRUE)){
+        for(probSelf in c(0,0.4,1)){
+          sub = pop[sample.int(12,n)]
+          female = selectInd(sub,nInd,use="gv",returnPop=FALSE,simParam=SP)
+          set.seed(5)
+          nSelf = rbinom(n=nInd,prob=probSelf,size=4)
+          father = unlist(lapply(seq_len(nInd),function(i){
+            male = if(pollenControl) female else seq_len(n)
+            male = setdiff(male,female[i])
+            out = 4-nSelf[i]
+            c(rep(female[i],nSelf[i]),
+              if(length(male)==1) rep(male,out) else sample(male,out,TRUE))
+          }))
+          set.seed(5)
+          progeny = selectOP(sub,nInd,nSeeds=4,probSelf=probSelf,
+                             pollenControl=pollenControl,use="gv",simParam=SP)
+          expect_identical(progeny@mother,sub@id[rep(female,each=4)])
+          expect_identical(progeny@father,sub@id[father])
+        }
+      }
+    }
+  }
+})
+
+test_that("SELECTOP with one plant or none",{
+  founders = quickHaplo(nInd=4,nChr=1,segSites=10)
+  SP = SimParam$new(founderPop=founders)
+  SP$nThreads = 1L
+  SP$addTraitA(nQtlPerChr=10)
+  pop = newPop(founders,simParam=SP)
+  expect_equal(nInd(selectOP(pop,0,nSeeds=2,use="gv",simParam=SP)),0L)
+  expect_equal(nInd(selectOP(pop,0,nSeeds=2,use="gv",pollenControl=TRUE,
+                             simParam=SP)),0L)
+  # Alone, a plant can only be selfed
+  selfed = selectOP(pop,1,nSeeds=2,probSelf=1,use="gv",pollenControl=TRUE,
+                    simParam=SP)
+  expect_identical(selfed@mother,selfed@father)
+  expect_error(selectOP(pop,1,nSeeds=2,use="gv",pollenControl=TRUE,
+                        simParam=SP))
+})
+
+test_that("BALANCE males follow the shifting plan built pass by pass",{
+  for(nMale in c(1,2,3,7)){
+    for(nCrosses in c(0,1,2,6,7,8,50)){
+      plan = unlist(lapply(seq_len(nCrosses%/%nMale+1),function(i){
+        nMale-(i:(nMale+i-1))%%nMale
+      }))
+      male = 100L+seq_len(nMale)
+      expect_identical(AlphaSimR:::.balanceMales(male,nCrosses),
+                       male[plan[seq_len(nCrosses)]])
+    }
+  }
+  # Every male is used equally often, give or take one
+  used = table(AlphaSimR:::.balanceMales(1:7,50))
+  expect_true(all(used%in%7:8))
+})
