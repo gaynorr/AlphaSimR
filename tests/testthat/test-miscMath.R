@@ -229,6 +229,23 @@ test_that("getPed with nGen follows the pedigree recorded in SimParam", {
   expect_false(any(duplicated(pedAll$id)))
 })
 
+test_that("getPed with nGen keeps ancestors reached alongside founders", {
+  founderPop = quickHaplo(nInd=6, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$setTrackPed(TRUE)
+  pop = newPop(founderPop, simParam=SP)
+  B = makeCross(pop, cbind(3, 4), simParam=SP)
+  # 1 x B and 3 x B: the second generation back holds founder 1 and B
+  X = makeCross(c(pop, B), cbind(c(1, 3), c(7, 7)), simParam=SP)
+
+  expect_warning(ped <- getPed(X, nGen=Inf, simParam=SP), NA)
+  expect_equal(ped$id, c(pop@id[c(1, 3, 4)], B@id, X@id))
+  expect_equal(ped$mother[ped$id==B@id], pop@id[3])
+  expect_equal(ped$father[ped$id==B@id], pop@id[4])
+  expect_equal(nrow(getPed(X, nGen=3, simParam=SP)), 6L)
+})
+
 test_that("getPed with nGen counts each generation of selfing", {
   founderPop = quickHaplo(nInd=2, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
