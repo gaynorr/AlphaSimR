@@ -3,6 +3,7 @@
 ## Changes to results from a seed
 
 * Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method. Their distribution has not changed.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give very slightly different estimates when they estimate the variance components, because of a bug fix below.
 
 ## Genotype storage
 
@@ -33,6 +34,7 @@
 
 ## Bug fixes
 
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits with `solver="cg"` no longer stop short of the REML estimates when the error covariance is estimated as close to singular, as it can be for a trait with few records.
 * `selectWithinFam` with `returnPop=FALSE` always returns a plain vector of indices. It returned a matrix when every family gave the same number of individuals, if more than one, and otherwise a vector named by family.
 * The deprecated `solveRRBLUP_EM`, `solveRRBLUP_EM2` and `solveRRBLUP_EM3` stop with an error when given missing values, instead of returning `NaN`.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits no longer refuse a valid earlier fit as `varComp` when the traits are recorded on very different scales, or when the fit's error correlations are close to one, and solver `"cg"` with `estVarComp=FALSE` no longer loses accuracy for traits on extremely different scales.

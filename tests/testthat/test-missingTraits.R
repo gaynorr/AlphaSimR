@@ -333,19 +333,42 @@ test_that("CG gives the direct predictions with the same components", {
   }
 })
 
-test_that("CG REML with exact traces reaches the direct estimates", {
+test_that("CG REML with exact traces reaches the direct likelihood", {
   skip_on_cran()
+  # The likelihoods are compared rather than the estimates, because where the
+  # likelihood is flat, as it is for a component near zero, estimates that
+  # differ by several percent are equally good. Populations from several
+  # seeds are fitted, because the solver's failures depend on the data. The
+  # staged records of RRBLUP_D are the hardest: the error covariance is often
+  # estimated as singular, where CG has stopped up to 0.9 below the direct
+  # solver. The seeds of those are ones where it did on x86-64. Of 320 fits by
+  # a working solver, the worst was 0.05 below.
+  logLik = function(d, model, ans){
+    M = pullSnpGeno(d$pop, simParam=d$SP)-1
+    X = model.matrix(~factor(d$pop@fixEff))
+    if(model=="RRBLUP"){
+      return(denseFit(d$pop@pheno, X, list(M), list(ans@Vu), ans@Ve)$LL)
+    }
+    H = 1-abs(M)
+    denseFit(d$pop@pheno, cbind(X, rowMeans(H)), list(M, H),
+             list(ans@Vu[1:3, 1:3], ans@Vu[4:6, 4:6]), ans@Ve)$LL
+  }
   for(pattern in c("staged", "random", "apart", "level")){
-    d = cgMissingPop(pattern)
     for(model in c("RRBLUP", "RRBLUP_D")){
-      fit = function(...) get(model)(d$pop, traits=1:3, onMissing="none",
-                                     simParam=d$SP, ...)
-      a = fit(solver="direct", maxIter=500L)
-      b = withRemlControl(fit(solver="cg"), exact=TRUE, maxIter=200L,
-                          tol=1e-6)
-      info = paste(pattern, model)
-      expect_equal(unname(b@Ve), unname(a@Ve), tolerance=2e-3, info=info)
-      expect_equal(unname(b@Vu), unname(a@Vu), tolerance=2e-2, info=info)
+      hard = (pattern=="staged") && (model=="RRBLUP_D")
+      for(seed in if(hard) c(8, 11, 22, 27) else 1:2){
+        d = cgMissingPop(pattern, seed=seed)
+        fit = function(...) get(model)(d$pop, traits=1:3, onMissing="none",
+                                       simParam=d$SP, ...)
+        a = fit(solver="direct", maxIter=500L)
+        # A component near zero can keep the iteration from settling to this
+        # tolerance, which the likelihood does not depend on
+        b = suppressWarnings(withRemlControl(fit(solver="cg"), exact=TRUE,
+                                             maxIter=100L, tol=1e-5))
+        expect_equal(logLik(d, model, b), logLik(d, model, a),
+                     tolerance=0.15, scale=1,
+                     info=paste(pattern, model, "seed", seed))
+      }
     }
   }
 })
