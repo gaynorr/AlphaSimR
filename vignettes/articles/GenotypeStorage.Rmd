@@ -31,8 +31,8 @@ locus. With **founder** storage, which is experimental, the `SimParam`
 holds the founders' haplotypes, and every later individual is recorded
 as a list of the founder segments its chromosomes are made of.
 
-The choice affects memory, not results: a simulation gives the same
-answer from a seed either way. This article explains which to choose
+The choice affects memory and speed, not results: a simulation gives the
+same answer from a seed either way. This article explains which to choose
 and how to use founder storage, in particular how to free memory with
 `pruneGenomes`.
 
@@ -48,6 +48,7 @@ limit.
 | About a thousand loci per chromosome, or fewer | Dense |
 | Tens of thousands of loci per chromosome | Founder |
 | Large populations, or several held at the same time, with many loci | Founder |
+| Runs for hundreds of generations | Dense, if it fits in memory |
 | Mutates or edits many individuals every generation | Dense |
 | Uses code that reads the `geno` slot of a population directly | Dense |
 
@@ -104,6 +105,27 @@ number of loci.
 
 The founders' haplotypes are stored in full, so a population that is not
 much larger than the set of founders it descends from gains little.
+
+## Speed
+
+**Founder storage slows down as a simulation gets longer, and dense
+storage does not.** Making progeny means copying their segments, and each
+generation adds more, so the cost of a cross keeps rising. Selection
+slows the rise, because segments merge as founder haplotypes are lost. A
+simulation of hundreds of generations that does little but cross
+individuals can take many times longer than with dense storage. One
+dominated by other work, such as fitting genomic selection models, is
+affected much less.
+
+Other tasks differ too:
+
+- **Reading genotypes is slower in founder storage**, because they are
+  rebuilt from segments each time, but the difference is usually small.
+- **Subsetting and merging populations are faster in founder storage**,
+  because only keys are copied. With tens of thousands of loci per
+  chromosome, the difference is large.
+
+Pruning, described below, takes time of its own.
 
 ## Using founder storage
 
@@ -180,9 +202,14 @@ they are tracked, are kept for every individual.
 
 ### Pruning in a breeding program
 
-The natural place to prune is at the end of each cycle. The program
-below runs for 20 cycles and holds the two most recent populations, as
-it might to train a genomic selection model.
+Pruning takes time, and takes longer as segments accumulate. In a long
+simulation, pruning every cycle can take as long as making the progeny.
+It is better to prune every several cycles, or as often as memory
+requires.
+
+The program below runs for 20 cycles and holds the two most recent
+populations, as it might to train a genomic selection model. It can
+prune at the end of every fifth cycle.
 
 ```{r}
 runProgram = function(genoStorage, prune = FALSE, nCycles = 20){
@@ -201,7 +228,7 @@ runProgram = function(genoStorage, prune = FALSE, nCycles = 20){
 
     # Hold the two most recent populations
     recent = tail(c(recent, list(pop)), 2)
-    if(prune){
+    if(prune && cycle %% 5 == 0){
       SP$pruneGenomes(recent)
     }
 
@@ -225,7 +252,7 @@ identical(dense$meanG, pruned$meanG)
 
 They differ in the memory needed to get there:
 
-```{r, fig.width=6, fig.height=4, fig.alt="Line chart of size in megabytes against cycle. Dense storage levels off at the second cycle. Founder storage without pruning grows every cycle. Founder storage with pruning stays the lowest."}
+```{r, fig.width=6, fig.height=4, fig.alt="Line chart of size in megabytes against cycle. Dense storage levels off at the second cycle. Founder storage without pruning grows every cycle. Founder storage with pruning grows between prunes, drops back at each one, and stays the lowest."}
 size = cbind(dense$size, unpruned$size, pruned$size)
 cols = c("black", "red", "blue")
 par(mar = c(4, 4, 1, 1))
@@ -238,9 +265,9 @@ legend("bottomright", bty = "n", lwd = 2, col = cols,
 Dense storage levels off once two populations are held, because older
 ones are freed as they are dropped. Founder storage without pruning
 keeps growing, and grows faster over time, because every individual is
-kept and later ones have more segments. With pruning it grows only
-slowly, as the segments of the individuals still held become more
-numerous. Most of what is left is not genotypes at all, but the genetic
+kept and later ones have more segments. Pruning brings it back down at every
+fifth cycle, though not quite as far each time, because the individuals
+still held have more segments than those before them. Most of what is left is not genotypes at all, but the genetic
 map and the rest of the `SimParam`, which either kind of storage needs.
 
 ## Measuring memory
