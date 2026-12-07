@@ -199,8 +199,8 @@ computeIbd <- function(uid, mother, father, isFounder, recHist, hap, nChr) {
     .Call(`_AlphaSimR_computeIbd`, uid, mother, father, isFounder, recHist, hap, nChr)
 }
 
-composeGenomes <- function(recHist, mother, father) {
-    .Call(`_AlphaSimR_composeGenomes`, recHist, mother, father)
+composeGenomes <- function(recHist, mother, father, nThreads) {
+    .Call(`_AlphaSimR_composeGenomes`, recHist, mother, father, nThreads)
 }
 
 replaceGenomeCopies <- function(records, ind, block, hap) {

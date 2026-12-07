@@ -14,6 +14,9 @@ haplotypes that only they used. A population not given here can no
 longer be used afterward: reading its genotypes is an error. The
 population in \code{founderPop}, if it has been replaced by one from
 the simulation, is always kept.
+
+See the \href{https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html}{Genotype Storage article}
+for when to use it.
 }
 \section{Usage}{
 
