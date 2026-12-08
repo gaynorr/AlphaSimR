@@ -1,9 +1,10 @@
-# AlphaSimR 3.0.2.9009
+# AlphaSimR 3.0.2.9010
 
 ## Changes to results from a seed
 
 * Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method. Their distribution has not changed.
-* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give very slightly different estimates when they estimate the variance components, because of a bug fix below.
+* `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates and a bug fix below.
 
 ## Genotype storage
 
