@@ -29,7 +29,9 @@ Requesting more sites than were generated raises an error.}
 
 \item{inbred}{should founder individuals be inbred by replicating their
 whole-chromosome haplotypes (see also \code{ploidy}).
-This creates fully homozygous founders without simulating a history of selfing.}
+This creates fully homozygous founders without simulating a history of selfing.
+MaCS needs at least two haplotypes, so \code{nInd} must then be at
+least 2.}
 
 \item{species}{demographic model to simulate (see details).}
 

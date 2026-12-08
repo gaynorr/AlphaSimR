@@ -48,7 +48,9 @@ in increasing order, corresponding to \code{histNe}. The present size
 
 \item{inbred}{should founder individuals be inbred by replicating their
 whole-chromosome haplotypes (see also \code{ploidy}).
-This creates fully homozygous founders without simulating a history of selfing.}
+This creates fully homozygous founders without simulating a history of selfing.
+MaCS needs at least two haplotypes, so \code{nInd} must then be at
+least 2.}
 
 \item{split}{an optional historic population split in terms of generations ago}
 
