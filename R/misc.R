@@ -910,3 +910,63 @@ rnormWithSeed = function(n, u){
 popVar = function(X){
   return(popVarCpp(as.matrix(X)))
 }
+
+# Records kept in blocks --------------------------------------------------------
+#
+# A SimParam keeps a record of every individual, such as its row of the
+# pedigree, and adds to it each time a population is made. Adding to one long
+# matrix or list copies all of it, which made every cross slower the longer a
+# simulation had run. The records are instead kept as a list of blocks, in
+# order, each more than twice as long as the next. New records join the
+# blocks at the end that are at most twice as long as they are, so there are
+# never more blocks than about the base two logarithm of the number of
+# records, and the long blocks are seldom copied. There is always at least
+# one block, which can be empty. A block is a matrix, with a row for each
+# record, or a list or vector.
+
+.blockLength = function(block){
+  if(is.matrix(block)) nrow(block) else length(block)
+}
+
+# Adds records to the end
+.appendBlock = function(blocks, x){
+  nBlock = length(blocks)
+  len = .blockLength(x)
+  keep = nBlock
+  while(keep>0L && .blockLength(blocks[[keep]])<=2*len){
+    len = len + .blockLength(blocks[[keep]])
+    keep = keep - 1L
+  }
+  return(c(blocks[seq_len(keep)],
+           .joinBlocks(c(blocks[keep + seq_len(nBlock-keep)], list(x)))))
+}
+
+# Joins all the blocks into one
+.joinBlocks = function(blocks){
+  if(length(blocks)==1L){
+    return(blocks)
+  }
+  return(list(do.call(if(is.matrix(blocks[[1L]])) rbind else c, blocks)))
+}
+
+# Number of records
+.countRecords = function(blocks){
+  sum(vapply(blocks, .blockLength, integer(1)))
+}
+
+# The records at positions i, all of which must exist, of blocks that are
+# lists or vectors. It does not join the blocks, because this is done for
+# every cross when genotypes are stored by founder haplotype.
+.getRecords = function(blocks, i){
+  if(length(blocks)==1L){
+    return(blocks[[1L]][i])
+  }
+  last = cumsum(lengths(blocks))
+  inBlock = findInterval(i, last, left.open=TRUE) + 1L
+  output = vector(typeof(blocks[[1L]]), length(i))
+  for(k in unique(inBlock)){
+    take = which(inBlock==k)
+    output[take] = blocks[[k]][i[take] - (last[k]-length(blocks[[k]]))]
+  }
+  return(output)
+}

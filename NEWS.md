@@ -33,6 +33,7 @@
 
 ## Performance
 
+* Making individuals no longer slows down as a simulation grows when the pedigree or recombination is tracked or `genoStorage = "founder"` is used.
 * Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
 * `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.
 * `randCross`, `randCross2` and `selectCross` are faster when a few males are used in very many balanced crosses.

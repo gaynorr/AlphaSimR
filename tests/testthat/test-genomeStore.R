@@ -23,6 +23,11 @@ storePrivate = function(SP){
   SP$.__enclos_env__$private
 }
 
+# The genome record of a key, read without checking its tag
+storeRecord = function(SP, key){
+  AlphaSimR:::.getRecords(storePrivate(SP)$.genomes, key)[[1]]
+}
+
 # Reads one chromosome copy of one genome from the store, in the layout of
 # a population's geno slot, for genomes whose every chromosome copy is a
 # single segment, as a founder's is. It stands in for the decoder until
@@ -30,7 +35,7 @@ storePrivate = function(SP){
 # their layout.
 storeCopy = function(SP, key, chr, copy){
   p = storePrivate(SP)
-  rec = p$.genomes[[key]]
+  rec = storeRecord(SP, key)
   nChr = -rec[1]
   ploidy = rec[2]
   nSeg = rec[2 + seq_len(nChr*ploidy)]
@@ -202,7 +207,7 @@ test_that("CHECK genomes returns the records of its own keys", {
   pop = newPop(s$map, simParam=s$SP)
   rec = s$SP$genomes(pop@geno$key, pop@geno$tag)
   expect_length(rec, 6L)
-  expect_identical(rec[[1]], storePrivate(s$SP)$.genomes[[1]])
+  expect_identical(rec[[1]], storeRecord(s$SP, 1L))
 })
 
 test_that("CHECK keys from another SimParam are refused", {
@@ -1073,7 +1078,7 @@ test_that("REVIEW pruning refuses a foreign population sharing keys", {
   expect_error(s$SP$pruneGenomes(foreign, own), "not made by this SimParam")
   # Nothing was pruned
   newPop(s$map, simParam=s$SP)
-  expect_length(storePrivate(s$SP)$.genomes[[7]], 2L+3L*4L)
+  expect_length(storeRecord(s$SP, 7L), 2L+3L*4L)
 })
 
 test_that("REVIEW pruning works with a dense population as founderPop", {
