@@ -161,6 +161,8 @@ newMapPop = function(genMap, haplotypes, inbred=FALSE,
 #' @param inbred should founder individuals be inbred by replicating their
 #' whole-chromosome haplotypes (see also \code{ploidy}).
 #' This creates fully homozygous founders without simulating a history of selfing.
+#' MaCS needs at least two haplotypes, so \code{nInd} must then be at
+#' least 2.
 #' @param species demographic model to simulate (see details).
 #' @param split an optional historic population split in terms of generations ago.
 #' @param ploidy level of species to simulate \code{nInd * ploidy}
@@ -252,6 +254,18 @@ runMacs = function(nInd, nChr=1, segSites=NULL, inbred=FALSE, species="GENERIC",
   nInd = as.integer(nInd)
   nChr = as.integer(nChr)
   ploidy = as.integer(ploidy)
+  # MaCS hangs or crashes on these rather than returning an error, so they
+  # are checked before it is called
+  isCount = function(x) length(x)==1L && !is.na(x) && x>=1L
+  if(!isCount(nInd)){
+    stop("nInd must be a whole number of at least 1")
+  }
+  if(!isCount(nChr)){
+    stop("nChr must be a whole number of at least 1")
+  }
+  if(!isCount(ploidy)){
+    stop("ploidy must be a whole number of at least 1")
+  }
   if(is.null(nThreads)){
     nThreads = getNumThreads()
   }
@@ -269,7 +283,21 @@ runMacs = function(nInd, nChr=1, segSites=NULL, inbred=FALSE, species="GENERIC",
     stop("segSites must have length 1 or nChr")
   }
 
+  if(anyNA(segSites) || any(segSites<0L)){
+    stop("segSites must be zero or more; use segSites=NULL to keep every site")
+  }
+
   popSize = ifelse(inbred,nInd,ploidy*nInd)
+
+  # A coalescent sample needs at least two haplotypes. With one there is
+  # nothing to coalesce, so there can be no segregating sites, and MaCS
+  # never returns.
+  if(popSize<2L){
+    stop("MaCS needs at least two haplotypes, but only one is simulated ",
+         "(with inbred=TRUE, each individual is one haplotype). Simulate ",
+         "two or more individuals and keep one, for example ",
+         "runMacs(2, inbred=TRUE)[1]")
+  }
 
   if(!is.null(mutRate)){
     if(!is.numeric(mutRate) || length(mutRate)!=1L ||
@@ -362,6 +390,10 @@ runMacs = function(nInd, nChr=1, segSites=NULL, inbred=FALSE, species="GENERIC",
 
   if(length(genLen)==1){
     genLen = rep(genLen, nChr)
+  }
+  if(!is.numeric(genLen) || length(genLen)!=nChr ||
+     any(!is.finite(genLen)) || any(genLen<=0)){
+    stop("the genetic length must be a positive number, or one per chromosome")
   }
 
   # MaCS uses its own RNG, so runMacs() creates explicit chromosome seeds from
@@ -493,6 +525,20 @@ runMacs2 = function(nInd,nChr=1,segSites=NULL,Ne=100,
                     nThreads=NULL){
   stopifnot("histNe and histGen must have the same length"=
               length(histNe)==length(histGen))
+  # MaCS hangs or crashes on non-positive sizes, times and rates rather
+  # than returning an error
+  isPositive = function(x) is.numeric(x) && length(x)==1L &&
+    is.finite(x) && x>0
+  for(arg in c("Ne","bp","genLen","mutRate")){
+    if(!isPositive(get(arg))){
+      stop(arg, " must be a single positive number")
+    }
+  }
+  if(length(histNe)>0L && (!is.numeric(histNe) || !is.numeric(histGen) ||
+                           any(!is.finite(histNe)) || any(histNe<=0) ||
+                           any(!is.finite(histGen)) || any(histGen<=0))){
+    stop("histNe and histGen must be positive numbers")
+  }
   # Adjust Ne according to ploidy level
   Ne = Ne*(ploidy/2L)
   if(!is.null(histNe)){

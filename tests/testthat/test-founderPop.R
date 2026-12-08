@@ -55,6 +55,36 @@ test_that("MaCS rejects unknown presets and missing manual map lengths", {
                "must define manualGenLen")
 })
 
+test_that("MaCS inputs that would hang or crash are refused first", {
+  # One inbred individual is a single haplotype, which cannot segregate
+  expect_error(runMacs(1,inbred=TRUE,segSites=5,nThreads=1),
+               "at least two haplotypes")
+  expect_error(runMacs(1,ploidy=1,segSites=5,nThreads=1),
+               "at least two haplotypes")
+  expect_error(runMacs(0,nThreads=1),"nInd")
+  expect_error(runMacs(10,ploidy=0,nThreads=1),"ploidy")
+  expect_error(runMacs(10,nChr=0,nThreads=1),"nChr")
+  expect_error(runMacs(10,segSites=-1,nThreads=1),"segSites")
+  expect_error(runMacs(10,manualCommand="-t 0.01 -r 0.01",
+                       manualGenLen=-1,nThreads=1),"genetic length")
+  expect_error(runMacs2(20,Ne=-5,nThreads=1),"Ne")
+  expect_error(runMacs2(10,genLen=-1,nThreads=1),"genLen")
+  expect_error(runMacs2(10,bp=0,nThreads=1),"bp")
+  expect_error(runMacs2(10,mutRate=0,nThreads=1),"mutRate")
+  expect_error(runMacs2(20,histNe=c(-200,1000),histGen=c(50,500),
+                        nThreads=1),"histNe")
+  expect_error(runMacs2(20,histNe=c(200,1000),histGen=c(0,500),
+                        nThreads=1),"histGen")
+})
+
+test_that("Two inbred individuals give the smallest valid inbred sample", {
+  set.seed(6015)
+  pop = runMacs(2,inbred=TRUE,segSites=5,nThreads=1)
+  one = pop[1]
+  expect_equal(one@nInd,1L)
+  expect_equal(one@nLoci,5L)
+})
+
 test_that("Small samples exercise all presets with valid full chromosome lengths", {
   lengths = c(GENERIC=1,CATTLE=round(2.8e9/30)*9.26e-9,WHEAT=1.43,MAIZE=2)
   for(species in names(lengths)){

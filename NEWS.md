@@ -42,6 +42,7 @@
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits no longer refuse a valid earlier fit as `varComp` when the traits are recorded on very different scales, or when the fit's error correlations are close to one, and solver `"cg"` with `estVarComp=FALSE` no longer loses accuracy for traits on extremely different scales.
 * `getPed` with `nGen` greater than 1 no longer drops an ancestor, reporting it as "0" with a warning about object lengths, when a generation of the search reaches both founders and individuals with known parents.
 * `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
+* `runMacs` and `runMacs2` stop with an error for inputs that made MaCS hang or crash R: one inbred individual (`nInd = 1` with `inbred = TRUE`), which is a single haplotype and so cannot have segregating sites, `nInd`, `nChr` or `ploidy` below 1, a negative `segSites`, and a genetic length, `Ne`, `bp`, `mutRate`, `histNe` or `histGen` that is not positive.
 
 # AlphaSimR 3.0.2
 
