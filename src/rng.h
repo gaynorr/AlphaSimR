@@ -6,8 +6,14 @@
 #include <boost/random/normal_distribution.hpp>
 #include <cmath>
 #include <cstdint>
-#include <dqrng_distribution.h>
+#include <dqrng_generator.h>
 #include <memory>
+
+// Do not include dqrng_distribution.h, or a dqrng header that includes it.
+// In dqrng 0.4.1 it overrides how Boost's normal distribution draws from
+// dqrng's generators, and later versions replace it with distributions of
+// their own. Using only the generators, with the distributions from Boost,
+// keeps seeded results the same whichever version of dqrng is installed.
 
 // AlphaSimR's RNG interface declarations live here.
 // Non-template implementations live in rng.cpp.

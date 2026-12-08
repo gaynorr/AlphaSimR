@@ -2238,12 +2238,18 @@ test_that("WARMSTART a start near the estimates saves REML iterations", {
       verbose=TRUE))
     length(grep("REML iteration", out))
   }
-  set.seed(2)
-  nCold = countIter()
-  set.seed(2)
-  cold = RRBLUP_D(d$pop, traits=1:2, solver="cg", simParam=d$SP)
-  set.seed(2)
-  nWarm = countIter(varComp=cold)
+  # A warm start roughly halves the iterations on average, but for a few
+  # percent of seeds it takes more of them, so the total over several seeds
+  # is compared
+  nCold = nWarm = 0
+  for(seed in 1:5){
+    set.seed(seed)
+    nCold = nCold + countIter()
+    set.seed(seed)
+    cold = RRBLUP_D(d$pop, traits=1:2, solver="cg", simParam=d$SP)
+    set.seed(seed)
+    nWarm = nWarm + countIter(varComp=cold)
+  }
   expect_lt(nWarm, nCold)
 })
 
