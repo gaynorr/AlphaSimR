@@ -2,6 +2,8 @@
 
 ## AlphaSimR 3.0.2
 
+CRAN release: 2026-12-05
+
 ### Changes to results from a seed
 
 - `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"`

@@ -111,7 +111,7 @@ system.time(runMacs(nInd = 50, nChr = 10, nThreads = 1L))
 ```
 
     ##    user  system elapsed 
-    ##   1.058   0.001   1.060
+    ##   0.939   0.001   0.939
 
 ``` r
 
@@ -119,7 +119,7 @@ system.time(runMacs(nInd = 50, nChr = 10, nThreads = min(2L, getNumThreads())))
 ```
 
     ##    user  system elapsed 
-    ##   1.013   0.000   0.521
+    ##   0.872   0.002   0.465
 
 ## How to get OpenMP support
 

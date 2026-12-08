@@ -83,9 +83,9 @@
                         <h4 data-toc-skip class="author">Gregor Gorjanc
 and Chris Gaynor</h4>
             
-            <h4 data-toc-skip class="date">2026-12-05</h4>
+            <h4 data-toc-skip class="date">2026-12-08</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/parallelization.Rmd" class="external-link"><code>vignettes/parallelization.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.2/vignettes/parallelization.Rmd" class="external-link"><code>vignettes/parallelization.Rmd</code></a></small>
       <div class="d-none name"><code>parallelization.Rmd</code></div>
     </div>
 
@@ -177,11 +177,11 @@ on <code>CRAN</code>; replace <code>min(2L, getNumThreads())</code> with
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/runMacs.html">runMacs</a></span><span class="op">(</span>nInd <span class="op">=</span> <span class="fl">50</span>, nChr <span class="op">=</span> <span class="fl">10</span>, nThreads <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   1.058   0.001   1.060</span></span></code></pre>
+<span><span class="co">##   0.939   0.001   0.939</span></span></code></pre>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/runMacs.html">runMacs</a></span><span class="op">(</span>nInd <span class="op">=</span> <span class="fl">50</span>, nChr <span class="op">=</span> <span class="fl">10</span>, nThreads <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fu"><a href="../reference/getNumThreads.html">getNumThreads</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    user  system elapsed </span></span>
-<span><span class="co">##   1.013   0.000   0.521</span></span></code></pre>
+<span><span class="co">##   0.872   0.002   0.465</span></span></code></pre>
 </div>
 <div class="section level2">
 <h2 id="how-to-get-openmp-support">How to get OpenMP support<a class="anchor" aria-label="anchor" href="#how-to-get-openmp-support"></a>
