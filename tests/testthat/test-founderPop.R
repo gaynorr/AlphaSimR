@@ -73,8 +73,27 @@ test_that("MaCS inputs that would hang or crash are refused first", {
   expect_error(runMacs2(10,mutRate=0,nThreads=1),"mutRate")
   expect_error(runMacs2(20,histNe=c(-200,1000),histGen=c(50,500),
                         nThreads=1),"histNe")
-  expect_error(runMacs2(20,histNe=c(200,1000),histGen=c(0,500),
+  expect_error(runMacs2(20,histNe=c(200,1000),histGen=c(-5,500),
                         nThreads=1),"histGen")
+  # One genetic length is used for every chromosome
+  expect_error(runMacs2(10,nChr=2,genLen=c(1,2),nThreads=1),"genLen")
+  for(split in list(-100,NA_real_,c(50,100))){
+    expect_error(runMacs(10,split=split,nThreads=1),"split")
+    expect_error(runMacs2(10,split=split,nThreads=1),"split")
+  }
+})
+
+test_that("A genetic length of zero gives a chromosome without recombination", {
+  set.seed(6016)
+  pop = runMacs2(4,segSites=5,genLen=0,nThreads=1)
+  expect_equal(unname(pop@genMap[[1]]),rep(0,5))
+  pop = runMacs(4,segSites=5,manualGenLen=0,nThreads=1)
+  expect_equal(unname(pop@genMap[[1]]),rep(0,5))
+})
+
+test_that("A histGen of zero sets the population size from the present", {
+  pop = runMacs2(4,segSites=5,histNe=c(500,1500),histGen=c(0,500),nThreads=1)
+  expect_equal(pop@nLoci,5L)
 })
 
 test_that("Two inbred individuals give the smallest valid inbred sample", {
