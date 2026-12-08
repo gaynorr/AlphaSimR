@@ -57,7 +57,10 @@ seededExpected = list(
     pheno = 1.9048085526325831),
   pedigree = list(mapDrop = 857980, popDrop = 911703),
   tracking = list(ibd = 12562991, mutated = 627923,
-                  addEff = -0.56693537286947915, domEff = 1.088683251124529),
+                  addEff = c(-0.10971711086596168, 0.83403447825024479,
+                             0.63332412752408429),
+                  domEff = c(-0.087906851141414361, 1.749867766072744,
+                             0.43580792373378474)),
   polyploid = list(cross = 9769599, reduced = 167671, doubled = 670281),
   prediction = list(
     varComp = c(0.0097907986395395531, 0.0030645577895989473,
