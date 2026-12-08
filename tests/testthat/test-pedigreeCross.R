@@ -1112,6 +1112,30 @@ test_that("BATCH a generation selfed different amounts keeps its order", {
   expect_descendant(geno["c",], geno["p1",], geno["p2",], label="c")
 })
 
+test_that("BATCH nSelf self-fertilizes each individual that many times", {
+  d = pedSP(nInd=6, seed=14012)
+  d$SP$setTrackPed(TRUE)
+  pop = newPop(d$map, simParam=d$SP)
+
+  id = c("p1","p2","a","b","c")
+  nSelf = c(0L,0L,3L,0L,1L)
+  out = pedigreeCross(pop, id, mother=c(NA,NA,"p1","p1","p1"),
+                      father=c(NA,NA,"p2","p2","p2"),
+                      nSelf=nSelf, simParam=d$SP)
+
+  # Counts the selfings between each individual and the cross it came from
+  ped = d$SP$pedigree
+  for(i in 1:5){
+    iid = out@iid[i]
+    n = 0L
+    while(ped[iid,1]>0L && ped[iid,1]==ped[iid,2]){
+      iid = ped[iid,1]
+      n = n + 1L
+    }
+    expect_equal(n, nSelf[i], info=id[i])
+  }
+})
+
 test_that("BATCH a generation with only some doubled haploids keeps its order", {
   d = pedSP(nInd=6, seed=14021)
   pop = newPop(d$map, simParam=d$SP)

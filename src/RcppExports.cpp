@@ -689,8 +689,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // cross
-Rcpp::List cross(const Rcpp::List& motherGenoList, arma::uvec mother, const Rcpp::List& fatherGenoList, arma::uvec father, const arma::field<arma::vec>& femaleMap, const arma::field<arma::vec>& maleMap, const arma::vec& femaleGenLen, const arma::vec& maleGenLen, bool trackRec, arma::uword motherPloidy, arma::uword fatherPloidy, double v, double p, const arma::vec& motherCentromere, const arma::vec& fatherCentromere, double quadProb, int nThreads);
-RcppExport SEXP _AlphaSimR_cross(SEXP motherGenoListSEXP, SEXP motherSEXP, SEXP fatherGenoListSEXP, SEXP fatherSEXP, SEXP femaleMapSEXP, SEXP maleMapSEXP, SEXP femaleGenLenSEXP, SEXP maleGenLenSEXP, SEXP trackRecSEXP, SEXP motherPloidySEXP, SEXP fatherPloidySEXP, SEXP vSEXP, SEXP pSEXP, SEXP motherCentromereSEXP, SEXP fatherCentromereSEXP, SEXP quadProbSEXP, SEXP nThreadsSEXP) {
+Rcpp::List cross(const Rcpp::List& motherGenoList, arma::uvec mother, const Rcpp::List& fatherGenoList, arma::uvec father, const arma::field<arma::vec>& femaleMap, const arma::field<arma::vec>& maleMap, const arma::vec& femaleGenLen, const arma::vec& maleGenLen, bool trackRec, arma::uword motherPloidy, arma::uword fatherPloidy, double v, double p, const arma::vec& motherCentromere, const arma::vec& fatherCentromere, double quadProb, int nThreads, int nGen);
+RcppExport SEXP _AlphaSimR_cross(SEXP motherGenoListSEXP, SEXP motherSEXP, SEXP fatherGenoListSEXP, SEXP fatherSEXP, SEXP femaleMapSEXP, SEXP maleMapSEXP, SEXP femaleGenLenSEXP, SEXP maleGenLenSEXP, SEXP trackRecSEXP, SEXP motherPloidySEXP, SEXP fatherPloidySEXP, SEXP vSEXP, SEXP pSEXP, SEXP motherCentromereSEXP, SEXP fatherCentromereSEXP, SEXP quadProbSEXP, SEXP nThreadsSEXP, SEXP nGenSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -711,13 +711,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::vec& >::type fatherCentromere(fatherCentromereSEXP);
     Rcpp::traits::input_parameter< double >::type quadProb(quadProbSEXP);
     Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(cross(motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads));
+    Rcpp::traits::input_parameter< int >::type nGen(nGenSEXP);
+    rcpp_result_gen = Rcpp::wrap(cross(motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads, nGen));
     return rcpp_result_gen;
 END_RCPP
 }
 // crossHist
-Rcpp::List crossHist(arma::uword nMother, arma::uvec mother, arma::uword nFather, arma::uvec father, const arma::field<arma::vec>& femaleMap, const arma::field<arma::vec>& maleMap, const arma::vec& femaleGenLen, const arma::vec& maleGenLen, arma::uword motherPloidy, arma::uword fatherPloidy, double v, double p, const arma::vec& motherCentromere, const arma::vec& fatherCentromere, double quadProb, int nThreads);
-RcppExport SEXP _AlphaSimR_crossHist(SEXP nMotherSEXP, SEXP motherSEXP, SEXP nFatherSEXP, SEXP fatherSEXP, SEXP femaleMapSEXP, SEXP maleMapSEXP, SEXP femaleGenLenSEXP, SEXP maleGenLenSEXP, SEXP motherPloidySEXP, SEXP fatherPloidySEXP, SEXP vSEXP, SEXP pSEXP, SEXP motherCentromereSEXP, SEXP fatherCentromereSEXP, SEXP quadProbSEXP, SEXP nThreadsSEXP) {
+Rcpp::List crossHist(arma::uword nMother, arma::uvec mother, arma::uword nFather, arma::uvec father, const arma::field<arma::vec>& femaleMap, const arma::field<arma::vec>& maleMap, const arma::vec& femaleGenLen, const arma::vec& maleGenLen, arma::uword motherPloidy, arma::uword fatherPloidy, double v, double p, const arma::vec& motherCentromere, const arma::vec& fatherCentromere, double quadProb, int nThreads, int nGen, bool trackRec);
+RcppExport SEXP _AlphaSimR_crossHist(SEXP nMotherSEXP, SEXP motherSEXP, SEXP nFatherSEXP, SEXP fatherSEXP, SEXP femaleMapSEXP, SEXP maleMapSEXP, SEXP femaleGenLenSEXP, SEXP maleGenLenSEXP, SEXP motherPloidySEXP, SEXP fatherPloidySEXP, SEXP vSEXP, SEXP pSEXP, SEXP motherCentromereSEXP, SEXP fatherCentromereSEXP, SEXP quadProbSEXP, SEXP nThreadsSEXP, SEXP nGenSEXP, SEXP trackRecSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -737,7 +738,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::vec& >::type fatherCentromere(fatherCentromereSEXP);
     Rcpp::traits::input_parameter< double >::type quadProb(quadProbSEXP);
     Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(crossHist(nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads));
+    Rcpp::traits::input_parameter< int >::type nGen(nGenSEXP);
+    Rcpp::traits::input_parameter< bool >::type trackRec(trackRecSEXP);
+    rcpp_result_gen = Rcpp::wrap(crossHist(nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads, nGen, trackRec));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1320,8 +1323,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_composeGenomes", (DL_FUNC) &_AlphaSimR_composeGenomes, 4},
     {"_AlphaSimR_replaceGenomeCopies", (DL_FUNC) &_AlphaSimR_replaceGenomeCopies, 4},
     {"_AlphaSimR_createIbdMat", (DL_FUNC) &_AlphaSimR_createIbdMat, 5},
-    {"_AlphaSimR_cross", (DL_FUNC) &_AlphaSimR_cross, 17},
-    {"_AlphaSimR_crossHist", (DL_FUNC) &_AlphaSimR_crossHist, 16},
+    {"_AlphaSimR_cross", (DL_FUNC) &_AlphaSimR_cross, 18},
+    {"_AlphaSimR_crossHist", (DL_FUNC) &_AlphaSimR_crossHist, 18},
     {"_AlphaSimR_createDH2", (DL_FUNC) &_AlphaSimR_createDH2, 8},
     {"_AlphaSimR_createDH2Hist", (DL_FUNC) &_AlphaSimR_createDH2Hist, 7},
     {"_AlphaSimR_createReducedGenome", (DL_FUNC) &_AlphaSimR_createReducedGenome, 11},

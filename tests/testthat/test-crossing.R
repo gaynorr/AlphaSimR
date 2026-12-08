@@ -779,6 +779,153 @@ test_that("PASS inbred parents' haplotypes to their progeny unchanged",{
                     2L*H[rep(c(3, 9), each=4),]))
 })
 
+# Several generations of selfing in one call. The generations in between are
+# never made into populations, so the blocks below check that what is
+# recorded of them is what separate calls would have recorded.
+
+test_that("SELFGEN records what one call per generation would record",{
+  founders = quickHaplo(nInd=4, nChr=2, segSites=20)
+  run = function(track, storage, keepParents, sequential){
+    set.seed(7201)
+    SP = SimParam$new(founders, genoStorage=storage)
+    SP$nThreads = 1L
+    SP$addTraitA(5)
+    if(track=="rec") SP$setTrackRec(TRUE)
+    if(track=="ped") SP$setTrackPed(TRUE)
+    if(track=="none") SP$setTrackPed(FALSE)
+    pop = newPop(founders, simParam=SP)
+    if(sequential){
+      out = self(pop, nProgeny=c(2,0,3), parents=c(4,1,2),
+                 keepParents=keepParents, simParam=SP)
+      for(i in 1:3) out = self(out, keepParents=keepParents, simParam=SP)
+    }else{
+      out = self(pop, nProgeny=c(2,0,3), parents=c(4,1,2),
+                 keepParents=keepParents, simParam=SP, nGen=4)
+    }
+    # A population made afterward continues from the same ID
+    after = self(out[1], simParam=SP)
+    list(id=out@id, iid=out@iid, mother=out@mother, father=out@father,
+         after=after@iid, pedigree=SP$pedigree, lastId=SP$lastId,
+         nHist=length(SP$recHist))
+  }
+  for(track in c("none","ped","rec")){
+    for(storage in c("dense","founder")){
+      for(keepParents in c(TRUE,FALSE)){
+        expect_identical(run(track, storage, keepParents, FALSE),
+                         run(track, storage, keepParents, TRUE),
+                         info=paste(track, storage, keepParents))
+      }
+    }
+  }
+  # Five lines in each of the four generations, and one individual after
+  expect_equal(run("ped", "dense", TRUE, FALSE)$lastId, 4L+4L*5L+1L)
+})
+
+test_that("SELFGEN recombination histories reproduce the genotypes",{
+  for(ploidy in c(2L,4L)){
+    for(storage in c("dense","founder")){
+      set.seed(7202)
+      # Enough loci for crossovers to fall inside the packed bytes, and more
+      # individuals than work blocks
+      founders = quickHaplo(nInd=3, nChr=2, segSites=203, genLen=2,
+                            ploidy=ploidy)
+      SP = SimParam$new(founders, genoStorage=storage)
+      SP$nThreads = 2L
+      SP$quadProb = 0.5
+      SP$setTrackRec(TRUE)
+      pop = newPop(founders, simParam=SP)
+      H = pullSegSiteHaplo(pop, simParam=SP)
+      # An even and an odd number of generations end in different buffers
+      for(nGen in 2:5){
+        out = self(pop, nProgeny=30, nGen=nGen, simParam=SP)
+        ibd = pullIbdHaplo(out, simParam=SP)
+        haplo = pullSegSiteHaplo(out, simParam=SP)
+        expected = matrix(H[cbind(c(ibd), c(col(ibd)))], nrow=nrow(ibd))
+        info = paste(ploidy, storage, nGen)
+        expect_true(all(haplo==expected), info=info)
+        # Every line descends from its own founder alone
+        owner = rep(rep(1:3, each=30), each=ploidy)
+        expect_true(all((ibd-1L)%/%ploidy + 1L == owner), info=info)
+      }
+    }
+  }
+})
+
+test_that("SELFGEN does not depend on tracking, storage or threads",{
+  founders = quickHaplo(nInd=3, nChr=2, segSites=100)
+  run = function(track=FALSE, storage="dense", nThreads=1L){
+    set.seed(7203)
+    SP = SimParam$new(founders, genoStorage=storage)
+    SP$nThreads = nThreads
+    SP$addTraitA(5)
+    if(track) SP$setTrackRec(TRUE)
+    out = self(newPop(founders, simParam=SP), nProgeny=30, nGen=4,
+               simParam=SP)
+    list(pullSegSiteHaplo(out, simParam=SP), out@gv, out@pheno)
+  }
+  base = run()
+  expect_identical(run(track=TRUE), base)
+  expect_identical(run(storage="founder"), base)
+  expect_identical(run(track=TRUE, storage="founder"), base)
+  skip_if(getNumThreads() < 2)
+  expect_identical(run(nThreads=2L), base)
+  expect_identical(run(storage="founder", nThreads=2L), base)
+})
+
+test_that("SELFGEN founder storage keeps only the last generation",{
+  founders = quickHaplo(nInd=2, nChr=1, segSites=20)
+  SP = SimParam$new(founders, genoStorage="founder")
+  SP$nThreads = 1L
+  pop = newPop(founders, simParam=SP)
+  out = self(pop, nProgeny=3, nGen=5, simParam=SP)
+  expect_equal(out@geno$key, 2L+1:6)
+})
+
+test_that("SELFGEN halves heterozygosity each generation",{
+  skip_on_cran()
+  set.seed(7204)
+  founders = quickHaplo(nInd=1, nChr=10, segSites=100)
+  SP = SimParam$new(founders)
+  SP$nThreads = 1L
+  pop = newPop(founders, simParam=SP)
+  het = mean(pullSegSiteGeno(pop, simParam=SP)==1)
+  for(nGen in 1:4){
+    out = self(pop, nProgeny=500, nGen=nGen, simParam=SP)
+    expect_equal(mean(pullSegSiteGeno(out, simParam=SP)==1)/het,
+                 0.5^nGen, tolerance=0.1)
+  }
+})
+
+test_that("SELFGEN calls finalizePop once, on the last generation",{
+  founders = quickHaplo(nInd=2, nChr=1, segSites=10)
+  SP = SimParam$new(founders)
+  SP$nThreads = 1L
+  pop = newPop(founders, simParam=SP)
+  calls = 0L
+  SP$finalizePop = function(pop, ...){
+    calls <<- calls + 1L
+    pop
+  }
+  out = self(pop, nGen=3, simParam=SP)
+  expect_equal(calls, 1L)
+})
+
+test_that("SELFGEN handles a MultiPop, no progeny and bad values",{
+  founders = quickHaplo(nInd=2, nChr=1, segSites=10)
+  SP = SimParam$new(founders)
+  SP$nThreads = 1L
+  pop = newPop(founders, simParam=SP)
+  multi = self(newMultiPop(pop[1], pop[2]), nProgeny=2, nGen=3, simParam=SP)
+  expect_true(is(multi, "MultiPop"))
+  expect_equal(multi[[1]]@iid, 7:8)
+  expect_equal(multi[[2]]@iid, 13:14)
+  expect_equal(self(pop, nProgeny=0, nGen=3, simParam=SP)@nInd, 0L)
+  expect_equal(SP$lastId, 14L)
+  for(bad in list(0, -1, 1.5, NA, NA_real_, c(1,2), "2", NULL, Inf)){
+    expect_error(self(pop, nGen=bad, simParam=SP), "nGen")
+  }
+})
+
 test_that("REFUSE parent genotypes that are not packed raw arrays",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L

@@ -73,12 +73,14 @@ seededScenarios = list(
     selfed = self(pop2[1:5], nProgeny = 2, simParam = SP2)
     reps = setPheno(selfed, reps = 3, simParam = SP2)
     kept = attrition(dh, p = 0.3)
+    selfedGen = self(pop2[1:5], nProgeny = 2, simParam = SP2, nGen = 4)
     list(cross = seededChecksum(pullSegSiteHaplo(cross, simParam = SP)),
          crossParents = paste(cross@mother, cross@father, collapse = ","),
          selected = seededChecksum(pullSegSiteHaplo(selected, simParam = SP)),
          selectedParents = paste(selected@mother, selected@father, collapse = ","),
          dh = seededChecksum(pullSegSiteHaplo(dh, simParam = SP2)),
          selfed = seededChecksum(pullSegSiteHaplo(selfed, simParam = SP2)),
+         selfedGen = seededChecksum(pullSegSiteHaplo(selfedGen, simParam = SP2)),
          kept = paste(kept@id, collapse = ","),
          pheno = sum(pheno(reps)))
   },

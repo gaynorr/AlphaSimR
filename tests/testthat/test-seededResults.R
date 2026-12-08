@@ -53,7 +53,7 @@ seededExpected = list(
     selectedParents = paste0(
       "74 55,60 59,30 25,68 35,54 53,48 59,24 25,28 35,22 53,50 55,74 25,",
       "60 35,30 53,68 55,54 59,48 35,24 53,28 55,22 59,50 25"),
-    dh = 1006184, selfed = 980853, kept = "22,26",
+    dh = 1006184, selfed = 980853, selfedGen = 1009696, kept = "22,26",
     pheno = 1.9048085526325831),
   pedigree = list(mapDrop = 857980, popDrop = 911703),
   tracking = list(ibd = 12562991, mutated = 627923,
