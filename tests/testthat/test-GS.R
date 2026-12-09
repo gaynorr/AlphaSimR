@@ -1809,13 +1809,19 @@ mcPopMV = function(nInd=3000, nT=2, seed=8803){
 test_that("MCREML one trait predicts as the direct REML does", {
   skip_on_cran()
   d = mcPop()
+  # The correlation is usually above 0.999, but Monte Carlo error takes it
+  # below that for several percent of seeds, and the records differ between
+  # platforms. The median over several seeds stays above 0.998, while genetic
+  # variances wrong by a factor of two give about 0.995.
   for(model in names(mkModels)){
-    set.seed(1)
-    ans = mkModels[[model]](d$pop, solver="cg", simParam=d$SP)
     ref = mkModels[[model]](d$pop, simParam=d$SP, solver="direct")
-    r = cor(setEBV(d$pop, ans, onlyValues=TRUE, simParam=d$SP),
-            setEBV(d$pop, ref, onlyValues=TRUE, simParam=d$SP))
-    expect_gt(r, 0.999, label=model)
+    ref = setEBV(d$pop, ref, onlyValues=TRUE, simParam=d$SP)
+    r = vapply(1:5, function(seed){
+      set.seed(seed)
+      ans = mkModels[[model]](d$pop, solver="cg", simParam=d$SP)
+      c(cor(setEBV(d$pop, ans, onlyValues=TRUE, simParam=d$SP), ref))
+    }, numeric(1))
+    expect_gt(median(r), 0.998, label=model)
   }
 })
 
@@ -2238,12 +2244,18 @@ test_that("WARMSTART a start near the estimates saves REML iterations", {
       verbose=TRUE))
     length(grep("REML iteration", out))
   }
-  set.seed(2)
-  nCold = countIter()
-  set.seed(2)
-  cold = RRBLUP_D(d$pop, traits=1:2, solver="cg", simParam=d$SP)
-  set.seed(2)
-  nWarm = countIter(varComp=cold)
+  # A warm start roughly halves the iterations on average, but for a few
+  # percent of seeds it takes more of them, so the total over several seeds
+  # is compared
+  nCold = nWarm = 0
+  for(seed in 1:5){
+    set.seed(seed)
+    nCold = nCold + countIter()
+    set.seed(seed)
+    cold = RRBLUP_D(d$pop, traits=1:2, solver="cg", simParam=d$SP)
+    set.seed(seed)
+    nWarm = nWarm + countIter(varComp=cold)
+  }
   expect_lt(nWarm, nCold)
 })
 

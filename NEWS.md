@@ -1,9 +1,11 @@
-# AlphaSimR 3.0.2.9009
+# AlphaSimR 3.0.2.9012
 
 ## Changes to results from a seed
 
-* Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method. Their distribution has not changed.
-* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give very slightly different estimates when they estimate the variance components, because of a bug fix below.
+* Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method, as is the first crossover on each arm of a quadrivalent after the first. Their distribution has not changed.
+* `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates and a bug fix below.
+* `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
 
 ## Genotype storage
 
@@ -25,12 +27,21 @@
 * `selectInd`, `selectFam`, `selectWithinFam`, and so `selectCross` and `selectOP`, check for missing values only among the individuals left after the `sex` and `candidates` filters, so an individual those filters exclude, such as a male on a trait recorded only on females, no longer needs a value.
 * New `onMissing` argument of `selectInd`, `selectFam`, `selectWithinFam`, `selectOP`, `selectCross`, `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA`, `pedBLUP` and `writePlink` says what to do with individuals that have no value for the trait. The default, `"error"`, stops as before, because a missing value usually means phenotypes were never set. `"warning"` and `"none"` leave those individuals out, with or without a warning, for simulations with a sex-limited trait or a cohort that has not been phenotyped yet. Selection then ranks only individuals with a value and counts the rest toward `onShortfall`, the models fit only the individuals with a record and `setEBV` still predicts the others, and `writePlink` writes the missing phenotype code -9.
 * New `SP$onShortfall` and `SP$onMissing` set the defaults of the `onShortfall` and `onMissing` arguments for a whole simulation, as `SP$nThreads` does for `nThreads`. A value given in a call still takes precedence.
+* New `nGen` argument of `self` simulates several generations of selfing by single seed descent in one call, which is faster than one call per generation. The generations in between are still added to the pedigree and recombination history when those are tracked.
 * `writePlink` stops when a recorded phenotype would be written as -9, which PLINK reads as missing.
 * `pedigreeCross` with `matchID=FALSE` warns when `"0"` is used as a parent, is not in `id` and is added as an individual, which makes the individuals using it related through one shared founder. Many pedigree files write an unknown parent as 0, which needs `unknownParent = "0"`.
 
 ## Performance
 
+* Tracking recombination and `genoStorage = "founder"` add much less time to making progeny.
+* Making individuals no longer slows down as a simulation grows when the pedigree or recombination is tracked or `genoStorage = "founder"` is used.
 * Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
+* `writePlink` is about a hundred times faster.
+* Meiosis with quadrivalents is about five times faster.
+* With `genoStorage = "founder"`, working out genetic values, and so making progeny, is faster in long simulations.
+* Making a few individuals, as code that loops over families does, takes about 40 percent less time, and combining small populations about half as long.
+* Taking individuals from a population, as in `pop[1:10]`, is much faster with many loci, and so is selection.
+* Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.
 * `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.
 * `randCross`, `randCross2` and `selectCross` are faster when a few males are used in very many balanced crosses.
 

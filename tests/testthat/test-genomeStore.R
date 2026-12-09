@@ -23,6 +23,11 @@ storePrivate = function(SP){
   SP$.__enclos_env__$private
 }
 
+# The genome record of a key, read without checking its tag
+storeRecord = function(SP, key){
+  AlphaSimR:::.getRecords(storePrivate(SP)$.genomes, key)[[1]]
+}
+
 # Reads one chromosome copy of one genome from the store, in the layout of
 # a population's geno slot, for genomes whose every chromosome copy is a
 # single segment, as a founder's is. It stands in for the decoder until
@@ -30,7 +35,7 @@ storePrivate = function(SP){
 # their layout.
 storeCopy = function(SP, key, chr, copy){
   p = storePrivate(SP)
-  rec = p$.genomes[[key]]
+  rec = storeRecord(SP, key)
   nChr = -rec[1]
   ploidy = rec[2]
   nSeg = rec[2 + seq_len(nChr*ploidy)]
@@ -202,7 +207,7 @@ test_that("CHECK genomes returns the records of its own keys", {
   pop = newPop(s$map, simParam=s$SP)
   rec = s$SP$genomes(pop@geno$key, pop@geno$tag)
   expect_length(rec, 6L)
-  expect_identical(rec[[1]], storePrivate(s$SP)$.genomes[[1]])
+  expect_identical(rec[[1]], storeRecord(s$SP, 1L))
 })
 
 test_that("CHECK keys from another SimParam are refused", {
@@ -307,6 +312,33 @@ test_that("DECODE founders decode to the genotypes they were given", {
                    lapply(s$map@geno, function(x) x[, , c(6, 2, 2), drop=FALSE]))
   expect_identical(decoded(pop[integer()], s$SP),
                    lapply(s$map@geno, function(x) x[, , integer(), drop=FALSE]))
+})
+
+test_that("DECODE some bytes gives those bytes of every site decoded", {
+  # Many generations break chromosomes into short segments, so that many
+  # bytes are where segments meet and have to be put together from several
+  # founder haplotypes. Edits add haplotypes stored on one chromosome only.
+  for(ploidy in c(2L, 4L)){
+    s = storeSP(ploidy=ploidy, nInd=6, nChr=3, segSites=c(5, 37, 120))
+    pop = newPop(s$map, simParam=s$SP)
+    for(gen in 1:12){
+      pop = randCross(pop, nCrosses=40, simParam=s$SP)
+      if(gen==4){
+        pop = mutate(pop, mutRate=0.02, simParam=s$SP)
+      }
+    }
+    full = decoded(pop, s$SP)
+    nBytes = vapply(full, function(x) dim(x)[1], numeric(1))
+    picks = list(lapply(nBytes, seq_len),
+                 lapply(nBytes, function(n) unique(c(1, n))),
+                 lapply(nBytes, function(n) sort(unique(c(seq(1, n, by=3), n)))),
+                 lapply(nBytes, function(n) as.numeric(n)))
+    for(bytes in picks){
+      part = s$SP$decodeGeno(pop@geno, pop@ploidy, 1L, bytes)
+      expect_identical(part, Map(function(x, b) x[b, , , drop=FALSE],
+                                 full, bytes))
+    }
+  }
 })
 
 test_that("DECODE results do not depend on the thread count", {
@@ -1073,7 +1105,7 @@ test_that("REVIEW pruning refuses a foreign population sharing keys", {
   expect_error(s$SP$pruneGenomes(foreign, own), "not made by this SimParam")
   # Nothing was pruned
   newPop(s$map, simParam=s$SP)
-  expect_length(storePrivate(s$SP)$.genomes[[7]], 2L+3L*4L)
+  expect_length(storeRecord(s$SP, 7L), 2L+3L*4L)
 })
 
 test_that("REVIEW pruning works with a dense population as founderPop", {

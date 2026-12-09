@@ -375,7 +375,7 @@ test_that("RESET resetPed works when the pedigree is not tracked", {
   # padded with missing values
   p = x$SP$.__enclos_env__$private
   expect_length(p$.hasHap, 0L)
-  expect_length(p$.isFounder, 0L)
+  expect_equal(AlphaSimR:::.countRecords(p$.isFounder), 0L)
 })
 
 test_that("RESET resetPed takes a lastId that is not stored as an integer", {

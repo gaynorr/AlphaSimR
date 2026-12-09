@@ -133,35 +133,46 @@ writePlink = function(pop, baseName, traits=1, use="pheno",
   
   # PLINK's code for a missing phenotype is -9, so a recorded value written
   # as -9 would be read back as missing without any message
+  if(length(y)!=pop@nInd){
+    stop("traits must give one value per individual")
+  }
   phenoChar = as.character(c(y))
   if(any(phenoChar[!is.na(c(y))]=="-9")){
     stop("a phenotype is written as -9, which PLINK reads as missing")
   }
   phenoChar[is.na(c(y))] = "-9"
 
-  fam = rbind(rep("1", pop@nInd), # Family ID
-              pop@id, # Within-family ID
-              father, # Within-family ID of father
-              mother, # Within-family ID of mother
-              sex, # Sex
-              phenoChar) # Phenotype
+  # The columns of the .fam file, which begin each line of the .ped file
+  famLine = paste(rep("1", pop@nInd), # Family ID
+                  pop@id, # Within-family ID
+                  father, # Within-family ID of father
+                  mother, # Within-family ID of mother
+                  sex, # Sex
+                  phenoChar) # Phenotype
   
-  # Weave together haplotype data for writing to a file with 
-  # the write function (requires a transposed matrix)
-  H = unname(rbind(t(H1), t(H2)))
-  H = H[c(matrix(1:nrow(H),nrow=2,byrow=T)),]
+  # Then each SNP's two alleles, written as 1 and 2 and separated by spaces.
+  # The characters of each line are laid out in a column of a raw matrix, so
+  # the lines are made without writing out each allele as a string of its
+  # own. write() was once used, which wrote one value at a time and took
+  # about a minute for a thousand individuals.
+  nSnp = ncol(H1)
+  if(nSnp>0L){
+    chars = matrix(charToRaw(" "), nrow=4L*nSnp, ncol=pop@nInd)
+    one = as.integer(charToRaw("1"))
+    chars[seq.int(1L, by=4L, length.out=nSnp),] = as.raw(as.integer(t(H1))+one)
+    chars[seq.int(3L, by=4L, length.out=nSnp),] = as.raw(as.integer(t(H2))+one)
+    # The last row holds the space after the last allele, which is dropped
+    genoLine = vapply(seq_len(pop@nInd), function(i){
+      rawToChar(chars[-(4L*nSnp), i])
+    }, character(1))
+    famLine = paste(famLine, genoLine)
+  }
   
   # Free up some memory
-  rm(H1, H2) 
-  
-  # Convert to characters for writing to file
-  H = ifelse(H, "2", "1")
-  
-  # Append .fam
-  H = rbind(fam,H)
+  rm(H1, H2)
   
   # Write .ped file
-  write(H, file=paste0(baseName,".ped"), ncolumns=nrow(H))
+  writeLines(famLine, paste0(baseName,".ped"))
   
   ## Make .map file
   map = rbind(map$chr, # Chromosome

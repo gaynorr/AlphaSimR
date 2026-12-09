@@ -234,19 +234,18 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
     }
   }
 
+  // The founder haplotypes' chunk and column, read through plain pointers in
+  // the parallel region
+  const int* hapChunkPtr = hapChunk.begin();
+  const int* hapColPtr = hapCol.begin();
+  const R_xlen_t nHap = hapChunk.size();
+
   // The records are checked in full before the parallel region, which then
-  // reads them through plain pointers. A segment's haplotype is resolved
-  // here to the start of its alleles, so segHap holds, for every segment of
-  // every record in order, a pointer to the haplotype's first byte on that
-  // segment's chromosome.
-  struct Block{
-    const int* site;
-    const unsigned char* const* hap;
-    int n;
-  };
+  // reads them through plain pointers. The check walks each record in the
+  // order the parallel region does, and allocates nothing, because the
+  // records of a long simulation have many segments.
   arma::uword nBlock = nChr*arma::uword(ploidy);
-  std::vector<std::vector<Block> > blocks(nInd);
-  std::vector<std::vector<const unsigned char*> > segHap(nInd);
+  std::vector<const int*> recData(nInd);
   for(arma::uword i=0; i<nInd; ++i){
     SEXP e = records[i];
     R_xlen_t len = Rf_xlength(e);
@@ -258,16 +257,7 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
        (len<R_xlen_t(2+nBlock))){
       Rcpp::stop("A genome record does not match the chromosomes or ploidy");
     }
-    // Count the segments first, so segHap is never reallocated after
-    // pointers into it are taken
-    R_xlen_t nSegTot = 0;
-    for(arma::uword b=0; b<nBlock; ++b){
-      nSegTot += data[2+b];
-    }
-    segHap[i].resize(nSegTot);
-    blocks[i].resize(nBlock);
     R_xlen_t pos = 2+R_xlen_t(nBlock);
-    R_xlen_t seg = 0;
     for(arma::uword b=0; b<nBlock; ++b){
       int n = data[2+b];
       if((n<1) || ((pos+2*R_xlen_t(n))>len)){
@@ -289,27 +279,22 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
           Rcpp::stop("Invalid genome record");
         }
         int h = src[k];
-        if((h<1) || (h>hapChunk.size())){
+        if((h<1) || (h>nHap)){
           Rcpp::stop("A genome names a founder haplotype that does not exist");
         }
-        int c = hapChunk[h-1];
-        int col = hapCol[h-1];
-        if((c==NA_INTEGER) || (col==NA_INTEGER) || (c<1) || (c>nChunk) ||
-           chunkPtr[c-1].empty() || (col<1) || (col>chunkCols[c-1][chr])){
+        int ch = hapChunkPtr[h-1];
+        int col = hapColPtr[h-1];
+        if((ch==NA_INTEGER) || (col==NA_INTEGER) || (ch<1) || (ch>nChunk) ||
+           chunkPtr[ch-1].empty() || (col<1) || (col>chunkCols[ch-1][chr])){
           Rcpp::stop("A genome names a founder haplotype that was removed");
         }
-        segHap[i][seg+k] = chunkPtr[c-1][chr] +
-          R_xlen_t(col-1)*R_xlen_t(nBins[chr]);
       }
-      blocks[i][b].site = site;
-      blocks[i][b].hap = segHap[i].data()+seg;
-      blocks[i][b].n = n;
-      seg += n;
       pos += 2*R_xlen_t(n);
     }
     if(pos!=len){
       Rcpp::stop("Invalid genome record");
     }
+    recData[i] = data;
   }
 
   NewGeno output(outBins, arma::uword(ploidy), nInd);
@@ -331,46 +316,60 @@ Rcpp::List decodeGenomes(const Rcpp::List& records,
     arma::uword indEnd = blockStart(nInd, nIndBlocks, wb+1);
     arma::Cube<unsigned char>& out = output(chr);
     int endSite = int(nBins[chr])*8+1;
+    // The alleles of founder haplotype h on this chromosome
+    auto hapOf = [&](int h) -> const unsigned char* {
+      return chunkPtr[hapChunkPtr[h-1]-1][chr] +
+        R_xlen_t(hapColPtr[h-1]-1)*R_xlen_t(nBins[chr]);
+    };
     for(arma::uword ind=indStart; ind<indEnd; ++ind){
+      // Find the first of this chromosome's blocks in the record
+      const int* data = recData[ind];
+      R_xlen_t pos = 2+R_xlen_t(nBlock);
+      for(arma::uword b=0; b<chr*arma::uword(ploidy); ++b){
+        pos += 2*R_xlen_t(data[2+b]);
+      }
       for(int k=0; k<ploidy; ++k){
-        const Block& blk = blocks[ind][chr*arma::uword(ploidy)+k];
+        int n = data[2+chr*arma::uword(ploidy)+k];
+        const int* src = data+pos;
+        const int* site = data+pos+n;
+        pos += 2*R_xlen_t(n);
         unsigned char* o = out.slice_colptr(ind, k);
         if(!subset){
-          for(int s=0; s<blk.n; ++s){
-            int stop = (s+1<blk.n) ? blk.site[s+1] : endSite;
-            transferGeno(blk.hap[s], o, blk.site[s], stop);
+          for(int s=0; s<n; ++s){
+            int stop = (s+1<n) ? site[s+1] : endSite;
+            transferGeno(hapOf(src[s]), o, site[s], stop);
           }
         }else{
           // Copy the wanted bytes, walking the segments alongside them since
           // both are in order. Byte b holds sites 8*(b-1)+1 to 8*b. A byte
           // that one segment covers is copied whole, and one where segments
-          // meet is put together bit by bit, site i (counting from zero)
-          // being bit i%8 of byte i/8, as transferGeno packs them. Bits past
-          // the last locus are read from the last segment, as they are when
-          // every site is decoded.
+          // meet is put together from the bits each segment covers, site i
+          // (counting from zero) being bit i%8 of byte i/8, as transferGeno
+          // packs them. Bits past the last locus are read from the last
+          // segment, as they are when every site is decoded.
           const int* want = bytePtr[chr];
           int seg = 0;
           for(arma::uword w=0; w<outBins[chr]; ++w){
             int byte = want[w]-1;
             int first = 8*byte+1; // First site of the byte
-            while((seg+1<blk.n) && (blk.site[seg+1]<=first)){
+            while((seg+1<n) && (site[seg+1]<=first)){
               ++seg;
             }
-            if((seg+1>=blk.n) || (blk.site[seg+1]>first+7)){
-              o[w] = blk.hap[seg][byte];
+            if((seg+1>=n) || (site[seg+1]>first+7)){
+              o[w] = hapOf(src[seg])[byte];
             }else{
-              unsigned char out = 0;
+              unsigned int bits = 0;
               int s = seg;
-              for(int k=0; k<8; ++k){
-                int site = first+k;
-                while((s+1<blk.n) && (blk.site[s+1]<=site)){
-                  ++s;
-                }
-                if((blk.hap[s][byte] >> k) & 1){
-                  out |= static_cast<unsigned char>(1 << k);
-                }
+              int lo = 0; // First bit of the byte that segment s covers
+              while(lo<8){
+                // Bits [lo, hi) of the byte are in segment s
+                int hi = (s+1<n) ? std::min(site[s+1]-first, 8) : 8;
+                unsigned int mask = ((1u << hi)-1u) & ~((1u << lo)-1u);
+                bits |= hapOf(src[s])[byte] & mask;
+                lo = hi;
+                ++s;
               }
-              o[w] = out;
+              o[w] = static_cast<unsigned char>(bits);
             }
           }
         }

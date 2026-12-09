@@ -198,7 +198,10 @@ counter on. Constructing a `Pop` directly for individuals that do not yet
 exist skips all of that and leaves the ID counter and the recorded pedigree
 quietly out of step. Constructing one directly is fine where no new
 individuals are involved, which is why `newEmptyPop` and `mergePops` both
-do it.
+do it. Inside the package, build a `RawPop` or a `Pop` with `.buildPop`
+rather than `new()`. It runs the same validity checks and gives the same
+errors, but `new()` spends most of its time in the machinery around the
+checks, and that made up most of the cost of making a few individuals.
 
 Calling the recorders by hand is riskier than it looks. `addToRec` and
 `addToPed` infer the count from `lastId - simParam$lastId` and reject a

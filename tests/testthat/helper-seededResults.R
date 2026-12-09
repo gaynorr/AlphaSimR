@@ -73,12 +73,14 @@ seededScenarios = list(
     selfed = self(pop2[1:5], nProgeny = 2, simParam = SP2)
     reps = setPheno(selfed, reps = 3, simParam = SP2)
     kept = attrition(dh, p = 0.3)
+    selfedGen = self(pop2[1:5], nProgeny = 2, simParam = SP2, nGen = 4)
     list(cross = seededChecksum(pullSegSiteHaplo(cross, simParam = SP)),
          crossParents = paste(cross@mother, cross@father, collapse = ","),
          selected = seededChecksum(pullSegSiteHaplo(selected, simParam = SP)),
          selectedParents = paste(selected@mother, selected@father, collapse = ","),
          dh = seededChecksum(pullSegSiteHaplo(dh, simParam = SP2)),
          selfed = seededChecksum(pullSegSiteHaplo(selfed, simParam = SP2)),
+         selfedGen = seededChecksum(pullSegSiteHaplo(selfedGen, simParam = SP2)),
          kept = paste(kept@id, collapse = ","),
          pheno = sum(pheno(reps)))
   },
@@ -112,10 +114,16 @@ seededScenarios = list(
                     simParam = SP)
     pop2 = randCross(pop, nCrosses = 10, simParam = SP)
     mutated = mutate(pop2, mutRate = 0.02, simParam = SP)
+    addEff = SP$traits[[1]]@addEff
+    domDeg = SP$traits[[1]]@domEff / abs(addEff)
     list(ibd = seededChecksum(pullIbdHaplo(pop2, simParam = SP)),
          mutated = seededChecksum(pullSegSiteHaplo(mutated, simParam = SP)),
-         addEff = sum(SP$traits[[1]]@addEff),
-         domEff = sum(SP$traits[[1]]@domEff))
+         # altAddTraitAD scales the additive effects, and the mean and spread
+         # of the dominance degrees, by values optim() finds, and where
+         # optim() stops differs between platforms by far more than rounding
+         # error. Standardizing both leaves only the sampled deviates.
+         addEff = addEff[1:3] / sd(addEff),
+         domEff = ((domDeg - mean(domDeg)) / sd(domDeg))[1:3])
   },
 
   # Autotetraploid meiosis with quadrivalents, and changes of ploidy
