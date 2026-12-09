@@ -141,11 +141,7 @@ hybridCross = function(females, males,
                  "are map populations. Set them on the SimParam instead"))
     }
     simParam = getSimParam(simParam)
-    if(is.null(nThreads)){
-      nThreads = simParam$nThreads
-    }else{
-      nThreads = as.integer(nThreads)
-    }
+    nThreads = .getNThreads(nThreads, simParam)
   }
   if((females@ploidy%%2L != 0L) |
      (males@ploidy%%2L != 0L)){
@@ -160,12 +156,8 @@ hybridCross = function(females, males,
       stop(paste0("crossPlan=",crossPlan," is not a valid option"))
     }
   }
-  if(is.matrix(crossPlan) && is.character(crossPlan)){ #Match by ID
-    crossPlan = cbind(match(crossPlan[,1],females@id),
-                      match(crossPlan[,2],males@id))
-    if(any(is.na(crossPlan))){
-      stop("Failed to match supplied IDs")
-    }
+  if(is.matrix(crossPlan)){
+    crossPlan = .matchCrossPlan(crossPlan, females@id, males@id)
   }
   # makeCross2 checks crossPlan as well, but returnHybridPop=TRUE does not
   # go through it, and the C++ code indexes the genotypes with crossPlan
@@ -587,11 +579,7 @@ setPhenoGCA = function(pop, testers, use="pheno", h2=NULL, H2=NULL,
                        inbred=FALSE, onlyPheno=FALSE, simParam=NULL,
                        nThreads=NULL, ...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     stopifnot("testers must be a Pop"=class(testers)=="Pop",
               "onlyPheno must be FALSE for a MultiPop"=!onlyPheno)
@@ -612,18 +600,8 @@ setPhenoGCA = function(pop, testers, use="pheno", h2=NULL, H2=NULL,
   tmp = hybridCross(females=pop, males=testers, crossPlan="testcross",
                     returnHybridPop=inbred, simParam=simParam,
                     nThreads=nThreads)
-  #Get response
-  if(use=="pheno"){
-    y = setPheno(tmp, h2=h2, H2=H2, varE=varE, corE=corE,
-                 p=p, reps=reps, onlyPheno=TRUE, simParam=simParam, ...)
-  }else if(use=="gv"){
-    y = tmp@gv
-  }else{
-    stop(paste0("use=",use," is not a valid option"))
-  }
-  if(ncol(y)==0){
-    stop(paste("No values for",use))
-  }
+  y = .testCrossResponse(tmp, use=use, h2=h2, H2=H2, varE=varE, corE=corE,
+                         reps=reps, p=p, simParam=simParam, ...)
   female = factor(tmp@mother,levels=unique(tmp@mother))
   if(nlevels(female)==1){
     GCAf = matrix(colMeans(y,na.rm=TRUE),nrow=1)
@@ -636,13 +614,7 @@ setPhenoGCA = function(pop, testers, use="pheno", h2=NULL, H2=NULL,
         GCAf = .groupMeans(y, female)
     }
   }
-  colnames(GCAf) = colnames(pop@gv)
-  if(onlyPheno){
-    return(GCAf)
-  }
-  pop@pheno = GCAf
-  pop@fixEff = rep(as.integer(fixEff),pop@nInd)
-  return(pop)
+  return(.setTestCrossPheno(pop, GCAf, fixEff, onlyPheno))
 }
 
 #' @title Set progeny test as phenotype
@@ -716,11 +688,7 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
                             reps=1, fixEff=1L, p=NULL, onlyPheno=FALSE,
                             simParam=NULL,nThreads=NULL, ...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     stopifnot("testPop must be a Pop"=class(testPop)=="Pop",
               "onlyPheno must be FALSE for a MultiPop"=!onlyPheno)
@@ -740,7 +708,18 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
   #Make hybrids
   tmp = randCross2(females=pop, males=testPop, nCrosses=nInd(pop)*nMatePerInd,
                    balance=TRUE, simParam=simParam, nThreads=nThreads)
-  #Get response
+  y = .testCrossResponse(tmp, use=use, h2=h2, H2=H2, varE=varE, corE=corE,
+                         reps=reps, p=p, simParam=simParam, ...)
+  female = factor(tmp@mother, levels=pop@id)
+  #Calculate simple means
+  GCAf = .groupMeans(y, female)
+  return(.setTestCrossPheno(pop, GCAf, fixEff, onlyPheno))
+}
+
+# The response of the test crosses made by setPhenoGCA and
+# setPhenoProgTest: their phenotypes or their genetic values
+.testCrossResponse = function(tmp, use, h2, H2, varE, corE, reps, p,
+                              simParam, ...){
   if(use=="pheno"){
     y = setPheno(tmp, h2=h2, H2=H2, varE=varE, corE=corE,
                  reps=reps, p=p, onlyPheno=TRUE, simParam=simParam, ...)
@@ -752,11 +731,13 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
   if(ncol(y)==0){
     stop(paste("No values for",use))
   }
-  female = factor(tmp@mother, levels=pop@id)
-  #Calculate simple means
-  GCAf = .groupMeans(y, female)
-  colnames(GCAf) = colnames(pop@gv)
+  return(y)
+}
 
+# Stores the test cross means as the phenotypes of pop, or returns them
+# alone when onlyPheno is TRUE
+.setTestCrossPheno = function(pop, GCAf, fixEff, onlyPheno){
+  colnames(GCAf) = colnames(pop@gv)
   if(onlyPheno){
     return(GCAf)
   }

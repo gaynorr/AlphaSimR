@@ -46,23 +46,13 @@ makeCross = function(pop, crossPlan, nProgeny=1,
                      simParam=NULL, nThreads=NULL){
   simParam = getSimParam(simParam)
   
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   if(pop@ploidy%%2L != 0L){
     stop("You can not cross individuals with odd ploidy levels")
   }
   
-  if(is.character(crossPlan)){ #Match by ID
-    crossPlan = cbind(match(crossPlan[,1], pop@id),
-                      match(crossPlan[,2], pop@id))
-    if(any(is.na(crossPlan))){
-      stop("Failed to match supplied IDs")
-    }
-  }
+  crossPlan = .matchCrossPlan(crossPlan, pop@id, pop@id)
   
   # any() rather than max() and min(), which warn on the empty cross plan
   # that zero crosses or zero progeny legitimately produce
@@ -158,11 +148,7 @@ randCross = function(pop, nCrosses, nProgeny=1,
   .checkNCrosses(nCrosses)
   simParam = getSimParam(simParam)
   
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   if(is.null(parents)){
     parents = 1:pop@nInd
@@ -360,11 +346,7 @@ selectCross = function(pop, nInd=NULL, nFemale=NULL, nMale=NULL, nCrosses,
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(!is(pop,"MultiPop")){
     checkNotEmpty(pop)
   }
@@ -464,24 +446,14 @@ makeCross2 = function(females, males, crossPlan, nProgeny=1, simParam=NULL,
                       nThreads=NULL){
   simParam = getSimParam(simParam)
   
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   if((females@ploidy%%2L != 0L) |
      (males@ploidy%%2L != 0L)){
     stop("You can not cross individuals with odd ploidy levels")
   }
   
-  if(is.character(crossPlan)){ #Match by ID
-    crossPlan = cbind(match(crossPlan[,1],females@id),
-                      match(crossPlan[,2],males@id))
-    if(any(is.na(crossPlan))){
-      stop("Failed to match supplied IDs")
-    }
-  }
+  crossPlan = .matchCrossPlan(crossPlan, females@id, males@id)
   
   # any() rather than max() and min(), which warn on the empty cross plan
   # that zero crosses or zero progeny legitimately produce
@@ -583,11 +555,7 @@ randCross2 = function(females, males, nCrosses, nProgeny=1,
   .checkNCrosses(nCrosses)
   simParam = getSimParam(simParam)
   
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   #Set allowable parents
   if(is.null(femaleParents)){
@@ -712,11 +680,7 @@ self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
   
   simParam = getSimParam(simParam)
   
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   if(!is.numeric(nGen) || length(nGen)!=1L || is.na(nGen) ||
      nGen<1 || nGen>.Machine$integer.max || nGen!=round(nGen)){
@@ -867,11 +831,7 @@ makeDH = function(pop, nDH=1, useFemale=TRUE, keepParents=TRUE,
                   simParam=NULL, nThreads=NULL){
   simParam = getSimParam(simParam)
   
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   if(is(pop,"MultiPop")){
     # Each population in a MultiPop has its own number of individuals, so
@@ -1581,11 +1541,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
     
     simParam = getSimParam(simParam)
     
-    if(is.null(nThreads)){
-      nThreads = simParam$nThreads
-    }else{
-      nThreads = as.integer(nThreads)
-    }
+    nThreads = .getNThreads(nThreads, simParam)
   }
   
   if(simParam$sexes!="no"){

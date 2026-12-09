@@ -901,11 +901,7 @@ setMethod("length",
 #' @export
 newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(missing(rawPop) && !is.null(ploidy)){
     return(newEmptyPop(ploidy=ploidy, simParam=simParam))
   }
@@ -949,11 +945,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
                    femaleParentPop=NULL, maleParentPop=NULL,
                    hist=NULL, simParam=NULL, nThreads=NULL,...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   if(!all(lengths(simParam$genMap)==rawPop@nLoci)){
     stop("Number of loci in rawPop does not match the genetic map in simParam")
@@ -1141,11 +1133,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
 #' @export
 resetPop = function(pop,simParam=NULL,nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   pop@nTraits = simParam$nTraits
 
   # The number of traits may have changed since this population was built,

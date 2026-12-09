@@ -865,11 +865,7 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
   }
   solver = match.arg(solver)
   direct = (solver=="direct")
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,
@@ -1093,11 +1089,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
                    nThreads=NULL, ...){
   .Deprecated(msg=numberedDeprecation("RRBLUP2", "RRBLUP", "Vu"))
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,...)
@@ -1403,11 +1395,7 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   }
   solver = match.arg(solver)
   direct = (solver=="direct")
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,
@@ -1612,11 +1600,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
                      simParam=NULL, nThreads=NULL, ...){
   .Deprecated(msg=numberedDeprecation("RRBLUP_D2", "RRBLUP_D", "c(Va, Vd)"))
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,...)
@@ -1935,11 +1919,7 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   }
   solver = match.arg(solver)
   direct = (solver=="direct")
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,
@@ -2157,11 +2137,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
   .Deprecated(msg=numberedDeprecation("RRBLUP_GCA2", "RRBLUP_GCA",
                                       "c(VuF, VuM)"))
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,...)
@@ -2492,11 +2468,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   }
   solver = match.arg(solver)
   direct = (solver=="direct")
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   # The model splits each individual's genome into one maternal and one
   # paternal haplotype, which is the design of a diploid single cross
   if(pop@ploidy!=2L){
@@ -2733,11 +2705,7 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
     stop("RRBLUP_SCA2: only diploids are supported")
   }
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   y = getResponse(pop=pop,trait=traits,use=use,
                   simParam=simParam,nThreads=nThreads,...)
@@ -2926,11 +2894,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
                   append=FALSE, simParam=NULL, nThreads=NULL,
                   onlyValues=FALSE){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   if(is(solution, "PedSol")){
     return(.setEBVPed(pop=pop, solution=solution, value=value,

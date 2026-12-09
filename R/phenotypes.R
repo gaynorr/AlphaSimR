@@ -504,33 +504,7 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
 #' pheno(pop)
 #' @export
 asLogNormal <- function(x, meanLogShift = NULL) {
-  if (!is.matrix(x)) {
-    x = as.matrix(x)
-  }
-  nTraits = ncol(x)
-  if (is.null(meanLogShift)) {
-    meanLogShift = rep(x = 0, times = nTraits)
-  }
-  if (is.numeric(meanLogShift)) {
-    if (length(meanLogShift) != nTraits) {
-      stop("You must supply meanLogShift for all traits in x!")
-    }
-    for (trt in 1:nTraits) {
-      x[, trt] = exp(meanLogShift[trt] + x[, trt])
-    }
-  } else if (is.list(meanLogShift)) {
-    if (length(meanLogShift) != nTraits) {
-      stop("You must supply meanLogShift for all traits in x!")
-    }
-    for (trt in 1:nTraits) {
-      if (!is.null(meanLogShift[[trt]])) {
-        x[, trt] = exp(meanLogShift[[trt]] + x[, trt])
-      }
-    }
-  } else {
-    stop("meanLogShift must be NULL, numeric, or list!")
-  }
-  return(x)
+  .applyLogShift(x, meanLogShift, exp)
 }
 
 #' @title Convert a normal (Gaussian) trait to an ordered categorical (threshold)
@@ -848,6 +822,14 @@ asCategorical = function(x, p = NULL, mean = 0, var = 1,
 #' pheno(pop)
 #' @export
 asPoisson <- function(x, meanLogShift = NULL) {
+  .applyLogShift(x, meanLogShift,
+                 function(eta) rpois(n = length(eta), lambda = exp(eta)))
+}
+
+# Shared by asLogNormal and asPoisson: adds meanLogShift to each trait in x
+# and applies transform to the result, trait by trait, leaving a trait
+# whose shift is NULL in a list unchanged
+.applyLogShift <- function(x, meanLogShift, transform) {
   if (!is.matrix(x)) {
     x = as.matrix(x)
   }
@@ -860,7 +842,7 @@ asPoisson <- function(x, meanLogShift = NULL) {
       stop("You must supply meanLogShift for all traits in x!")
     }
     for (trt in 1:nTraits) {
-      x[, trt] = rpois(n = nrow(x), lambda = exp(meanLogShift[trt] + x[, trt]))
+      x[, trt] = transform(meanLogShift[trt] + x[, trt])
     }
   } else if (is.list(meanLogShift)) {
     if (length(meanLogShift) != nTraits) {
@@ -868,7 +850,7 @@ asPoisson <- function(x, meanLogShift = NULL) {
     }
     for (trt in 1:nTraits) {
       if (!is.null(meanLogShift[[trt]])) {
-        x[, trt] = rpois(n = nrow(x), lambda = exp(meanLogShift[[trt]] + x[, trt]))
+        x[, trt] = transform(meanLogShift[[trt]] + x[, trt])
       }
     }
   } else {

@@ -352,11 +352,7 @@ flattenMultiPop = function(x, level = 1, preserveNames = "auto") {
   if (!isMultiPop(x)) {
     stop("x must be a Pop or a MultiPop")
   }
-  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
-      !is.finite(level) || level != trunc(level) ||
-      abs(level) > .Machine$integer.max) {
-    stop("`level` must be a single non-NA integer value.")
-  }
+  .checkLevel(level)
 
   result = .flattenMultiPop(
     x = x,
@@ -643,11 +639,7 @@ flattenMultiPop = function(x, level = 1, preserveNames = "auto") {
 #'
 #' @export
 mergeMultiPops = function(..., level = 0) {
-  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
-      !is.finite(level) || level != trunc(level) ||
-      abs(level) > .Machine$integer.max) {
-    stop("`level` must be a single non-NA integer value.")
-  }
+  .checkLevel(level)
 
   popList = list(...)
   classes = do.call("c", lapply(popList, class))

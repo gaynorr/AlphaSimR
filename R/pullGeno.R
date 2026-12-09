@@ -586,11 +586,7 @@ pullSegSiteGeno = function(
 
         allLoci = unlist(c(sapply(simParam$segSites, function(x) 1:x)))
         lociTot = simParam$segSites
-        if (is.null(nThreads)) {
-          nThreads = simParam$nThreads
-        } else {
-          nThreads = as.integer(nThreads)
-        }
+        nThreads = .getNThreads(nThreads, simParam)
         map = simParam$genMap
       }
 
@@ -637,11 +633,7 @@ pullQtlGeno = function(
   level = 1L
 ) {
   simParam = getSimParam(simParam)
-  if (is.null(nThreads)) {
-    nThreads = simParam$nThreads
-  } else {
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if (is.character(trait)) {
     # Suspect trait is a name
     traitNames = simParam$traitNames
@@ -715,11 +707,7 @@ pullSnpGeno = function(
   level = 1L
 ) {
   simParam = getSimParam(simParam)
-  if (is.null(nThreads)) {
-    nThreads = simParam$nThreads
-  } else {
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if (is.character(snpChip)) {
     # Suspect snpChip is a name
     chipNames = simParam$snpChipNames
@@ -810,11 +798,7 @@ pullMarkerGeno = function(
         genMap = pop@genMap
       } else {
         simParam = getSimParam(simParam)
-        if (is.null(nThreads)) {
-          nThreads = simParam$nThreads
-        } else {
-          nThreads = as.integer(nThreads)
-        }
+        nThreads = .getNThreads(nThreads, simParam)
         genMap = simParam$genMap
       }
 
@@ -1037,11 +1021,7 @@ pullSegSiteHaplo = function(
         simParam = getSimParam(simParam)
         allLoci = unlist(c(sapply(simParam$segSites, function(x) 1:x)))
         lociTot = simParam$segSites
-        if (is.null(nThreads)) {
-          nThreads = simParam$nThreads
-        } else {
-          nThreads = as.integer(nThreads)
-        }
+        nThreads = .getNThreads(nThreads, simParam)
         map = simParam$genMap
       }
       if (!is.null(chr)) {
@@ -1117,11 +1097,7 @@ pullQtlHaplo = function(
   level = 1L
 ) {
   simParam = getSimParam(simParam)
-  if (is.null(nThreads)) {
-    nThreads = simParam$nThreads
-  } else {
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if (is.character(trait)) {
     # Suspect trait is a name
     traitNames = simParam$traitNames
@@ -1224,11 +1200,7 @@ pullSnpHaplo = function(
   level = 1L
 ) {
   simParam = getSimParam(simParam)
-  if (is.null(nThreads)) {
-    nThreads = simParam$nThreads
-  } else {
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if (is.character(snpChip)) {
     # Suspect snpChip is a name
     chipNames = simParam$snpChipNames
@@ -1350,11 +1322,7 @@ pullMarkerHaplo = function(
         genMap = pop@genMap
       } else {
         simParam = getSimParam(simParam)
-        if (is.null(nThreads)) {
-          nThreads = simParam$nThreads
-        } else {
-          nThreads = as.integer(nThreads)
-        }
+        nThreads = .getNThreads(nThreads, simParam)
         genMap = simParam$genMap
       }
 
@@ -1443,11 +1411,7 @@ pullIbdHaplo = function(
   level = 1L
 ) {
   simParam = getSimParam(simParam)
-  if (is.null(nThreads)) {
-    nThreads = simParam$nThreads
-  } else {
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   calcPopValue(
     x = pop,
@@ -1697,11 +1661,7 @@ pullSegSiteAf = function(
         simParam = getSimParam(simParam)
         allLoci = unlist(c(sapply(simParam$segSites, function(x) 1:x)))
         lociTot = simParam$segSites
-        if (is.null(nThreads)) {
-          nThreads = simParam$nThreads
-        } else {
-          nThreads = as.integer(nThreads)
-        }
+        nThreads = .getNThreads(nThreads, simParam)
         map = simParam$genMap
       }
 
@@ -1739,11 +1699,7 @@ pullQtlAf = function(
   level = 1L
 ) {
   simParam = getSimParam(simParam)
-  if (is.null(nThreads)) {
-    nThreads = simParam$nThreads
-  } else {
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   calcPopValue(
     x = pop,
@@ -1809,11 +1765,7 @@ pullSnpAf = function(
   level = 1L
 ) {
   simParam = getSimParam(simParam)
-  if (is.null(nThreads)) {
-    nThreads = simParam$nThreads
-  } else {
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   calcPopValue(
     x = pop,
@@ -1901,11 +1853,7 @@ pullMarkerAf = function(
         simParam = getSimParam(simParam)
         allLoci = unlist(c(sapply(simParam$segSites, function(x) 1:x)))
         lociTot = simParam$segSites
-        if (is.null(nThreads)) {
-          nThreads = simParam$nThreads
-        } else {
-          nThreads = as.integer(nThreads)
-        }
+        nThreads = .getNThreads(nThreads, simParam)
         map = simParam$genMap
       }
 
@@ -1998,11 +1946,7 @@ setMarkerHaplo = function(pop, haplo, simParam=NULL, nThreads=NULL){
   }else{
     simParam = getSimParam(simParam)
     genMap = simParam$genMap
-    if(is.null(nThreads)){
-      nThreads = simParam$nThreads
-    }else{
-      nThreads = as.integer(nThreads)
-    }
+    nThreads = .getNThreads(nThreads, simParam)
   }
   
   # Map markers to the genetic map

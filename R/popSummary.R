@@ -1148,11 +1148,7 @@ varPPop = function(x, level = 1L) {
 #' @export
 genParam = function(pop,simParam=NULL,nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   nInd = nInd(pop)
   nTraits = simParam$nTraits
@@ -2273,11 +2269,7 @@ ebv = function(pop, simplify = FALSE, level = 1L){
 parentAverage = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
                          use = "gv", simParam = NULL, nThreads=NULL) {
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if (!is.null(parents)) {
     matchMothers = match(x = pop@mother, table = parents@id)
     matchFathers = match(x = pop@father, table = parents@id)
@@ -2362,11 +2354,7 @@ parentAverage = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
 mendelianSampling = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
                              use = "gv", simParam = NULL, nThreads=NULL) {
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   pa = parentAverage(pop = pop, parents = parents, mothers = mothers, fathers = fathers,
                      use = use, simParam = simParam, nThreads=nThreads)
   if (use %in% c("gv", "ebv", "pheno")) {

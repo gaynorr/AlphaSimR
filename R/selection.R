@@ -18,11 +18,7 @@
 getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,
                        allowNA=FALSE,...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(trait,"function")){
     if(is.character(use)){
       use = tolower(use)
@@ -289,11 +285,7 @@ calcPopValue = function(
   dots[[".level_offset"]] = NULL
   dots[[".paths"]] = NULL
 
-  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
-      !is.finite(level) || level != trunc(level) ||
-      abs(level) > .Machine$integer.max) {
-    stop("`level` must be a single non-NA integer value.")
-  }
+  .checkLevel(level)
   if (!is.function(FUN)) {
     stop("`FUN` must be a function.")
   }
@@ -909,11 +901,7 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     if(!returnPop) stop("returnPop must be TRUE for a MultiPop")
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
@@ -1050,11 +1038,7 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     if(!returnPop) stop("returnPop must be TRUE for a MultiPop")
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
@@ -1216,11 +1200,7 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     if(!returnPop) stop("returnPop must be TRUE for a MultiPop")
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
@@ -1366,11 +1346,7 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
     pop@pops = lapply(pop@pops, function(x, ...){

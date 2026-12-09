@@ -623,11 +623,7 @@ selectOC = function(pop, nInd=NULL, nFemale=NULL, nMale=NULL, trait=1,
                     onShortfall=NULL, usePed=FALSE, ...){
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   # A HybridPop has no genotypes to measure fixation with, and a
   # MultiPop has no single set of allele frequencies to restrict
   if(is(pop,"MultiPop")){

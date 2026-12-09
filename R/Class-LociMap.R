@@ -137,7 +137,8 @@ setClass("TraitAE",
          slots=c(epiEff="matrix"),
          contains="TraitA")
 
-setValidity("TraitAE",function(object){
+# Validity checks of the epistatic effects shared by TraitAE and TraitADE
+.checkEpiEff = function(object){
   errors = character()
   if(object@nLoci!=(2*nrow(object@epiEff))){
     errors = c(errors,"nLoci!=2*nrow(epiEff)")
@@ -152,6 +153,11 @@ setValidity("TraitAE",function(object){
       errors = c(errors,"epiEff columns 1 and 2 must contain each locus index as numeric 1:nLoci exactly once")
     }
   }
+  return(errors)
+}
+
+setValidity("TraitAE",function(object){
+  errors = .checkEpiEff(object)
   if(length(errors)==0){
     return(TRUE)
   }else{
@@ -259,20 +265,7 @@ setClass("TraitADE",
          contains="TraitAD")
 
 setValidity("TraitADE",function(object){
-  errors = character()
-  if(object@nLoci!=(2*nrow(object@epiEff))){
-    errors = c(errors,"nLoci!=2*nrow(epiEff)")
-  }
-  if(ncol(object@epiEff)!=3){
-    errors = c(errors,"ncol(epiEff)!=3")
-  }else{
-    # Every locus must belong to exactly one pair; pair and row order are arbitrary.
-    loci = as.vector(object@epiEff[,1:2,drop=FALSE])
-    if(!is.numeric(loci) || any(!is.finite(loci)) ||
-       !identical(sort(as.numeric(loci)), as.numeric(seq_len(object@nLoci)))){
-      errors = c(errors,"epiEff columns 1 and 2 must contain each locus index as numeric 1:nLoci exactly once")
-    }
-  }
+  errors = .checkEpiEff(object)
   if(length(errors)==0){
     return(TRUE)
   }else{
