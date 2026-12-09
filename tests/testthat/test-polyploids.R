@@ -218,3 +218,29 @@ test_that("reduceGenome follows the map it is told to use", {
   expect_false(isTRUE(all.equal(pullSegSiteHaplo(fem, simParam=SP),
                                 pullSegSiteHaplo(mal, simParam=SP))))
 })
+
+test_that("QUADRIVALENT the first chiasma of an arm follows its distribution", {
+  # On every arm of a quadrivalent after the first, the first chiasma lies a
+  # gap beyond the nearest chiasma so far, which is a gamma gap known to be
+  # longer than the distance already covered. It is drawn by rejection, and
+  # here compared with that distribution. A Monte Carlo test, so it can fail
+  # by chance.
+  skip_on_cran()
+  set.seed(4401)
+  for(shape in c(0.4, 1, 2.6, 10)){
+    scale = 1/(2*shape)
+    # Distances both below the mean gap and far beyond it, which are drawn
+    # in different ways
+    for(q in c(0, 0.3, 0.9, 0.999)){
+      gone = if(q==0) 0 else qgamma(q, shape, scale=scale)
+      x = AlphaSimR:::sampleGapBeyondTest(5000, gone, shape, scale)
+      expect_true(all(x>0))
+      cdf = function(r){
+        (pgamma(gone+r, shape, scale=scale)-pgamma(gone, shape, scale=scale)) /
+          pgamma(gone, shape, scale=scale, lower.tail=FALSE)
+      }
+      expect_gt(suppressWarnings(ks.test(x, cdf)$p.value), 1e-4,
+                label=paste("shape", shape, "quantile", q))
+    }
+  }
+})

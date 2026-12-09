@@ -5,6 +5,7 @@
 * Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method. Their distribution has not changed.
 * `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates and a bug fix below.
+* Polyploid simulations with quadrivalents (`quadProb` above zero) give different results, because the first crossover on each arm after the first is drawn in a faster way. Its distribution has not changed.
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
 
 ## Genotype storage
@@ -37,6 +38,7 @@
 * Making individuals no longer slows down as a simulation grows when the pedigree or recombination is tracked or `genoStorage = "founder"` is used.
 * Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
 * `writePlink` is about a hundred times faster.
+* Meiosis with quadrivalents is about five times faster.
 * Making a few individuals, as code that loops over families does, takes about 40 percent less time, and combining small populations about half as long.
 * Taking individuals from a population, as in `pop[1:10]`, is much faster with many loci, and so is selection.
 * Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.

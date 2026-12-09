@@ -230,6 +230,83 @@ void sampleChiasmata(double end, double v, double p, PosBuffer& pos,
   }
 }
 
+// Samples a gap between chiasmata that is known to be longer than gone, and
+// returns the part of it beyond gone. Gaps are Gamma(shape, scale), drawn by
+// sampleGap. This is how far the next chiasma lies past a point when the last
+// one lies a distance gone before it.
+//
+// The gap is drawn by rejection, which needs no cumulative distribution
+// function or its inverse, and so no call to R. When gone is at most the mean
+// gap, gaps are drawn until one is longer than gone, which takes at most
+// three draws on average for shapes of one or more. Beyond the mean that could
+// take many draws, so the part beyond gone is drawn instead from an
+// exponential distribution that bounds its density, and accepted with the
+// ratio of the two. Its density is proportional to (gone+r)^(shape-1)
+// times exp(-r/scale), for r>0. With a shape of one or more and an exponential
+// rate of 1/scale-(shape-1)/gone, which is positive beyond the mean, the
+// ratio is ((1+x)*exp(-x))^(shape-1) for x=r/gone. With a smaller shape and a
+// rate of 1/scale, it is (1+x)^(shape-1). Both are at most one, and close to
+// one for most draws.
+double sampleGapBeyond(double gone, double shape, double scale,
+                       alphasimrRng::gammaSampler& sampleGap,
+                       alphasimrRng::rngEngine& rng){
+  if(gone<=shape*scale){
+    while(true){
+      double gap = sampleGap(rng);
+      if(gap>gone){
+        return gap-gone;
+      }
+    }
+  }
+  bool atLeastOne = shape>=1.0;
+  double rate = atLeastOne ? 1.0/scale-(shape-1.0)/gone : 1.0/scale;
+  while(true){
+    // 1-uniform01 lies in (0,1], so its logarithm is finite
+    double r = -std::log(1.0-alphasimrRng::runif(rng))/rate;
+    double x = r/gone;
+    double logRatio = atLeastOne ? (shape-1.0)*(std::log1p(x)-x) :
+      (shape-1.0)*std::log1p(x);
+    if(std::log(1.0-alphasimrRng::runif(rng))<logRatio){
+      return r;
+    }
+  }
+}
+
+// Draws n values of sampleGapBeyond, for testing it against the distribution
+// it should follow
+// [[Rcpp::export]]
+arma::vec sampleGapBeyondTest(arma::uword n, double gone, double shape,
+                              double scale){
+  dqrng::rng64_t rng = alphasimrRng::createRng();
+  alphasimrRng::gammaSampler sampleGap(shape, scale);
+  arma::vec output(n);
+  for(arma::uword i=0; i<n; ++i){
+    output(i) = sampleGapBeyond(gone, shape, scale, sampleGap, *rng);
+  }
+  return output;
+}
+
+// Positions of the chiasmata on each arm of a quadrivalent. The vectors keep
+// their memory between quadrivalents, because allocating it again for every
+// gamete took longer than sampling the chiasmata.
+typedef std::vector<double> QuadArms[4];
+
+// Appends to pos the running sums of n gamma deviates, each added to start,
+// and returns the last of them. Summing a block of deviates and then adding
+// start, rather than adding each deviate to the last position, is the order
+// the positions have always been worked out in, which seeded results depend on.
+double appendGammaSums(std::vector<double>& pos, double start, arma::uword n,
+                       double shape, double scale,
+                       alphasimrRng::rngEngine& rng){
+  alphasimrRng::gammaSampler sampleGap(shape, scale);
+  double sum = 0.0;
+  for(arma::uword k=0; k<n; ++k){
+    sum += sampleGap(rng);
+    pos.push_back(sum+start);
+  }
+  return pos.back();
+}
+
 // Samples the locations for chiasmata via a gamma process for a quadrivalent
 // CO interference is assumed to occur between all arms
 // The first arm is sampled at random
@@ -238,16 +315,15 @@ void sampleChiasmata(double end, double v, double p, PosBuffer& pos,
 // v, the interference parameter
 // p, the proportion of non-interfering crossovers
 // rng, the explicit dqrng stream used for all random draws in this call
-// n2, the number of gamma deviates sampled for all other arms
-arma::field<arma::vec> sampleQuadChiasmata(double exchange, double end, double v,
-                                           double p, alphasimrRng::rngEngine& rng,
-                                           arma::uword n2=8){
-  arma::field<arma::vec> output(4);
-
+// output, receives the positions on each arm, in increasing order
+// n2, the number of gamma deviates sampled at a time for all other arms
+void sampleQuadChiasmata(double exchange, double end, double v, double p,
+                         alphasimrRng::rngEngine& rng, QuadArms& output,
+                         arma::uword n2=8){
   // Randomly set order of chromosome arms
   arma::uvec arm = {0, 1, 2, 3};
   alphasimrRng::shuffle(arm, rng);
-  double nearest, terminator, prob;
+  double nearest, terminator;
   
   if((1.0-p)<1.0e-6){
     // All chiasmata from type 2 pathway
@@ -255,6 +331,7 @@ arma::field<arma::vec> sampleQuadChiasmata(double exchange, double end, double v
     p = 0.0;
     v = 1.0;
   }
+  double scale = 1.0/(2.0*v*(1.0-p));
   
   // First arm
   // Sampled from a stationary gamma renewal process. The chiasma preceding
@@ -266,57 +343,74 @@ arma::field<arma::vec> sampleQuadChiasmata(double exchange, double end, double v
     terminator = exchange;
   }
   {
-    double scale = 1.0/(2.0*v*(1.0-p));
+    std::vector<double>& pos = output[arm(0)];
     alphasimrRng::gammaSampler sampleGap(v, scale);
     double previous;
     double x = sampleFirstChiasma(v, scale, rng, &previous);
-    std::vector<double> pos;
-    pos.reserve(static_cast<std::size_t>(2.0*terminator)+8);
+    pos.clear();
     pos.push_back(previous);
     while(x<terminator){
       pos.push_back(x);
       x += sampleGap(rng);
     }
-    output(arm(0)) = arma::vec(pos.data(), pos.size());
-  }
-  nearest = terminator - output(arm(0))(output(arm(0)).n_elem-1);
-  output(arm(0)) = output(arm(0))(find(output(arm(0))>0));
-  if(arm(0)%2){ // Tail
-    output(arm(0)) = sort(end-output(arm(0)));
+    nearest = terminator - pos.back();
+    pos.erase(std::remove_if(pos.begin(), pos.end(),
+                             [](double y){ return !(y>0.0); }),
+              pos.end());
+    if(arm(0)%2){ // Tail
+      for(double& y : pos){
+        y = end-y;
+      }
+      std::sort(pos.begin(), pos.end());
+    }
   }
   
-  // All other arms
+  // All other arms. Each starts where the last chiasma of the arms so far is
+  // nearest, so its first chiasma lies a gap beyond that one.
+  alphasimrRng::gammaSampler sampleGap(v, scale);
   for(arma::uword i=1; i<4; ++i){
-    output(arm(i)).set_size(1+n2);
-    prob = R::pgamma(nearest, v, 1.0/(2.0*v*(1.0-p)), 1, 0);
-    double u = alphasimrRng::runif(rng);
-    u = u*(1.0-prob)+prob;
-    output(arm(i))(0) = R::qgamma(u, v, 1.0/(2.0*v*(1.0-p)), 1, 0) - nearest;
-    if(output(arm(i))(0) < nearest){
-      nearest = output(arm(i))(0);
+    std::vector<double>& pos = output[arm(i)];
+    pos.clear();
+    double first = sampleGapBeyond(nearest, v, scale, sampleGap, rng);
+    if(first < nearest){
+      nearest = first;
     }
-    output(arm(i))(arma::span(1,n2)) = alphasimrRng::rgammaVec(
-      n2, v, 1.0/(2.0*v*(1.0-p)), rng);
-    output(arm(i)) = cumsum(output(arm(i)));
+    // The first block of gaps is added on to first one at a time, and later
+    // blocks are summed before they are added, as always
+    pos.push_back(first);
+    double last = first;
+    {
+      alphasimrRng::gammaSampler sampleBlock(v, scale);
+      for(arma::uword k=0; k<n2; ++k){
+        last += sampleBlock(rng);
+        pos.push_back(last);
+      }
+    }
     if(arm(i)%2){ // Tail
       terminator = end - exchange;
     }else{ // Head
       terminator = exchange;
     }
-    while( output(arm(i))(output(arm(i)).n_elem-1) < terminator ){
-      arma::vec tmp = alphasimrRng::rgammaVec(n2, v, 1.0/(2.0*v*(1.0-p)), rng);
-      tmp = cumsum(tmp) + output(arm(i))(output(arm(i)).n_elem-1);
-      output(arm(i)) = join_cols(output(arm(i)), tmp);
+    while(last < terminator){
+      last = appendGammaSums(pos, last, n2, v, scale, rng);
     }
-    output(arm(i)) = output(arm(i))(find(output(arm(i))<terminator));
+    pos.erase(std::remove_if(pos.begin(), pos.end(),
+                             [&](double y){ return !(y<terminator); }),
+              pos.end());
     if(arm(i)%2){ // Tail
-      output(arm(i)) += exchange;
+      for(double& y : pos){
+        y += exchange;
+      }
     }else{ // Head
-      output(arm(i)) = sort(exchange-output(arm(i)));
+      for(double& y : pos){
+        y = exchange-y;
+      }
+      std::sort(pos.begin(), pos.end());
     }
   }
   
   if(p>1.0e-6){ // Sprinkle recombinations
+    std::vector<double> type2;
     for(arma::uword i=0; i<4; ++i){
       if(arm(i)%2){ // Tail
         terminator = end - exchange;
@@ -324,35 +418,26 @@ arma::field<arma::vec> sampleQuadChiasmata(double exchange, double end, double v
         terminator = exchange;
       }
       
-      // Sample type 2 deviates from a gamma distribution
-      arma::vec type2 = alphasimrRng::rgammaVec(n2, 1.0, 1.0/(2.0*p), rng);
-      
-      // Find locations on genetic map
-      type2 = cumsum(type2);
-      
-      // Add additional values if max position less than terminator
-      while(type2(type2.n_elem-1)<terminator){
-        arma::vec tmp = alphasimrRng::rgammaVec(n2, 1.0, 1.0/(2.0*p), rng);
-        tmp = cumsum(tmp) + type2(type2.n_elem-1);
-        type2 = join_cols(type2, tmp);
+      // Sample type 2 deviates from a gamma distribution, and find their
+      // locations on the genetic map, until they pass the terminator
+      type2.clear();
+      double last = appendGammaSums(type2, 0.0, n2, 1.0, 1.0/(2.0*p), rng);
+      while(last<terminator){
+        last = appendGammaSums(type2, last, n2, 1.0, 1.0/(2.0*p), rng);
       }
       
-      // Select values less than the end
-      type2 = type2(find(type2<terminator));
-      
-      // Add exchange to genetic position if in tail
-      if(arm(i)%2){ // Tail
-        type2 += exchange;
+      // Combine the type 2 crossovers before the terminator with type 1,
+      // adding exchange to their positions if in the tail
+      std::vector<double>& pos = output[arm(i)];
+      for(double y : type2){
+        if(y<terminator){
+          pos.push_back((arm(i)%2) ? y+exchange : y);
+        }
       }
-      
-      // Combine type 1 and 2 crossovers and sort
-      output(arm(i)) = sort(join_cols(output(arm(i)), type2));
+      std::sort(pos.begin(), pos.end());
     }
   }
-  
-  return output;
 }
-
 
 // Counts the loci in genMap whose positions are at or before value. The
 // search begins at start, which must not exceed the count, so a caller
@@ -479,35 +564,37 @@ void findBivalentCO(const arma::vec& genMap, double genLen,
  * The second centromere is sampled at random
  * rng is the explicit dqrng stream used for all random draws in this call
  */
-arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
-                                                double genLen,
-                                                double centromere, double v,
-                                                double p,
-                                                alphasimrRng::rngEngine& rng){
-  arma::field<arma::Mat<int> > output(2);
+// hist1 and hist2 receive the histories of the two gametes
+void findQuadrivalentCO(const arma::vec& genMap, double genLen,
+                        double centromere, double v, double p,
+                        alphasimrRng::rngEngine& rng,
+                        arma::Mat<int>& hist1, arma::Mat<int>& hist2){
+  arma::Mat<int>* output[2] = {&hist1, &hist2};
   
   // Sample the exchange point
   double exchange = alphasimrRng::runif(rng) * genLen;
   
   // Determine crossover positions
-  // Returns field with crossover positions in each arm of the quadrivalent
-  arma::field<arma::vec> posCO = sampleQuadChiasmata(exchange, genLen, v, p, rng);
+  // Crossover positions in each arm of the quadrivalent, in memory kept by
+  // each thread between calls
+  static thread_local QuadArms posCO;
+  sampleQuadChiasmata(exchange, genLen, v, p, rng, posCO);
   
   // Set chromatid configuration for each chiasmata
-  arma::field<arma::umat> chromatidPairs(4); // matches posCO
+  arma::umat chromatidPairs[4]; // matches posCO
   for(arma::uword i=0; i<4; ++i){
     // Create table for chromatid pairs on an arm
-    chromatidPairs(i).set_size(posCO(i).n_elem,2);
+    chromatidPairs[i].set_size(posCO[i].size(),2);
     
     // Assign pairs if there are chiasmata
-    if(chromatidPairs(i).n_rows>0){
+    if(chromatidPairs[i].n_rows>0){
       // Initializing with "0" chromatid
-      chromatidPairs(i).zeros();
+      chromatidPairs[i].zeros();
       
       // Randomly switch to "1" chromatid
-      for(arma::uword j=0; j<chromatidPairs(i).n_elem; ++j){
+      for(arma::uword j=0; j<chromatidPairs[i].n_elem; ++j){
         if(alphasimrRng::runif(rng)>0.5){
-          chromatidPairs(i).at(j) = 1;
+          chromatidPairs[i].at(j) = 1;
         }
       }
     }
@@ -517,11 +604,11 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
   // Allocate output with a naive maximum number of COs
   arma::uword maxCO=0;
   for(arma::uword i=0; i<4; ++i){
-    maxCO = std::max(maxCO, posCO(i).n_elem);
+    maxCO = std::max(maxCO, arma::uword(posCO[i].size()));
   }
   maxCO *= 2;
-  output(0).set_size(maxCO+1,2);
-  output(1).set_size(maxCO+1,2);
+  output[0]->set_size(maxCO+1,2);
+  output[1]->set_size(maxCO+1,2);
   
   // Select centromeres (which chromosome and chromatid)
   // Always taking chromosome 1 (1-4) and chromatid 1 (0-1) 
@@ -543,22 +630,22 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
       if(currentChromosome<3){ // currentChromosome is 1 or 2
         
         // Loop through all chiasmata on arm 0
-        for(arma::uword j=posCO(0).n_elem; j>0; --j){
+        for(arma::uword j=posCO[0].size(); j>0; --j){
           
           // Check if chiasmata is before centromere, ignore if not
-          if(posCO(0)(j-1)<centromere){
+          if(posCO[0][j-1]<centromere){
             
             switch(currentChromosome){
             case 1: // Check if there's a switch between chr 1 and 2
-              if(chromatidPairs(0)(j-1,0) == currentChromatid){
+              if(chromatidPairs[0](j-1,0) == currentChromatid){
                 currentChromosome = 2;
-                currentChromatid = chromatidPairs(0)(j-1,1);
+                currentChromatid = chromatidPairs[0](j-1,1);
               }
               break;
             case 2: // Check if there is a switch between chr 2 and 1
-              if(chromatidPairs(0)(j-1,1) == currentChromatid){
+              if(chromatidPairs[0](j-1,1) == currentChromatid){
                 currentChromosome = 1;
-                currentChromatid = chromatidPairs(0)(j-1,0);
+                currentChromatid = chromatidPairs[0](j-1,0);
               }
             }
           }
@@ -567,22 +654,22 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
       }else{ // currentChromosome is 3 or 4
         
         // Loop through all chiasmata on arm 2
-        for(arma::uword j=posCO(2).n_elem; j>0; --j){
+        for(arma::uword j=posCO[2].size(); j>0; --j){
           
           // Check if chiasmata is before centromere, ignore if not
-          if(posCO(2)(j-1)<centromere){
+          if(posCO[2][j-1]<centromere){
             
             switch(currentChromosome){
             case 3: // Check if there's a switch between chr 3 and 4
-              if(chromatidPairs(2)(j-1,0) == currentChromatid){
+              if(chromatidPairs[2](j-1,0) == currentChromatid){
                 currentChromosome = 4;
-                currentChromatid = chromatidPairs(2)(j-1,1);
+                currentChromatid = chromatidPairs[2](j-1,1);
               }
               break;
             case 4: // Check if there's a switch between chr 4 and 3
-              if(chromatidPairs(2)(j-1,1) == currentChromatid){
+              if(chromatidPairs[2](j-1,1) == currentChromatid){
                 currentChromosome = 3;
-                currentChromatid = chromatidPairs(2)(j-1,0);
+                currentChromatid = chromatidPairs[2](j-1,0);
               }
             }
           }
@@ -595,21 +682,21 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
         
         // Find chromosome and chromatid before transition by looping 
         // through chiasmata on arm 3
-        for(arma::uword j=posCO(3).n_elem; j>0; --j){
+        for(arma::uword j=posCO[3].size(); j>0; --j){
           
           // Check if chiasmata is before centromere, ignore if not
-          if(posCO(3)(j-1)<centromere){
+          if(posCO[3][j-1]<centromere){
             switch(currentChromosome){
             case 1: // Check if there's a switch between chr 1 and 4
-              if(chromatidPairs(3)(j-1,0) == currentChromatid){
+              if(chromatidPairs[3](j-1,0) == currentChromatid){
                 currentChromosome = 4;
-                currentChromatid = chromatidPairs(3)(j-1,1);
+                currentChromatid = chromatidPairs[3](j-1,1);
               }
               break;
             case 4: // Check if there's a switch between chr 4 and 1
-              if(chromatidPairs(3)(j-1,1) == currentChromatid){
+              if(chromatidPairs[3](j-1,1) == currentChromatid){
                 currentChromosome = 1;
-                currentChromatid = chromatidPairs(3)(j-1,0);
+                currentChromatid = chromatidPairs[3](j-1,0);
               }
             }
           }
@@ -618,35 +705,35 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
         // Find starting chromosome and chromatid by working back through head
         switch(currentChromosome){
         case 1: // Work through arm 0
-          for(arma::uword j=posCO(0).n_elem; j>0; --j){
+          for(arma::uword j=posCO[0].size(); j>0; --j){
             switch(currentChromosome){
             case 1: // Check if there's a switch between chr 1 and 2
-              if(chromatidPairs(0)(j-1,0) == currentChromatid){
+              if(chromatidPairs[0](j-1,0) == currentChromatid){
                 currentChromosome = 2;
-                currentChromatid = chromatidPairs(0)(j-1,1);
+                currentChromatid = chromatidPairs[0](j-1,1);
               }
               break;
             case 2: // Check if there's a switch between chr 2 and 1
-              if(chromatidPairs(0)(j-1,1) == currentChromatid){
+              if(chromatidPairs[0](j-1,1) == currentChromatid){
                 currentChromosome = 1;
-                currentChromatid = chromatidPairs(0)(j-1,0);
+                currentChromatid = chromatidPairs[0](j-1,0);
               }
             }
           }
           break;
         case 4: // Work through arm 2
-          for(arma::uword j=posCO(2).n_elem; j>0; --j){
+          for(arma::uword j=posCO[2].size(); j>0; --j){
             switch(currentChromosome){
             case 3: // Check if there's a switch between chr 3 and 4
-              if(chromatidPairs(2)(j-1,0) == currentChromatid){
+              if(chromatidPairs[2](j-1,0) == currentChromatid){
                 currentChromosome = 4;
-                currentChromatid = chromatidPairs(2)(j-1,1);
+                currentChromatid = chromatidPairs[2](j-1,1);
               }
               break;
             case 4: // Check if there's a switch between chr 4 and 3
-              if(chromatidPairs(2)(j-1,1) == currentChromatid){
+              if(chromatidPairs[2](j-1,1) == currentChromatid){
                 currentChromosome = 3;
-                currentChromatid = chromatidPairs(2)(j-1,0);
+                currentChromatid = chromatidPairs[2](j-1,0);
               }
             }
           }
@@ -656,21 +743,21 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
         
         // Find chromosome and chromatid before transition by looping 
         // through chiasmata on arm 1
-        for(arma::uword j=posCO(1).n_elem; j>0; --j){
+        for(arma::uword j=posCO[1].size(); j>0; --j){
           
           // Check if chiasmata is before centromere, ignore if not
-          if(posCO(1)(j-1)<centromere){
+          if(posCO[1][j-1]<centromere){
             switch(currentChromosome){
             case 2: // Check if there's a switch between chr 2 and 3
-              if(chromatidPairs(1)(j-1,0) == currentChromatid){
+              if(chromatidPairs[1](j-1,0) == currentChromatid){
                 currentChromosome = 3;
-                currentChromatid = chromatidPairs(1)(j-1,1);
+                currentChromatid = chromatidPairs[1](j-1,1);
               }
               break;
             case 3: // Check if there's a switch between chr 3 and 2
-              if(chromatidPairs(1)(j-1,1) == currentChromatid){
+              if(chromatidPairs[1](j-1,1) == currentChromatid){
                 currentChromosome = 2;
-                currentChromatid = chromatidPairs(1)(j-1,0);
+                currentChromatid = chromatidPairs[1](j-1,0);
               }
             }
           }
@@ -679,35 +766,35 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
         // Find starting chromosome and chromatid by working back through head
         switch(currentChromosome){
         case 2: // Work through arm 0
-          for(arma::uword j=posCO(0).n_elem; j>0; --j){
+          for(arma::uword j=posCO[0].size(); j>0; --j){
             switch(currentChromosome){
             case 1: // Check if there's a switch between chr 1 and 2
-              if(chromatidPairs(0)(j-1,0) == currentChromatid){
+              if(chromatidPairs[0](j-1,0) == currentChromatid){
                 currentChromosome = 2;
-                currentChromatid = chromatidPairs(0)(j-1,1);
+                currentChromatid = chromatidPairs[0](j-1,1);
               }
               break;
             case 2: // Check if there's a switch between chr 2 and 1
-              if(chromatidPairs(0)(j-1,1) == currentChromatid){
+              if(chromatidPairs[0](j-1,1) == currentChromatid){
                 currentChromosome = 1;
-                currentChromatid = chromatidPairs(0)(j-1,0);
+                currentChromatid = chromatidPairs[0](j-1,0);
               }
             }
           }
           break;
         case 3: // Work through arm 2
-          for(arma::uword j=posCO(2).n_elem; j>0; --j){
+          for(arma::uword j=posCO[2].size(); j>0; --j){
             switch(currentChromosome){
             case 3: // Check if there's a switch between chr 3 and 4
-              if(chromatidPairs(2)(j-1,0) == currentChromatid){
+              if(chromatidPairs[2](j-1,0) == currentChromatid){
                 currentChromosome = 4;
-                currentChromatid = chromatidPairs(2)(j-1,1);
+                currentChromatid = chromatidPairs[2](j-1,1);
               }
               break;
             case 4: // Check if there's a switch between chr 4 and 3
-              if(chromatidPairs(2)(j-1,1) == currentChromatid){
+              if(chromatidPairs[2](j-1,1) == currentChromatid){
                 currentChromosome = 3;
-                currentChromatid = chromatidPairs(2)(j-1,0);
+                currentChromatid = chromatidPairs[2](j-1,0);
               }
             }
           }
@@ -717,8 +804,8 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
     
     // Fill in crossover map by working from head to tail
     arma::uword nBefore=0, nCO=0;
-    output(i)(0,0) = currentChromosome;
-    output(i)(0,1) = 1;
+    (*output[i])(0,0) = currentChromosome;
+    (*output[i])(0,1) = 1;
     
     // Records a crossover onto the chromosome now being read. The arms are
     // read from head to tail, so crossovers arrive in increasing order. One
@@ -729,68 +816,68 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
       nBefore = countLociBefore(genMap,pos,nBefore);
       if(nBefore<genMap.n_elem){
         ++nCO;
-        output(i)(nCO,0) = currentChromosome;
-        output(i)(nCO,1) = nBefore+1;
+        (*output[i])(nCO,0) = currentChromosome;
+        (*output[i])(nCO,1) = nBefore+1;
       }
     };
     
     if(currentChromosome<3){ // Start in arm 0
       
       // Fill crossovers in the head
-      for(arma::uword j=0; j<posCO(0).n_elem; ++j){
+      for(arma::uword j=0; j<posCO[0].size(); ++j){
         
         // Check if chiasmata involves current chromatid
         switch(currentChromosome){
         case 1: 
-          if(chromatidPairs(0)(j,0) == currentChromatid){
+          if(chromatidPairs[0](j,0) == currentChromatid){
             currentChromosome = 2;
-            currentChromatid = chromatidPairs(0)(j,1);
-            recordCO(posCO(0)(j));
+            currentChromatid = chromatidPairs[0](j,1);
+            recordCO(posCO[0][j]);
           }
           break;
         case 2:
-          if(chromatidPairs(0)(j,1) == currentChromatid){
+          if(chromatidPairs[0](j,1) == currentChromatid){
             currentChromosome = 1;
-            currentChromatid = chromatidPairs(0)(j,0);
-            recordCO(posCO(0)(j));
+            currentChromatid = chromatidPairs[0](j,0);
+            recordCO(posCO[0][j]);
           }
         }
       }
       
       // Fill crossovers in the tail
       if(currentChromosome==1){ // Move to arm 3
-        for(arma::uword j=0; j<posCO(3).n_elem; ++j){
+        for(arma::uword j=0; j<posCO[3].size(); ++j){
           switch(currentChromosome){
           case 1:
-            if(chromatidPairs(3)(j,0) == currentChromatid){
+            if(chromatidPairs[3](j,0) == currentChromatid){
               currentChromosome = 4;
-              currentChromatid = chromatidPairs(3)(j,1);
-              recordCO(posCO(3)(j));
+              currentChromatid = chromatidPairs[3](j,1);
+              recordCO(posCO[3][j]);
             }
             break;
           case 4:
-            if(chromatidPairs(3)(j,1) == currentChromatid){
+            if(chromatidPairs[3](j,1) == currentChromatid){
               currentChromosome = 1;
-              currentChromatid = chromatidPairs(3)(j,0);
-              recordCO(posCO(3)(j));
+              currentChromatid = chromatidPairs[3](j,0);
+              recordCO(posCO[3][j]);
             }
           }
         }
       }else{ // currentChromosome = 2, move to arm 1
-        for(arma::uword j=0; j<posCO(1).n_elem; ++j){
+        for(arma::uword j=0; j<posCO[1].size(); ++j){
           switch(currentChromosome){
           case 2:
-            if(chromatidPairs(1)(j,0) == currentChromatid){
+            if(chromatidPairs[1](j,0) == currentChromatid){
               currentChromosome = 3;
-              currentChromatid = chromatidPairs(1)(j,1);
-              recordCO(posCO(1)(j));
+              currentChromatid = chromatidPairs[1](j,1);
+              recordCO(posCO[1][j]);
             }
             break;
           case 3:
-            if(chromatidPairs(1)(j,1) == currentChromatid){
+            if(chromatidPairs[1](j,1) == currentChromatid){
               currentChromosome = 2;
-              currentChromatid = chromatidPairs(1)(j,0);
-              recordCO(posCO(1)(j));
+              currentChromatid = chromatidPairs[1](j,0);
+              recordCO(posCO[1][j]);
             }
           }
         }
@@ -798,68 +885,66 @@ arma::field<arma::Mat<int> > findQuadrivalentCO(const arma::vec& genMap,
     }else{ // currentChromosome>2, start in arm 2
       
       // Fill crossovers in the head
-      for(arma::uword j=0; j<posCO(2).n_elem; ++j){
+      for(arma::uword j=0; j<posCO[2].size(); ++j){
         switch(currentChromosome){
         case 3:
-          if(chromatidPairs(2)(j,0) == currentChromatid){
+          if(chromatidPairs[2](j,0) == currentChromatid){
             currentChromosome = 4;
-            currentChromatid = chromatidPairs(2)(j,1);
-            recordCO(posCO(2)(j));
+            currentChromatid = chromatidPairs[2](j,1);
+            recordCO(posCO[2][j]);
           }
           break;
         case 4:
-          if(chromatidPairs(2)(j,1) == currentChromatid){
+          if(chromatidPairs[2](j,1) == currentChromatid){
             currentChromosome = 3;
-            currentChromatid = chromatidPairs(2)(j,0);
-            recordCO(posCO(2)(j));
+            currentChromatid = chromatidPairs[2](j,0);
+            recordCO(posCO[2][j]);
           }
         }
       }
       
       // Fill crossovers in the tail
       if(currentChromosome==4){ // Move to arm 3
-        for(arma::uword j=0; j<posCO(3).n_elem; ++j){
+        for(arma::uword j=0; j<posCO[3].size(); ++j){
           switch(currentChromosome){
           case 1:
-            if(chromatidPairs(3)(j,0) == currentChromatid){
+            if(chromatidPairs[3](j,0) == currentChromatid){
               currentChromosome = 4;
-              currentChromatid = chromatidPairs(3)(j,1);
-              recordCO(posCO(3)(j));
+              currentChromatid = chromatidPairs[3](j,1);
+              recordCO(posCO[3][j]);
             }
             break;
           case 4:
-            if(chromatidPairs(3)(j,1) == currentChromatid){
+            if(chromatidPairs[3](j,1) == currentChromatid){
               currentChromosome = 1;
-              currentChromatid = chromatidPairs(3)(j,0);
-              recordCO(posCO(3)(j));
+              currentChromatid = chromatidPairs[3](j,0);
+              recordCO(posCO[3][j]);
             }
           }
         }
       }else{ // currentChromosome = 3, move to arm 1
-        for(arma::uword j=0; j<posCO(1).n_elem; ++j){
+        for(arma::uword j=0; j<posCO[1].size(); ++j){
           switch(currentChromosome){
           case 2:
-            if(chromatidPairs(1)(j,0) == currentChromatid){
+            if(chromatidPairs[1](j,0) == currentChromatid){
               currentChromosome = 3;
-              currentChromatid = chromatidPairs(1)(j,1);
-              recordCO(posCO(1)(j));
+              currentChromatid = chromatidPairs[1](j,1);
+              recordCO(posCO[1][j]);
             }
             break;
           case 3:
-            if(chromatidPairs(1)(j,1) == currentChromatid){
+            if(chromatidPairs[1](j,1) == currentChromatid){
               currentChromosome = 2;
-              currentChromatid = chromatidPairs(1)(j,0);
-              recordCO(posCO(1)(j));
+              currentChromatid = chromatidPairs[1](j,0);
+              recordCO(posCO[1][j]);
             }
           }
         }
       }
     }
-    output(i) = output(i).rows(arma::span(0,nCO));
-    output(i) = removeDoubleCO(output(i));
+    *output[i] = removeDoubleCO(output[i]->rows(arma::span(0,nCO)));
   }
   
-  return output;
 }
 
 // Copies packed genotypes for sites [start, stop) from inChr to outChr.
@@ -1011,11 +1096,7 @@ void quadrivalent(const unsigned char* chr1,
                   alphasimrRng::rngEngine& rng){
   const unsigned char* const chr[4] = {chr1, chr2, chr3, chr4};
 
-  arma::field<arma::Mat<int> > output;
-  output = findQuadrivalentCO(genMap, genLen, centromere, v, p, rng);
-
-  hist1 = output(0);
-  hist2 = output(1);
+  findQuadrivalentCO(genMap, genLen, centromere, v, p, rng, hist1, hist2);
 
   if(output1==nullptr){
     // Only the recombination histories are wanted; see bivalent

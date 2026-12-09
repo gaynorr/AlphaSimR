@@ -688,6 +688,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// sampleGapBeyondTest
+arma::vec sampleGapBeyondTest(arma::uword n, double gone, double shape, double scale);
+RcppExport SEXP _AlphaSimR_sampleGapBeyondTest(SEXP nSEXP, SEXP goneSEXP, SEXP shapeSEXP, SEXP scaleSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::uword >::type n(nSEXP);
+    Rcpp::traits::input_parameter< double >::type gone(goneSEXP);
+    Rcpp::traits::input_parameter< double >::type shape(shapeSEXP);
+    Rcpp::traits::input_parameter< double >::type scale(scaleSEXP);
+    rcpp_result_gen = Rcpp::wrap(sampleGapBeyondTest(n, gone, shape, scale));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cross
 Rcpp::List cross(const Rcpp::List& motherGenoList, arma::uvec mother, const Rcpp::List& fatherGenoList, arma::uvec father, const arma::field<arma::vec>& femaleMap, const arma::field<arma::vec>& maleMap, const arma::vec& femaleGenLen, const arma::vec& maleGenLen, bool trackRec, arma::uword motherPloidy, arma::uword fatherPloidy, double v, double p, const arma::vec& motherCentromere, const arma::vec& fatherCentromere, double quadProb, int nThreads, int nGen);
 RcppExport SEXP _AlphaSimR_cross(SEXP motherGenoListSEXP, SEXP motherSEXP, SEXP fatherGenoListSEXP, SEXP fatherSEXP, SEXP femaleMapSEXP, SEXP maleMapSEXP, SEXP femaleGenLenSEXP, SEXP maleGenLenSEXP, SEXP trackRecSEXP, SEXP motherPloidySEXP, SEXP fatherPloidySEXP, SEXP vSEXP, SEXP pSEXP, SEXP motherCentromereSEXP, SEXP fatherCentromereSEXP, SEXP quadProbSEXP, SEXP nThreadsSEXP, SEXP nGenSEXP) {
@@ -1335,6 +1349,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_composeGenomes", (DL_FUNC) &_AlphaSimR_composeGenomes, 4},
     {"_AlphaSimR_replaceGenomeCopies", (DL_FUNC) &_AlphaSimR_replaceGenomeCopies, 4},
     {"_AlphaSimR_createIbdMat", (DL_FUNC) &_AlphaSimR_createIbdMat, 5},
+    {"_AlphaSimR_sampleGapBeyondTest", (DL_FUNC) &_AlphaSimR_sampleGapBeyondTest, 4},
     {"_AlphaSimR_cross", (DL_FUNC) &_AlphaSimR_cross, 18},
     {"_AlphaSimR_crossHist", (DL_FUNC) &_AlphaSimR_crossHist, 18},
     {"_AlphaSimR_createDH2", (DL_FUNC) &_AlphaSimR_createDH2, 8},
