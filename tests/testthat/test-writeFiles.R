@@ -258,3 +258,55 @@ test_that("writePlink global parameters and explicit threads preserve output", {
     }
   })
 })
+
+test_that("writePlink writes exactly the ped lines PLINK expects", {
+  # Built here a field at a time, as the PLINK documentation describes them
+  d = filePop(nInd=6, sexes="yes_sys")
+  SP = d$SP
+  SP$setTrackPed(TRUE, force=TRUE)
+  kids = randCross(d$pop, nCrosses=4, simParam=SP)
+  # Parents inside and outside the file, and a missing phenotype
+  pop = c(kids, d$pop[1:3])
+  pop@pheno[2,1] = NA
+  withTempDir(function(dir){
+    base = file.path(dir, "exact")
+    writePlink(pop, baseName=base, onMissing="none", simParam=SP)
+    H1 = pullSnpHaplo(pop, haplo=1, simParam=SP)
+    H2 = pullSnpHaplo(pop, haplo=2, simParam=SP)
+    inFile = function(id) ifelse(id %in% pop@id, id, "0")
+    expected = vapply(seq_len(nInd(pop)), function(i){
+      alleles = c(rbind(H1[i,]+1L, H2[i,]+1L))
+      paste(c("1", pop@id[i], inFile(pop@father[i]), inFile(pop@mother[i]),
+              c(H="0", M="1", F="2")[pop@sex[i]],
+              if(is.na(pop@pheno[i,1])) "-9" else as.character(pop@pheno[i,1]),
+              alleles), collapse=" ")
+    }, character(1))
+    expect_identical(readLines(paste0(base, ".ped")), unname(expected))
+  })
+})
+
+test_that("writePlink writes an empty ped for an empty population", {
+  d = filePop()
+  withTempDir(function(dir){
+    base = file.path(dir, "empty")
+    writePlink(d$pop[integer()], baseName=base, simParam=d$SP)
+    expect_identical(readLines(paste0(base, ".ped")), character())
+    expect_length(readLines(paste0(base, ".map")), d$nSnp)
+  })
+})
+
+test_that("writePlink refuses more than one value per individual", {
+  set.seed(9972)
+  founderPop = quickHaplo(nInd=4, nChr=1, segSites=20)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(nQtlPerChr=5, mean=c(0, 0), var=c(1, 1))
+  SP$addSnpChip(nSnpPerChr=5)
+  SP$setVarE(h2=c(0.5, 0.5))
+  pop = newPop(founderPop, simParam=SP)
+  withTempDir(function(dir){
+    expect_error(writePlink(pop, baseName=file.path(dir, "two"), traits=1:2,
+                            simParam=SP),
+                 "one value per individual")
+  })
+})
