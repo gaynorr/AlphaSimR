@@ -240,6 +240,53 @@ arma::field<arma::vec> startOutput(double intercept, double gxeInt,
   return output;
 }
 
+// The inner loops of gvByTable for diploid traits with additive effects. The
+// loops there take any ploidy and any kinds of effects, and deciding between
+// them for every lookup takes about as long as the lookups do. Here both are
+// fixed when compiling. The values are added in the same order, so the
+// results are the same.
+
+// Adds one key's values to n individuals, reading the packed genotypes. p is
+// the key's byte on the first haplotype of the first individual, and hs and
+// is are the distances between haplotypes and between individuals.
+template<bool hasD, bool hasGxe>
+void addKeyDiploid(const unsigned char* p, arma::uword hs, arma::uword is,
+                   unsigned int sh, const double* aTab, const double* dTab,
+                   const double* gTab, double* gv, double* gxe,
+                   arma::uword n){
+  for(arma::uword j=0; j<n; ++j, p+=is){
+    unsigned int x = p[0], y = p[hs];
+    unsigned int px = (x>>sh) & kTabMask, py = (y>>sh) & kTabMask;
+    double s = aTab[px]+aTab[py];
+    if(hasD){
+      s += dTab[px^py];
+    }
+    gv[j] += s;
+    if(hasGxe){
+      gxe[j] += gTab[px]+gTab[py];
+    }
+  }
+}
+
+// As addKeyDiploid, but reading bit patterns already taken from the packed
+// genotypes: those of the two haplotypes, px and py, and their exclusive or
+template<bool hasD, bool hasGxe>
+void addPatternsDiploid(const unsigned char* px, const unsigned char* py,
+                        const unsigned char* pxy, const double* aTab,
+                        const double* dTab, const double* gTab, double* gv,
+                        double* gxe, arma::uword n){
+  for(arma::uword j=0; j<n; ++j){
+    double s = aTab[px[j]]+aTab[py[j]];
+    if(hasD){
+      s += dTab[pxy[j]];
+    }
+    gv[j] += s;
+    if(hasGxe){
+      gxe[j] += gTab[px[j]]+gTab[py[j]];
+    }
+  }
+}
+
 // Genetic values for additive traits, or additive and dominance traits in a
 // diploid, using a lookup table for every group of kTabBits loci in the
 // packed genotypes that holds one of the traits' loci.
@@ -398,6 +445,10 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
     arma::uword aO = a0 ? kTabSize*arma::uword(addOff(0)) : 0;
     arma::uword dO = d0 ? kTabSize*arma::uword(domOff(0)) : 0;
     arma::uword gO = g0 ? kTabSize*arma::uword(gxeOff(0)) : 0;
+    const bool useDiploid = (ploidy==2) && a0;
+    auto addKey = d0 ?
+      (g0 ? addKeyDiploid<true,true> : addKeyDiploid<true,false>) :
+      (g0 ? addKeyDiploid<false,true> : addKeyDiploid<false,false>);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(nThreads)
 #endif
@@ -414,6 +465,11 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
           const double* aTab = tabs.colptr(k)+aO;
           const double* dTab = tabs.colptr(k)+dO;
           const double* gTab = tabs.colptr(k)+gO;
+          if(useDiploid){
+            addKey(base+is*t0, hs, is, sh, aTab, dTab, gTab, gvOut+t0,
+                   g0 ? gxeOut+t0 : NULL, t1-t0);
+            continue;
+          }
           for(arma::uword j=t0; j<t1; ++j){
             const unsigned char* p = base+is*j;
             double s = 0.0;
@@ -471,11 +527,17 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
           unsigned char* b = &buf[(k-k0)*nRow*kGroupTile];
           for(arma::uword j=0; j<nj; ++j){
             const unsigned char* p = base+is*(t0+j);
+            if(ploidy==2){
+              // The loop below gives the same patterns, but more slowly
+              unsigned int px = (p[0]>>sh) & kTabMask;
+              unsigned int py = (p[hs]>>sh) & kTabMask;
+              b[j] = (unsigned char) px;
+              b[kGroupTile+j] = (unsigned char) py;
+              b[2*kGroupTile+j] = (unsigned char) (px^py);
+              continue;
+            }
             for(arma::uword h=0; h<ploidy; ++h){
               b[h*kGroupTile+j] = (unsigned char) ((p[hs*h]>>sh) & kTabMask);
-            }
-            if(ploidy==2){
-              b[2*kGroupTile+j] = (unsigned char) (((p[0]^p[hs])>>sh) & kTabMask);
             }
           }
         }
@@ -486,11 +548,22 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
           arma::uword aO = aT ? kTabSize*arma::uword(addOff(t)) : 0;
           arma::uword dO = dT ? kTabSize*arma::uword(domOff(t)) : 0;
           arma::uword gO = gT ? kTabSize*arma::uword(gxeOff(t)) : 0;
+          const bool useDiploid = (ploidy==2) && aT;
+          auto addPatterns = dT ?
+            (gT ? addPatternsDiploid<true,true> :
+                  addPatternsDiploid<true,false>) :
+            (gT ? addPatternsDiploid<false,true> :
+                  addPatternsDiploid<false,false>);
           for(arma::uword k=k0; k<k1; ++k){
             const double* aTab = tabs.colptr(k)+aO;
             const double* dTab = tabs.colptr(k)+dO;
             const double* gTab = tabs.colptr(k)+gO;
             const unsigned char* b = &buf[(k-k0)*nRow*kGroupTile];
+            if(useDiploid){
+              addPatterns(b, b+kGroupTile, b+2*kGroupTile, aTab, dTab, gTab,
+                          gvOut, gxeOut, nj);
+              continue;
+            }
             for(arma::uword j=0; j<nj; ++j){
               double s = 0.0;
               if(aT){

@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9011
+# AlphaSimR 3.0.2.9012
 
 ## Changes to results from a seed
 
@@ -36,6 +36,7 @@
 * Tracking recombination and `genoStorage = "founder"` add much less time to making progeny.
 * Making individuals no longer slows down as a simulation grows when the pedigree or recombination is tracked or `genoStorage = "founder"` is used.
 * Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
+* Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.
 * `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.
 * `randCross`, `randCross2` and `selectCross` are faster when a few males are used in very many balanced crosses.
 
