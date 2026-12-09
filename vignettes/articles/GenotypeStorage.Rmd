@@ -48,7 +48,7 @@ limit.
 | About a thousand loci per chromosome, or fewer | Dense |
 | Tens of thousands of loci per chromosome | Founder |
 | Large populations, or several held at the same time, with many loci | Founder |
-| Runs for hundreds of generations | Dense, if it fits in memory |
+| Runs for hundreds of generations with little or no selection | Dense, if it fits in memory |
 | Mutates or edits many individuals every generation | Dense |
 | Uses code that reads the `geno` slot of a population directly | Dense |
 
@@ -109,13 +109,18 @@ much larger than the set of founders it descends from gains little.
 ## Speed
 
 **Founder storage slows down as a simulation gets longer, and dense
-storage does not.** Making progeny means copying their segments, and each
-generation adds more, so the cost of a cross keeps rising. Selection
-slows the rise, because segments merge as founder haplotypes are lost. A
-simulation of hundreds of generations that does little but cross
-individuals can take many times longer than with dense storage. One
-dominated by other work, such as fitting genomic selection models, is
-affected much less.
+storage slows down as the number of loci grows.** Making progeny means
+copying their segments in founder storage and their alleles in dense
+storage. With tens of thousands of loci per chromosome, crosses can be
+faster in founder storage at first, when there are few segments to copy.
+
+Each generation adds segments, so the cost of a cross in founder storage
+keeps rising under random mating. Under strong selection it can level
+off, because segments merge as founder haplotypes are lost. A simulation
+of hundreds of generations that does little but mate individuals at
+random can take many times longer than with dense storage, unless it has
+a great many loci. One dominated by other work, such as fitting genomic
+selection models, is affected much less.
 
 Other tasks differ too:
 
@@ -196,6 +201,10 @@ in a list, or as a `MultiPop`.
   kept.
 
 Pruning cannot be undone. If in doubt about a population, name it.
+
+Some generations need no pruning, because they are never stored. Selfing
+for several generations with the `nGen` argument of `self` keeps the
+genotypes of the last one only.
 
 Pruning frees only genotypes. The pedigree and recombination history, if
 they are tracked, are kept for every individual.
