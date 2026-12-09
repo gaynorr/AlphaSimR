@@ -317,6 +317,15 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
 
   pheno = simParam$finalizePheno(pheno, pop=pop, simParam=simParam, ...)
 
+  # finalizePheno sees every column, but only the traits phenotyped here are
+  # new. The others keep their stored values, which were finalized when they
+  # were set, so that a transformation such as asCategorical or asLogNormal
+  # is not applied to them a second time.
+  kept = setdiff(seq_len(ncol(pheno)), traits)
+  if(length(kept)>0L){
+    pheno[,kept] = pop@pheno[,kept]
+  }
+
   colnames(pheno) = colnames(pop@gv)
 
   if(onlyPheno){

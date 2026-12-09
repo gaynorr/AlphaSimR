@@ -55,6 +55,7 @@
 * `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
 * `runMacs` and `runMacs2` stop with a clear error for invalid inputs, several of which made MaCS hang or crash R, such as one inbred individual (`nInd = 1` with `inbred = TRUE`), no individuals, a negative `split`, or a negative population size. `runMacs2` also refuses a `genLen` of more than one value, because only the first was used to simulate recombination.
 * `c()` and `mergePops` stop with an error when a trait has GxE effects in some populations but not in others, as happens with populations from different simulations. Before, the result had a `gxe` slot shorter than the population. `c()` of `HybridPop`s does the same, and also stops when the populations have different numbers of traits. The validity checks of `Pop` and `HybridPop` now catch a `gxe` slot of the wrong length.
+* `setPheno` with `traits` keeps the stored phenotypes of the other traits after `SP$finalizePheno` runs. Before, a transformation in `finalizePheno`, such as `asCategorical` or `asLogNormal`, was applied again to traits that were not being set, so a categorical trait collapsed into one category and a log-normal one was exponentiated twice.
 
 # AlphaSimR 3.0.2
 

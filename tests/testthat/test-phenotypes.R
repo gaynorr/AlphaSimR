@@ -404,6 +404,34 @@ calcExpectedSetPhenoProgTest = function(
   unname(as.matrix(tmpAgg[, -1, drop = FALSE]))
 }
 
+test_that("finalizePheno leaves traits that setPheno does not set alone", {
+  setup = makePhenoFinalizerTestSetup()
+  founderPop = setup$founderPop
+  SP = setup$SP
+  SP$finalizePheno = function(pheno, pop, simParam = SP, ...) {
+    pheno[, 1] = asCategorical(pheno[, 1])
+    pheno
+  }
+  set.seed(205)
+  pop = newPop(founderPop, simParam = SP)
+  before = pheno(pop)
+  # Recoding 1, 2 and 3 again puts them all in category 3, so the check
+  # below needs more than one category to start with
+  expect_true(length(unique(before[, 1])) > 1)
+
+  # Setting only trait 2 must not recode trait 1 a second time
+  pop2 = setPheno(pop, traits = 2, simParam = SP)
+  expect_equal(pheno(pop2)[, 1], before[, 1])
+  expect_false(isTRUE(all.equal(pheno(pop2)[, 2], before[, 2])))
+  only = setPheno(pop, traits = 2, onlyPheno = TRUE, simParam = SP)
+  expect_equal(only[, 1], before[, 1])
+
+  # Setting trait 1 still finalizes it
+  pop1 = setPheno(pop, traits = 1, simParam = SP)
+  expect_true(all(pheno(pop1)[, 1] %in% 1:3))
+  expect_equal(pheno(pop1)[, 2], before[, 2])
+})
+
 test_that("finalizePheno can recode phenotypes via setPhenoGCA", {
   setup = makeHybridPhenoFinalizerTestSetup()
   SP = setup$SP
