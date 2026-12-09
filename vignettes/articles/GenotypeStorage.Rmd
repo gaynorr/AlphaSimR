@@ -48,7 +48,7 @@ limit.
 | About a thousand loci per chromosome, or fewer | Dense |
 | Tens of thousands of loci per chromosome | Founder |
 | Large populations, or several held at the same time, with many loci | Founder |
-| Runs for hundreds of generations with little or no selection | Dense, if it fits in memory |
+| Runs for hundreds of generations | Dense, if it fits in memory |
 | Mutates or edits many individuals every generation | Dense |
 | Uses code that reads the `geno` slot of a population directly | Dense |
 
@@ -115,12 +115,11 @@ storage. With tens of thousands of loci per chromosome, crosses can be
 faster in founder storage at first, when there are few segments to copy.
 
 Each generation adds segments, so the cost of a cross in founder storage
-keeps rising under random mating. Under strong selection it can level
-off, because segments merge as founder haplotypes are lost. A simulation
-of hundreds of generations that does little but mate individuals at
-random can take many times longer than with dense storage, unless it has
-a great many loci. One dominated by other work, such as fitting genomic
-selection models, is affected much less.
+keeps rising. Selection slows the rise, because segments merge as founder
+haplotypes are lost. A simulation of hundreds of generations that does
+little but cross individuals can take many times longer than with dense
+storage, unless it has a great many loci. One dominated by other work,
+such as fitting genomic selection models, is affected much less.
 
 Other tasks differ too:
 
