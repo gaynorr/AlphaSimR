@@ -211,12 +211,12 @@ createIbdMat <- function(ibd, chr, nLoci, ploidy, nThreads) {
     .Call(`_AlphaSimR_createIbdMat`, ibd, chr, nLoci, ploidy, nThreads)
 }
 
-cross <- function(motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads) {
-    .Call(`_AlphaSimR_cross`, motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads)
+cross <- function(motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads, nGen = 1L) {
+    .Call(`_AlphaSimR_cross`, motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads, nGen)
 }
 
-crossHist <- function(nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads) {
-    .Call(`_AlphaSimR_crossHist`, nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads)
+crossHist <- function(nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads, nGen = 1L, trackRec = TRUE) {
+    .Call(`_AlphaSimR_crossHist`, nMother, mother, nFather, father, femaleMap, maleMap, femaleGenLen, maleGenLen, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads, nGen, trackRec)
 }
 
 createDH2 <- function(genoList, nDH, genMap, genLen, v, p, trackRec, nThreads) {

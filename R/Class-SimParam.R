@@ -221,9 +221,9 @@ SimParam = R6Class(
       private$.maleGenLen = NULL
       private$.lastId = 0L
       private$.isTrackPed = FALSE
-      private$.pedigree = matrix(NA_integer_,nrow=0,ncol=3)
+      private$.pedigree = list(matrix(NA_integer_,nrow=0,ncol=3))
       private$.isTrackRec = FALSE
-      private$.recHist = list()
+      private$.recHist = list(list())
       private$.varA = numeric()
       private$.varG = numeric()
       private$.varE = numeric()
@@ -231,7 +231,7 @@ SimParam = R6Class(
       private$.lastHaplo = 0L
       private$.hasHap = logical()
       private$.hap = list()
-      private$.isFounder = logical()
+      private$.isFounder = list(logical())
       private$.pedF = numeric()
       private$.pedResets = integer()
       private$.activeQtl = NULL
@@ -246,8 +246,8 @@ SimParam = R6Class(
       private$.hapChunk = integer()
       private$.hapCol = integer()
       private$.hapOrigin = integer()
-      private$.genomes = list()
-      private$.genomeTag = integer()
+      private$.genomes = list(list())
+      private$.genomeTag = list(integer())
 
       invisible(self)
     },
@@ -301,11 +301,13 @@ SimParam = R6Class(
       # none at all when they are not, so each is cut back only if it
       # reaches past lastId. Indexing a shorter one by lastId would fail,
       # or pad it with missing values.
-      if(nrow(private$.pedigree)>lastId){
-        private$.pedigree = private$.pedigree[seq_len(lastId),,drop=FALSE]
+      if(.countRecords(private$.pedigree)>lastId){
+        ped = private$.joined(".pedigree")
+        private$.pedigree = list(ped[seq_len(lastId),,drop=FALSE])
       }
-      if(length(private$.recHist)>lastId){
-        private$.recHist = private$.recHist[seq_len(lastId)]
+      if(.countRecords(private$.recHist)>lastId){
+        recHist = private$.joined(".recHist")
+        private$.recHist = list(recHist[seq_len(lastId)])
       }
       # .hasHap, .isFounder and .hap are indexed by iid, so they have to be
       # cut back with the pedigree. Left in place, the next individual to
@@ -313,8 +315,9 @@ SimParam = R6Class(
       if(length(private$.hasHap)>lastId){
         private$.hasHap = private$.hasHap[seq_len(lastId)]
       }
-      if(length(private$.isFounder)>lastId){
-        private$.isFounder = private$.isFounder[seq_len(lastId)]
+      if(.countRecords(private$.isFounder)>lastId){
+        isFounder = private$.joined(".isFounder")
+        private$.isFounder = list(isFounder[seq_len(lastId)])
       }
       if(length(private$.hap)>lastId){
         private$.hap = private$.hap[seq_len(lastId)]
@@ -350,13 +353,15 @@ SimParam = R6Class(
 
       # Genomes no longer wanted. They are set to NULL rather than removed,
       # because a key is the genome's index in the list.
-      isKept = logical(length(private$.genomes))
+      genomes = private$.joined(".genomes")
+      isKept = logical(length(genomes))
       isKept[keep$key] = TRUE
-      private$.genomes[!isKept] = list(NULL)
+      genomes[!isKept] = list(NULL)
+      private$.genomes = list(genomes)
 
       # Founder haplotypes no longer used by any kept genome
       isUsed = logical(length(private$.hapChunk))
-      isUsed[genomeHaps(private$.genomes[isKept])] = TRUE
+      isUsed[genomeHaps(genomes[isKept])] = TRUE
       for(chunk in seq_along(private$.hapChunks)){
         if(is.null(private$.hapChunks[[chunk]])){
           next
@@ -496,7 +501,7 @@ SimParam = R6Class(
       hap[iid] = packHist(hapMap)
       private$.hap = hap
       private$.hasHap = rep(TRUE, n)
-      private$.isFounder = rep(FALSE, n)
+      private$.isFounder = list(rep(FALSE, n))
       invisible(self)
     },
 
@@ -1908,9 +1913,9 @@ SimParam = R6Class(
             tmpLastHaplo = tmpLastHaplo + ploidy
           }
         }
-        private$.hasHap = c(private$.hasHap, rep(FALSE, nNewInd))
-        private$.isFounder = c(private$.isFounder, rep(TRUE, nNewInd))
-        private$.recHist = c(private$.recHist, newRecHist)
+        private$.isFounder = .appendBlock(private$.isFounder,
+                                          rep(TRUE, nNewInd))
+        private$.recHist = .appendBlock(private$.recHist, newRecHist)
         private$.lastHaplo = tmpLastHaplo
       }else{
         # Histories are stored packed, one integer vector per individual,
@@ -1922,11 +1927,11 @@ SimParam = R6Class(
         if(is.list(hist[[1]])){
           hist = packHist(hist)
         }
-        private$.hasHap = c(private$.hasHap, rep(FALSE, nNewInd))
-        private$.isFounder = c(private$.isFounder, rep(FALSE, nNewInd))
-        private$.recHist = c(private$.recHist, unname(hist))
+        private$.isFounder = .appendBlock(private$.isFounder,
+                                          rep(FALSE, nNewInd))
+        private$.recHist = .appendBlock(private$.recHist, unname(hist))
       }
-      private$.pedigree = rbind(private$.pedigree, tmp)
+      private$.pedigree = .appendBlock(private$.pedigree, tmp)
       private$.lastId = lastId
 
       invisible(self)
@@ -1942,27 +1947,37 @@ SimParam = R6Class(
         length(private$.hap) = private$.lastId
       }
 
+      # Individuals recorded since the last call have no IBD haplotypes yet.
+      # Those recorded are the ones .isFounder covers, which can be fewer
+      # than lastId, and the rest are left missing so that asking for them
+      # is an error.
+      nNew = .countRecords(private$.isFounder) - length(private$.hasHap)
+      if(nNew>0L){
+        private$.hasHap = c(private$.hasHap, logical(nNew))
+      }
+
       if(!all(private$.hasHap[iid])){
         # Find the individuals lacking IBD haplotypes that are needed:
         # those requested and, recursively, their parents. The ancestors of
         # an individual that already has them are not needed.
+        ped = private$.joined(".pedigree")
         need = logical(private$.lastId)
         cur = unique(iid)
         while(length(cur)>0L){
           cur = cur[cur>0L]
           cur = cur[!need[cur] & !(private$.hasHap[cur] %in% TRUE)]
           need[cur] = TRUE
-          cur = unique(c(private$.pedigree[cur,1:2]))
+          cur = unique(c(ped[cur,1:2]))
         }
         uid = which(need)
 
         # Parents always have smaller iids than their progeny, so a single
         # pass in iid order computes every parent before it is used
         private$.hap[uid] = computeIbd(uid=uid,
-                                       mother=private$.pedigree[uid,1],
-                                       father=private$.pedigree[uid,2],
-                                       isFounder=private$.isFounder[uid],
-                                       recHist=private$.recHist[uid],
+                                       mother=ped[uid,1],
+                                       father=ped[uid,2],
+                                       isFounder=private$.joined(".isFounder")[uid],
+                                       recHist=private$.joined(".recHist")[uid],
                                        hap=private$.hap,
                                        nChr=length(private$.femaleMap))
         private$.hasHap[uid] = TRUE
@@ -1995,7 +2010,7 @@ SimParam = R6Class(
                 length(isDH)==nNewInd)
       tmp = cbind(mother,father,isDH)
       rownames(tmp) = id
-      private$.pedigree = rbind(private$.pedigree,tmp)
+      private$.pedigree = .appendBlock(private$.pedigree, tmp)
       private$.lastId = lastId
       invisible(self)
     },
@@ -2052,10 +2067,11 @@ SimParam = R6Class(
 
       # A tag shared by this batch of keys; see newGenomeTag
       tag = rep(newGenomeTag(), nInd)
-      key = length(private$.genomes) + seq_len(nInd)
-      private$.genomes = c(private$.genomes,
-                           founderGenomes(firstHap, nInd, ploidy, nChr))
-      private$.genomeTag = c(private$.genomeTag, tag)
+      key = .countRecords(private$.genomes) + seq_len(nInd)
+      private$.genomes = .appendBlock(private$.genomes,
+                                      founderGenomes(firstHap, nInd, ploidy,
+                                                     nChr))
+      private$.genomeTag = .appendBlock(private$.genomeTag, tag)
       return(.genomeKeys(key, tag))
     },
 
@@ -2068,15 +2084,15 @@ SimParam = R6Class(
     genomes = function(key, tag){
       stopifnot(.isFounderStorage(self),
                 length(key)==length(tag))
-      nKey = length(private$.genomes)
+      nKey = .countRecords(private$.genomes)
       if(anyNA(key) || any(key<1L | key>nKey) ||
-         any(private$.genomeTag[key]!=tag)){
+         any(.getRecords(private$.genomeTag, key)!=tag)){
         stop("these genotypes were not made by this SimParam, ",
              "or by a copy of it that has since diverged; a population ",
              "stored by founder haplotype can only be used with the ",
              "SimParam that created it", call.=FALSE)
       }
-      output = private$.genomes[key]
+      output = .getRecords(private$.genomes, key)
       if(any(vapply(output, is.null, logical(1)))){
         stop("these genotypes were removed by pruneGenomes, which keeps ",
              "only the populations it is given", call.=FALSE)
@@ -2095,9 +2111,9 @@ SimParam = R6Class(
         return(.genomeKeys(integer(), integer()))
       }
       tag = rep(newGenomeTag(), nInd)
-      key = length(private$.genomes) + seq_len(nInd)
-      private$.genomes = c(private$.genomes, unname(records))
-      private$.genomeTag = c(private$.genomeTag, tag)
+      key = .countRecords(private$.genomes) + seq_len(nInd)
+      private$.genomes = .appendBlock(private$.genomes, unname(records))
+      private$.genomeTag = .appendBlock(private$.genomeTag, tag)
       return(.genomeKeys(key, tag))
     },
 
@@ -2233,7 +2249,9 @@ SimParam = R6Class(
     # was edited to make h, or zero for a founder's own. A genome key indexes
     # .genomes, which holds each individual's packed record (see
     # src/ibd.h) of founder haplotype segments, and .genomeTag, which
-    # holds the tag of the batch that made it (see newGenomeTag).
+    # holds the tag of the batch that made it (see newGenomeTag). Both are
+    # kept in blocks, as are .pedigree, .recHist and .isFounder; see
+    # .appendBlock.
     .genoStorage = "character",
     .onShortfall = "character",
     .onMissing = "character",
@@ -2243,6 +2261,14 @@ SimParam = R6Class(
     .hapOrigin = "integer",
     .genomes = "list",
     .genomeTag = "integer",
+
+    # Joins the blocks of one of the fields kept in blocks, named by field,
+    # and returns all of its records. They are left joined, so that reading
+    # them again costs nothing.
+    .joined = function(field){
+      private[[field]] = .joinBlocks(private[[field]])
+      return(private[[field]][[1L]])
+    },
 
     # Determines whether not a simulation has started using lastId as an indicator
     .isRunning = function(){
@@ -2761,7 +2787,7 @@ SimParam = R6Class(
     #' @field pedigree pedigree matrix for all individuals
     pedigree=function(value){
       if(missing(value)){
-        private$.pedigree
+        private$.joined(".pedigree")
       }else{
         stop("`$pedigree` is read only",call.=FALSE)
       }
@@ -2793,9 +2819,9 @@ SimParam = R6Class(
       if(missing(value)){
         # Histories are stored packed and are expanded here into the
         # nested lists, named by ID, that this field has always returned
-        output = unpackHist(private$.recHist)
+        output = unpackHist(private$.joined(".recHist"))
         if(length(output)>0L){
-          names(output) = rownames(private$.pedigree)[seq_along(output)]
+          names(output) = rownames(private$.joined(".pedigree"))[seq_along(output)]
         }
         output
       }else{

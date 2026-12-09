@@ -61,70 +61,88 @@ std::vector<alphasimrRng::rngPtr> makeWorkRngs(arma::uword nWork) {
 
 } // namespace
 
-// Class for storing recombination history
+// Stores the recombination histories of new individuals until they are
+// packed for R.
+//
+// Each work item of a parallel loop adds its histories to the end of a
+// buffer of its own, and a slot for each chromosome copy of each individual
+// says where its history is. Giving each history a matrix of its own meant
+// several memory allocations per chromosome copy, which took longer than
+// meiosis itself.
 class RecHist{
 public:
-  arma::field< //individual
-    arma::field< //chromosome
-      arma::field< //ploidy
-        arma::Mat<int> > > > hist; //(chr, site)
-  
   // Allocates space for history
-  void setSize(arma::uword nInd, 
-               arma::uword nChr, 
-               arma::uword ploidy);
-  
-  // Append new recombination history
-  void addHist(arma::Mat<int>& input, 
-               arma::uword nInd, 
-               arma::uword chrGroup,
-               arma::uword chrInd);
-  
-  // Internal accessor with no current callers or R interface;
-  // R code reads histories through pack(),
-  // so R-level tests cannot reach getHist().
-  arma::Mat<int> getHist(arma::uword ind, 
-                         arma::uword chr,
-                         arma::uword par);
+  // nInd, number of new individuals
+  // nWork, number of work items that will add histories
+  void setSize(arma::uword nInd, arma::uword nChr, arma::uword ploidy,
+               arma::uword nWork);
 
-  // Packs each individual's history into one integer vector for R
-  Rcpp::List pack();
+  // Adds the history of one chromosome copy of one individual. It can be
+  // called inside a parallel region, as long as no two threads add to the
+  // same work item or to the same chromosome copy.
+  void addHist(const arma::Mat<int>& input, arma::uword ind,
+               arma::uword chr, arma::uword copy, arma::uword work);
+
+  // Packs each individual's history into one integer vector for R, in the
+  // layout described in ibd.h
+  Rcpp::List pack() const;
+
+private:
+  // Where a history is: its buffer, its start there, and its number of rows
+  struct Slot{
+    std::size_t start;
+    arma::uword work;
+    int nRow;
+  };
+  arma::uword nInd_ = 0;
+  arma::uword nChr_ = 0;
+  arma::uword ploidy_ = 0;
+  std::vector<Slot> slots; // By individual, then chromosome, then copy
+  std::vector<std::vector<int> > buffers; // One for each work item
 };
 
-// Allocates space for history
-void RecHist::setSize(arma::uword nInd, 
-                      arma::uword nChr, 
-                      arma::uword ploidy=2){
-  hist.set_size(nInd);
-  for(arma::uword i=0; i<nInd; ++i){
-    hist(i).set_size(nChr);
-    for(arma::uword j=0; j<nChr; ++j){
-      hist(i)(j).set_size(ploidy);
+void RecHist::setSize(arma::uword nInd, arma::uword nChr, arma::uword ploidy,
+                      arma::uword nWork){
+  nInd_ = nInd;
+  nChr_ = nChr;
+  ploidy_ = ploidy;
+  slots.resize(std::size_t(nInd)*nChr*ploidy);
+  buffers.resize(nWork);
+}
+
+void RecHist::addHist(const arma::Mat<int>& input, arma::uword ind,
+                      arma::uword chr, arma::uword copy, arma::uword work){
+  std::vector<int>& buffer = buffers[work];
+  Slot& slot = slots[(std::size_t(ind)*nChr_+chr)*ploidy_+copy];
+  slot.start = buffer.size();
+  slot.work = work;
+  slot.nRow = int(input.n_rows);
+  // Armadillo is column major, so the source column comes first, as it does
+  // in a packed record
+  buffer.insert(buffer.end(), input.begin(), input.end());
+}
+
+Rcpp::List RecHist::pack() const{
+  Rcpp::List output(nInd_);
+  const std::size_t nSlot = std::size_t(nChr_)*ploidy_;
+  for(arma::uword ind=0; ind<nInd_; ++ind){
+    const Slot* slot = slots.data() + ind*nSlot;
+    R_xlen_t len = 2 + R_xlen_t(nSlot);
+    for(std::size_t i=0; i<nSlot; ++i){
+      len += 2*R_xlen_t(slot[i].nRow);
     }
-  }
-}
-
-// Append new recombination history
-void RecHist::addHist(arma::Mat<int>& input, 
-             arma::uword nInd, 
-             arma::uword chrGroup,
-             arma::uword chrInd){
-  hist(nInd)(chrGroup)(chrInd) = input;
-}
-
-// Access history
-arma::Mat<int> RecHist::getHist(arma::uword ind, 
-                                arma::uword chr,
-                                arma::uword par){
-  return hist(ind)(chr)(par);
-}
-
-// Packs each individual's history into one integer vector for R. Returning
-// the nested field made R allocate about thirty objects per individual.
-Rcpp::List RecHist::pack(){
-  Rcpp::List output(hist.n_elem);
-  for(arma::uword i=0; i<hist.n_elem; ++i){
-    output[i] = packRecord(hist(i));
+    Rcpp::IntegerVector record(Rcpp::no_init(len));
+    int* o = record.begin();
+    *o++ = -int(nChr_);
+    *o++ = int(ploidy_);
+    for(std::size_t i=0; i<nSlot; ++i){
+      *o++ = slot[i].nRow;
+    }
+    for(std::size_t i=0; i<nSlot; ++i){
+      const int* from = buffers[slot[i].work].data() + slot[i].start;
+      o = std::copy(from, from+2*slot[i].nRow, o);
+    }
+    output[ind] = record;
   }
   return output;
 }
@@ -1053,6 +1071,7 @@ void checkMeiosisMap(const ConstGenoView& geno,
 // p: proportion of non-interfering crossovers
 // quadProb: probability of quadrivalent formation
 // nThreads: number of threads for parallel computing
+// nGen: number of generations, where those after the first are selfing
 //
 // The work is done by crossImpl, which cross and crossHist share. With the
 // parents' genotypes, it writes the progeny's genotypes. Without them, as
@@ -1083,9 +1102,135 @@ void checkMeiosisMapOnly(arma::uword nChr,
   }
 }
 
+// Makes one parent's gametes for one chromosome of one progeny.
+//
+// x, the order the parent's chromosomes pair in, which is shuffled here. It
+//   is carried from one progeny to the next.
+// parPtr(h), the parent's haplotype h
+// outPtr(h), where to write haplotype h of the progeny. Both return null
+//   when only histories are made, which tells bivalent and quadrivalent to
+//   skip copying alleles.
+// useHist, are the recombination histories wanted
+// addHist(hist, h), receives the history of haplotype h of the progeny,
+//   whose sources are the parent's chromosome copies
+// progenyChr, the progeny's next haplotype, advanced past those made
+// hist1 and hist2, working memory reused between gametes
+template<class ParPtr, class OutPtr, class AddHist>
+void makeGametes(arma::uvec& x,
+                 const ParPtr& parPtr,
+                 const OutPtr& outPtr,
+                 bool useHist,
+                 const AddHist& addHist,
+                 arma::uword& progenyChr,
+                 arma::uword nBins,
+                 arma::uword chr,
+                 const arma::field<arma::vec>& genMap,
+                 const arma::vec& genLen,
+                 const arma::vec& centromere,
+                 double v,
+                 double p,
+                 double quadProb,
+                 arma::Mat<int>& hist1,
+                 arma::Mat<int>& hist2,
+                 alphasimrRng::rngEngine& rng){
+  const arma::uword ploidy = x.n_elem;
+  alphasimrRng::shuffle(x, rng);
+
+  // Maps the n chromosomes a history names, counted from one in pairing
+  // order from position i, back to the parent's chromosome copies
+  auto label = [&](arma::Mat<int>& hist, arma::uword i, int n){
+    hist.col(0) *= 100; //To avoid conflicts
+    for(int k=0; k<n; ++k){
+      hist.col(0).replace(100*(k+1), int(x(i+k))+1);
+    }
+  };
+
+  // Pairs the chromosomes at positions i and i+1
+  auto pair = [&](arma::uword i){
+    bivalent(parPtr(x(i)), parPtr(x(i+1)), nBins, genMap(chr), genLen(chr),
+             v, p, outPtr(progenyChr), hist1, rng);
+    if(useHist){
+      label(hist1, i, 2);
+      addHist(hist1, progenyChr);
+    }
+    ++progenyChr;
+  };
+
+  for(arma::uword i=0; i<ploidy; i+=4){
+    if((ploidy-i)>2){
+      if(alphasimrRng::runif(rng)>quadProb){
+        pair(i);
+        pair(i+2);
+      }else{
+        //Quadrivalent
+        quadrivalent(parPtr(x(i)), parPtr(x(i+1)),
+                     parPtr(x(i+2)), parPtr(x(i+3)),
+                     nBins, genMap(chr), genLen(chr), centromere(chr),
+                     v, p, outPtr(progenyChr), outPtr(progenyChr+1),
+                     hist1, hist2, rng);
+        if(useHist){
+          // Both quadrivalent gametes are labeled 1-4 across all four
+          // chromosomes, so each history needs all four mapped back
+          label(hist1, i, 4);
+          addHist(hist1, progenyChr);
+          label(hist2, i, 4);
+          addHist(hist2, progenyChr+1);
+        }
+        progenyChr += 2;
+      }
+    }else{
+      pair(i);
+    }
+  }
+}
+
+// Expresses a gamete in terms of an earlier ancestor. hist is the gamete's
+// history, whose sources are the chromosome copies of an individual, and
+// copies holds one history for each of those copies, whose sources are the
+// ancestor's copies. Neighboring segments from the same source are joined.
+arma::Mat<int> traceHist(const arma::Mat<int>& hist,
+                         const std::vector<arma::Mat<int> >& copies){
+  std::vector<int> src, site;
+  for(arma::uword i=0; i<hist.n_rows; ++i){
+    // The gamete follows this copy from start up to, but not including, stop
+    const arma::Mat<int>& copy = copies[hist(i,0)-1];
+    const int start = hist(i,1);
+    const bool isLast = (i+1)==hist.n_rows;
+    const int stop = isLast ? 0 : hist(i+1,1);
+    for(arma::uword j=0; j<copy.n_rows; ++j){
+      if(!isLast && (copy(j,1)>=stop)){
+        break;
+      }
+      if(((j+1)<copy.n_rows) && (copy(j+1,1)<=start)){
+        continue; // Ends before the gamete joins this copy
+      }
+      if(src.empty() || (src.back()!=copy(j,0))){
+        src.push_back(copy(j,0));
+        site.push_back(std::max(start, copy(j,1)));
+      }
+    }
+  }
+  arma::Mat<int> output(src.size(), 2);
+  std::copy(src.begin(), src.end(), output.begin());
+  std::copy(site.begin(), site.end(), output.begin()+src.size());
+  return output;
+}
+
 // motherGeno and fatherGeno are both null when only histories are wanted,
-// and nMother and nFather are then the numbers of parents. trackRec must
-// be true in that case, since the histories are the whole output.
+// and nMother and nFather are then the numbers of parents.
+//
+// With nGen above one, each progeny of the cross is followed by nGen-1
+// generations of selfing with one offspring each, and only the last
+// generation's genotypes are returned. Each work item takes an individual
+// through all of its generations before starting the next, so the
+// genotypes in between only ever need room for one individual. The
+// recombination histories, when tracked, are those of every generation, one
+// generation after another.
+//
+// Without genotypes, the output is instead what the progeny's genomes are
+// composed from: the histories from the cross's parents straight to the
+// last generation, as traced. With one generation these are the tracked
+// histories themselves, so trackRec must be true.
 Rcpp::List crossImpl(
     const ConstGenoView* motherGeno,
     arma::uword nMother,
@@ -1105,12 +1250,21 @@ Rcpp::List crossImpl(
     const arma::vec& motherCentromere,
     const arma::vec& fatherCentromere,
     double quadProb,
-    int nThreads){
+    int nThreads,
+    int nGen){
   const bool copyGeno = (motherGeno!=nullptr);
   if(copyGeno != (fatherGeno!=nullptr)){
     Rcpp::stop("both parents' genotypes or neither must be given");
   }
-  if(!copyGeno && !trackRec){
+  if(nGen<1){
+    Rcpp::stop("nGen must be at least one");
+  }
+  if((nGen>1) && (motherPloidy!=fatherPloidy)){
+    Rcpp::stop("selfing needs parents of the same ploidy");
+  }
+  // Is ancestry traced back through several generations
+  const bool trace = !copyGeno && (nGen>1);
+  if(!copyGeno && !trackRec && !trace){
     Rcpp::stop("recombination must be tracked when genotypes are not made");
   }
   // The parents pick the genotype slices that meiosis reads through raw
@@ -1175,9 +1329,7 @@ Rcpp::List crossImpl(
     geno.reset(new NewGeno(viewBins(*motherGeno),ploidy,nInd));
   }
   RecHist hist;
-  if(trackRec){
-    hist.setSize(nInd,nChr,ploidy);
-  }
+  RecHist traced;
   arma::uword nBlocks = countBlocks(nInd);
   arma::uword nWork = nChr*nBlocks;
   if(nWork < static_cast<arma::uword>(nThreads) ){
@@ -1185,6 +1337,12 @@ Rcpp::List crossImpl(
   }
   if(nThreads < 1){
     nThreads = 1;
+  }
+  if(trace){
+    traced.setSize(nInd,nChr,ploidy,nWork);
+  }
+  if(trackRec){
+    hist.setSize(nInd*arma::uword(nGen),nChr,ploidy,nWork);
   }
   std::vector<alphasimrRng::rngPtr> workRngs = makeWorkRngs(nWork);
   //Loop through chromosome by individual block pairs
@@ -1204,233 +1362,93 @@ Rcpp::List crossImpl(
     arma::uvec xf(fatherPloidy); // Indicator for father chromosomes
     for(arma::uword i=0; i<fatherPloidy; ++i)
       xf(i) = i;
-    arma::uword progenyChr;
     arma::uword nBins = copyGeno ? (*motherGeno)(chr).n_rows : 0;
-    arma::Cube<unsigned char>* tmpGeno = copyGeno ? &(*geno)(chr) : nullptr;
-    // Haplotypes of the parents and progeny, or null when only the
-    // histories are made, which tells bivalent and quadrivalent to skip
-    // copying alleles
-    auto mPtr = [&](arma::uword i, arma::uword h) -> const unsigned char* {
-      return copyGeno ? (*motherGeno)(chr).slice_colptr(i, h) : nullptr;
-    };
-    auto fPtr = [&](arma::uword i, arma::uword h) -> const unsigned char* {
-      return copyGeno ? (*fatherGeno)(chr).slice_colptr(i, h) : nullptr;
-    };
-    auto oPtr = [&](arma::uword i, arma::uword h) -> unsigned char* {
-      return copyGeno ? tmpGeno->slice_colptr(i, h) : nullptr;
-    };
+    // Haplotypes of the generations before the last. Each is written to one
+    // of the two and read from it by the next, which writes to the other.
+    std::vector<unsigned char> between[2];
+    if(copyGeno && (nGen>1)){
+      between[0].resize(nBins*ploidy);
+      between[1].resize(nBins*ploidy);
+    }
+    // Traced histories of the last generation made and the one being made
+    std::vector<arma::Mat<int> > prevTrace, nextTrace;
+    if(trace){
+      prevTrace.resize(ploidy);
+      nextTrace.resize(ploidy);
+    }
 
     //Loop through the individuals of this block
     for(arma::uword ind=indStart; ind<indEnd; ++ind){
-      progenyChr=0;
-      alphasimrRng::shuffle(xm, rng);
-      
-      //Female gamete
-      for(arma::uword x=0; x<motherPloidy; x+=4){
-        if((motherPloidy-x)>2){
-          if(alphasimrRng::runif(rng)>quadProb){
-            //Bivalent 1
-            bivalent(mPtr(mother(ind), xm(x)),
-                     mPtr(mother(ind), xm(x+1)),
-                     nBins,
-                     femaleMap(chr),
-                     femaleGenLen(chr),
-                     v,
-                     p,
-                     oPtr(ind, progenyChr),
-                     hist1,
-                     rng);
-            if(trackRec){
-              hist1.col(0) *= 100; //To avoid conflicts
-              hist1.col(0).replace(100,int(xm(x))+1);
-              hist1.col(0).replace(200,int(xm(x+1))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
-            }
-            ++progenyChr;
-            
-            //Bivalent 2
-            bivalent(mPtr(mother(ind), xm(x+2)),
-                     mPtr(mother(ind), xm(x+3)),
-                     nBins,
-                     femaleMap(chr),
-                     femaleGenLen(chr),
-                     v,
-                     p,
-                     oPtr(ind, progenyChr),
-                     hist1,
-                     rng);
-            if(trackRec){
-              hist1.col(0) *= 100; //To avoid conflicts
-              hist1.col(0).replace(100,int(xm(x+2))+1);
-              hist1.col(0).replace(200,int(xm(x+3))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
-            }
-            ++progenyChr;
-          }else{
-            //Quadrivalent
-            quadrivalent(mPtr(mother(ind), xm(x)),
-                         mPtr(mother(ind), xm(x+1)),
-                         mPtr(mother(ind), xm(x+2)),
-                         mPtr(mother(ind), xm(x+3)),
-                         nBins,
-                         femaleMap(chr),
-                         femaleGenLen(chr),
-                         motherCentromere(chr),
-                         v,
-                         p,
-                         oPtr(ind, progenyChr),
-                         oPtr(ind, progenyChr+1),
-                         hist1,
-                         hist2,
-                         rng);
-            if(trackRec){
-              // Both quadrivalent gametes are labeled 1-4 across all four
-              // chromosomes, so each history needs all four mapped back
-              hist1.col(0) *= 100; //To avoid conflicts
-              hist1.col(0).replace(100,int(xm(x))+1);
-              hist1.col(0).replace(200,int(xm(x+1))+1);
-              hist1.col(0).replace(300,int(xm(x+2))+1);
-              hist1.col(0).replace(400,int(xm(x+3))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
-              hist2.col(0) *= 100; //To avoid conflicts
-              hist2.col(0).replace(100,int(xm(x))+1);
-              hist2.col(0).replace(200,int(xm(x+1))+1);
-              hist2.col(0).replace(300,int(xm(x+2))+1);
-              hist2.col(0).replace(400,int(xm(x+3))+1);
-              hist.addHist(hist2,ind,chr,progenyChr+1);
-            }
-            progenyChr += 2;
+      for(int gen=0; gen<nGen; ++gen){
+        // After the first generation, both parents are the individual made
+        // by the one before
+        auto parPtr = [&](const ConstGenoView* parGeno, arma::uword par,
+                          arma::uword h) -> const unsigned char* {
+          if(!copyGeno){
+            return nullptr;
           }
-        }else{
-          //Bivalent
-          bivalent(mPtr(mother(ind), xm(x)),
-                   mPtr(mother(ind), xm(x+1)),
-                   nBins,
-                   femaleMap(chr),
-                   femaleGenLen(chr),
-                   v,
-                   p,
-                   oPtr(ind, progenyChr),
-                   hist1,
-                   rng);
+          if(gen==0){
+            return (*parGeno)(chr).slice_colptr(par, h);
+          }
+          return between[(gen-1)%2].data() + h*nBins;
+        };
+        auto mPtr = [&](arma::uword h){
+          return parPtr(motherGeno, mother(ind), h);
+        };
+        auto fPtr = [&](arma::uword h){
+          return parPtr(fatherGeno, father(ind), h);
+        };
+        auto oPtr = [&](arma::uword h) -> unsigned char* {
+          if(!copyGeno){
+            return nullptr;
+          }
+          if(gen==(nGen-1)){
+            return (*geno)(chr).slice_colptr(ind, h);
+          }
+          return between[gen%2].data() + h*nBins;
+        };
+        auto addHist = [&](arma::Mat<int>& x, arma::uword h){
           if(trackRec){
-            hist1.col(0) *= 100; //To avoid conflicts
-            hist1.col(0).replace(100,int(xm(x))+1);
-            hist1.col(0).replace(200,int(xm(x+1))+1);
-            hist.addHist(hist1,ind,chr,progenyChr);
+            hist.addHist(x, arma::uword(gen)*nInd+ind, chr, h, work);
           }
-          ++progenyChr;
-        }
-      }
-      
-      //Male gamete
-      alphasimrRng::shuffle(xf, rng);
-      for(arma::uword x=0; x<fatherPloidy; x+=4){
-        if((fatherPloidy-x)>2){
-          if(alphasimrRng::runif(rng)>quadProb){
-            //Bivalent 1
-            bivalent(fPtr(father(ind), xf(x)),
-                     fPtr(father(ind), xf(x+1)),
-                     nBins,
-                     maleMap(chr),
-                     maleGenLen(chr),
-                     v,
-                     p,
-                     oPtr(ind, progenyChr),
-                     hist1,
-                     rng);
-            if(trackRec){
-              hist1.col(0) *= 100; //To avoid conflicts
-              hist1.col(0).replace(100,int(xf(x))+1);
-              hist1.col(0).replace(200,int(xf(x+1))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
-            }
-            ++progenyChr;
-            
-            //Bivalent 2
-            bivalent(fPtr(father(ind), xf(x+2)),
-                     fPtr(father(ind), xf(x+3)),
-                     nBins,
-                     maleMap(chr),
-                     maleGenLen(chr),
-                     v,
-                     p,
-                     oPtr(ind, progenyChr),
-                     hist1,
-                     rng);
-            if(trackRec){
-              hist1.col(0) *= 100; //To avoid conflicts
-              hist1.col(0).replace(100,int(xf(x+2))+1);
-              hist1.col(0).replace(200,int(xf(x+3))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
-            }
-            ++progenyChr;
-          }else{
-            //Quadrivalent
-            quadrivalent(fPtr(father(ind), xf(x)),
-                         fPtr(father(ind), xf(x+1)),
-                         fPtr(father(ind), xf(x+2)),
-                         fPtr(father(ind), xf(x+3)),
-                         nBins,
-                         maleMap(chr),
-                         maleGenLen(chr),
-                         fatherCentromere(chr),
-                         v,
-                         p,
-                         oPtr(ind, progenyChr),
-                         oPtr(ind, progenyChr+1),
-                         hist1,
-                         hist2,
-                         rng);
-            if(trackRec){
-              // Both quadrivalent gametes are labeled 1-4 across all four
-              // chromosomes, so each history needs all four mapped back
-              hist1.col(0) *= 100; //To avoid conflicts
-              hist1.col(0).replace(100,int(xf(x))+1);
-              hist1.col(0).replace(200,int(xf(x+1))+1);
-              hist1.col(0).replace(300,int(xf(x+2))+1);
-              hist1.col(0).replace(400,int(xf(x+3))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
-              hist2.col(0) *= 100; //To avoid conflicts
-              hist2.col(0).replace(100,int(xf(x))+1);
-              hist2.col(0).replace(200,int(xf(x+1))+1);
-              hist2.col(0).replace(300,int(xf(x+2))+1);
-              hist2.col(0).replace(400,int(xf(x+3))+1);
-              hist.addHist(hist2,ind,chr,progenyChr+1);
-            }
-            progenyChr += 2;
+          if(trace){
+            nextTrace[h] = (gen==0) ? x : traceHist(x, prevTrace);
           }
-        }else{
-          //Bivalent
-          bivalent(fPtr(father(ind), xf(x)),
-                   fPtr(father(ind), xf(x+1)),
-                   nBins,
-                   maleMap(chr),
-                   maleGenLen(chr),
-                   v,
-                   p,
-                   oPtr(ind, progenyChr),
-                   hist1,
-                   rng);
-          if(trackRec){
-            hist1.col(0) *= 100; //To avoid conflicts
-            hist1.col(0).replace(100,int(xf(x))+1);
-            hist1.col(0).replace(200,int(xf(x+1))+1);
-            hist.addHist(hist1,ind,chr,progenyChr);
-          }
-          ++progenyChr;
+        };
+
+        arma::uword progenyChr = 0;
+        //Female gamete
+        makeGametes(xm, mPtr, oPtr, trackRec || trace, addHist, progenyChr,
+                    nBins, chr, femaleMap, femaleGenLen, motherCentromere,
+                    v, p, quadProb, hist1, hist2, rng);
+        //Male gamete
+        makeGametes(xf, fPtr, oPtr, trackRec || trace, addHist, progenyChr,
+                    nBins, chr, maleMap, maleGenLen, fatherCentromere,
+                    v, p, quadProb, hist1, hist2, rng);
+        prevTrace.swap(nextTrace);
+      } //End generation loop
+      if(trace){
+        for(arma::uword h=0; h<ploidy; ++h){
+          traced.addHist(prevTrace[h], ind, chr, h, work);
         }
       }
     } //End individual loop
   } //End work loop
-  if(!copyGeno){
-    return Rcpp::List::create(Rcpp::Named("recHist")=hist.pack());
+  Rcpp::List output;
+  if(copyGeno){
+    output["geno"] = geno->list();
   }
   if(trackRec){
-    return Rcpp::List::create(Rcpp::Named("geno")=geno->list(),
-                              Rcpp::Named("recHist")=hist.pack());
+    output["recHist"] = hist.pack();
   }
-  return Rcpp::List::create(Rcpp::Named("geno")=geno->list());
+  if(!copyGeno){
+    if(trace){
+      output["traced"] = traced.pack();
+    }else{
+      output["traced"] = output["recHist"];
+    }
+  }
+  return output;
 }
 
 } // namespace
@@ -1453,21 +1471,24 @@ Rcpp::List cross(
     const arma::vec& motherCentromere,
     const arma::vec& fatherCentromere,
     double quadProb,
-    int nThreads){
+    int nThreads,
+    int nGen=1){
   // The parents' genotypes are read in place. See genoView.h.
   ConstGenoView motherGeno(motherGenoList);
   ConstGenoView fatherGeno(fatherGenoList);
   return crossImpl(&motherGeno, 0, mother, &fatherGeno, 0, father,
                    femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec,
                    motherPloidy, fatherPloidy, v, p, motherCentromere,
-                   fatherCentromere, quadProb, nThreads);
+                   fatherCentromere, quadProb, nThreads, nGen);
 }
 
 // Makes the recombination histories of crosses without their genotypes,
 // for populations whose genotypes are stored by founder haplotype. The
 // arguments are those of cross, with the numbers of potential mothers and
-// fathers in place of their genotypes. It returns a list holding recHist,
-// whose sources are the parents' chromosome copies, as in cross.
+// fathers in place of their genotypes. It returns a list holding traced,
+// the histories from the parents to the progeny, whose sources are the
+// parents' chromosome copies, and recHist, as in cross, when trackRec is
+// true. The two differ only when nGen is above one.
 // [[Rcpp::export]]
 Rcpp::List crossHist(
     arma::uword nMother,
@@ -1485,11 +1506,13 @@ Rcpp::List crossHist(
     const arma::vec& motherCentromere,
     const arma::vec& fatherCentromere,
     double quadProb,
-    int nThreads){
+    int nThreads,
+    int nGen=1,
+    bool trackRec=true){
   return crossImpl(nullptr, nMother, mother, nullptr, nFather, father,
-                   femaleMap, maleMap, femaleGenLen, maleGenLen, true,
+                   femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec,
                    motherPloidy, fatherPloidy, v, p, motherCentromere,
-                   fatherCentromere, quadProb, nThreads);
+                   fatherCentromere, quadProb, nThreads, nGen);
 }
 
 
@@ -1550,9 +1573,6 @@ Rcpp::List createDH2Impl(
     output.reset(new NewGeno(viewBins(*genoPtr),2,nOut));
   }
   RecHist hist;
-  if(trackRec){
-    hist.setSize(nOut,nChr,2);
-  }
   arma::uword nBlocks = countBlocks(nInd);
   arma::uword nWork = nChr*nBlocks;
   if(nWork < static_cast<arma::uword>(nThreads) ){
@@ -1560,6 +1580,9 @@ Rcpp::List createDH2Impl(
   }
   if(nThreads < 1){
     nThreads = 1;
+  }
+  if(trackRec){
+    hist.setSize(nOut,nChr,2,nWork);
   }
   std::vector<alphasimrRng::rngPtr> workRngs = makeWorkRngs(nWork);
 #ifdef _OPENMP
@@ -1605,7 +1628,7 @@ Rcpp::List createDH2Impl(
             if((x(0)==1) & (j==0)){
               histMat.col(0).transform([](int val){return val%2+1;});
             }
-            hist.addHist(histMat,out,chr,j);
+            hist.addHist(histMat,out,chr,j,work);
           }
         } //End ploidy loop
       } //End nDH loop
@@ -1713,9 +1736,6 @@ Rcpp::List createReducedGenomeImpl(
     output.reset(new NewGeno(viewBins(*genoPtr),ploidy/2,nOut));
   }
   RecHist hist;
-  if(trackRec){
-    hist.setSize(nOut,nChr,ploidy/2);
-  }
   arma::uword nBlocks = countBlocks(nOut);
   arma::uword nWork = nChr*nBlocks;
   if(nWork < static_cast<arma::uword>(nThreads) ){
@@ -1723,6 +1743,9 @@ Rcpp::List createReducedGenomeImpl(
   }
   if(nThreads < 1){
     nThreads = 1;
+  }
+  if(trackRec){
+    hist.setSize(nOut,nChr,ploidy/2,nWork);
   }
   std::vector<alphasimrRng::rngPtr> workRngs = makeWorkRngs(nWork);
 #ifdef _OPENMP
@@ -1769,7 +1792,7 @@ Rcpp::List createReducedGenomeImpl(
               hist1.col(0) *= 100; //To avoid conflicts
               hist1.col(0).replace(100,int(x(y))+1);
               hist1.col(0).replace(200,int(x(y+1))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
+              hist.addHist(hist1,ind,chr,progenyChr,work);
             }
             ++progenyChr;
             
@@ -1788,7 +1811,7 @@ Rcpp::List createReducedGenomeImpl(
               hist1.col(0) *= 100; //To avoid conflicts
               hist1.col(0).replace(100,int(x(y+2))+1);
               hist1.col(0).replace(200,int(x(y+3))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
+              hist.addHist(hist1,ind,chr,progenyChr,work);
             }
             ++progenyChr;
           }else{
@@ -1816,13 +1839,13 @@ Rcpp::List createReducedGenomeImpl(
               hist1.col(0).replace(200,int(x(y+1))+1);
               hist1.col(0).replace(300,int(x(y+2))+1);
               hist1.col(0).replace(400,int(x(y+3))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
+              hist.addHist(hist1,ind,chr,progenyChr,work);
               hist2.col(0) *= 100; //To avoid conflicts
               hist2.col(0).replace(100,int(x(y))+1);
               hist2.col(0).replace(200,int(x(y+1))+1);
               hist2.col(0).replace(300,int(x(y+2))+1);
               hist2.col(0).replace(400,int(x(y+3))+1);
-              hist.addHist(hist2,ind,chr,progenyChr+1);
+              hist.addHist(hist2,ind,chr,progenyChr+1,work);
             }
             progenyChr += 2;
           }
@@ -1842,7 +1865,7 @@ Rcpp::List createReducedGenomeImpl(
             hist1.col(0) *= 100; //To avoid conflicts
             hist1.col(0).replace(100,int(x(y))+1);
             hist1.col(0).replace(200,int(x(y+1))+1);
-            hist.addHist(hist1,ind,chr,progenyChr);
+            hist.addHist(hist1,ind,chr,progenyChr,work);
           }
           ++progenyChr;
         }

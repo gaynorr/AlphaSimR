@@ -53,7 +53,8 @@ pass that places nobody is a cycle and is detected as one.}
 should be made a doubled haploid.}
 
 \item{nSelf}{an optional vector indicating how many generations an
-individual should be selfed.}
+individual should be selfed. Uses the nGen argument of
+\code{\link{self}}.}
 
 \item{useFemale}{If creating DH lines, should female recombination
 rates be used. This parameter has no effect if recombRatio=1.}
