@@ -96,7 +96,7 @@ reduceGenome = function(pop,nProgeny=1,useFemale=TRUE,keepParents=TRUE,
   tmp = .reducedMeiosis(pop, nProgeny, map, genLen, centromere,
                         simParam, nThreads)
 
-  rPop = new("RawPop",
+  rPop = .buildPop("RawPop",
              nInd=as.integer(sum(nProgeny)),
              nChr=pop@nChr,
              ploidy=as.integer(pop@ploidy/2),
@@ -209,7 +209,7 @@ doubleGenome = function(pop, keepParents=TRUE,
     hist = NULL
   }
   
-  rPop = new("RawPop",
+  rPop = .buildPop("RawPop",
              nInd=as.integer(pop@nInd),
              nChr=pop@nChr,
              ploidy=2L*pop@ploidy,
@@ -360,7 +360,7 @@ mergeGenome = function(females,males,crossPlan,simParam=NULL,nThreads=NULL){
     hist = NULL
   }
   
-  rPop = new("RawPop",
+  rPop = .buildPop("RawPop",
              nInd=nNew,
              nChr=females@nChr,
              ploidy=newPloidy,

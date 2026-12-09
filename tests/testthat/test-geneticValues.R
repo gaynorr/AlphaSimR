@@ -65,6 +65,32 @@ test_that("MATCH correlated traits sharing dense and sparse loci", {
   expectMatchesRef(pop, SP)
 })
 
+test_that("MATCH every kind of effect, for traits alone and sharing loci", {
+  # Diploids have a loop of their own for each combination of dominance and
+  # GxE effects, with one set for a trait alone and another for traits that
+  # share loci. Tetraploids use the loops that take any ploidy.
+  for (ploidy in c(2, 4)) {
+    set.seed(107)
+    founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 45,
+                            ploidy = ploidy)
+    for (n in c(1, 2)) {
+      m = rep(0, n)
+      v = rep(1, n)
+      dd = rep(0.2, n)
+      SP = SimParam$new(founderPop)
+      SP$nThreads = 1L
+      SP$addTraitA(45, mean = m, var = v)
+      SP$addTraitAD(45, mean = m, var = v, meanDD = dd, varDD = dd)
+      SP$addTraitAG(45, mean = m, var = v, varGxE = v)
+      SP$addTraitADG(45, mean = m, var = v, meanDD = dd, varDD = dd,
+                     varGxE = v)
+      pop = randCross(newPop(founderPop, simParam = SP), 70, simParam = SP)
+      expect_equal(SP$nTraits, 4 * n)
+      expectMatchesRef(pop, SP)
+    }
+  }
+})
+
 test_that("MATCH epistatic traits", {
   set.seed(103)
   founderPop = quickHaplo(nInd = 20, nChr = 3, segSites = 40)

@@ -3,8 +3,8 @@ context("validity")
 # Validity of a Pop is checked in two places rather than one. The validity
 # method holds the structural checks, which compare lengths and dimensions and
 # so cost the same whatever the size of the population. R runs it on every
-# object built with new(), which is every cross, every doubled haploid and
-# every selection.
+# object built with new(), and .buildPop runs the same checks on every cross
+# and every doubled haploid.
 #
 # validPopContent holds the checks that read every individual. At present that
 # means the identifiers, which only fail when the names came from outside
@@ -196,4 +196,60 @@ test_that("MapPop and NamedMapPop validity is unchanged", {
   broken = named
   broken@id[1] = "a b"
   expect_false(isStructurallyValid(broken))
+})
+
+test_that("populations are built as new() builds them, with the same errors", {
+  set.seed(5107)
+  founderPop = quickHaplo(nInd=4, nChr=2, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitAG(5, varGxE=1)
+  pop = newPop(founderPop, simParam=SP)
+  pop@misc = list(a=1:4, b=matrix(1:8, 4))
+
+  slotsOf = function(x, Class){
+    names = slotNames(Class)
+    setNames(lapply(names, function(i) slot(x, i)), names)
+  }
+  for(Class in c("RawPop", "Pop")){
+    slots = slotsOf(pop, Class)
+    good = do.call(new, c(Class, slots))
+    expect_identical(do.call(AlphaSimR:::.buildPop, c(Class, slots)), good)
+
+    # Values that break each check, of the right class and then the wrong one
+    bad = list(nInd=3L, nChr=1L, nLoci=c(10L, 90L), ploidy=4L,
+               geno=pop@geno[1], nInd="4", geno=1)
+    if(Class=="Pop"){
+      bad = c(bad, list(id="1", iid=1L, mother="1", father="1", sex="H",
+                        nTraits=2L, gv=matrix(0, 3, 1), gv=matrix("a", 4, 1),
+                        pheno=matrix(0, 4, 2), ebv=matrix(0, 1, 1),
+                        gxe=list(), fixEff=1L, misc=list(1:3), id=1:4,
+                        gv=1:4))
+    }
+    for(i in seq_along(bad)){
+      wrong = slots
+      wrong[names(bad)[i]] = bad[i]
+      message = tryCatch(do.call(new, c(Class, wrong)),
+                         error=conditionMessage)
+      info = paste(Class, names(bad)[i])
+      expect_true(is.character(message), info=info)
+      built = tryCatch(do.call(AlphaSimR:::.buildPop, c(Class, wrong)),
+                       error=conditionMessage)
+      expect_true(is.character(built), info=info)
+      # A value of the wrong class is refused with wording of its own
+      if(is(bad[[i]], getSlots(Class)[[names(bad)[i]]])){
+        expect_identical(built, message, info=info)
+      }
+    }
+  }
+
+  # With genotypes stored by founder haplotype
+  SP2 = SimParam$new(founderPop, genoStorage="founder")
+  SP2$nThreads = 1L
+  pop2 = newPop(founderPop, simParam=SP2)
+  slots = slotsOf(pop2, "Pop")
+  expect_identical(do.call(AlphaSimR:::.buildPop, c("Pop", slots)), pop2)
+  slots$geno$key = 1L
+  expect_error(do.call(AlphaSimR:::.buildPop, c("Pop", slots)),
+               "number of genome keys")
 })

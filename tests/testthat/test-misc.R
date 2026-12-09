@@ -219,3 +219,42 @@ test_that("getSimParam falls back to a SimParam called SP in the global environm
   expect_identical(AlphaSimR:::getSimParam(), globalSP)
   expect_equal(newPop(founderPop)@nInd, 2L)
 })
+
+test_that("SUBSET populations take the genotypes R's own indexing would", {
+  set.seed(179)
+  # A chromosome of one byte, one that does not fill its last byte, and more
+  for(ploidy in c(2L, 4L)){
+    map = quickHaplo(nInd=9, nChr=3, segSites=c(3, 21, 40), ploidy=ploidy)
+    SP = SimParam$new(map)
+    SP$nThreads = 1L
+    pops = list(new("RawPop", nInd=map@nInd, nChr=map@nChr, ploidy=map@ploidy,
+                    nLoci=map@nLoci, geno=map@geno),
+                map, newPop(map, simParam=SP))
+    index = list(1, 4:6, c(9, 1, 5), c(2, 2, 2), -1, -(2:9), 2.9, c(0, 3),
+                 integer(), 0, rep(c(TRUE, FALSE, FALSE), 3), TRUE, 1:9)
+    for(pop in pops){
+      for(i in index){
+        sub = pop[i]
+        expected = lapply(pop@geno, function(x) x[, , i, drop=FALSE])
+        expect_identical(sub@geno, expected)
+        expect_identical(sub@nInd, dim(expected[[1]])[3])
+      }
+      for(bad in list(10, -10, c(1, NA), rep(TRUE, 10), c(-1, 1))){
+        expect_error(pop[bad])
+      }
+    }
+  }
+  # The population subset is left as it was
+  before = unserialize(serialize(map@geno, NULL))
+  sub = map[2:3]
+  sub@geno[[1]][] = as.raw(0)
+  expect_identical(map@geno, before)
+})
+
+test_that("SUBSET genotypes refuse individuals outside the population", {
+  map = quickHaplo(nInd=3, nChr=1, segSites=10)
+  expect_error(AlphaSimR:::subsetGeno(map@geno, 0L), "outside the population")
+  expect_error(AlphaSimR:::subsetGeno(map@geno, 4L), "outside the population")
+  expect_error(AlphaSimR:::subsetGeno(map@geno, NA_integer_),
+               "outside the population")
+})

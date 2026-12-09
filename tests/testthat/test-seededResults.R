@@ -61,7 +61,7 @@ seededExpected = list(
                              0.63332412752408429),
                   domEff = c(-0.087906851141414361, 1.749867766072744,
                              0.43580792373378474)),
-  polyploid = list(cross = 9769599, reduced = 167671, doubled = 670281),
+  polyploid = list(cross = 10064652, reduced = 173502, doubled = 693598),
   prediction = list(
     varComp = c(0.0097907986395395531, 0.0030645577895989473,
                 0.86302672708237405),

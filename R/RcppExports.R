@@ -211,6 +211,10 @@ createIbdMat <- function(ibd, chr, nLoci, ploidy, nThreads) {
     .Call(`_AlphaSimR_createIbdMat`, ibd, chr, nLoci, ploidy, nThreads)
 }
 
+sampleGapBeyondTest <- function(n, gone, shape, scale) {
+    .Call(`_AlphaSimR_sampleGapBeyondTest`, n, gone, shape, scale)
+}
+
 cross <- function(motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads, nGen = 1L) {
     .Call(`_AlphaSimR_cross`, motherGenoList, mother, fatherGenoList, father, femaleMap, maleMap, femaleGenLen, maleGenLen, trackRec, motherPloidy, fatherPloidy, v, p, motherCentromere, fatherCentromere, quadProb, nThreads, nGen)
 }
@@ -254,6 +258,10 @@ popVarCpp <- function(X) {
 
 mergeGeno <- function(x, y) {
     .Call(`_AlphaSimR_mergeGeno`, x, y)
+}
+
+subsetGeno <- function(geno, ind) {
+    .Call(`_AlphaSimR_subsetGeno`, geno, ind)
 }
 
 mergeMultGeno <- function(popList, nInd, nBin, ploidy) {
