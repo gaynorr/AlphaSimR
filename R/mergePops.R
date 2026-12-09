@@ -220,7 +220,7 @@ mergePops = function(popList){
 
   #wrap it all up into a Pop
   nInd = sum(nInd)
-  return(new("Pop",
+  return(.buildPop("Pop",
              nInd=nInd,
              nChr=nChr,
              ploidy=ploidy,

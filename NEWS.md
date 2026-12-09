@@ -36,6 +36,7 @@
 * Tracking recombination and `genoStorage = "founder"` add much less time to making progeny.
 * Making individuals no longer slows down as a simulation grows when the pedigree or recombination is tracked or `genoStorage = "founder"` is used.
 * Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
+* Making a few individuals, as code that loops over families does, takes about 40 percent less time, and combining small populations about half as long.
 * Taking individuals from a population, as in `pop[1:10]`, is much faster with many loci, and so is selection.
 * Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.
 * `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.

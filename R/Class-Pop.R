@@ -90,7 +90,7 @@ setOldClass(c("GenomeKeys", "list"))
   .genomeKeys(keys$key[take], keys$tag[take])
 }
 
-setValidity("RawPop",function(object){
+validRawPop = function(object){
   errors = character()
   if(.isGenomeKeys(object@geno)){
     # Only a Pop holds genome keys. That cannot be checked here, because
@@ -138,7 +138,30 @@ setValidity("RawPop",function(object){
   }else{
     return(errors)
   }
-})
+}
+
+setValidity("RawPop", validRawPop)
+
+# Builds a RawPop or a Pop from its slots, as new() does and with the same
+# checks, but much faster. new() spends most of its time in the machinery of
+# validObject, finding the checks of each class and converting the object to
+# each, rather than in the checks themselves. That took most of the time of
+# making a few individuals, as code that loops over families does.
+.buildPop = function(Class, ...){
+  object = new(Class)
+  slots = list(...)
+  for(i in names(slots)){
+    # Checks the class of the slot's value
+    slot(object, i) = slots[[i]]
+  }
+  isValid = isTRUE(validRawPop(object)) &&
+    (Class=="RawPop" || isTRUE(validPop(object)))
+  if(!isValid){
+    # Gives the error that new() would
+    validObject(object)
+  }
+  return(object)
+}
 
 # The [ and [<- methods of the population classes carry an explicit alias
 # in the short form, such as [,RawPop-method. Matrix defines [ methods over
@@ -606,9 +629,9 @@ setClass("Pop",
 # Checks the shape of a population: that the slots agree with each other on
 # how many individuals and how many traits there are. None of these costs
 # grow with the number of individuals, so they are cheap enough to run every
-# time a population is built, which R does through new(). The checks that do
-# grow with the population are in validPopContent below.
-setValidity("Pop",function(object){
+# time a population is built, by new() or .buildPop. The checks that do grow
+# with the population are in validPopContent below.
+validPop = function(object){
   errors = character()
   if(object@nInd!=length(object@sex)){
     errors = c(errors,"nInd!=length(sex)")
@@ -671,7 +694,9 @@ setValidity("Pop",function(object){
   }else{
     return(errors)
   }
-})
+}
+
+setValidity("Pop", validPop)
 
 # Checks the contents of a population rather than its shape, which at present
 # means the identifiers. Reading every name costs time in proportion to the
@@ -1014,7 +1039,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
     geno = simParam$addFounderGenomes(geno)
   }
 
-  output = new("Pop",
+  output = .buildPop("Pop",
                nInd=rawPop@nInd,
                nChr=rawPop@nChr,
                ploidy=rawPop@ploidy,

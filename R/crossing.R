@@ -90,7 +90,7 @@ makeCross = function(pop, crossPlan, nProgeny=1,
   tmp = .crossMeiosis(pop, crossPlan[,1], pop, crossPlan[,2],
                       simParam, nThreads)
 
-  rPop = new("RawPop",
+  rPop = .buildPop("RawPop",
              nInd=nrow(crossPlan),
              nChr=pop@nChr,
              ploidy=pop@ploidy,
@@ -509,7 +509,7 @@ makeCross2 = function(females, males, crossPlan, nProgeny=1, simParam=NULL,
   tmp = .crossMeiosis(females, crossPlan[,1], males, crossPlan[,2],
                       simParam, nThreads)
 
-  rPop = new("RawPop",
+  rPop = .buildPop("RawPop",
              nInd=nrow(crossPlan),
              nChr=females@nChr,
              ploidy=as.integer((females@ploidy+males@ploidy)/2),
@@ -761,7 +761,7 @@ self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
   tmp = .crossMeiosis(pop, crossPlan, pop, crossPlan,
                       simParam, nThreads, nGen=nGen)
 
-  rPop = new("RawPop",
+  rPop = .buildPop("RawPop",
              nInd=length(crossPlan),
              nChr=pop@nChr,
              ploidy=pop@ploidy,
@@ -898,7 +898,7 @@ makeDH = function(pop, nDH=1, useFemale=TRUE, keepParents=TRUE,
   
   tmp = .dhMeiosis(pop, nDH, useFemale, simParam, nThreads)
 
-  rPop = new("RawPop",
+  rPop = .buildPop("RawPop",
              nInd=as.integer(sum(nDH)),
              nChr=pop@nChr,
              ploidy=pop@ploidy,
