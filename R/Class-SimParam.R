@@ -3253,12 +3253,6 @@ sampEpiEff = function(qtlLoci,nTraits,corr,gamma,shape,relVar){
   return(epiEff)
 }
 
-# Test if object is of SimParam class
-isSimParam = function(x) {
-  ret = is(x, class2 = "SimParam")
-  return(ret)
-}
-
 #' @title Find LociMap superset
 #'
 #' @description Compares two \code{\link{LociMap-class}} objects to determine if

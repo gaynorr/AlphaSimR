@@ -49,7 +49,7 @@ test_that("genotypes, haplotypes and allele frequencies match a known haplotype 
   expect_equal(dim(G), c(x$nInd, x$nMarker))
   expect_true(all(G == expectedG))
 
-  # getMaternalGeno and getPaternalGeno
+  # Each haplotype on its own
   expect_true(all(pullSegSiteHaplo(x$pop, haplo = 1, simParam = x$SP) ==
                     x$haplo[odd, ]))
   expect_true(all(pullSegSiteHaplo(x$pop, haplo = 2, simParam = x$SP) ==
@@ -408,10 +408,6 @@ test_that("REFUSE loci outside their chromosome", {
                  "outside its chromosome")
     expect_error(AlphaSimR:::getHaplo(geno, lociPerChr, badLoc, 1L),
                  "outside its chromosome")
-    expect_error(AlphaSimR:::getMaternalGeno(geno, lociPerChr, badLoc, 1L),
-                 "outside its chromosome")
-    expect_error(AlphaSimR:::getPaternalGeno(geno, lociPerChr, badLoc, 1L),
-                 "outside its chromosome")
     expect_error(AlphaSimR:::getOneHaplo(geno, lociPerChr, badLoc, 1L, 1L),
                  "outside its chromosome")
   }
@@ -472,28 +468,9 @@ test_that("KEEP the genotypes unchanged by every accessor", {
   invisible(pullSegSiteHaplo(x$pop, simParam = x$SP))
   invisible(pullSegSiteHaplo(x$pop, haplo = 3, simParam = x$SP))
   invisible(pullSegSiteAf(x$pop, simParam = x$SP))
-  invisible(AlphaSimR:::getMaternalGeno(x$pop@geno, lociPerChr, lociLoc, 2L))
-  invisible(AlphaSimR:::getPaternalGeno(x$pop@geno, lociPerChr, lociLoc, 2L))
   invisible(AlphaSimR:::calcGenoFreq(x$pop@geno, lociPerChr, lociLoc, 2L))
   invisible(AlphaSimR:::calcChrFreq(x$pop@geno[[2L]]))
   expect_identical(x$pop@geno, before)
-})
-
-test_that("SPLIT the haplotypes between the maternal and paternal dosages", {
-  set.seed(5012)
-  x = knownPop(nInd = 70L, nPerChr = c(170L, 130L), ploidy = 4L)
-  lociPerChr = x$pop@nLoci
-  lociLoc = c(seq_len(170L), seq_len(130L))
-  # Rows of the known haplotypes for haplotype h of every individual
-  hapRows = function(h) seq(h, nrow(x$haplo), by = x$ploidy)
-  mat = AlphaSimR:::getMaternalGeno(x$pop@geno, lociPerChr, lociLoc, 1L)
-  pat = AlphaSimR:::getPaternalGeno(x$pop@geno, lociPerChr, lociLoc, 1L)
-  expect_true(all(mat == x$haplo[hapRows(1), ] + x$haplo[hapRows(2), ]))
-  expect_true(all(pat == x$haplo[hapRows(3), ] + x$haplo[hapRows(4), ]))
-  # Together they are the genotype dosage
-  expect_identical(
-    as.integer(mat) + as.integer(pat),
-    as.integer(AlphaSimR:::getGeno(x$pop@geno, lociPerChr, lociLoc, 1L)))
 })
 
 test_that("COUNT allele frequencies exactly from the packed genotypes", {

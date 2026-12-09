@@ -298,22 +298,6 @@ arma::Mat<unsigned char> getGeno(const Rcpp::List& geno,
   return genoDosage(g, lociPerChr, lociLoc, 0, g.ploidy, nThreads);
 }
 
-// [[Rcpp::export]]
-arma::Mat<unsigned char> getMaternalGeno(const Rcpp::List& geno,
-                                         const arma::Col<int>& lociPerChr,
-                                         arma::uvec lociLoc, int nThreads){
-  PackedGeno g(geno);
-  return genoDosage(g, lociPerChr, lociLoc, 0, g.ploidy/2, nThreads);
-}
-
-// [[Rcpp::export]]
-arma::Mat<unsigned char> getPaternalGeno(const Rcpp::List& geno,
-                                         const arma::Col<int>& lociPerChr,
-                                         arma::uvec lociLoc, int nThreads){
-  PackedGeno g(geno);
-  return genoDosage(g, lociPerChr, lociLoc, g.ploidy/2, g.ploidy, nThreads);
-}
-
 // Returns haplotype data in a matrix of nInd*ploidy by nLoci
 // [[Rcpp::export]]
 arma::Mat<unsigned char> getHaplo(const Rcpp::List& geno,

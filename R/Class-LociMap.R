@@ -34,12 +34,6 @@ setValidity("LociMap",function(object){
   }
 })
 
-# Test if object is of LociMap class
-isLociMap = function(x) {
-  ret = is(x, class2 = "LociMap")
-  return(ret)
-}
-
 #TraitA----
 #' @title Additive trait
 #'
@@ -74,12 +68,6 @@ setValidity("TraitA",function(object){
   }
 })
 
-# Test if object is of a TraitA class
-isTraitA = function(x) {
-  ret = is(x, class2 = "TraitA")
-  return(ret)
-}
-
 #TraitA2----
 #' @title Sex specific additive trait
 #'
@@ -111,12 +99,6 @@ setValidity("TraitA2",function(object){
     return(errors)
   }
 })
-
-# Test if object is of a TraitA2 class
-isTraitA2 = function(x) {
-  ret = is(x, class2 = "TraitA2")
-  return(ret)
-}
 
 #TraitAE----
 #' @title Additive and epistatic trait
@@ -165,12 +147,6 @@ setValidity("TraitAE",function(object){
   }
 })
 
-# Test if object is of a TraitAE class
-isTraitAE = function(x) {
-  ret = is(x, class2 = "TraitAE")
-  return(ret)
-}
-
 #TraitAD----
 #' @title Additive and dominance trait
 #'
@@ -201,12 +177,6 @@ setValidity("TraitAD",function(object){
     return(errors)
   }
 })
-
-# Test if object is of a TraitAD class
-isTraitAD = function(x) {
-  ret = is(x, class2 = "TraitAD")
-  return(ret)
-}
 
 #TraitA2D----
 #' @title Sex specific additive and dominance trait
@@ -239,12 +209,6 @@ setValidity("TraitA2D",function(object){
   }
 })
 
-# Test if object is of a TraitA2D class
-isTraitA2D = function(x) {
-  ret = is(x, class2 = "TraitA2D")
-  return(ret)
-}
-
 #TraitADE----
 #' @title Additive, dominance, and epistatic trait
 #'
@@ -272,12 +236,6 @@ setValidity("TraitADE",function(object){
     return(errors)
   }
 })
-
-# Test if object is of a TraitADE class
-isTraitADE = function(x) {
-  ret = is(x, class2 = "TraitADE")
-  return(ret)
-}
 
 #TraitAG----
 #' @title Additive and GxE trait
@@ -314,12 +272,6 @@ setValidity("TraitAG",function(object){
   }
 })
 
-# Test if object is of a TraitAG class
-isTraitAG = function(x) {
-  ret = is(x, class2 = "TraitAG")
-  return(ret)
-}
-
 #TraitAEG----
 #' @title Additive, epistasis and GxE trait
 #'
@@ -354,12 +306,6 @@ setValidity("TraitAEG",function(object){
     return(errors)
   }
 })
-
-# Test if object is of a TraitAEG class
-isTraitAEG = function(x) {
-  ret = is(x, class2 = "TraitAEG")
-  return(ret)
-}
 
 #TraitADG----
 #' @title Additive, dominance and GxE trait
@@ -396,12 +342,6 @@ setValidity("TraitADG",function(object){
   }
 })
 
-# Test if object is of a TraitADG class
-isTraitADG = function(x) {
-  ret = is(x, class2 = "TraitADG")
-  return(ret)
-}
-
 #TraitADEG----
 #' @title Additive, dominance, epistasis, and GxE trait
 #'
@@ -436,9 +376,3 @@ setValidity("TraitADEG",function(object){
     return(errors)
   }
 })
-
-# Test if object is of a TraitADEG class
-isTraitADEG = function(x) {
-  ret = is(x, class2 = "TraitADEG")
-  return(ret)
-}

@@ -91,14 +91,6 @@ callRRBLUP_SCA2 <- function(y, x, pop, lociPerChr, lociLoc, maxIter, Vu1, Vu2, V
     .Call(`_AlphaSimR_callRRBLUP_SCA2`, y, x, pop, lociPerChr, lociLoc, maxIter, Vu1, Vu2, Vu3, Ve, tol, useEM, nThreads)
 }
 
-writeASGenotypes <- function(g, locations, allLocations, snpchips, names, missing, fname) {
-    invisible(.Call(`_AlphaSimR_writeASGenotypes`, g, locations, allLocations, snpchips, names, missing, fname))
-}
-
-writeASHaplotypes <- function(g, locations, allLocations, snpchips, names, missing, fname) {
-    invisible(.Call(`_AlphaSimR_writeASHaplotypes`, g, locations, allLocations, snpchips, names, missing, fname))
-}
-
 argAltAD <- function(LociMap, Pop, mean, varA, varD, inbrDepr, nThreads) {
     .Call(`_AlphaSimR_argAltAD`, LociMap, Pop, mean, varA, varD, inbrDepr, nThreads)
 }
@@ -137,14 +129,6 @@ decodeGenomes <- function(records, ploidy, hapChunks, hapChunk, hapCol, nLoci, b
 
 getGeno <- function(geno, lociPerChr, lociLoc, nThreads) {
     .Call(`_AlphaSimR_getGeno`, geno, lociPerChr, lociLoc, nThreads)
-}
-
-getMaternalGeno <- function(geno, lociPerChr, lociLoc, nThreads) {
-    .Call(`_AlphaSimR_getMaternalGeno`, geno, lociPerChr, lociLoc, nThreads)
-}
-
-getPaternalGeno <- function(geno, lociPerChr, lociLoc, nThreads) {
-    .Call(`_AlphaSimR_getPaternalGeno`, geno, lociPerChr, lociLoc, nThreads)
 }
 
 getHaplo <- function(geno, lociPerChr, lociLoc, nThreads) {
@@ -266,10 +250,6 @@ subsetGeno <- function(geno, ind) {
 
 mergeMultGeno <- function(popList, nInd, nBin, ploidy) {
     .Call(`_AlphaSimR_mergeMultGeno`, popList, nInd, nBin, ploidy)
-}
-
-mergeMultIntMat <- function(X, nRow, nCol) {
-    .Call(`_AlphaSimR_mergeMultIntMat`, X, nRow, nCol)
 }
 
 sampAllComb <- function(nLevel1, nLevel2, n) {
