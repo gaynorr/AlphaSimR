@@ -27,7 +27,8 @@ Authors@R: c(person("Chris", "Gaynor", email = "gaynor.robert@hotmail.com",
   person("Daniel", "Ariza Suarez", role = "ctb",
   comment = c(ORCID = "0000-0002-1871-3514")),
   person("Chen-Yang", "Su", role = "ctb"),
-  person("Joash Joshua", "Ayo", role = "ctb"),
+  person("Joash Joshua", "Ayo", role = "ctb",
+  comment = c(ORCID = "0009-0007-1642-0172")),
   person("Gary", "Chen", role = c("ctb", "cph"),
   comment = "Author of the bundled MaCS software, see LICENSE.note"))
 Description: The successor to the 'AlphaSim' software for breeding program
