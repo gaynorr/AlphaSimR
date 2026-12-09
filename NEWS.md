@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9013
+# AlphaSimR 3.0.2.9014
 
 ## Changes to results from a seed
 
@@ -6,6 +6,7 @@
 * `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates and a bug fix below.
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
+* A simulation with GxE traits that calls `SP$rescaleTraits` without `varEnv` or `varGxE` gives different results, because the GxE effects are now kept rather than rescaled to a GxE variance of 1e-6 (see Bug fixes).
 
 ## Genotype storage
 
@@ -33,12 +34,11 @@
 
 ## Performance
 
-* Tracking recombination and `genoStorage = "founder"` add much less time to making progeny.
-* Making individuals no longer slows down as a simulation grows when the pedigree or recombination is tracked or `genoStorage = "founder"` is used.
+* Tracking recombination adds much less time to making progeny.
+* Making individuals no longer slows down as a simulation grows when the pedigree or recombination is tracked.
 * Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
 * `writePlink` is about a hundred times faster.
 * Meiosis with quadrivalents is about five times faster.
-* With `genoStorage = "founder"`, working out genetic values, and so making progeny, is faster in long simulations.
 * Making a few individuals, as code that loops over families does, takes about 40 percent less time, and combining small populations about half as long.
 * Taking individuals from a population, as in `pop[1:10]`, is much faster with many loci, and so is selection.
 * Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.
@@ -55,6 +55,24 @@
 * `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
 * `runMacs` and `runMacs2` stop with a clear error for invalid inputs, several of which made MaCS hang or crash R, such as one inbred individual (`nInd = 1` with `inbred = TRUE`), no individuals, a negative `split`, or a negative population size. `runMacs2` also refuses a `genLen` of more than one value, because only the first was used to simulate recombination.
 * `c()` and `mergePops` stop with an error when a trait has GxE effects in some populations but not in others, as happens with populations from different simulations. Before, the result had a `gxe` slot shorter than the population. `c()` of `HybridPop`s does the same, and also stops when the populations have different numbers of traits. The validity checks of `Pop` and `HybridPop` now catch a `gxe` slot of the wrong length.
+* `setPheno` with `traits` no longer applies `SP$finalizePheno` a second time to the phenotypes of the traits it does not set, and with a `MultiPop` it now passes `...` on to `SP$finalizePheno`.
+* `setPheno` stops with an error for a population made with different traits from those the `SimParam` now has, such as one made before `SP$removeTrait`, instead of giving it another trait's error variance.
+* `setPheno` accepts `h2 = 1` or a zero error variance together with `corE`, giving that trait no error.
+* `SP$rescaleTraits` leaves GxE effects as they are unless `varEnv` or `varGxE` is given. Before, a call such as `SP$rescaleTraits(mean = 1)` reduced the GxE variance of every trait to 1e-6. A single `mean` or `var` now serves every trait.
+* `calcGCA` estimates each trait from its own records, so a missing value in one trait no longer changes the GCA and SCA of the others.
+* `setPhenoGCA` and `setPhenoProgTest` keep candidates whose progeny have missing phenotypes and keep the trait names of the phenotypes.
+* `hybridCross` with `returnHybridPop = TRUE` warns when a parent is not fully inbred at the QTL, because the hybrids' genetic values are then wrong.
+* `SP$addStructuredSnpChip` reads a `structure` matrix of 0 and 1 correctly. Before, each 1 selected the first SNP, so the chips held duplicates.
+* `newMapPop` stops with an error for haplotypes with values other than 0 and 1, which it turned into 0 or 1 without one.
+* `cChr` renames chromosomes and loci when their names would be repeated, as they were when combining populations from `quickHaplo`.
+* Recombination settings out of range, such as `SP$v = -1`, give an error at the next cross, and a negative `nCrosses` in `randCross` or `randCross2` gives an error instead of making the call run forever.
+* `SP$addTraitA` and the other trait functions refuse negative variances, and `SP$setVarE` and `setPheno` refuse heritabilities that are not greater than zero and at most one and negative error variances, instead of producing `NaN` or infinite values.
+* `selectOP` explains that one plant cannot be outcrossed when only one is selected, or the population has only one, instead of failing with an unclear error.
+* `pedBLUP` no longer warns when given `Vu` and `Ve` taken from the slots of an earlier fit.
+* The `chr` argument of the `pull*` functions accepts chromosome names, as `getGenMap` gives them.
+* `mergeMultiPops` of named `MultiPop`s no longer names the ids and other slots of the merged population, and neither does `mergePops` of a named list.
+* The deprecated `solveRRBLUP_EM2` and `solveRRBLUP_EM3` explain that the marker matrices must have the same number of columns.
+* The help pages of `self` and `makeDH` say that sexes are ignored rather than that sexes must be off, and that of `parentAverage` explains which parents it uses for selfed and doubled haploid individuals.
 
 # AlphaSimR 3.0.2
 

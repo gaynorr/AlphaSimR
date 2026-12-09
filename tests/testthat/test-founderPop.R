@@ -136,3 +136,29 @@ test_that("Split commands scale with ploidy and sample inbred founders correctly
   expect_equal(pop@nLoci,5L)
   expect_error(runMacs(3,inbred=TRUE,split=100,nThreads=1))
 })
+
+test_that("cChr keeps chromosome and locus names unique", {
+  pop = cChr(quickHaplo(nInd=5, nChr=1, segSites=3),
+             quickHaplo(nInd=5, nChr=1, segSites=3))
+  expect_identical(names(pop@genMap), c("1","2"))
+  lociNames = unlist(lapply(pop@genMap, names), use.names=FALSE)
+  expect_identical(lociNames, c("1_1","1_2","1_3","2_1","2_2","2_3"))
+  # Names that are already unique are kept
+  a = newMapPop(list(A=c(a1=0,a2=0.5)), list(matrix(0L, 2, 2)))
+  b = newMapPop(list(B=c(b1=0,b2=0.5)), list(matrix(1L, 2, 2)))
+  ab = cChr(a, b)
+  expect_identical(names(ab@genMap), c("A","B"))
+  expect_identical(names(ab@genMap[[2]]), c("b1","b2"))
+})
+
+test_that("newMapPop refuses alleles other than 0 and 1", {
+  genMap = list(c(0, 0.5, 1))
+  expect_error(newMapPop(genMap, list(matrix(c(0L,1L,2L,1L,0L,1L), nrow=2))),
+               "only 0 and 1")
+  expect_error(newMapPop(genMap, list(matrix(c(0L,1L,-1L,1L,0L,1L), nrow=2))),
+               "only 0 and 1")
+  expect_error(newMapPop(genMap, list(matrix(c(0L,1L,NA,1L,0L,1L), nrow=2))),
+               "only 0 and 1")
+  pop = newMapPop(genMap, list(matrix(c(0L,1L,1L,1L,0L,0L), nrow=2)))
+  expect_identical(pop@nInd, 1L)
+})

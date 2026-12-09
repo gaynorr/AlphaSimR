@@ -496,8 +496,10 @@ test_that("REFUSE a MultiPop or HybridPop in selectOC",{
   expect_error(selectOC(newMultiPop(s$pop, s$pop), nInd=10, use="gv",
                         simParam=s$SP),
                regexp="MultiPop")
-  hybrid = hybridCross(s$pop[1:5], s$pop[6:10], returnHybridPop=TRUE,
-                       simParam=s$SP)
+  # The parents are not inbred, which does not matter here
+  hybrid = suppressWarnings(hybridCross(s$pop[1:5], s$pop[6:10],
+                                        returnHybridPop=TRUE,
+                                        simParam=s$SP))
   expect_error(selectOC(hybrid, nInd=2, use="gv", simParam=s$SP),
                regexp="HybridPop")
 })
@@ -1006,4 +1008,30 @@ test_that("BALANCE males follow the shifting plan built pass by pass",{
   # Every male is used equally often, give or take one
   used = table(AlphaSimR:::.balanceMales(1:7,50))
   expect_true(all(used%in%7:8))
+})
+
+test_that("crossing refuses recombination settings out of range", {
+  founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  pop = newPop(founderPop, simParam=SP)
+  SP$v = -1
+  expect_error(randCross(pop, 2, simParam=SP), "v must be greater than zero")
+  SP$v = 2.6
+  SP$p = 2
+  expect_error(makeDH(pop, simParam=SP), "p must be between zero and one")
+  SP$p = 0
+  SP$quadProb = NA_real_
+  expect_error(self(pop, simParam=SP), "quadProb")
+})
+
+test_that("randCross and randCross2 refuse a negative nCrosses", {
+  founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  pop = newPop(founderPop, simParam=SP)
+  expect_error(randCross(pop, -1, simParam=SP), "nCrosses")
+  expect_error(randCross(pop, 1.5, simParam=SP), "nCrosses")
+  expect_error(randCross2(pop, pop, -1, simParam=SP), "nCrosses")
+  expect_identical(nInd(randCross(pop, 0, simParam=SP)), 0L)
 })

@@ -88,3 +88,16 @@ test_that("population function checks name the argument", {
                                 classes="deprecatedWarning"),
                "this model fits a single trait")
 })
+
+test_that("the deprecated EM solvers explain that marker matrices must match", {
+  y = matrix(rnorm(10))
+  X = matrix(1, 10, 1)
+  M1 = matrix(rnorm(50), 10)
+  M2 = matrix(rnorm(30), 10)
+  expect_error(suppressWarnings(solveRRBLUP_EM2(y, X, M1, M2, 1, 1, 1,
+                                                1e-4, 10, TRUE)),
+               "as many columns as M1")
+  expect_error(suppressWarnings(solveRRBLUP_EM3(y, X, M1, M1, M2, 1, 1, 1,
+                                                1, 1e-4, 10, TRUE)),
+               "as many columns as M1")
+})

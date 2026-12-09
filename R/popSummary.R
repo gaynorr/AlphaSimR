@@ -2228,6 +2228,13 @@ ebv = function(pop, simplify = FALSE, level = 1L){
 
 #' @title Calculate parent average
 #'
+#' @description
+#' Averages the values of each individual's mother and father, as recorded
+#' in the population. Individuals made by \code{\link{self}} or
+#' \code{\link{makeDH}} with \code{keepParents=TRUE}, the default, record
+#' the parents of the individual selfed rather than that individual, so
+#' their parent average is that of the earlier generation.
+#'
 #' @param pop \code{\link{Pop-class}} with individuals whose parent average
 #'   will be calculated
 #' @param parents \code{\link{Pop-class}} with mothers and fathers of individuals

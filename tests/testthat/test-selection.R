@@ -2076,3 +2076,18 @@ test_that("WITHINFAM families without candidates fall short", {
                  "3 of 3 families have fewer suitable candidates than nInd")
   expect_equal(nInd(out), 0L)
 })
+
+test_that("selectOP explains that one plant cannot be outcrossed", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5)
+  SP$setVarE(h2=0.5)
+  pop = newPop(founderPop, simParam=SP)
+  expect_error(selectOP(pop, nInd=1, nSeeds=2, pollenControl=TRUE,
+                        simParam=SP),
+               "no other plant")
+  out = selectOP(pop, nInd=1, nSeeds=2, probSelf=1, pollenControl=TRUE,
+                 simParam=SP)
+  expect_identical(out@mother, out@father)
+})

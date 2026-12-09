@@ -547,3 +547,19 @@ test_that("ERROR inputs are checked", {
   expect_error(pedBLUP(tr, varComp=list(), simParam=sim$SP), "earlier fit")
   expect_error(setEBV(tr, sol, value="female", simParam=sim$SP), "GCA")
 })
+
+test_that("pedBLUP takes Vu and Ve from an earlier fit's slots without a warning", {
+  founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5)
+  SP$setVarE(h2=0.5)
+  SP$setTrackPed(TRUE)
+  pop = newPop(founderPop, simParam=SP)
+  pop = randCross(pop, 50, simParam=SP)
+  sol = pedBLUP(pop, simParam=SP)
+  expect_warning(sol2 <- pedBLUP(pop, Vu=sol@Vu, Ve=sol@Ve,
+                                 estVarComp=FALSE, simParam=SP),
+                 NA)
+  expect_equal(sol2@ebv, sol@ebv)
+})

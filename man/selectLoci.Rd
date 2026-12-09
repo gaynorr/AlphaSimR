@@ -4,14 +4,17 @@
 \alias{selectLoci}
 \title{Find loci on specific chromosomes}
 \usage{
-selectLoci(chr, inLociPerChr, inLociLoc)
+selectLoci(chr, inLociPerChr, inLociLoc, chrNames = NULL)
 }
 \arguments{
-\item{chr}{chromosomes to select}
+\item{chr}{chromosomes to select, by number or by name}
 
 \item{inLociPerChr}{original lociPerChr vector}
 
 \item{inLociLoc}{original lociLoc vector}
+
+\item{chrNames}{the names of the chromosomes, used when chr is a
+character vector}
 }
 \value{
 a list with lociPerChr and lociLoc

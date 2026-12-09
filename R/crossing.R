@@ -155,6 +155,7 @@ randCross = function(pop, nCrosses, nProgeny=1,
                      balance=TRUE, parents=NULL,
                      ignoreSexes=FALSE,
                      simParam=NULL, nThreads=NULL){
+  .checkNCrosses(nCrosses)
   simParam = getSimParam(simParam)
   
   if(is.null(nThreads)){
@@ -579,6 +580,7 @@ randCross2 = function(females, males, nCrosses, nProgeny=1,
                       balance=TRUE, femaleParents=NULL,
                       maleParents=NULL, ignoreSexes=FALSE,
                       simParam=NULL, nThreads=NULL){
+  .checkNCrosses(nCrosses)
   simParam = getSimParam(simParam)
   
   if(is.null(nThreads)){
@@ -650,15 +652,18 @@ randCross2 = function(females, males, nCrosses, nProgeny=1,
 #'
 #' @description
 #' Creates selfed progeny from each individual in a
-#' population. Only works when sexes is "no".
+#' population. Sexes are ignored, so any individual can be selfed, and when
+#' the simulation uses sexes the progeny are given sexes as usual.
 #'
 #' @param pop an object of \code{\link{Pop-class}}
-#' @param nProgeny number of selfed progeny per individual. May be a single value 
+#' @param nProgeny number of selfed progeny per individual. May be a single value
 #' for all or a vector providing values for each individual. It applies only to
 #' the first generation of selfing when nGen is more than 1.
 #' @param parents an optional vector of indices for allowable parents
 #' @param keepParents should previous parents be used for mother and
-#' father.
+#' father. If \code{TRUE}, the progeny's mother and father are those of
+#' the individual selfed, so functions that read them, such as
+#' \code{\link{parentAverage}}, refer to its parents rather than to it.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -819,7 +824,9 @@ self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
 #'
 #' @description Creates DH lines from each individual in a population.
 #' Only works with diploid individuals. For polyploids, use
-#' \code{\link{reduceGenome}} and \code{\link{doubleGenome}}.
+#' \code{\link{reduceGenome}} and \code{\link{doubleGenome}}. Sexes are
+#' ignored, so DH lines can be made from any individual, and when the
+#' simulation uses sexes the DH lines are given sexes as usual.
 #'
 #' @param pop an object of 'Pop' superclass
 #' @param nDH total number of DH lines per individual. May be a single
@@ -828,7 +835,9 @@ self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
 #' individual produces any the function returns an empty population.
 #' @param useFemale should female recombination rates be used.
 #' @param keepParents should previous parents be used for mother and
-#' father.
+#' father. If \code{TRUE}, the DH lines' mother and father are those of
+#' the individual they come from, so functions that read them, such as
+#' \code{\link{parentAverage}}, refer to its parents rather than to it.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -1068,6 +1077,30 @@ checkRecombArgs = function(dots){
     }
   }
   return(dots)
+}
+
+# Checks the recombination settings of simParam before they reach the C++
+# meiosis code. They are plain fields that the user sets directly, so
+# nothing checks them when they are set, and a value out of range gives
+# meaningless crossovers or none at all.
+.checkRecombSettings = function(simParam){
+  tryCatch(checkRecombArgs(list(v=simParam$v, p=simParam$p,
+                                quadProb=simParam$quadProb)),
+           error=function(e){
+             stop("invalid recombination setting in simParam: ",
+                  conditionMessage(e), call.=FALSE)
+           })
+  invisible(NULL)
+}
+
+# nCrosses must be a whole number, zero or more. A negative number makes
+# the functions that sample crosses loop forever.
+.checkNCrosses = function(nCrosses){
+  if(!is.numeric(nCrosses) || length(nCrosses)!=1L ||
+     !is.finite(nCrosses) || nCrosses<0 || nCrosses!=round(nCrosses)){
+    stop("nCrosses must be a single whole number, zero or more")
+  }
+  invisible(NULL)
 }
 
 # Build the temporary SimParam used when a crossing function is given a map
@@ -1798,6 +1831,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
 # recHist covers every generation, one after another.
 .crossMeiosis = function(females, mother, males, father, simParam, nThreads,
                          nGen=1L){
+  .checkRecombSettings(simParam)
   mother = as.integer(mother)
   father = as.integer(father)
   if(.isFounderStorage(simParam)){
@@ -1849,6 +1883,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
 
 # Makes nDH doubled haploids from each individual of pop
 .dhMeiosis = function(pop, nDH, useFemale, simParam, nThreads){
+  .checkRecombSettings(simParam)
   if(useFemale){
     genMap = simParam$femaleMap
     genLen = .simGenLen(simParam, female=TRUE)
@@ -1876,6 +1911,7 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
 # map, genetic lengths and centromeres given
 .reducedMeiosis = function(pop, nProgeny, genMap, genLen, centromere,
                            simParam, nThreads){
+  .checkRecombSettings(simParam)
   if(.isFounderStorage(simParam)){
     tmp = createReducedGenomeHist(nProgeny, genMap, genLen,
                                   simParam$v, simParam$p, pop@ploidy,

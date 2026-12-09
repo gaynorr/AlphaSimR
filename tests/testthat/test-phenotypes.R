@@ -378,7 +378,10 @@ calcExpectedSetPhenoGCA = function(
 
   female = factor(tmp@mother, levels = unique(tmp@mother))
   tmpAgg = aggregate(y ~ female, FUN = mean)
-  unname(as.matrix(tmpAgg[, -1, drop = FALSE]))
+  # The result keeps the trait names
+  out = unname(as.matrix(tmpAgg[, -1, drop = FALSE]))
+  colnames(out) = colnames(pop@gv)
+  out
 }
 
 calcExpectedSetPhenoProgTest = function(
@@ -401,7 +404,10 @@ calcExpectedSetPhenoProgTest = function(
 
   female = factor(tmp@mother, levels = pop@id)
   tmpAgg = aggregate(y ~ female, FUN = mean)
-  unname(as.matrix(tmpAgg[, -1, drop = FALSE]))
+  # The result keeps the trait names
+  out = unname(as.matrix(tmpAgg[, -1, drop = FALSE]))
+  colnames(out) = colnames(pop@gv)
+  out
 }
 
 test_that("finalizePheno can recode phenotypes via setPhenoGCA", {
@@ -526,4 +532,81 @@ test_that("setPheno accepts trait names in traits", {
   expect_error(setPheno(pop, varE = 1, traits = function(x) x,
                         simParam = SP),
                "not a function")
+})
+
+test_that("setPheno leaves traits it does not set out of finalizePheno", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$setVarE(varE=c(1,1))
+  SP$finalizePheno = function(pheno, ...){
+    pheno[,1] = pheno[,1] + 100
+    return(pheno)
+  }
+  pop = newPop(founderPop, simParam=SP)
+  before = pheno(pop)
+  pop = setPheno(pop, traits=2, simParam=SP)
+  # Trait 1 was not set, so it keeps its phenotype rather than being
+  # shifted a second time
+  expect_identical(unname(pheno(pop)[,1]), unname(before[,1]))
+  expect_false(isTRUE(all.equal(pheno(pop)[,2], before[,2])))
+})
+
+test_that("setPheno refuses a population made with different traits", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$setVarE(varE=c(1,1e6))
+  pop = newPop(founderPop, simParam=SP)
+  SP$resetPed()
+  SP$removeTrait(1)
+  expect_error(setPheno(pop, simParam=SP), "different traits")
+  pop = resetPop(pop, simParam=SP)
+  expect_identical(ncol(pheno(setPheno(pop, simParam=SP))), 1L)
+})
+
+test_that("setPheno passes ... to finalizePheno for a MultiPop", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5)
+  SP$finalizePheno = function(pheno, pop, simParam, shift=0, ...){
+    return(pheno + shift)
+  }
+  pop = newPop(founderPop, simParam=SP)
+  mp = setPheno(newMultiPop(pop[1:5], pop[6:10]), varE=0, shift=100,
+                simParam=SP)
+  expect_equal(unname(pheno(mp[[2]]) - gv(mp[[2]])),
+               matrix(100, nrow=5, ncol=1))
+})
+
+test_that("setPheno accepts h2=1 with corE", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  pop = newPop(founderPop, simParam=SP)
+  corE = matrix(c(1,0.5,0.5,1), 2)
+  pop1 = setPheno(pop, h2=c(1,1), corE=corE, simParam=SP)
+  expect_equal(unname(pheno(pop1)), unname(gv(pop1)))
+  # A trait with no error variance gets none, and the other trait still
+  # gets error
+  pop2 = setPheno(pop, h2=c(1,0.5), corE=corE, simParam=SP)
+  expect_equal(unname(pheno(pop2)[,1]), unname(gv(pop2)[,1]))
+  expect_true(all(pheno(pop2)[,2]!=gv(pop2)[,2]))
+})
+
+test_that("setPheno refuses impossible heritabilities and negative varE", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5)
+  pop = newPop(founderPop, simParam=SP)
+  expect_error(setPheno(pop, h2=0, simParam=SP), "greater than zero")
+  expect_error(setPheno(pop, H2=0, simParam=SP), "greater than zero")
+  expect_error(setPheno(pop, H2=1.5, simParam=SP), "at most one")
+  expect_error(setPheno(pop, varE=-1, simParam=SP), "negative")
+  expect_error(setPheno(pop, varE=matrix(-1), simParam=SP), "negative")
 })

@@ -1017,8 +1017,9 @@ NULL
 #' \describe{
 #'   \item{\code{nSnpPerChr}}{number of SNPs per chromosome.
 #'     Can be a single value or nChr values.}
-#'   \item{\code{structure}}{a matrix.  Rows are snp chips, columns are chips.
-#'     If value is true then that snp is on that chip.}
+#'   \item{\code{structure}}{a logical matrix, or a matrix of 0 and 1.
+#'     Rows are SNP chips and columns are SNPs, \code{sum(nSnpPerChr)} of
+#'     them. If a value is \code{TRUE} or 1, that SNP is on that chip.}
 #'   \item{\code{force}}{should the check for a running simulation be
 #'     ignored. Only set to TRUE if you know what you are doing.}
 #' }
@@ -1220,10 +1221,16 @@ NULL
 #'
 #' @section Arguments:
 #' \describe{
-#'   \item{\code{mean}}{a vector of requested mean genetic values in the founder population}
-#'   \item{\code{var}}{a vector of requested genetic variances in the founder population}
-#'   \item{\code{varEnv}}{a vector of new environmental variances}
-#'   \item{\code{varGxE}}{a vector of new GxE variances}
+#'   \item{\code{mean}}{a vector of requested mean genetic values in the
+#'     founder population, one per trait or a single value for every trait}
+#'   \item{\code{var}}{a vector of requested genetic variances in the
+#'     founder population, one per trait or a single value for every trait}
+#'   \item{\code{varEnv}}{a vector of new environmental variances for traits
+#'     with GxE. If \code{NULL}, 0 is used unless \code{varGxE} is also
+#'     \code{NULL}.}
+#'   \item{\code{varGxE}}{a vector of new GxE variances. If \code{NULL},
+#'     1e-6 is used unless \code{varEnv} is also \code{NULL}. When both are
+#'     \code{NULL}, the GxE effects are left as they are.}
 #'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
 #'     the requested additive genetic variance (variance of breeding values)
 #'     in the founder population.

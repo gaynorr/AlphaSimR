@@ -36,6 +36,12 @@ mergePops = function(popList){
   }
 
   popList = Filter(Negate(is.null), popList)
+  # The slots are joined with c(), which would name every id, sex and
+  # parent after the element of a named list, such as the populations of a
+  # named MultiPop, that it came from. The names are kept for the misc
+  # vectors, which have always been named that way.
+  listNames = names(popList)
+  popList = unname(popList)
   if(!all(sapply(popList, isPop))){
     stop("All populations must be a Pop")
   }
@@ -116,6 +122,7 @@ mergePops = function(popList){
         misc = vector("list", length=nMisc[1])
         for(i in seq_len(nMisc[1])){
           miscTmp = lapply(popList, function(x) x@misc[[i]])
+          names(miscTmp) = listNames
           # A named popList would pass its names to do.call as argument
           # names, and an S4 c() method such as the one for Pop then gets
           # no x, so R's default c() returns a list instead.

@@ -510,7 +510,12 @@ setMethod("c",
 #' @description
 #' Merges the chromosomes of multiple \code{\link{MapPop-class}} or
 #' \code{\link{NamedMapPop-class}} objects.
-#' Each MapPop must have the same number of chromosomes
+#' Each MapPop must have the same number of individuals and the same
+#' ploidy. If two
+#' chromosomes have the same name, the chromosomes are renamed with their
+#' numbers in the result, and if two loci have the same name, every locus
+#' is renamed with its chromosome's name and its position on it, as in
+#' "2_15".
 #'
 #' @param ... \code{\link{MapPop-class}} or \code{\link{NamedMapPop-class}}
 #' objects to be combined
@@ -550,6 +555,19 @@ cChr = function(...){
         x@nLoci = c(x@nLoci,y@nLoci)
         x@inbred = x@inbred & y@inbred
       }
+    }
+  }
+  # Chromosomes and loci are found by name, as in addSnpChipByName and
+  # importTrait, so the names have to stay unique. Populations made apart,
+  # such as two from quickHaplo, all start their numbering at 1.
+  if(anyDuplicated(names(x@genMap))){
+    names(x@genMap) = as.character(seq_len(x@nChr))
+  }
+  lociNames = unlist(lapply(x@genMap, names), use.names=FALSE)
+  if(anyDuplicated(lociNames)){
+    for(i in seq_len(x@nChr)){
+      names(x@genMap[[i]]) = paste(names(x@genMap)[i],
+                                   seq_along(x@genMap[[i]]), sep="_")
     }
   }
   return(x)

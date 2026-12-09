@@ -642,8 +642,11 @@ test_that("READ genetic parameters, resetPop and hybrids", {
     pop = randCross(newPop(founderPop, simParam=SP), nCrosses=30,
                     simParam=SP)
     reset = resetPop(pop, simParam=SP)
-    hyb = hybridCross(pop[1:4], pop[5:7], returnHybridPop=TRUE,
-                      simParam=SP)
+    # The parents are not inbred, which does not matter for comparing
+    # the two kinds of storage
+    hyb = suppressWarnings(hybridCross(pop[1:4], pop[5:7],
+                                       returnHybridPop=TRUE,
+                                       simParam=SP))
     list(genParam=genParam(pop, simParam=SP),
          varA=varA(pop, simParam=SP),
          resetGv=reset@gv,

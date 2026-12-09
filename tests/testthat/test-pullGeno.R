@@ -857,3 +857,22 @@ test_that("MultiPop input for pullSegSite", {
   # terminal result is checked on its own
   expect_identical(dim(segSiteAf_mp[[1]][[1]]), c(1L, ncol(segSiteGeno)))
 })
+
+test_that("pull functions accept chromosome names", {
+  founderPop = quickHaplo(nInd=5, nChr=2, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addSnpChip(5)
+  SP$addTraitA(5)
+  pop = newPop(founderPop, simParam=SP)
+  expect_identical(pullSnpGeno(pop, chr="2", simParam=SP),
+                   pullSnpGeno(pop, chr=2, simParam=SP))
+  expect_identical(pullQtlHaplo(pop, chr="1", simParam=SP),
+                   pullQtlHaplo(pop, chr=1, simParam=SP))
+  chr = getGenMap(SP)$chr
+  expect_identical(pullSegSiteGeno(pop, chr=chr[length(chr)], simParam=SP),
+                   pullSegSiteGeno(pop, chr=2, simParam=SP))
+  expect_identical(pullSegSiteHaplo(founderPop, chr="1"),
+                   pullSegSiteHaplo(founderPop, chr=1))
+  expect_error(pullSnpGeno(pop, chr="X", simParam=SP), "does not name")
+})

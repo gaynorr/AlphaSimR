@@ -584,6 +584,18 @@ SimParam = R6Class(
                   vapply(potSnp,length,integer(1))>=nSnpPerChr)
       stopifnot("structure must have one column per SNP, sum(nSnpPerChr)"=
                   dim(structure)[2]==sum(nSnpPerChr))
+      # structure indexes the SNPs below, so 0 and 1 have to become FALSE
+      # and TRUE. As numbers they would select the first SNP once for each
+      # 1 and drop every 0.
+      if(is.numeric(structure)){
+        if(!all(structure %in% c(0,1))){
+          stop("structure must contain only 0 and 1, or TRUE and FALSE")
+        }
+        structure = structure==1
+      }
+      if(!is.logical(structure) || anyNA(structure)){
+        stop("structure must contain only 0 and 1, or TRUE and FALSE")
+      }
       lociLoc = lapply(1:self$nChr,function(x){
         sort(sample(potSnp[[x]],nSnpPerChr[x]))
       })
@@ -612,6 +624,7 @@ SimParam = R6Class(
     addTraitA = function(nQtlPerChr,mean=0,var=1,corA=NULL,
                          gamma=FALSE,shape=1,force=FALSE,name=NULL,
                          nThreads=NULL){
+      .checkVariances(var=var)
       if(!force){
         private$.isRunning()
       }
@@ -657,6 +670,7 @@ SimParam = R6Class(
                           varDD=0,corA=NULL,corDD=NULL,useVarA=TRUE,
                           gamma=FALSE,shape=1,force=FALSE,name=NULL,
                           nThreads=NULL){
+      .checkVariances(var=var, varDD=varDD)
       if(!force){
         private$.isRunning()
       }
@@ -718,6 +732,7 @@ SimParam = R6Class(
                              limMeanDD=c(0,1.5),limVarDD=c(0,0.5),
                              silent=FALSE,force=FALSE,name=NULL,
                              nThreads=NULL){
+      .checkVariances(varA=varA, varD=varD)
       if(!force){
         private$.isRunning()
       }
@@ -783,6 +798,7 @@ SimParam = R6Class(
     addTraitAG = function(nQtlPerChr,mean=0,var=1,varGxE=1e-6,varEnv=0,
                           corA=NULL,corGxE=NULL,gamma=FALSE,shape=1,
                           force=FALSE,name=NULL,nThreads=NULL){
+      .checkVariances(var=var, varGxE=varGxE, varEnv=varEnv)
       if(!force){
         private$.isRunning()
       }
@@ -860,6 +876,7 @@ SimParam = R6Class(
                            varGxE=1e-6,meanDD=0,varDD=0,corA=NULL,
                            corDD=NULL,corGxE=NULL,useVarA=TRUE,gamma=FALSE,
                            shape=1,force=FALSE,name=NULL,nThreads=NULL){
+      .checkVariances(var=var, varEnv=varEnv, varGxE=varGxE, varDD=varDD)
       if(!force){
         private$.isRunning()
       }
@@ -952,6 +969,7 @@ SimParam = R6Class(
     addTraitAE = function(nQtlPerChr,mean=0,var=1,relAA=0,corA=NULL,
                           corAA=NULL,useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
                           name=NULL,nThreads=NULL){
+      .checkVariances(var=var, relAA=relAA)
       if(!force){
         private$.isRunning()
       }
@@ -1019,6 +1037,7 @@ SimParam = R6Class(
                            varDD=0,relAA=0,corA=NULL,corDD=NULL,corAA=NULL,
                            useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
                            name=NULL,nThreads=NULL){
+      .checkVariances(var=var, varDD=varDD, relAA=relAA)
       if(!force){
         private$.isRunning()
       }
@@ -1093,6 +1112,7 @@ SimParam = R6Class(
     addTraitAEG = function(nQtlPerChr,mean=0,var=1,relAA=0,varGxE=1e-6,varEnv=0,
                            corA=NULL,corAA=NULL,corGxE=NULL,useVarA=TRUE,gamma=FALSE,
                            shape=1,force=FALSE,name=NULL,nThreads=NULL){
+      .checkVariances(var=var, relAA=relAA, varGxE=varGxE, varEnv=varEnv)
       if(!force){
         private$.isRunning()
       }
@@ -1193,6 +1213,7 @@ SimParam = R6Class(
                             corDD=NULL,corAA=NULL,corGxE=NULL,useVarA=TRUE,
                             gamma=FALSE,shape=1,force=FALSE,name=NULL,
                             nThreads=NULL){
+      .checkVariances(var=var, varEnv=varEnv, varGxE=varGxE, varDD=varDD, relAA=relAA)
       if(!force){
         private$.isRunning()
       }
@@ -1604,6 +1625,7 @@ SimParam = R6Class(
                     all(private$.varG>0),
                   "h2 needs every trait to have additive variance in the founders; use H2 or varE instead"=
                     all(private$.varA>0))
+        .checkHeritability(h2, "h2")
         varE = numeric(self$nTraits)
         for(i in seq_len(length(h2))){
           tmp = private$.varA[i]/h2[i]-private$.varG[i]
@@ -1615,7 +1637,10 @@ SimParam = R6Class(
         private$.varE = varE
       }else if(!is.null(H2)){
         stopifnot("H2 must have one value per trait"=
-                    length(H2)==self$nTraits)
+                    length(H2)==self$nTraits,
+                  "H2 needs every trait to have genetic variance in the founders"=
+                    all(private$.varG>0))
+        .checkHeritability(H2, "H2")
         varE = numeric(self$nTraits)
         for(i in seq_len(length(H2))){
           tmp = private$.varG[i]/H2[i]-private$.varG[i]
@@ -1629,6 +1654,13 @@ SimParam = R6Class(
         }else{
           stopifnot("varE must have one value per trait"=
                       length(varE)==self$nTraits)
+        }
+        # A missing value leaves a trait without phenotypes, as setVarE()
+        # does for every trait, but a negative one has no meaning
+        if(!(is.numeric(varE) || all(is.na(varE))) ||
+           any(diag(as.matrix(varE), names=FALSE)<0, na.rm=TRUE) ||
+           (!is.matrix(varE) && any(varE<0, na.rm=TRUE))){
+          stop("varE must not be negative")
         }
         private$.varE = varE
       }else{
@@ -1670,13 +1702,31 @@ SimParam = R6Class(
       invisible(self)
     },
 
-    rescaleTraits = function(mean=0,var=1,varEnv=0,
-                             varGxE=1e-6,useVarA=TRUE,nThreads=NULL){
+    rescaleTraits = function(mean=0,var=1,varEnv=NULL,
+                             varGxE=NULL,useVarA=TRUE,nThreads=NULL){
       if(is.null(nThreads)){
         nThreads = self$nThreads
       }else{
         nThreads = as.integer(nThreads)
       }
+      # Leaving out both GxE arguments leaves the GxE effects as they are,
+      # so a call made only to change the mean or variance does not change
+      # the GxE of any trait. Given only one, the other takes the value it
+      # has when a trait is added.
+      keepGxE = is.null(varEnv) && is.null(varGxE)
+      if(is.null(varEnv)){
+        varEnv = rep(0, self$nTraits)
+      }
+      if(is.null(varGxE)){
+        varGxE = rep(1e-6, self$nTraits)
+      }
+      # A single value serves every trait, so the defaults work with more
+      # than one trait
+      if(length(mean)==1L) mean = rep(mean, self$nTraits)
+      if(length(var)==1L) var = rep(var, self$nTraits)
+      if(length(varEnv)==1L) varEnv = rep(varEnv, self$nTraits)
+      if(length(varGxE)==1L) varGxE = rep(varGxE, self$nTraits)
+      .checkVariances(var=var, varEnv=varEnv, varGxE=varGxE)
       stopifnot("mean must have one value per trait"=
                   length(mean)==self$nTraits,
                 "var must have one value per trait"=
@@ -1711,7 +1761,7 @@ SimParam = R6Class(
         }
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
-        if(.hasSlot(trait,"gxeEff")){
+        if(.hasSlot(trait,"gxeEff") && !keepGxE){
           traitG = new("TraitA",
                        nLoci = trait@nLoci,
                        lociPerChr = trait@lociPerChr,
@@ -2904,6 +2954,30 @@ SimParam = R6Class(
 )
 
 #### External helpers ----
+
+# Stops if any of the variances given, named by their arguments, is missing,
+# infinite or negative. A negative variance otherwise becomes NaN effects
+# from sqrt(), with only a warning, and the trait is added anyway.
+.checkVariances = function(...){
+  args = list(...)
+  for(nm in names(args)){
+    x = args[[nm]]
+    if(!is.numeric(x) || any(!is.finite(x)) || any(x<0)){
+      stop(nm, " must be zero or more")
+    }
+  }
+  invisible(NULL)
+}
+
+# Stops unless every value of x, a heritability named name, is greater than
+# zero and at most one. Zero needs an infinite error variance, and a value
+# above one a negative one.
+.checkHeritability = function(x, name){
+  if(!is.numeric(x) || any(!is.finite(x)) || any(x<=0) || any(x>1)){
+    stop(name, " must be greater than zero and at most one")
+  }
+  invisible(NULL)
+}
 
 #' @title Check a correlation matrix
 #'

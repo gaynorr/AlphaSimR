@@ -3,19 +3,35 @@
 #' This function alters the lociPerChr and lociLoc vectors to reflect 
 #' only loci on specific chromosomes.
 #'
-#' @param chr chromosomes to select
+#' @param chr chromosomes to select, by number or by name
 #' @param inLociPerChr original lociPerChr vector
 #' @param inLociLoc original lociLoc vector
+#' @param chrNames the names of the chromosomes, used when chr is a
+#' character vector
 #' 
 #' @return a list with lociPerChr and lociLoc
 #'
 #' @keywords internal
-selectLoci = function(chr, inLociPerChr, inLociLoc){
+selectLoci = function(chr, inLociPerChr, inLociLoc, chrNames=NULL){
   if(is.null(chr)){
     return(list(lociPerChr=inLociPerChr,
                 lociLoc=inLociLoc))
   }
   nChr = length(inLociPerChr)
+  # getGenMap reports chromosomes by name, as a character column, so a
+  # chromosome taken from it is matched by name
+  if(is.character(chr) || is.factor(chr)){
+    chr = as.character(chr)
+    if(is.null(chrNames)){
+      stop("chr must be chromosome numbers here")
+    }
+    take = match(chr, chrNames)
+    if(anyNA(take)){
+      stop("chr does not name a chromosome: ",
+           paste(chr[is.na(take)], collapse=", "))
+    }
+    chr = take
+  }
   if(!any(chr%in%(1:nChr))){
     stop("chr does not name any chromosome in the population")
   }
@@ -432,7 +448,8 @@ getQtlMap = function(trait=1, sex="A", simParam=NULL){
 #'   \code{\link{MultiPop-class}}. \code{\link{MapPop-class}} objects are
 #'   only supported by \code{\link{pullSegSiteGeno}} and 
 #'   \code{\link{pullMarkerGeno}}.
-#' @param chr Integer vector of chromosomes to retrieve. If \code{NULL},
+#' @param chr chromosomes to retrieve, as numbers or as names like those
+#'   in the chr column of \code{\link{getGenMap}}. If \code{NULL},
 #'   all chromosomes are retrieved.
 #' @param trait An integer or a trait name. Indicates which trait's
 #'   QTL genotypes to retrieve.
@@ -577,7 +594,7 @@ pullSegSiteGeno = function(
         map = simParam$genMap
       }
 
-      tmp = selectLoci(chr, lociTot, allLoci)
+      tmp = selectLoci(chr, lociTot, allLoci, names(map))
 
       genoRead = .decodedGeno(pop, tmp$lociPerChr, tmp$lociLoc,
                               simParam, nThreads)
@@ -648,7 +665,8 @@ pullQtlGeno = function(
       tmp = selectLoci(
         chr,
         simParam$traits[[trait]]@lociPerChr,
-        simParam$traits[[trait]]@lociLoc
+        simParam$traits[[trait]]@lociLoc,
+        names(simParam$genMap)
       )
 
       genoRead = .decodedGeno(pop, tmp$lociPerChr, tmp$lociLoc,
@@ -725,7 +743,8 @@ pullSnpGeno = function(
       tmp = selectLoci(
         chr,
         simParam$snpChips[[snpChip]]@lociPerChr,
-        simParam$snpChips[[snpChip]]@lociLoc
+        simParam$snpChips[[snpChip]]@lociLoc,
+        names(simParam$genMap)
       )
 
       genoRead = .decodedGeno(pop, tmp$lociPerChr, tmp$lociLoc,
@@ -862,7 +881,8 @@ pullMarkerGeno = function(
 #'   \code{\link{MultiPop-class}}. \code{\link{MapPop-class}} objects are
 #'   only supported by \code{\link{pullSegSiteHaplo}} and
 #'   \code{\link{pullMarkerHaplo}}.
-#' @param chr Integer vector of chromosomes to retrieve. If \code{NULL},
+#' @param chr chromosomes to retrieve, as numbers or as names like those
+#'   in the chr column of \code{\link{getGenMap}}. If \code{NULL},
 #'   all chromosomes are retrieved.
 #' @param trait An integer or a trait name. Indicates which trait's
 #'   QTL haplotypes to retrieve.
@@ -1025,7 +1045,7 @@ pullSegSiteHaplo = function(
         map = simParam$genMap
       }
       if (!is.null(chr)) {
-        tmp = selectLoci(chr, lociTot, allLoci)
+        tmp = selectLoci(chr, lociTot, allLoci, names(map))
         lociTot = tmp$lociPerChr
         allLoci = tmp$lociLoc
       } else {
@@ -1126,7 +1146,8 @@ pullQtlHaplo = function(
       tmp = selectLoci(
         chr,
         simParam$traits[[trait]]@lociPerChr,
-        simParam$traits[[trait]]@lociLoc
+        simParam$traits[[trait]]@lociLoc,
+        names(simParam$genMap)
       )
       lociPerChr = tmp$lociPerChr
       lociLoc = tmp$lociLoc
@@ -1232,7 +1253,8 @@ pullSnpHaplo = function(
       tmp = selectLoci(
         chr,
         simParam$snpChips[[snpChip]]@lociPerChr,
-        simParam$snpChips[[snpChip]]@lociLoc
+        simParam$snpChips[[snpChip]]@lociLoc,
+        names(simParam$genMap)
       )
 
       lociPerChr = tmp$lociPerChr
@@ -1528,7 +1550,8 @@ pullIbdHaplo = function(
 #'   \code{\link{MultiPop-class}}. \code{\link{MapPop-class}} objects are
 #'   only supported by \code{\link{pullSegSiteAf}} and
 #'   \code{\link{pullMarkerAf}}.
-#' @param chr Integer vector of chromosomes to retrieve. If \code{NULL},
+#' @param chr chromosomes to retrieve, as numbers or as names like those
+#'   in the chr column of \code{\link{getGenMap}}. If \code{NULL},
 #'   all chromosomes are retrieved.
 #' @param trait An integer or a trait name. Indicates which trait's
 #'   QTL allele frequencies to retrieve.
@@ -1682,7 +1705,7 @@ pullSegSiteAf = function(
         map = simParam$genMap
       }
 
-      lociMap = selectLoci(chr, lociTot, allLoci)
+      lociMap = selectLoci(chr, lociTot, allLoci, names(map))
       genoRead = .decodedGeno(pop, lociMap$lociPerChr, lociMap$lociLoc,
                               simParam, nThreads)
       output = calcGenoFreq(
@@ -1747,7 +1770,8 @@ pullQtlAf = function(
       lociMap = selectLoci(
         chr,
         simParam$traits[[trait]]@lociPerChr,
-        simParam$traits[[trait]]@lociLoc
+        simParam$traits[[trait]]@lociLoc,
+        names(simParam$genMap)
       )
       map = simParam$genMap
 
@@ -1816,7 +1840,8 @@ pullSnpAf = function(
       lociMap = selectLoci(
         chr,
         simParam$snpChips[[snpChip]]@lociPerChr,
-        simParam$snpChips[[snpChip]]@lociLoc
+        simParam$snpChips[[snpChip]]@lociLoc,
+        names(simParam$genMap)
       )
       map = simParam$genMap
 

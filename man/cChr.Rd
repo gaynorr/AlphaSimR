@@ -16,7 +16,12 @@ Returns an object of \code{\link{MapPop-class}}
 \description{
 Merges the chromosomes of multiple \code{\link{MapPop-class}} or
 \code{\link{NamedMapPop-class}} objects.
-Each MapPop must have the same number of chromosomes
+Each MapPop must have the same number of individuals and the same
+ploidy. If two
+chromosomes have the same name, the chromosomes are renamed with their
+numbers in the result, and if two loci have the same name, every locus
+is renamed with its chromosome's name and its position on it, as in
+"2_15".
 }
 \examples{
 pop1 = quickHaplo(nInd=10, nChr=1, segSites=10)

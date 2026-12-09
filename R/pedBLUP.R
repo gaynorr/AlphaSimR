@@ -343,6 +343,11 @@ pedBLUP = function(pop, traits=1, use="pheno", Vu=NULL, Ve=NULL,
     Vu = c(varComp@Vu)
     Ve = c(varComp@Ve)
   }
+  # A fit stores them as 1 x 1 matrices, and R warns when such a matrix
+  # meets a vector in arithmetic, so values taken from an earlier fit's
+  # slots are reduced to plain numbers as varComp's are
+  if(is.numeric(Vu)) Vu = c(Vu)
+  if(is.numeric(Ve)) Ve = c(Ve)
   if(!estVarComp & is.null(Vu) & is.null(Ve)){
     stop("estVarComp is FALSE, so the variance components to hold fixed must be supplied, as an earlier fit in varComp or as Vu and Ve",
          call.=FALSE)

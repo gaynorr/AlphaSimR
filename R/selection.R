@@ -1413,6 +1413,11 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
   outcross = which(rep(seq_len(nSeeds),times=nInd)>nSelf[plant])
   if(length(outcross)>0L){
     nOther = length(male)-1L
+    if(nOther==0L){
+      stop("no other plant is available to pollinate a selected plant, ",
+           "so its seeds cannot be outcrossed; select more plants or ",
+           "set probSelf=1")
+    }
     if(nOther==1L){
       # No choice to make, so no random numbers are drawn
       pollen = rep(1L,length(outcross))
