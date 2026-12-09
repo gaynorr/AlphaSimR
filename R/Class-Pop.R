@@ -155,9 +155,7 @@ setMethod("[",
             if(any(abs(i)>x@nInd)){
               stop("Trying to select invalid individuals")
             }
-            for(chr in seq_len(x@nChr)){
-              x@geno[[chr]] = x@geno[[chr]][,,i,drop=FALSE]
-            }
+            x@geno = .subsetGeno(x@geno, i)
             x@nInd = dim(x@geno[[1]])[3]
             return(x)
           }
@@ -294,9 +292,7 @@ setMethod("[",
             if(any(abs(i)>x@nInd)){
               stop("Trying to select invalid individuals")
             }
-            for(chr in seq_len(x@nChr)){
-              x@geno[[chr]] = x@geno[[chr]][,,i,drop=FALSE]
-            }
+            x@geno = .subsetGeno(x@geno, i)
             x@nInd = dim(x@geno[[1]])[3]
             return(x)
           }
@@ -437,9 +433,7 @@ setMethod("[",
                 stop("Trying to select invalid individuals")
               }
             }
-            for(chr in seq_len(x@nChr)){
-              x@geno[[chr]] = x@geno[[chr]][,,i,drop=FALSE]
-            }
+            x@geno = .subsetGeno(x@geno, i)
             x@nInd = dim(x@geno[[1]])[3]
             x@id = x@id[i]
             x@mother = x@mother[i]
@@ -753,9 +747,7 @@ setMethod("[",
             if(.isGenomeKeys(x@geno)){
               x@geno = .genomeKeys(x@geno$key[i], x@geno$tag[i])
             }else{
-              for(chr in seq_len(x@nChr)){
-                x@geno[[chr]] = x@geno[[chr]][,,i,drop=FALSE]
-              }
+              x@geno = .subsetGeno(x@geno, i)
             }
             return(x)
           }

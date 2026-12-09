@@ -256,6 +256,10 @@ mergeGeno <- function(x, y) {
     .Call(`_AlphaSimR_mergeGeno`, x, y)
 }
 
+subsetGeno <- function(geno, ind) {
+    .Call(`_AlphaSimR_subsetGeno`, geno, ind)
+}
+
 mergeMultGeno <- function(popList, nInd, nBin, ploidy) {
     .Call(`_AlphaSimR_mergeMultGeno`, popList, nInd, nBin, ploidy)
 }

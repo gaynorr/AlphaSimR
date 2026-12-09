@@ -842,6 +842,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// subsetGeno
+Rcpp::List subsetGeno(const Rcpp::List& geno, const Rcpp::IntegerVector& ind);
+RcppExport SEXP _AlphaSimR_subsetGeno(SEXP genoSEXP, SEXP indSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type geno(genoSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type ind(indSEXP);
+    rcpp_result_gen = Rcpp::wrap(subsetGeno(geno, ind));
+    return rcpp_result_gen;
+END_RCPP
+}
 // mergeMultGeno
 Rcpp::List mergeMultGeno(Rcpp::List& popList, arma::uvec nInd, arma::uvec nBin, arma::uword ploidy);
 RcppExport SEXP _AlphaSimR_mergeMultGeno(SEXP popListSEXP, SEXP nIndSEXP, SEXP nBinSEXP, SEXP ploidySEXP) {
@@ -1331,6 +1343,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_createReducedGenomeHist", (DL_FUNC) &_AlphaSimR_createReducedGenomeHist, 9},
     {"_AlphaSimR_popVarCpp", (DL_FUNC) &_AlphaSimR_popVarCpp, 1},
     {"_AlphaSimR_mergeGeno", (DL_FUNC) &_AlphaSimR_mergeGeno, 2},
+    {"_AlphaSimR_subsetGeno", (DL_FUNC) &_AlphaSimR_subsetGeno, 2},
     {"_AlphaSimR_mergeMultGeno", (DL_FUNC) &_AlphaSimR_mergeMultGeno, 4},
     {"_AlphaSimR_mergeMultIntMat", (DL_FUNC) &_AlphaSimR_mergeMultIntMat, 3},
     {"_AlphaSimR_sampAllComb", (DL_FUNC) &_AlphaSimR_sampAllComb, 3},

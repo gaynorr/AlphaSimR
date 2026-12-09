@@ -911,6 +911,18 @@ popVar = function(X){
   return(popVarCpp(as.matrix(X)))
 }
 
+# Takes the individuals i of a population's genotypes, where i is any index
+# that R accepts for a vector, such as negative numbers or logical values
+.subsetGeno = function(geno, i){
+  i = seq_len(dim(geno[[1]])[3])[i]
+  if(anyNA(i)){
+    stop("Trying to select invalid individuals")
+  }
+  # Keeps any attributes of the list
+  geno[] = subsetGeno(geno, i)
+  return(geno)
+}
+
 # Records kept in blocks --------------------------------------------------------
 #
 # A SimParam keeps a record of every individual, such as its row of the
