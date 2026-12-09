@@ -674,6 +674,10 @@ validPop = function(object){
   }
   if(object@nTraits!=length(object@gxe)){
     errors = c(errors,"nTraits!=length(gxe)")
+  }else if(any(vapply(object@gxe,
+                      function(x) !is.null(x) && length(x)!=object@nInd,
+                      logical(1)))){
+    errors = c(errors,"nInd!=length(gxe[[i]]) for a GxE trait")
   }
   if(object@nInd!=length(object@fixEff)){
     errors = c(errors,"nInd!=length(fixEff)")

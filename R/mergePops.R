@@ -188,10 +188,19 @@ mergePops = function(popList){
   if(nTraits>=1){
     gxe = vector("list",length=nTraits)
     for(trait in seq_len(nTraits)){
-      hasGxe = any(vapply(popList[contrib],
-                          function(x) !is.null(x@gxe[[trait]]),
-                          logical(1)))
-      if(hasGxe){
+      hasGxe = vapply(popList[contrib],
+                      function(x) !is.null(x@gxe[[trait]]),
+                      logical(1))
+      # Populations of one simulation agree on which traits have GxE
+      # effects, unless a trait was switched after they were made, so a mix
+      # means populations that do not belong together. Joining them would
+      # give a gxe slot shorter than the population.
+      if(any(hasGxe) && !all(hasGxe)){
+        stop("trait ", trait, " has GxE effects in some populations but ",
+             "not in others; were they made with different SimParams, or ",
+             "before and after a trait was switched?")
+      }
+      if(any(hasGxe)){
         tmp = lapply(popList,function(x) x@gxe[[trait]])
         tmp = do.call("c",tmp)
         gxe[[trait]] = tmp

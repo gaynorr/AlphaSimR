@@ -257,6 +257,26 @@ test_that("Merging preserves GxE values in population order", {
   expect_equal(withEmpty@nInd,pop@nInd)
 })
 
+test_that("Merging a GxE and a non-GxE population is refused", {
+  founderPop = quickHaplo(nInd=6, nChr=1, segSites=10)
+  SPg = SimParam$new(founderPop)
+  SPg$nThreads = 1L
+  SPg$addTraitAG(5, varGxE=1)
+  g = newPop(founderPop[1:3], simParam=SPg)
+  SPa = SimParam$new(founderPop)
+  SPa$nThreads = 1L
+  SPa$addTraitA(5)
+  a = newPop(founderPop[4:6], simParam=SPa)
+
+  expect_error(c(g, a), "GxE")
+  expect_error(mergePops(list(a, g)), "GxE")
+
+  # The validity check catches a gxe slot of the wrong length
+  bad = g
+  bad@gxe[[1]] = bad@gxe[[1]][1:2]
+  expect_false(isTRUE(validObject(bad, test=TRUE)))
+})
+
 test_that("MERGE a Pop held in misc from a named popList preserves vector names", {
   founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
