@@ -314,6 +314,33 @@ test_that("DECODE founders decode to the genotypes they were given", {
                    lapply(s$map@geno, function(x) x[, , integer(), drop=FALSE]))
 })
 
+test_that("DECODE some bytes gives those bytes of every site decoded", {
+  # Many generations break chromosomes into short segments, so that many
+  # bytes are where segments meet and have to be put together from several
+  # founder haplotypes. Edits add haplotypes stored on one chromosome only.
+  for(ploidy in c(2L, 4L)){
+    s = storeSP(ploidy=ploidy, nInd=6, nChr=3, segSites=c(5, 37, 120))
+    pop = newPop(s$map, simParam=s$SP)
+    for(gen in 1:12){
+      pop = randCross(pop, nCrosses=40, simParam=s$SP)
+      if(gen==4){
+        pop = mutate(pop, mutRate=0.02, simParam=s$SP)
+      }
+    }
+    full = decoded(pop, s$SP)
+    nBytes = vapply(full, function(x) dim(x)[1], numeric(1))
+    picks = list(lapply(nBytes, seq_len),
+                 lapply(nBytes, function(n) unique(c(1, n))),
+                 lapply(nBytes, function(n) sort(unique(c(seq(1, n, by=3), n)))),
+                 lapply(nBytes, function(n) as.numeric(n)))
+    for(bytes in picks){
+      part = s$SP$decodeGeno(pop@geno, pop@ploidy, 1L, bytes)
+      expect_identical(part, Map(function(x, b) x[b, , , drop=FALSE],
+                                 full, bytes))
+    }
+  }
+})
+
 test_that("DECODE results do not depend on the thread count", {
   skip_if(getNumThreads() < 2)
   s = storeSP(nInd=80)
