@@ -68,6 +68,10 @@ setValidity("HybridPop",function(object){
   }
   if(object@nTraits!=length(object@gxe)){
     errors = c(errors,"nTraits!=length(gxe)")
+  }else if(any(vapply(object@gxe,
+                      function(x) !is.null(x) && length(x)!=object@nInd,
+                      logical(1)))){
+    errors = c(errors,"nInd!=length(gxe[[i]]) for a GxE trait")
   }
   if(length(errors)==0){
     return(TRUE)
@@ -112,20 +116,32 @@ setMethod("c",
           function (x, ...){
             for(y in list(...)){
               stopifnot("only HybridPop objects can be combined with a HybridPop"=
-                        class(y)=="HybridPop")
+                        class(y)=="HybridPop",
+                        "nTraits does not match between populations"=
+                        x@nTraits==y@nTraits)
+              # The GxE slots are joined before nInd is, so that each
+              # population's own size can be read.
+              if(x@nTraits>=1){
+                for(trait in 1:x@nTraits){
+                  # An empty population says nothing about which traits have
+                  # GxE effects, as in mergePops.
+                  xHas = !is.null(x@gxe[[trait]])
+                  yHas = !is.null(y@gxe[[trait]])
+                  if(xHas!=yHas && x@nInd>0 && y@nInd>0){
+                    stop("trait ", trait, " has GxE effects in some ",
+                         "populations but not in others")
+                  }
+                  if(xHas || yHas){
+                    x@gxe[[trait]] = c(x@gxe[[trait]],y@gxe[[trait]])
+                  }
+                }
+              }
               x@nInd = x@nInd+y@nInd
               x@id = c(x@id,y@id)
               x@mother = c(x@mother,y@mother)
               x@father = c(x@father,y@father)
               x@gv = rbind(x@gv,y@gv)
               x@pheno = rbind(x@pheno,y@pheno)
-              if(x@nTraits>=1){
-                for(trait in 1:x@nTraits){
-                  if(!is.null(x@gxe[[trait]])){
-                    x@gxe[[trait]] = c(x@gxe[[trait]],y@gxe[[trait]])
-                  }
-                }
-              }
             }
             return(x)
           }

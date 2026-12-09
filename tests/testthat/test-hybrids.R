@@ -397,3 +397,62 @@ test_that("AGREE hybrid genetic values with their parents' merged genomes",{
   expect_equal(unname(hyb@gv), unname(merged@gv), tolerance=1e-10)
   expect_equal(c(hyb@gxe[[3L]]), c(merged@gxe[[3L]]), tolerance=1e-10)
 })
+
+# ---------------------------------------------------------------------------
+# 5. Combining HybridPops
+# ---------------------------------------------------------------------------
+#
+# Hybrids made under one SimParam with a GxE trait and another without one
+# stand in for populations combined by mistake, as in test-mergePops.R.
+
+hybridPair = function(){
+  founder = quickHaplo(nInd=8, nChr=1, segSites=10, inbred=TRUE)
+  SPg = SimParam$new(founder)
+  SPg$nThreads = 1L
+  SPg$addTraitAG(5, varGxE=1)
+  popG = newPop(founder, simParam=SPg)
+  SPa = SimParam$new(founder)
+  SPa$nThreads = 1L
+  SPa$addTraitA(5)
+  popA = newPop(founder, simParam=SPa)
+  return(list(
+    g=hybridCross(popG[1:2], popG[3:4], returnHybridPop=TRUE, simParam=SPg),
+    a=hybridCross(popA[5:6], popA[7:8], returnHybridPop=TRUE, simParam=SPa)))
+}
+
+test_that("COMBINE a GxE and a non-GxE HybridPop is refused", {
+  h = hybridPair()
+  expect_error(c(h$g, h$a), "GxE")
+  expect_error(c(h$a, h$g), "GxE")
+})
+
+test_that("COMBINE an empty HybridPop keeps the GxE values", {
+  h = hybridPair()
+  emptyA = h$a[integer(0)]
+  for(out in list(c(h$g, emptyA), c(emptyA, h$g))){
+    expect_equal(out@nInd, h$g@nInd)
+    expect_equal(c(out@gxe[[1]]), c(h$g@gxe[[1]]))
+    expect_true(validObject(out, test=TRUE))
+  }
+  # Two GxE populations join their values in order
+  both = c(h$g, h$g[2:1])
+  expect_equal(c(both@gxe[[1]]), c(h$g@gxe[[1]], h$g@gxe[[1]][2:1]))
+})
+
+test_that("COMBINE HybridPops with different numbers of traits is refused", {
+  h = hybridPair()
+  founder = quickHaplo(nInd=4, nChr=1, segSites=10, inbred=TRUE)
+  SP2 = SimParam$new(founder)
+  SP2$nThreads = 1L
+  SP2$addTraitA(5, mean=c(0,0), var=c(1,1))
+  pop2 = newPop(founder, simParam=SP2)
+  two = hybridCross(pop2[1:2], pop2[3:4], returnHybridPop=TRUE, simParam=SP2)
+  expect_error(c(h$a, two), "nTraits")
+})
+
+test_that("VALID a HybridPop gxe slot of the wrong length is caught", {
+  h = hybridPair()
+  bad = h$g
+  bad@gxe[[1]] = bad@gxe[[1]][1:2]
+  expect_false(isTRUE(validObject(bad, test=TRUE)))
+})

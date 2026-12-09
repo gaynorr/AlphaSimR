@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9012
+# AlphaSimR 3.0.2.9013
 
 ## Changes to results from a seed
 
@@ -54,7 +54,7 @@
 * `getPed` with `nGen` greater than 1 no longer drops an ancestor, reporting it as "0" with a warning about object lengths, when a generation of the search reaches both founders and individuals with known parents.
 * `SP$resetPed()` no longer fails when the pedigree is not tracked, and a `lastId` given as an ordinary number, such as `SP$resetPed(100)`, no longer breaks the next population made. A `lastId` greater than the current one, or one that is not a whole number of zero or more, is now refused with an error.
 * `runMacs` and `runMacs2` stop with a clear error for invalid inputs, several of which made MaCS hang or crash R, such as one inbred individual (`nInd = 1` with `inbred = TRUE`), no individuals, a negative `split`, or a negative population size. `runMacs2` also refuses a `genLen` of more than one value, because only the first was used to simulate recombination.
-* `c()` and `mergePops` stop with an error when a trait has GxE effects in some populations but not in others, as happens with populations from different simulations. Before, the result had a `gxe` slot shorter than the population. The validity check of `Pop` now catches a `gxe` slot of the wrong length.
+* `c()` and `mergePops` stop with an error when a trait has GxE effects in some populations but not in others, as happens with populations from different simulations. Before, the result had a `gxe` slot shorter than the population. `c()` of `HybridPop`s does the same, and also stops when the populations have different numbers of traits. The validity checks of `Pop` and `HybridPop` now catch a `gxe` slot of the wrong length.
 
 # AlphaSimR 3.0.2
 
