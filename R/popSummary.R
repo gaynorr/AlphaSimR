@@ -1,3 +1,14 @@
+# The level a summary of a MultiPop is simplified to, which must be at
+# least one
+.simplifyLevel = function(simplify, level){
+  if (simplify && level < 1L) {
+    warning(simpleWarning("`level` should be >= 1. Setting default `level=1`",
+                          sys.call(-1)))
+    level = 1L
+  }
+  return(level)
+}
+
 #' @title Mean genetic values
 #'
 #' @description
@@ -84,10 +95,7 @@
 #'
 #' @export
 meanG = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) colMeans(x@gv),
@@ -176,10 +184,7 @@ meanG = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 meanP = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) colMeans(x@pheno),
@@ -282,10 +287,7 @@ meanP = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 meanEBV = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) colMeans(x@ebv),
@@ -2012,10 +2014,7 @@ genicVarN = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' @export
 gv = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) x@gv,
@@ -2106,10 +2105,7 @@ gv = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 pheno = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) x@pheno,
@@ -2210,10 +2206,7 @@ pheno = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 ebv = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) x@ebv,

@@ -44,61 +44,10 @@
 #' @export
 makeCross = function(pop, crossPlan, nProgeny=1,
                      simParam=NULL, nThreads=NULL){
-  simParam = getSimParam(simParam)
-  
-  nThreads = .getNThreads(nThreads, simParam)
-  
-  if(pop@ploidy%%2L != 0L){
-    stop("You can not cross individuals with odd ploidy levels")
-  }
-  
-  crossPlan = .matchCrossPlan(crossPlan, pop@id, pop@id)
-  
-  # any() rather than max() and min(), which warn on the empty cross plan
-  # that zero crosses or zero progeny legitimately produce
-  if(any(crossPlan>nInd(pop) | crossPlan<1L)){
-    stop("Invalid crossPlan")
-  }
-  
-  # Handle nProgeny
-  if(length(nProgeny)==1){
-    # Any value other than 1 has to go through rep, including 0, which
-    # must yield an empty cross plan rather than one progeny per cross.
-    if(nProgeny!=1){
-      crossPlan = cbind(rep(crossPlan[,1], each=nProgeny),
-                        rep(crossPlan[,2], each=nProgeny))
-    }
-  }else{
-    if(nrow(crossPlan)!=length(nProgeny)){
-      stop("Length of nProgeny must equal 1 or nrow(crossPlan)")
-    }
-    
-    crossPlan = cbind(rep(crossPlan[,1], times=nProgeny),
-                      rep(crossPlan[,2], times=nProgeny))
-  }
-  
-  tmp = .crossMeiosis(pop, crossPlan[,1], pop, crossPlan[,2],
-                      simParam, nThreads)
-
-  rPop = .buildPop("RawPop",
-             nInd=nrow(crossPlan),
-             nChr=pop@nChr,
-             ploidy=pop@ploidy,
-             nLoci=pop@nLoci,
-             geno=tmp$geno)
-  
-  hist = tmp$recHist
-
-  return(.newPop(rawPop=rPop,
-                 mother=pop@id[crossPlan[,1]],
-                 father=pop@id[crossPlan[,2]],
-                 iMother=pop@iid[crossPlan[,1]],
-                 iFather=pop@iid[crossPlan[,2]],
-                 femaleParentPop=pop,
-                 maleParentPop=pop,
-                 hist=hist,
-                 simParam=simParam,
-                 nThreads=nThreads))
+  # Crossing a population with itself is a cross between two populations
+  # that happen to be the same
+  makeCross2(females=pop, males=pop, crossPlan=crossPlan,
+             nProgeny=nProgeny, simParam=simParam, nThreads=nThreads)
 }
 
 #' @title Make random crosses

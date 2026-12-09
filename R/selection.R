@@ -765,6 +765,31 @@ isEmptyMember = function(pop){
   !is(pop,"MultiPop") && pop@nInd==0L
 }
 
+# The individuals of pop that may be selected: those of the requested sex,
+# among the candidates when they are given
+.eligible = function(pop, sex, candidates, simParam, ...){
+  eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
+  if(!is.null(candidates)){
+    candidates = getCandidates(pop=pop,candidates=candidates)
+    eligible = eligible[eligible%in%candidates]
+  }
+  return(eligible)
+}
+
+# The response a selection function ranks on, with the eligible
+# individuals that have none dropped as onMissing says
+.selectionResponse = function(pop, eligible, trait, use, onMissing,
+                              simParam, nThreads, ...){
+  response = getResponse(pop=pop,trait=trait,use=use,
+                         simParam=simParam,nThreads=nThreads,
+                         allowNA=TRUE,...)
+  if(is.matrix(response)){
+    if(ncol(response)!=1) stop("response must have a single column")
+  }
+  eligible = dropMissing(response, eligible, onMissing, call=sys.call(-1))
+  return(list(response=response, eligible=eligible))
+}
+
 #' Determine families
 #'
 #' @param pop a population object
@@ -918,18 +943,11 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
   if(isEmptyRequest(pop, nInd)){
     if(returnPop) return(pop) else return(integer(0))
   }
-  eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
-  if(!is.null(candidates)){
-    candidates = getCandidates(pop=pop,candidates=candidates)
-    eligible = eligible[eligible%in%candidates]
-  }
-  response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,
-                         allowNA=TRUE,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
-  }
-  eligible = dropMissing(response, eligible, onMissing)
+  eligible = .eligible(pop, sex, candidates, simParam, ...)
+  sel = .selectionResponse(pop, eligible, trait, use, onMissing, simParam,
+                           nThreads, ...)
+  response = sel$response
+  eligible = sel$eligible
   if(length(eligible)<nInd){
     reportShortfall(paste0("Suitable candidates smaller than nInd, returning ",
                            length(eligible)," individuals"),
@@ -1056,22 +1074,15 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
   if(isEmptyRequest(pop, nFam)){
     if(returnPop) return(pop) else return(integer(0))
   }
-  eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
-  if(!is.null(candidates)){
-    candidates = getCandidates(pop=pop,candidates=candidates)
-    eligible = eligible[eligible%in%candidates]
-  }
+  eligible = .eligible(pop, sex, candidates, simParam, ...)
   # Family means use only the individuals kept by onMissing. With no
   # eligible individuals there is nothing to rank, so no response is
   # drawn, which keeps use="rand" from moving R's random stream.
   if(length(eligible)>0L){
-    response = getResponse(pop=pop,trait=trait,use=use,
-                           simParam=simParam,nThreads=nThreads,
-                           allowNA=TRUE,...)
-    if(is.matrix(response)){
-      if(ncol(response)!=1) stop("response must have a single column")
-    }
-    eligible = dropMissing(response, eligible, onMissing)
+    sel = .selectionResponse(pop, eligible, trait, use, onMissing, simParam,
+                             nThreads, ...)
+    response = sel$response
+    eligible = sel$eligible
   }
   allFam = getFam(pop=pop,famType=famType)
   availFam = allFam[eligible]
@@ -1218,19 +1229,12 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
   if(isEmptyRequest(pop, nInd)){
     if(returnPop) return(pop) else return(integer(0))
   }
-  eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
-  if(!is.null(candidates)){
-    candidates = getCandidates(pop=pop,candidates=candidates)
-    eligible = eligible[eligible%in%candidates]
-  }
+  eligible = .eligible(pop, sex, candidates, simParam, ...)
   families = getFam(pop=pop,famType=famType)
-  response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,
-                         allowNA=TRUE,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
-  }
-  eligible = dropMissing(response, eligible, onMissing)
+  sel = .selectionResponse(pop, eligible, trait, use, onMissing, simParam,
+                           nThreads, ...)
+  response = sel$response
+  eligible = sel$eligible
   # All families are ranked together, because searching the population
   # for the members of one family at a time takes time proportional to the
   # number of families times the number of individuals. Both sorts keep

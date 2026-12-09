@@ -165,6 +165,56 @@ responseNames = function(traits, nResponse){
   return(paste0("Response", seq_len(nResponse)))
 }
 
+# Checks the solver of a genomic selection model, and refuses the direct
+# argument it replaced, which would otherwise go into ... unnoticed.
+# Returns TRUE for the direct solver.
+.gsDirect = function(solver, ...){
+  if("direct" %in% ...names()){
+    stop("direct has been replaced by solver: use solver=\"direct\" for ",
+         "direct=TRUE and solver=\"cg\" for direct=FALSE")
+  }
+  solver = match.arg(solver, c("cg", "direct"))
+  return(solver=="direct")
+}
+
+# The records a genomic selection model is fitted to, with the
+# individuals that have none dropped as onMissing says
+.gsRecords = function(pop, traits, use, onMissing, simParam, nThreads, ...){
+  y = getResponse(pop=pop,trait=traits,use=use,
+                  simParam=simParam,nThreads=nThreads,
+                  allowNA=TRUE,...)
+  return(dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam),
+                        call=sys.call(-1)))
+}
+
+# The loci a genomic selection model is fitted to: a SNP chip, or with
+# useQtl the QTL of a trait
+.gsLoci = function(simParam, snpChip, useQtl){
+  if(useQtl){
+    return(simParam$traits[[snpChip]])
+  }
+  return(simParam$snpChips[[snpChip]])
+}
+
+# Fits a model of nTerm random terms by the conjugate gradient route.
+# callFast is the C++ fit, such as callFastRRBLUP_D. vc holds the supplied
+# Vu and Ve, and whether both were given; supplied values are the start of
+# REML, or with estVarComp FALSE are held fixed, and are then checked by
+# the solver.
+.gsFitFast = function(callFast, nTerm, y, fixEff, pop, lociPerChr, lociLoc,
+                      vc, maxIter, estVarComp, simParam, nThreads){
+  mk = fastMKVarComp(vc$Vu, vc$Ve, nTerm, ncol(y))
+  if(vc$given & estVarComp){
+    checkVarComp(mk$Vu, mk$Ve)
+  }
+  precond = fastDeflation(nrow(y))
+  fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
+  return(callFast(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc,
+                  mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
+                  precond$nRecords, precond$maxRank, fastRemlControl(),
+                  nThreads))
+}
+
 #' @title Fast RR-BLUP fit
 #'
 #' @description \code{\link{RRBLUP}} with solver "cg", which solves the
@@ -200,29 +250,17 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
 
   # The model of one additive term, fitted by the conjugate gradient route of
   # the multikernel models. Supplied values are the start of REML, or with
   # estVarComp FALSE are held fixed, and are then checked by the solver.
-  given = !is.null(Vu) & !is.null(Ve)
-  mk = fastMKVarComp(Vu, Ve, 1L, nTraits)
-  if(given & estVarComp){
-    checkVarComp(mk$Vu, mk$Ve)
-  }
-  precond = fastDeflation(nrow(y))
-  fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
-  ans = callFastRRBLUP(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc, mk$Vu, mk$Ve,
-                       maxIter, estVarComp, given, precond$nRecords,
-                       precond$maxRank, fastRemlControl(), nThreads)
+  vc = list(Vu=Vu, Ve=Ve, given=!is.null(Vu) & !is.null(Ve))
+  ans = .gsFitFast(callFastRRBLUP, 1L, y, fixEff, pop, lociPerChr, lociLoc,
+                   vc, maxIter, estVarComp, simParam, nThreads)
   alpha = as.matrix(ans$alpha)
 
   bv = gv = vector("list",nTraits)
@@ -858,29 +896,16 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
                   solver=c("cg", "direct"), Vu=NULL, Ve=NULL,
                   varComp=NULL, estVarComp=TRUE, onMissing=NULL){
   simParam = getSimParam(simParam)
-  # direct, which solver replaced, would otherwise go into ... unnoticed
-  if("direct" %in% ...names()){
-    stop("direct has been replaced by solver: use solver=\"direct\" for ",
-         "direct=TRUE and solver=\"cg\" for direct=FALSE")
-  }
-  solver = match.arg(solver)
-  direct = (solver=="direct")
+  direct = .gsDirect(solver, ...)
   nThreads = .getNThreads(nThreads, simParam)
 
-  y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,
-                  allowNA=TRUE,...)
-  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  rec = .gsRecords(pop, traits, use, onMissing, simParam, nThreads, ...)
   pop = rec$pop
   y = rec$y
 
   # Supplied variance components are held fixed with estVarComp FALSE, and
   # are otherwise the values REML starts from
-  if(useQtl){
-    chip = simParam$traits[[snpChip]]
-  }else{
-    chip = simParam$snpChips[[snpChip]]
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
   vc = suppliedVarComp(Vu, Ve, varComp, estVarComp, "RRBLUP", NCOL(y),
                        chip@lociPerChr, chip@lociLoc)
   if(!direct){
@@ -897,15 +922,10 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
   fixedVc = numeric(0)
   if(!estVarComp){
     fixedVc = directVarComp(vc$Vu, vc$Ve, 1L, ncol(y))
@@ -1101,15 +1121,10 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
 
   # Sort out Vu and Ve
   if(is.null(traitIndex)){
@@ -1388,19 +1403,10 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                     solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                     estVarComp=TRUE, onMissing=NULL){
   simParam = getSimParam(simParam)
-  # direct, which solver replaced, would otherwise go into ... unnoticed
-  if("direct" %in% ...names()){
-    stop("direct has been replaced by solver: use solver=\"direct\" for ",
-         "direct=TRUE and solver=\"cg\" for direct=FALSE")
-  }
-  solver = match.arg(solver)
-  direct = (solver=="direct")
+  direct = .gsDirect(solver, ...)
   nThreads = .getNThreads(nThreads, simParam)
 
-  y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,
-                  allowNA=TRUE,...)
-  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  rec = .gsRecords(pop, traits, use, onMissing, simParam, nThreads, ...)
   pop = rec$pop
   y = rec$y
   # A function of the traits can return a plain vector, which has no columns
@@ -1411,15 +1417,10 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
 
   #Fit model
   nTraits = ncol(y)
@@ -1432,16 +1433,8 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
     maxIter = if(direct) 100L else 1000L
   }
   if(!direct){
-    mk = fastMKVarComp(vc$Vu, vc$Ve, 2L, nTraits)
-    if(vc$given & estVarComp){
-      checkVarComp(mk$Vu, mk$Ve)
-    }
-    precond = fastDeflation(nrow(y))
-    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
-    ans = callFastRRBLUP_D(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc,
-                           mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
-                           precond$nRecords, precond$maxRank,
-                           fastRemlControl(), nThreads)
+    ans = .gsFitFast(callFastRRBLUP_D, 2L, y, fixEff, pop, lociPerChr,
+                     lociLoc, vc, maxIter, estVarComp, simParam, nThreads)
   }else{
     fixedVc = numeric(0)
     if(!estVarComp){
@@ -1612,15 +1605,10 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
 
   # Sort out Va, Vd and Ve
   if(is.null(traitIndex)){
@@ -1912,19 +1900,10 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                       estVarComp=TRUE, onMissing=NULL){
   simParam = getSimParam(simParam)
-  # direct, which solver replaced, would otherwise go into ... unnoticed
-  if("direct" %in% ...names()){
-    stop("direct has been replaced by solver: use solver=\"direct\" for ",
-         "direct=TRUE and solver=\"cg\" for direct=FALSE")
-  }
-  solver = match.arg(solver)
-  direct = (solver=="direct")
+  direct = .gsDirect(solver, ...)
   nThreads = .getNThreads(nThreads, simParam)
 
-  y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,
-                  allowNA=TRUE,...)
-  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  rec = .gsRecords(pop, traits, use, onMissing, simParam, nThreads, ...)
   pop = rec$pop
   y = rec$y
   # A function of the traits can return a plain vector, which has no columns
@@ -1935,15 +1914,10 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
 
   #Fit model
   nTraits = ncol(y)
@@ -1956,16 +1930,8 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
     maxIter = if(direct) 100L else 1000L
   }
   if(!direct){
-    mk = fastMKVarComp(vc$Vu, vc$Ve, 2L, nTraits)
-    if(vc$given & estVarComp){
-      checkVarComp(mk$Vu, mk$Ve)
-    }
-    precond = fastDeflation(nrow(y))
-    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
-    ans = callFastRRBLUP_GCA(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc,
-                             mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
-                             precond$nRecords, precond$maxRank,
-                             fastRemlControl(), nThreads)
+    ans = .gsFitFast(callFastRRBLUP_GCA, 2L, y, fixEff, pop, lociPerChr,
+                     lociLoc, vc, maxIter, estVarComp, simParam, nThreads)
   }else{
     fixedVc = numeric(0)
     if(!estVarComp){
@@ -2149,15 +2115,10 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
 
   # Sort out VuF, VuM and Ve
   if(is.null(traitIndex)){
@@ -2461,13 +2422,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                       estVarComp=TRUE, onMissing=NULL){
   simParam = getSimParam(simParam)
-  # direct, which solver replaced, would otherwise go into ... unnoticed
-  if("direct" %in% ...names()){
-    stop("direct has been replaced by solver: use solver=\"direct\" for ",
-         "direct=TRUE and solver=\"cg\" for direct=FALSE")
-  }
-  solver = match.arg(solver)
-  direct = (solver=="direct")
+  direct = .gsDirect(solver, ...)
   nThreads = .getNThreads(nThreads, simParam)
   # The model splits each individual's genome into one maternal and one
   # paternal haplotype, which is the design of a diploid single cross
@@ -2475,10 +2430,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
     stop("RRBLUP_SCA: only diploids are supported")
   }
 
-  y = getResponse(pop=pop,trait=traits,use=use,
-                  simParam=simParam,nThreads=nThreads,
-                  allowNA=TRUE,...)
-  rec = dropUnrecorded(pop, y, resolveOnMissing(onMissing, simParam))
+  rec = .gsRecords(pop, traits, use, onMissing, simParam, nThreads, ...)
   pop = rec$pop
   y = rec$y
   # A function of the traits can return a plain vector, which has no columns
@@ -2489,15 +2441,10 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
 
   #Fit model
   nTraits = ncol(y)
@@ -2510,16 +2457,8 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
     maxIter = if(direct) 100L else 1000L
   }
   if(!direct){
-    mk = fastMKVarComp(vc$Vu, vc$Ve, 3L, nTraits)
-    if(vc$given & estVarComp){
-      checkVarComp(mk$Vu, mk$Ve)
-    }
-    precond = fastDeflation(nrow(y))
-    fitRead = .fitLoci(pop, lociPerChr, lociLoc, simParam, nThreads)
-    ans = callFastRRBLUP_SCA(y, fixEff, fitRead$pop, lociPerChr, fitRead$lociLoc,
-                             mk$Vu, mk$Ve, maxIter, estVarComp, vc$given,
-                             precond$nRecords, precond$maxRank,
-                             fastRemlControl(), nThreads)
+    ans = .gsFitFast(callFastRRBLUP_SCA, 3L, y, fixEff, pop, lociPerChr,
+                     lociLoc, vc, maxIter, estVarComp, simParam, nThreads)
   }else{
     fixedVc = numeric(0)
     if(!estVarComp){
@@ -2717,15 +2656,10 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 
   fixEff = as.integer(factor(pop@fixEff))
 
-  if(useQtl){
-    nLoci = simParam$traits[[snpChip]]@nLoci
-    lociPerChr = simParam$traits[[snpChip]]@lociPerChr
-    lociLoc = simParam$traits[[snpChip]]@lociLoc
-  }else{
-    nLoci = simParam$snpChips[[snpChip]]@nLoci
-    lociPerChr = simParam$snpChips[[snpChip]]@lociPerChr
-    lociLoc = simParam$snpChips[[snpChip]]@lociLoc
-  }
+  chip = .gsLoci(simParam, snpChip, useQtl)
+  nLoci = chip@nLoci
+  lociPerChr = chip@lociPerChr
+  lociLoc = chip@lociLoc
 
   # Sort out VuF, VuM, VuD and Ve
   if(is.null(traitIndex)){
