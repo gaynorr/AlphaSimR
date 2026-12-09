@@ -61,70 +61,88 @@ std::vector<alphasimrRng::rngPtr> makeWorkRngs(arma::uword nWork) {
 
 } // namespace
 
-// Class for storing recombination history
+// Stores the recombination histories of new individuals until they are
+// packed for R.
+//
+// Each work item of a parallel loop adds its histories to the end of a
+// buffer of its own, and a slot for each chromosome copy of each individual
+// says where its history is. Giving each history a matrix of its own meant
+// several memory allocations per chromosome copy, which took longer than
+// meiosis itself.
 class RecHist{
 public:
-  arma::field< //individual
-    arma::field< //chromosome
-      arma::field< //ploidy
-        arma::Mat<int> > > > hist; //(chr, site)
-  
   // Allocates space for history
-  void setSize(arma::uword nInd, 
-               arma::uword nChr, 
-               arma::uword ploidy);
-  
-  // Append new recombination history
-  void addHist(arma::Mat<int>& input, 
-               arma::uword nInd, 
-               arma::uword chrGroup,
-               arma::uword chrInd);
-  
-  // Internal accessor with no current callers or R interface;
-  // R code reads histories through pack(),
-  // so R-level tests cannot reach getHist().
-  arma::Mat<int> getHist(arma::uword ind, 
-                         arma::uword chr,
-                         arma::uword par);
+  // nInd, number of new individuals
+  // nWork, number of work items that will add histories
+  void setSize(arma::uword nInd, arma::uword nChr, arma::uword ploidy,
+               arma::uword nWork);
 
-  // Packs each individual's history into one integer vector for R
-  Rcpp::List pack();
+  // Adds the history of one chromosome copy of one individual. It can be
+  // called inside a parallel region, as long as no two threads add to the
+  // same work item or to the same chromosome copy.
+  void addHist(const arma::Mat<int>& input, arma::uword ind,
+               arma::uword chr, arma::uword copy, arma::uword work);
+
+  // Packs each individual's history into one integer vector for R, in the
+  // layout described in ibd.h
+  Rcpp::List pack() const;
+
+private:
+  // Where a history is: its buffer, its start there, and its number of rows
+  struct Slot{
+    std::size_t start;
+    arma::uword work;
+    int nRow;
+  };
+  arma::uword nInd_ = 0;
+  arma::uword nChr_ = 0;
+  arma::uword ploidy_ = 0;
+  std::vector<Slot> slots; // By individual, then chromosome, then copy
+  std::vector<std::vector<int> > buffers; // One for each work item
 };
 
-// Allocates space for history
-void RecHist::setSize(arma::uword nInd, 
-                      arma::uword nChr, 
-                      arma::uword ploidy=2){
-  hist.set_size(nInd);
-  for(arma::uword i=0; i<nInd; ++i){
-    hist(i).set_size(nChr);
-    for(arma::uword j=0; j<nChr; ++j){
-      hist(i)(j).set_size(ploidy);
+void RecHist::setSize(arma::uword nInd, arma::uword nChr, arma::uword ploidy,
+                      arma::uword nWork){
+  nInd_ = nInd;
+  nChr_ = nChr;
+  ploidy_ = ploidy;
+  slots.resize(std::size_t(nInd)*nChr*ploidy);
+  buffers.resize(nWork);
+}
+
+void RecHist::addHist(const arma::Mat<int>& input, arma::uword ind,
+                      arma::uword chr, arma::uword copy, arma::uword work){
+  std::vector<int>& buffer = buffers[work];
+  Slot& slot = slots[(std::size_t(ind)*nChr_+chr)*ploidy_+copy];
+  slot.start = buffer.size();
+  slot.work = work;
+  slot.nRow = int(input.n_rows);
+  // Armadillo is column major, so the source column comes first, as it does
+  // in a packed record
+  buffer.insert(buffer.end(), input.begin(), input.end());
+}
+
+Rcpp::List RecHist::pack() const{
+  Rcpp::List output(nInd_);
+  const std::size_t nSlot = std::size_t(nChr_)*ploidy_;
+  for(arma::uword ind=0; ind<nInd_; ++ind){
+    const Slot* slot = slots.data() + ind*nSlot;
+    R_xlen_t len = 2 + R_xlen_t(nSlot);
+    for(std::size_t i=0; i<nSlot; ++i){
+      len += 2*R_xlen_t(slot[i].nRow);
     }
-  }
-}
-
-// Append new recombination history
-void RecHist::addHist(arma::Mat<int>& input, 
-             arma::uword nInd, 
-             arma::uword chrGroup,
-             arma::uword chrInd){
-  hist(nInd)(chrGroup)(chrInd) = input;
-}
-
-// Access history
-arma::Mat<int> RecHist::getHist(arma::uword ind, 
-                                arma::uword chr,
-                                arma::uword par){
-  return hist(ind)(chr)(par);
-}
-
-// Packs each individual's history into one integer vector for R. Returning
-// the nested field made R allocate about thirty objects per individual.
-Rcpp::List RecHist::pack(){
-  Rcpp::List output(hist.n_elem);
-  for(arma::uword i=0; i<hist.n_elem; ++i){
-    output[i] = packRecord(hist(i));
+    Rcpp::IntegerVector record(Rcpp::no_init(len));
+    int* o = record.begin();
+    *o++ = -int(nChr_);
+    *o++ = int(ploidy_);
+    for(std::size_t i=0; i<nSlot; ++i){
+      *o++ = slot[i].nRow;
+    }
+    for(std::size_t i=0; i<nSlot; ++i){
+      const int* from = buffers[slot[i].work].data() + slot[i].start;
+      o = std::copy(from, from+2*slot[i].nRow, o);
+    }
+    output[ind] = record;
   }
   return output;
 }
@@ -1311,13 +1329,7 @@ Rcpp::List crossImpl(
     geno.reset(new NewGeno(viewBins(*motherGeno),ploidy,nInd));
   }
   RecHist hist;
-  if(trackRec){
-    hist.setSize(nInd*arma::uword(nGen),nChr,ploidy);
-  }
   RecHist traced;
-  if(trace){
-    traced.setSize(nInd,nChr,ploidy);
-  }
   arma::uword nBlocks = countBlocks(nInd);
   arma::uword nWork = nChr*nBlocks;
   if(nWork < static_cast<arma::uword>(nThreads) ){
@@ -1325,6 +1337,12 @@ Rcpp::List crossImpl(
   }
   if(nThreads < 1){
     nThreads = 1;
+  }
+  if(trace){
+    traced.setSize(nInd,nChr,ploidy,nWork);
+  }
+  if(trackRec){
+    hist.setSize(nInd*arma::uword(nGen),nChr,ploidy,nWork);
   }
   std::vector<alphasimrRng::rngPtr> workRngs = makeWorkRngs(nWork);
   //Loop through chromosome by individual block pairs
@@ -1391,7 +1409,7 @@ Rcpp::List crossImpl(
         };
         auto addHist = [&](arma::Mat<int>& x, arma::uword h){
           if(trackRec){
-            hist.addHist(x, arma::uword(gen)*nInd+ind, chr, h);
+            hist.addHist(x, arma::uword(gen)*nInd+ind, chr, h, work);
           }
           if(trace){
             nextTrace[h] = (gen==0) ? x : traceHist(x, prevTrace);
@@ -1411,7 +1429,7 @@ Rcpp::List crossImpl(
       } //End generation loop
       if(trace){
         for(arma::uword h=0; h<ploidy; ++h){
-          traced.addHist(prevTrace[h], ind, chr, h);
+          traced.addHist(prevTrace[h], ind, chr, h, work);
         }
       }
     } //End individual loop
@@ -1555,9 +1573,6 @@ Rcpp::List createDH2Impl(
     output.reset(new NewGeno(viewBins(*genoPtr),2,nOut));
   }
   RecHist hist;
-  if(trackRec){
-    hist.setSize(nOut,nChr,2);
-  }
   arma::uword nBlocks = countBlocks(nInd);
   arma::uword nWork = nChr*nBlocks;
   if(nWork < static_cast<arma::uword>(nThreads) ){
@@ -1565,6 +1580,9 @@ Rcpp::List createDH2Impl(
   }
   if(nThreads < 1){
     nThreads = 1;
+  }
+  if(trackRec){
+    hist.setSize(nOut,nChr,2,nWork);
   }
   std::vector<alphasimrRng::rngPtr> workRngs = makeWorkRngs(nWork);
 #ifdef _OPENMP
@@ -1610,7 +1628,7 @@ Rcpp::List createDH2Impl(
             if((x(0)==1) & (j==0)){
               histMat.col(0).transform([](int val){return val%2+1;});
             }
-            hist.addHist(histMat,out,chr,j);
+            hist.addHist(histMat,out,chr,j,work);
           }
         } //End ploidy loop
       } //End nDH loop
@@ -1718,9 +1736,6 @@ Rcpp::List createReducedGenomeImpl(
     output.reset(new NewGeno(viewBins(*genoPtr),ploidy/2,nOut));
   }
   RecHist hist;
-  if(trackRec){
-    hist.setSize(nOut,nChr,ploidy/2);
-  }
   arma::uword nBlocks = countBlocks(nOut);
   arma::uword nWork = nChr*nBlocks;
   if(nWork < static_cast<arma::uword>(nThreads) ){
@@ -1728,6 +1743,9 @@ Rcpp::List createReducedGenomeImpl(
   }
   if(nThreads < 1){
     nThreads = 1;
+  }
+  if(trackRec){
+    hist.setSize(nOut,nChr,ploidy/2,nWork);
   }
   std::vector<alphasimrRng::rngPtr> workRngs = makeWorkRngs(nWork);
 #ifdef _OPENMP
@@ -1774,7 +1792,7 @@ Rcpp::List createReducedGenomeImpl(
               hist1.col(0) *= 100; //To avoid conflicts
               hist1.col(0).replace(100,int(x(y))+1);
               hist1.col(0).replace(200,int(x(y+1))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
+              hist.addHist(hist1,ind,chr,progenyChr,work);
             }
             ++progenyChr;
             
@@ -1793,7 +1811,7 @@ Rcpp::List createReducedGenomeImpl(
               hist1.col(0) *= 100; //To avoid conflicts
               hist1.col(0).replace(100,int(x(y+2))+1);
               hist1.col(0).replace(200,int(x(y+3))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
+              hist.addHist(hist1,ind,chr,progenyChr,work);
             }
             ++progenyChr;
           }else{
@@ -1821,13 +1839,13 @@ Rcpp::List createReducedGenomeImpl(
               hist1.col(0).replace(200,int(x(y+1))+1);
               hist1.col(0).replace(300,int(x(y+2))+1);
               hist1.col(0).replace(400,int(x(y+3))+1);
-              hist.addHist(hist1,ind,chr,progenyChr);
+              hist.addHist(hist1,ind,chr,progenyChr,work);
               hist2.col(0) *= 100; //To avoid conflicts
               hist2.col(0).replace(100,int(x(y))+1);
               hist2.col(0).replace(200,int(x(y+1))+1);
               hist2.col(0).replace(300,int(x(y+2))+1);
               hist2.col(0).replace(400,int(x(y+3))+1);
-              hist.addHist(hist2,ind,chr,progenyChr+1);
+              hist.addHist(hist2,ind,chr,progenyChr+1,work);
             }
             progenyChr += 2;
           }
@@ -1847,7 +1865,7 @@ Rcpp::List createReducedGenomeImpl(
             hist1.col(0) *= 100; //To avoid conflicts
             hist1.col(0).replace(100,int(x(y))+1);
             hist1.col(0).replace(200,int(x(y+1))+1);
-            hist.addHist(hist1,ind,chr,progenyChr);
+            hist.addHist(hist1,ind,chr,progenyChr,work);
           }
           ++progenyChr;
         }
