@@ -8,6 +8,14 @@
 #'
 #' @return Returns a \code{\link{Pop-class}}
 #'
+#' @details
+#' To combine many populations, collect them in a list and merge them
+#' with one call to \code{mergePops}, rather than adding them one at a
+#' time with \code{c()} or \code{Reduce(c, popList)}. Each of those
+#' steps copies everything merged so far, so their cost grows with the
+#' square of the number of populations, while a single call copies each
+#' population once.
+#'
 #' @examples
 #' #Create founder haplotypes
 #' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)

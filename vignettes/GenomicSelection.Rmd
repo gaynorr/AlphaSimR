@@ -254,12 +254,17 @@ and large training populations fit in little memory. The variance
 components are then estimated on every record, as described below.
 Estimating them draws random numbers, so a fit is repeated exactly by
 setting the seed first. `solver="direct"` fits the model directly and gives
-the exact REML estimates. It is quick on small training populations, and
-the faster of the two when the records far outnumber the marker effects,
-but its memory grows with the square of the records or of the marker
-effects. On a few thousand records or fewer it is also the more accurate
-choice for `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`, whose estimates by
-conjugate gradient carry a Monte Carlo error that is largest there.
+the exact REML estimates. For `RRBLUP` it is quick on about a thousand
+records and the faster of the two when the records far outnumber the
+markers. For `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` that advantage
+needs about twenty records per marker or more, and may not appear at all
+with several traits. Its memory grows with the records times the markers,
+and with the square of the smaller of the two. With a few thousand records
+and a few thousand markers, conjugate gradient is usually the faster, by
+up to about ten times. The estimates by conjugate gradient carry a Monte
+Carlo error, largest on small training populations, but the predictions
+barely differ: in `AlphaSimR`'s own testing, accuracy differed between the
+two solvers by no more than 0.01.
 
 ### Fitting several traits
 

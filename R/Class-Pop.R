@@ -1742,6 +1742,10 @@ newEmptyMultiPop = function(){
 #'
 #' @export
 unnameMultiPop = function(x, level = Inf) {
+  if (!isMultiPop(x)) {
+    stop("x must be a MultiPop")
+  }
+
   # Get max depth of nesting in MultiPop
   md = .depthMultiPop(x)
 

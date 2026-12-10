@@ -59,7 +59,7 @@ preconditioned conjugate gradient, which needs far less memory, and
 estimates the variance components by REML with Monte Carlo traces.
 "direct" fits it directly, from an eigendecomposition of the markers or
 the records, gives the exact REML estimates, and is the faster when the
-records far outnumber the markers. See details.}
+records are few or far outnumber the markers. See details.}
 
 \item{Vu}{marker effect variance, or for several traits the covariance
 matrix of the marker effects among traits. Supplied with Ve, it is the
@@ -210,10 +210,17 @@ is repeated exactly by \code{set.seed}, whatever nThreads is. The
 estimates carry the Monte Carlo error of five samples, but the predictions
 barely do: on 5,000 to 50,000 records with 4,000 markers, and 5,000 with
 20,000, the estimated breeding values correlated with those of the
-direct fit above 0.99999. Solver "direct" is the faster when the records far
-outnumber the markers, as they do with 4,000 markers and 50,000 records,
-where it took 9 seconds and solver "cg" 14, but its memory grows with
-the square of the smaller of the two.
+direct fit above 0.9999. Solver "direct" is the faster when the records far
+outnumber the markers, as they do with 500 markers and 10,000 records or
+more, where it was about seven to fifteen times faster. With 4,000
+markers and 50,000 records the two were about even, at about 9 seconds
+for solver "direct" and 10 for solver "cg". Solver "direct" is also the
+faster on about a thousand records, although with 2,000 markers the two
+were about even. In between, solver "cg" was the faster by up to about
+seven times, the margin growing with both the records and the markers,
+although the two were close with 5,000 markers and 2,000 records. The
+memory of solver "direct" holds the markers as a dense matrix as well as
+a square matrix the size of the smaller of the records and the markers.
 
 The variance components can instead be estimated on a subset of the
 records, which costs less time on a large training population: fit the

@@ -287,6 +287,7 @@ meanP = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 meanEBV = function(pop, simplify = FALSE, level = 1L){
+  .checkPopClass(pop, multiPop=TRUE)
   level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
@@ -485,7 +486,11 @@ meanPPop = function(x, level = 0) {
 #'
 #' @export
 varG = function(pop) {
+  # An empty population is reported as an error in this function, rather
+  # than in the function given to calcPopValue
+  call = sys.call()
   calcPopValue(pop, FUN = function(x) {
+    .checkNotEmpty(x, call)
     G = popVar(x@gv)
     rownames(G) = colnames(G) = colnames(x@gv)
     return(G)
@@ -545,7 +550,11 @@ varG = function(pop) {
 #'
 #' @export
 varP = function(pop) {
+  # An empty population is reported as an error in this function, rather
+  # than in the function given to calcPopValue
+  call = sys.call()
   calcPopValue(pop, FUN = function(x) {
+    .checkNotEmpty(x, call)
     G = popVar(x@pheno)
     rownames(G) = colnames(G) = colnames(x@pheno)
     return(G)
@@ -605,7 +614,12 @@ varP = function(pop) {
 #'
 #' @export
 varEBV = function(pop) {
+  .checkPopClass(pop, multiPop=TRUE)
+  # An empty population is reported as an error in this function, rather
+  # than in the function given to calcPopValue
+  call = sys.call()
   calcPopValue(pop, FUN = function(x) {
+    .checkNotEmpty(x, call)
     G = popVar(x@ebv)
     rownames(G) = colnames(G) = colnames(x@ebv)
     return(G)
@@ -1149,6 +1163,8 @@ varPPop = function(x, level = 1L) {
 #'
 #' @export
 genParam = function(pop,simParam=NULL,nThreads=NULL){
+  .checkPopClass(pop)
+  .checkNotEmpty(pop)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
 
@@ -2206,6 +2222,7 @@ pheno = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 ebv = function(pop, simplify = FALSE, level = 1L){
+  .checkPopClass(pop, multiPop=TRUE)
   level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
@@ -2384,6 +2401,10 @@ mendelianSampling = function(pop, parents = NULL, mothers = NULL, fathers = NULL
 #'
 #' @export
 nInd = function(pop){
+  # Checked only when the slot is missing, because nInd is called often
+  if(!.hasSlot(pop, "nInd")){
+    .checkPopClass(pop, hybridPop=TRUE)
+  }
   pop@nInd
 }
 

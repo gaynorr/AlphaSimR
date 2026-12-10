@@ -392,3 +392,23 @@ test_that("founder haplotypes can be supplied with setFounderHap", {
   progeny = randCross(pop, nCrosses=6, simParam=SP)
   expect_true(all(pullIbdHaplo(progeny, simParam=SP) %in% c(ibd)))
 })
+
+test_that("setFounderHap is refused before the founders exist", {
+  # Set first, the founders' own records were added after these, and the
+  # progeny's IBD haplotypes were then read from another individual's record
+  set.seed(9953)
+  founderPop = quickHaplo(nInd=4, nChr=1, segSites=20)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$setTrackRec(TRUE)
+  hapMap = lapply(1:4, function(i)
+    list(list(matrix(c(100L+i, 1L), 1, 2), matrix(c(200L+i, 1L), 1, 2))))
+  expect_error(SP$setFounderHap(hapMap), "after the 4 founders")
+  pop = newPop(founderPop, simParam=SP)
+  progeny = randCross(pop, nCrosses=2, simParam=SP)
+  expect_error(SP$setFounderHap(hapMap), "6 individuals have been created")
+
+  SP = SimParam$new(founderPop)
+  pop = newPop(founderPop, simParam=SP)
+  expect_error(SP$setFounderHap(hapMap), "recombination tracking")
+})

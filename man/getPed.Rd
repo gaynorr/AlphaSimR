@@ -9,41 +9,74 @@ getPed(pop, nGen = 1, simParam = NULL)
 \arguments{
 \item{pop}{a population}
 
-\item{nGen}{number of generations of pedigree to return. The
-default of 1 returns the parents recorded in the population's
-slots. A larger value, or \code{Inf} for all ancestors, follows
-the pedigree recorded in \code{simParam}, which requires pedigree
-tracking to be turned on with \code{SimParam$setTrackPed(TRUE)}
-before the individuals were created.}
+\item{nGen}{number of generations of pedigree to return, counting
+\code{pop} itself as the first. The default of 1 returns the
+individuals in \code{pop} only, and 2 adds their parents. A larger
+value, or \code{Inf} for all ancestors, follows the pedigree
+recorded in \code{simParam}, which requires pedigree tracking to be
+turned on with \code{SimParam$setTrackPed(TRUE)} before the
+individuals were created.}
 
 \item{simParam}{an object of \code{\link{SimParam}}. If
 \code{NULL}, the function uses the object named \code{SP} from the
-global environment. Only used when \code{nGen} is greater than 1.}
+global environment. With \code{nGen} equal to 1 it is only used for
+the parents' internal IDs, and if none is found those are \code{NA}.}
 }
 \value{
-a data.frame with columns id, mother and father, or NULL
+a data.frame with columns id, mother, father, iid,
+motherIid and fatherIid, or NULL. The first three are names, with
+an unknown parent as "0", and the last three are internal IDs, with
+an unknown parent as 0.
 }
 \description{
-Returns the population's pedigree as stored in the
-id, mother and father slots. NULL is returned if the
+Returns the population's pedigree, giving each individual both by the
+name in its id slot and by its internal ID. NULL is returned if the
 input population lacks the required information.
 With \code{nGen} greater than 1, ancestors are added
 from the pedigree recorded in \code{\link{SimParam}}.
 }
 \details{
-The two sources can differ. The slots of a population made by
+The names in the first three columns come from the id, mother and
+father slots of \code{pop}, and the internal IDs in the last three
+come from the pedigree recorded in \code{simParam}. The two are kept
+apart because they can differ.
+
+A name is the one an individual has in \code{pop}, which need not be
+the name it was created with: \code{\link{pedigreeCross}} gives the
+individuals it returns the names in the pedigree supplied to it,
+including founders sampled from another population. Only the
+individuals in \code{pop} have names that are known, so with
+\code{nGen} greater than 1 the ancestors outside \code{pop} have
+\code{NA} in the name columns and are identified by internal ID
+alone. An internal ID is unique within a simulation and never
+changes.
+
+The parents can also differ. The slots of a population made by
 \code{\link{self}} or \code{\link{makeDH}} with
 \code{keepParents=TRUE} name the parents of the individuals that
 were selfed, while the pedigree in \code{simParam} always records
-the immediate parents. With \code{nGen} greater than 1, every
+the immediate parents. The mother and father columns keep the
+names in the slots, so on such a row they name different
+individuals from motherIid and fatherIid. With \code{nGen} greater
+than 1 the pedigree is walked through the internal IDs, so every
 meiosis, including each generation of selfing and each doubled
-haploid, therefore counts as one generation.
+haploid, counts as one generation.
 
-The returned pedigree then contains the individuals in
-\code{pop} and their ancestors up to \code{nGen} generations
-back, each once, ordered so that parents come before their
-progeny. Ancestors whose own parents are not included have their
-parents given as "0", as do founders.
+With \code{nGen} equal to 1, the returned pedigree has one row per
+individual in \code{pop}, in the same order. The internal ID columns
+are \code{NA} where they are not known: all three for a population
+that has no internal IDs, such as a \code{\link{HybridPop-class}},
+and the parents' for a simulation that is not tracking the
+pedigree.
+
+With \code{nGen} greater than 1, the returned pedigree contains the
+individuals in \code{pop} and their ancestors up to \code{nGen - 1}
+generations back, each once, ordered so that parents come before
+their progeny. The internal ID columns then form a complete
+pedigree: ancestors whose own parents are not included have their
+parents given as 0, as do founders. If \code{pop} holds the same
+individual more than once under different names, the first is used
+with a warning.
 }
 \examples{
 # Create a founder population
@@ -56,7 +89,8 @@ SP = SimParam$new(founderPop)
 # Create a population
 pop = newPop(founderPop, simParam=SP)
 
-# Get the pedigree
+# Get the pedigree. The parents' internal IDs are NA because the
+# pedigree is not being tracked.
 getPed(pop)
 
 # Returns NULL when a population lacks a pedigree

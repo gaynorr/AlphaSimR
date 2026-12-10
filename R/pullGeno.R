@@ -563,6 +563,7 @@ pullSegSiteGeno = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   calcPopValue(
     x = pop,
     FUN = function(
@@ -632,6 +633,7 @@ pullQtlGeno = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
   if (is.character(trait)) {
@@ -706,6 +708,7 @@ pullSnpGeno = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
   if (is.character(snpChip)) {
@@ -998,6 +1001,7 @@ pullSegSiteHaplo = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   calcPopValue(
     x = pop,
     FUN = function(
@@ -1096,6 +1100,7 @@ pullQtlHaplo = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
   if (is.character(trait)) {
@@ -1199,6 +1204,7 @@ pullSnpHaplo = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
   if (is.character(snpChip)) {
@@ -1653,6 +1659,7 @@ pullSegSiteAf = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   calcPopValue(
     x = pop,
     FUN = function(
@@ -1714,6 +1721,7 @@ pullQtlAf = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
 
@@ -1780,6 +1788,7 @@ pullSnpAf = function(
   simplify = FALSE,
   level = 1L
 ) {
+  .checkPopClass(pop, multiPop=TRUE)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
 

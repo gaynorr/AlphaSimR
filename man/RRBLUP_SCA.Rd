@@ -58,8 +58,8 @@ preconditioned conjugate gradient, which needs far less memory and is
 faster for most training populations, and estimates the variance
 components by REML with Monte Carlo traces. "direct" fits it directly, on
 the variance matrix of the records or Henderson's mixed model equations,
-gives the exact REML estimates, is the more accurate on a few thousand
-records or fewer, and is the faster with few markers and many records.
+gives the exact REML estimates, and can be the faster for one trait on
+about a thousand records, or with twenty or more records per marker.
 See details.}
 
 \item{Vu}{the variances of the marker effects, one per random term. For
@@ -181,18 +181,31 @@ nThreads is. For several traits, each covariance matrix is kept positive
 semidefinite, so a genetic correlation of one, or a term with no
 variance, is reached without leaving the parameter space. The estimates
 carry the Monte Carlo error of five samples, and so differ a little from
-those of the direct fit, but the predictions barely do. Fitting each of
-the three multikernel models to one, two and three traits on 2,000 to
-50,000 individuals with 500 to 4,000 markers, the estimated breeding
-values correlated with those of the direct fit above 0.997, and above
-0.9996 from 8,000 individuals, and their accuracy differed from that of
-the direct fit by at most 0.01. The error is largest on small training
-populations, and larger still with little genetic variance, so on a few
-thousand records or fewer solver "direct" is the better choice, being more
-accurate there as well as quick: the lowest correlation, 0.997, was at
-2,000 records. Direct TRUE is also the faster of the two when the
-records far outnumber the marker effects: with 500 markers and 50,000
-records, by up to six times.
+those of the direct fit, but the predictions barely do. In the authors'
+testing of the three multikernel models with one and two traits, on
+1,000 to 50,000 records with 500 to 5,000 markers, the estimated breeding
+values correlated with those of the direct fit above 0.995, and above
+0.998 from 2,000 records, and their accuracy differed from that of the
+direct fit by at most 0.01. The error is largest on small training
+populations, and larger still with little genetic variance, but the
+choice of solver is mostly one of time and memory.
+
+Solver "direct" factors a square matrix by Cholesky decomposition at
+every evaluation of the REML likelihood: the variance matrix of the
+records, or Henderson's mixed model equations when the marker effects of
+all the terms number fewer than about 1.25 times the records. Each
+iteration of solver "cg" costs about the number of records times the
+number of marker effects, for the records and the five simulated sets of
+records together. In the authors' timings with one trait, solver "direct"
+was the faster on about a thousand records with several thousand markers,
+and when the records outnumbered the markers by about twenty times or
+more: with 500 markers and 50,000 records it was about three times
+faster. It was no faster with 500 markers and 5,000 records, or for two
+traits on a thousand records. With a few thousand records and a few
+thousand markers, solver "cg" was the faster by up to about ten times,
+although the two were about even with 5,000 markers and 2,000 records.
+Solver "direct" also depends more on the BLAS that R uses, because solver
+"cg" takes its products with the genotypes without it.
 }
 
 \subsection{Starting from an earlier fit}{

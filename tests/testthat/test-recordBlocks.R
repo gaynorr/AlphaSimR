@@ -148,12 +148,11 @@ test_that("RECORDS are pruned by pruneGenomes while in several blocks", {
   expect_error(pullSegSiteGeno(gone, simParam=x$SP), "pruneGenomes")
 })
 
-test_that("RECORDS of IBD stay an error for founders with no haplotypes given", {
-  # setFounderHap given fewer haplotypes than there are individuals leaves
-  # the rest with no record to work from
+test_that("RECORDS of IBD are not replaced by fewer founder haplotypes than individuals", {
+  # setFounderHap given fewer haplotypes than there are individuals would
+  # leave the rest with no record to work from, so it is refused
   x = blockSim()
   hapMap = lapply(1:2, function(i)
     rep(list(list(matrix(c(i, 1L), 1, 2), matrix(c(i, 1L), 1, 2))), 2))
-  x$SP$setFounderHap(hapMap)
-  expect_error(pullIbdHaplo(x$pops[[1]], simParam=x$SP))
+  expect_error(x$SP$setFounderHap(hapMap), "after the 2 founders")
 })

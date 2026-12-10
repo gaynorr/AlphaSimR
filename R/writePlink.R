@@ -67,6 +67,7 @@
 writePlink = function(pop, baseName, traits=1, use="pheno", 
                       snpChip=1, useQtl=FALSE, simParam=NULL, 
                       nThreads=NULL, ..., onMissing=NULL){
+  .checkPopClass(pop)
   if(pop@ploidy!=2L){
     stop("writePlink() only supports ploidy=2")
   } 

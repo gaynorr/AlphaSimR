@@ -44,6 +44,7 @@
 #' @export
 makeCross = function(pop, crossPlan, nProgeny=1,
                      simParam=NULL, nThreads=NULL){
+  .checkPopClass(pop)
   # Crossing a population with itself is a cross between two populations
   # that happen to be the same
   makeCross2(females=pop, males=pop, crossPlan=crossPlan,
@@ -94,13 +95,16 @@ randCross = function(pop, nCrosses, nProgeny=1,
                      balance=TRUE, parents=NULL,
                      ignoreSexes=FALSE,
                      simParam=NULL, nThreads=NULL){
+  .checkPopClass(pop)
   .checkNCrosses(nCrosses)
   simParam = getSimParam(simParam)
   
   nThreads = .getNThreads(nThreads, simParam)
   
+  # seq_len rather than 1:nInd, which is c(1, 0) for an empty population
+  # and would pass the check below
   if(is.null(parents)){
-    parents = 1:pop@nInd
+    parents = seq_len(pop@nInd)
   }else{
     parents = as.integer(parents)
   }
@@ -393,6 +397,8 @@ selectCross = function(pop, nInd=NULL, nFemale=NULL, nMale=NULL, nCrosses,
 #' @export
 makeCross2 = function(females, males, crossPlan, nProgeny=1, simParam=NULL,
                       nThreads=NULL){
+  .checkPopClass(females)
+  .checkPopClass(males)
   simParam = getSimParam(simParam)
   
   nThreads = .getNThreads(nThreads, simParam)
@@ -626,6 +632,7 @@ randCross2 = function(females, males, nCrosses, nProgeny=1,
 #' @export
 self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
                 simParam=NULL, nThreads=NULL, nGen=1){
+  .checkPopClass(pop, multiPop=TRUE)
   
   simParam = getSimParam(simParam)
   
@@ -645,8 +652,9 @@ self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
     return(pop)
   }
   
+  # An empty population selfs to an empty population, as it does in makeDH
   if(is.null(parents)){
-    parents = 1:pop@nInd
+    parents = seq_len(pop@nInd)
   }else{
     parents = as.integer(parents)
     # The C++ code indexes the genotypes with these directly, so an index
@@ -778,6 +786,7 @@ self = function(pop, nProgeny=1, parents=NULL, keepParents=TRUE,
 #' @export
 makeDH = function(pop, nDH=1, useFemale=TRUE, keepParents=TRUE,
                   simParam=NULL, nThreads=NULL){
+  .checkPopClass(pop, multiPop=TRUE)
   simParam = getSimParam(simParam)
   
   nThreads = .getNThreads(nThreads, simParam)

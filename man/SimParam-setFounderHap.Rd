@@ -7,6 +7,11 @@
 \description{
 Allows for the manual setting of founder haplotypes. This functionality
 is not fully documented, because it is still experimental.
+
+It needs recombination tracking, and must be called after the founders
+have been created, such as with \code{\link{newPop}}, and before any
+other individuals are. The haplotypes replace the IBD haplotypes of
+those founders.
 }
 \section{Usage}{
 

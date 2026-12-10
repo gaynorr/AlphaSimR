@@ -100,6 +100,47 @@ system.time(runMacs(nInd = 50, nChr = 10, nThreads = 1L))
 system.time(runMacs(nInd = 50, nChr = 10, nThreads = min(2L, getNumThreads())))
 ```
 
+## Running replicates in parallel
+
+A study usually needs many replicates of the same simulation.
+These are independent of each other,
+so they can be run at the same time in separate `R` processes,
+which often makes better use of a machine than giving one simulation
+all of its threads,
+because much of a simulation runs on one thread.
+Give each replicate a single thread, so the processes do not compete for them,
+and its own seed, so it can be repeated on its own.
+Build the founders and the `SimParam` inside the task,
+so each process has its own simulation.
+The example below uses the base `parallel` package
+and works on every platform.
+
+```{r, eval = FALSE}
+library(parallel)
+
+runReplicate = function(rep) {
+  library(AlphaSimR)
+  set.seed(rep)
+  founderPop = quickHaplo(nInd = 100, nChr = 10, segSites = 100)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(nQtlPerChr = 10)
+  SP$setVarE(h2 = 0.5)
+  pop = newPop(founderPop, simParam = SP)
+  for (gen in 1:10) {
+    pop = selectCross(pop, nInd = 20, nCrosses = 100, simParam = SP)
+  }
+  meanG(pop)
+}
+
+cl = makeCluster(4)
+results = parLapply(cl, 1:20, runReplicate)
+stopCluster(cl)
+```
+
+The results of each replicate depend only on its seed,
+so they are the same however many processes are used.
+
 ## How to get OpenMP support
 
 This topic depends on your platform and `R` toolchain,

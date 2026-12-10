@@ -141,3 +141,25 @@ solveRRBLUP_EM3 = function(Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter,
   return(.solveRRBLUP_EM3(Y, X, M1, M2, M3, Vu1, Vu2,
                           Vu3, Ve, tol, maxIter, useEM))
 }
+
+# Defunct functions ----
+
+#' @title Fast RR-BLUP (defunct)
+#'
+#' @description
+#' This function was removed in AlphaSimR 3.0.1. Use
+#' \code{\link{RRBLUP}} with \code{solver="cg"} in its place. To hold
+#' \code{Vu} and \code{Ve} fixed, as \code{fastRRBLUP} did, supply them
+#' with \code{estVarComp=FALSE}; otherwise they are estimated by REML.
+#'
+#' @param ... ignored
+#'
+#' @return Does not return; always stops with an error.
+#'
+#' @export
+fastRRBLUP = function(...){
+  .Defunct(new="RRBLUP",
+           msg=paste("fastRRBLUP was removed in AlphaSimR 3.0.1.",
+                     "Use RRBLUP(..., solver=\"cg\") in its place, with",
+                     "estVarComp=FALSE to hold Vu and Ve fixed."))
+}

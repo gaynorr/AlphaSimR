@@ -101,3 +101,69 @@ test_that("the deprecated EM solvers explain that marker matrices must match", {
                                                 1, 1e-4, 10, TRUE)),
                "as many columns as M1")
 })
+
+test_that("an empty population is reported as empty", {
+  d = errSP()
+  d$SP$addTraitA(5)
+  d$SP$setVarE(h2=0.5)
+  empty = newPop(d$founderPop, simParam=d$SP)[0]
+  for(f in list(genParam, varA, bv)){
+    expect_error(f(empty, simParam=d$SP), "pop has no individuals")
+  }
+  expect_error(varG(empty), "pop has no individuals")
+  expect_error(varP(empty), "pop has no individuals")
+  expect_error(randCross(empty, 5, simParam=d$SP), "more than 1 individual")
+  # Selfing no individuals makes none, as making doubled haploids does
+  expect_equal(nInd(self(empty, simParam=d$SP)), 0L)
+  expect_equal(nInd(makeDH(empty, simParam=d$SP)), 0L)
+})
+
+test_that("functions that need a Pop refuse a MultiPop or a HybridPop", {
+  founderPop = quickHaplo(nInd=20, nChr=1, segSites=20, inbred=TRUE)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5)
+  SP$setVarE(h2=0.5)
+  SP$addSnpChip(5)
+  pop = newPop(founderPop, simParam=SP)
+  mp = newMultiPop(a=pop[1:10], b=pop[11:20])
+  hyb = hybridCross(pop[1:5], pop[6:10], returnHybridPop=TRUE, simParam=SP)
+
+  expect_error(nInd(mp), "a MultiPop is not accepted")
+  expect_error(randCross(mp, 4, simParam=SP), "a MultiPop is not accepted")
+  expect_error(genParam(mp, simParam=SP), "a MultiPop is not accepted")
+  expect_error(varA(mp, simParam=SP), "a MultiPop is not accepted")
+  expect_error(RRBLUP(mp, simParam=SP), "a MultiPop is not accepted")
+  expect_error(makeCross2(mp, pop, cbind(1, 1), simParam=SP),
+               "a MultiPop is not accepted")
+  expect_error(RRBLUP(hyb, simParam=SP), "a HybridPop is not accepted")
+  expect_error(genParam(hyb, simParam=SP), "a HybridPop is not accepted")
+  expect_error(randCross(hyb, 4, simParam=SP), "a HybridPop is not accepted")
+  expect_error(self(hyb, simParam=SP), "a HybridPop is not accepted")
+  expect_error(pullSnpGeno(hyb, simParam=SP), "a HybridPop is not accepted")
+  expect_error(ebv(hyb), "a HybridPop is not accepted")
+  expect_error(unnameMultiPop(hyb), "x must be a MultiPop")
+
+  # The error names the function the user called
+  err = tryCatch(genParam(mp, simParam=SP), error=function(e) e)
+  expect_identical(deparse(conditionCall(err)[[1]]), "genParam")
+
+  # Those that accept the classes still do
+  expect_equal(nInd(hyb), 25L)
+  expect_length(pullSnpGeno(mp, simParam=SP), 2L)
+  expect_s4_class(self(mp, simParam=SP), "MultiPop")
+  expect_type(calcGCA(hyb), "list")
+})
+
+test_that("a setting changed after individuals exist points to force", {
+  d = errSP()
+  pop = newPop(d$founderPop, simParam=d$SP)
+  expect_error(d$SP$setSexes("yes_sys"), "force=TRUE")
+  expect_error(d$SP$setSexes("yes_sys"), "resetPed")
+  d$SP$setSexes("yes_sys", force=TRUE)
+  expect_identical(d$SP$sexes, "yes_sys")
+})
+
+test_that("fastRRBLUP is defunct and names its replacement", {
+  expect_error(fastRRBLUP(), "solver=\"cg\"", class="defunctError")
+})
