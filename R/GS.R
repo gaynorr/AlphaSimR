@@ -771,12 +771,17 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' estimates carry the Monte Carlo error of five samples, but the predictions
 #' barely do: on 5,000 to 50,000 records with 4,000 markers, and 5,000 with
 #' 20,000, the estimated breeding values correlated with those of the
-#' direct fit above 0.99999. Solver "direct" is the faster when the records far
-#' outnumber the markers, as they do with 4,000 markers and 50,000 records,
-#' where it took 9 seconds and solver "cg" 14, but its memory grows with
-#' the square of the smaller of the two. It is also the faster on about a
-#' thousand records. In between, with a few thousand records and a few
-#' thousand markers, solver "cg" was two to three times faster.
+#' direct fit above 0.9999. Solver "direct" is the faster when the records far
+#' outnumber the markers, as they do with 500 markers and 10,000 records or
+#' more, where it was about seven to fifteen times faster. With 4,000
+#' markers and 50,000 records the two were about even, at about 9 seconds
+#' for solver "direct" and 10 for solver "cg". Solver "direct" is also the
+#' faster on about a thousand records, although with 2,000 markers the two
+#' were about even. In between, solver "cg" was the faster by up to about
+#' seven times, the margin growing with both the records and the markers,
+#' although the two were close with 5,000 markers and 2,000 records. The
+#' memory of solver "direct" holds the markers as a dense matrix as well as
+#' a square matrix the size of the smaller of the records and the markers.
 #'
 #' The variance components can instead be estimated on a subset of the
 #' records, which costs less time on a large training population: fit the
@@ -1215,8 +1220,8 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' faster for most training populations, and estimates the variance
 #' components by REML with Monte Carlo traces. "direct" fits it directly, on
 #' the variance matrix of the records or Henderson's mixed model equations,
-#' gives the exact REML estimates, and is the faster on about a thousand
-#' records or with few markers and many records.
+#' gives the exact REML estimates, and can be the faster for one trait on
+#' about a thousand records, or with twenty or more records per marker.
 #' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
@@ -1329,24 +1334,31 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' semidefinite, so a genetic correlation of one, or a term with no
 #' variance, is reached without leaving the parameter space. The estimates
 #' carry the Monte Carlo error of five samples, and so differ a little from
-#' those of the direct fit, but the predictions barely do. Fitting each of
-#' the three multikernel models to one, two and three traits on 2,000 to
-#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
-#' values correlated with those of the direct fit above 0.997, and above
-#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
-#' the direct fit by at most 0.01. The error is largest on small training
-#' populations, and larger still with little genetic variance: the lowest
-#' correlation, 0.997, was at 2,000 records. Even there accuracy differed by
-#' no more than 0.01, so the choice of solver is mostly one of time and
-#' memory. The direct fit needs an eigendecomposition whose size is the
-#' smaller of the number of records and the number of marker effects, while
-#' each iteration of solver "cg" costs about their product. Solver "direct"
-#' is therefore the faster on small training populations, of about a
-#' thousand records, and when the records far outnumber the marker effects:
-#' with 500 markers and 50,000 records it was about three times faster. In
-#' between, with a few thousand records and a few thousand markers, solver
-#' "cg" was two to seven times faster. Solver "direct" depends more on the
-#' BLAS that R uses, and is slower still without an optimized one.
+#' those of the direct fit, but the predictions barely do. In the authors'
+#' testing of the three multikernel models with one and two traits, on
+#' 1,000 to 50,000 records with 500 to 5,000 markers, the estimated breeding
+#' values correlated with those of the direct fit above 0.995, and above
+#' 0.998 from 2,000 records, and their accuracy differed from that of the
+#' direct fit by at most 0.01. The error is largest on small training
+#' populations, and larger still with little genetic variance, but the
+#' choice of solver is mostly one of time and memory.
+#'
+#' Solver "direct" factors a square matrix by Cholesky decomposition at
+#' every evaluation of the REML likelihood: the variance matrix of the
+#' records, or Henderson's mixed model equations when the marker effects of
+#' all the terms number fewer than about 1.25 times the records. Each
+#' iteration of solver "cg" costs about the number of records times the
+#' number of marker effects, for the records and the five simulated sets of
+#' records together. In the authors' timings with one trait, solver "direct"
+#' was the faster on about a thousand records with several thousand markers,
+#' and when the records outnumbered the markers by about twenty times or
+#' more: with 500 markers and 50,000 records it was about three times
+#' faster. It was no faster with 500 markers and 5,000 records, or for two
+#' traits on a thousand records. With a few thousand records and a few
+#' thousand markers, solver "cg" was the faster by up to about ten times,
+#' although the two were about even with 5,000 markers and 2,000 records.
+#' Solver "direct" also depends more on the BLAS that R uses, because solver
+#' "cg" takes its products with the genotypes without it.
 #' }
 #'
 #' \subsection{Starting from an earlier fit}{
@@ -1720,8 +1732,8 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' faster for most training populations, and estimates the variance
 #' components by REML with Monte Carlo traces. "direct" fits it directly, on
 #' the variance matrix of the records or Henderson's mixed model equations,
-#' gives the exact REML estimates, and is the faster on about a thousand
-#' records or with few markers and many records.
+#' gives the exact REML estimates, and can be the faster for one trait on
+#' about a thousand records, or with twenty or more records per marker.
 #' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
@@ -1837,24 +1849,31 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' semidefinite, so a genetic correlation of one, or a term with no
 #' variance, is reached without leaving the parameter space. The estimates
 #' carry the Monte Carlo error of five samples, and so differ a little from
-#' those of the direct fit, but the predictions barely do. Fitting each of
-#' the three multikernel models to one, two and three traits on 2,000 to
-#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
-#' values correlated with those of the direct fit above 0.997, and above
-#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
-#' the direct fit by at most 0.01. The error is largest on small training
-#' populations, and larger still with little genetic variance: the lowest
-#' correlation, 0.997, was at 2,000 records. Even there accuracy differed by
-#' no more than 0.01, so the choice of solver is mostly one of time and
-#' memory. The direct fit needs an eigendecomposition whose size is the
-#' smaller of the number of records and the number of marker effects, while
-#' each iteration of solver "cg" costs about their product. Solver "direct"
-#' is therefore the faster on small training populations, of about a
-#' thousand records, and when the records far outnumber the marker effects:
-#' with 500 markers and 50,000 records it was about three times faster. In
-#' between, with a few thousand records and a few thousand markers, solver
-#' "cg" was two to seven times faster. Solver "direct" depends more on the
-#' BLAS that R uses, and is slower still without an optimized one.
+#' those of the direct fit, but the predictions barely do. In the authors'
+#' testing of the three multikernel models with one and two traits, on
+#' 1,000 to 50,000 records with 500 to 5,000 markers, the estimated breeding
+#' values correlated with those of the direct fit above 0.995, and above
+#' 0.998 from 2,000 records, and their accuracy differed from that of the
+#' direct fit by at most 0.01. The error is largest on small training
+#' populations, and larger still with little genetic variance, but the
+#' choice of solver is mostly one of time and memory.
+#'
+#' Solver "direct" factors a square matrix by Cholesky decomposition at
+#' every evaluation of the REML likelihood: the variance matrix of the
+#' records, or Henderson's mixed model equations when the marker effects of
+#' all the terms number fewer than about 1.25 times the records. Each
+#' iteration of solver "cg" costs about the number of records times the
+#' number of marker effects, for the records and the five simulated sets of
+#' records together. In the authors' timings with one trait, solver "direct"
+#' was the faster on about a thousand records with several thousand markers,
+#' and when the records outnumbered the markers by about twenty times or
+#' more: with 500 markers and 50,000 records it was about three times
+#' faster. It was no faster with 500 markers and 5,000 records, or for two
+#' traits on a thousand records. With a few thousand records and a few
+#' thousand markers, solver "cg" was the faster by up to about ten times,
+#' although the two were about even with 5,000 markers and 2,000 records.
+#' Solver "direct" also depends more on the BLAS that R uses, because solver
+#' "cg" takes its products with the genotypes without it.
 #' }
 #'
 #' \subsection{Starting from an earlier fit}{
@@ -2249,8 +2268,8 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' faster for most training populations, and estimates the variance
 #' components by REML with Monte Carlo traces. "direct" fits it directly, on
 #' the variance matrix of the records or Henderson's mixed model equations,
-#' gives the exact REML estimates, and is the faster on about a thousand
-#' records or with few markers and many records.
+#' gives the exact REML estimates, and can be the faster for one trait on
+#' about a thousand records, or with twenty or more records per marker.
 #' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
@@ -2367,24 +2386,31 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' semidefinite, so a genetic correlation of one, or a term with no
 #' variance, is reached without leaving the parameter space. The estimates
 #' carry the Monte Carlo error of five samples, and so differ a little from
-#' those of the direct fit, but the predictions barely do. Fitting each of
-#' the three multikernel models to one, two and three traits on 2,000 to
-#' 50,000 individuals with 500 to 4,000 markers, the estimated breeding
-#' values correlated with those of the direct fit above 0.997, and above
-#' 0.9996 from 8,000 individuals, and their accuracy differed from that of
-#' the direct fit by at most 0.01. The error is largest on small training
-#' populations, and larger still with little genetic variance: the lowest
-#' correlation, 0.997, was at 2,000 records. Even there accuracy differed by
-#' no more than 0.01, so the choice of solver is mostly one of time and
-#' memory. The direct fit needs an eigendecomposition whose size is the
-#' smaller of the number of records and the number of marker effects, while
-#' each iteration of solver "cg" costs about their product. Solver "direct"
-#' is therefore the faster on small training populations, of about a
-#' thousand records, and when the records far outnumber the marker effects:
-#' with 500 markers and 50,000 records it was about three times faster. In
-#' between, with a few thousand records and a few thousand markers, solver
-#' "cg" was two to seven times faster. Solver "direct" depends more on the
-#' BLAS that R uses, and is slower still without an optimized one.
+#' those of the direct fit, but the predictions barely do. In the authors'
+#' testing of the three multikernel models with one and two traits, on
+#' 1,000 to 50,000 records with 500 to 5,000 markers, the estimated breeding
+#' values correlated with those of the direct fit above 0.995, and above
+#' 0.998 from 2,000 records, and their accuracy differed from that of the
+#' direct fit by at most 0.01. The error is largest on small training
+#' populations, and larger still with little genetic variance, but the
+#' choice of solver is mostly one of time and memory.
+#'
+#' Solver "direct" factors a square matrix by Cholesky decomposition at
+#' every evaluation of the REML likelihood: the variance matrix of the
+#' records, or Henderson's mixed model equations when the marker effects of
+#' all the terms number fewer than about 1.25 times the records. Each
+#' iteration of solver "cg" costs about the number of records times the
+#' number of marker effects, for the records and the five simulated sets of
+#' records together. In the authors' timings with one trait, solver "direct"
+#' was the faster on about a thousand records with several thousand markers,
+#' and when the records outnumbered the markers by about twenty times or
+#' more: with 500 markers and 50,000 records it was about three times
+#' faster. It was no faster with 500 markers and 5,000 records, or for two
+#' traits on a thousand records. With a few thousand records and a few
+#' thousand markers, solver "cg" was the faster by up to about ten times,
+#' although the two were about even with 5,000 markers and 2,000 records.
+#' Solver "direct" also depends more on the BLAS that R uses, because solver
+#' "cg" takes its products with the genotypes without it.
 #' }
 #'
 #' \subsection{Starting from an earlier fit}{
