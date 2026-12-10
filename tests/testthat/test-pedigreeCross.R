@@ -89,8 +89,9 @@ test_that("a fully specified pedigree builds the population it describes", {
   expect_true(isPop(out))
   expect_equal(nInd(out), 10L)
   expect_equal(out@id, p$id)
-  expect_equal(out@mother, p$mother)
-  expect_equal(out@father, p$father)
+  # An unknown parent is given as "0"
+  expect_equal(out@mother, ifelse(is.na(p$mother), "0", p$mother))
+  expect_equal(out@father, ifelse(is.na(p$father), "0", p$father))
   expect_true(isTRUE(validObject(out, test=TRUE)))
 
   geno = pullSegSiteGeno(out, simParam=d$SP)
@@ -253,8 +254,8 @@ test_that("EXTEND a parent used once is dropped and its child is a founder", {
 
   expect_equal(nInd(out), 1L)
   expect_equal(out@id, "3")
-  expect_equal(out@mother, NA_character_)
-  expect_equal(out@father, NA_character_)
+  expect_equal(out@mother, "0")
+  expect_equal(out@father, "0")
 
   # The genome came whole from founderPop rather than being made
   geno = pullSegSiteGeno(out, simParam=d$SP)
@@ -295,8 +296,8 @@ test_that("EXTEND a half sib group keeps the parent they share", {
                       simParam=d$SP)
 
   expect_equal(out@id, c("mum","a","b"))
-  expect_equal(out@mother, c(NA,"mum","mum"))
-  expect_equal(out@father, c(NA_character_, NA_character_, NA_character_))
+  expect_equal(out@mother, c("0","mum","mum"))
+  expect_equal(out@father, c("0","0","0"))
 })
 
 test_that("EXTEND a name used as both parents of one individual is added", {
@@ -340,8 +341,8 @@ test_that("EXTEND zero is a name unless unknownParent says otherwise", {
                                       father=c(NA,NA), unknownParent="0",
                                       simParam=d$SP), NA)
   expect_equal(out@id, c("3","4"))
-  expect_true(all(is.na(out@mother)))
-  expect_true(all(is.na(out@father)))
+  expect_equal(out@mother, c("0","0"))
+  expect_equal(out@father, c("0","0"))
 })
 
 test_that("EXTEND several unknown codes can be given at once", {
@@ -353,8 +354,21 @@ test_that("EXTEND several unknown codes can be given at once", {
                       unknownParent=c("0",""), simParam=d$SP)
 
   expect_equal(out@id, c("a","b"))
-  expect_equal(out@mother, c(NA,"a"))
-  expect_equal(out@father, c(NA,"a"))
+  expect_equal(out@mother, c("0","a"))
+  expect_equal(out@father, c("0","a"))
+})
+
+test_that("EXTEND an unknown parent is coded as newPop codes it", {
+  d = pedSP(nInd=4, seed=12037)
+  pop = newPop(d$map, simParam=d$SP)
+
+  # A matched individual keeps its id, and its unknown parents are written
+  # the same way as in the population it was matched in
+  out = pedigreeCross(pop, id=c("1","x"), mother=c(NA,"1"),
+                      father=c(NA,"1"), matchID=TRUE, simParam=d$SP)
+  expect_equal(out@mother, c(pop@mother[1], "1"))
+  expect_equal(out@father, c(pop@father[1], "1"))
+  expect_false(anyNA(getPed(out)))
 })
 
 test_that("EXTEND added founders count toward the founder budget", {

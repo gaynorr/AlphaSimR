@@ -447,10 +447,7 @@ setMethod("[",
             # A NamedMapPop carries IDs, so it is subset by ID in the same
             # way as a Pop. A MapPop has no IDs and stays index only.
             if(is.character(i)){
-              i = match(i, x@id)
-              if(any(is.na(i))){
-                stop("Trying to select invalid individuals")
-              }
+              i = .matchId(i, x@id)
             }else{
               if(any(abs(i)>x@nInd)){
                 stop("Trying to select invalid individuals")
@@ -753,13 +750,7 @@ setMethod("[",
           signature(x = "Pop"),
           function(x, i){
             if(is.character(i)){
-              i = match(i, x@id)
-              if(any(is.na(i))){
-                stop("Trying to select invalid individuals")
-              }
-              if(any(is.null(i))){
-                stop("Not valid ids")
-              }
+              i = .matchId(i, x@id)
             }else{
               if(any(abs(i)>x@nInd)){
                 stop("Trying to select invalid individuals")

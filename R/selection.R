@@ -624,13 +624,7 @@ calcPopSummary = function(
 #' @keywords internal
 getCandidates = function(pop, candidates){
   if(is.character(candidates)){
-    candidates = match(candidates, pop@id)
-    if(any(is.na(candidates))){
-      stop("Trying to select invalid individuals")
-    }
-    if(any(is.null(candidates))){
-      stop("Not valid ids")
-    }
+    candidates = .matchId(candidates, pop@id)
   }else{
     if(any(abs(candidates)>pop@nInd)){
       stop("Trying to select invalid individuals")
@@ -1272,6 +1266,8 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
 #' plant population. It allows for varying the percentage of
 #' selfing. The function also provides an option for modeling
 #' selection as occurring before or after pollination.
+#' Any plant can pollinate any other, so the function cannot be used
+#' in a simulation with sexes.
 #'
 #' @param pop an object of \code{\link{Pop-class}}
 #'   or \code{\link{MultiPop-class}}
@@ -1351,6 +1347,12 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
   nThreads = .getNThreads(nThreads, simParam)
+  # Open pollination lets any plant pollinate any other, including itself,
+  # which a simulation with sexes does not allow
+  if(simParam$sexes!="no"){
+    stop("selectOP cannot be used in a simulation with sexes; ",
+         "simParam$sexes must be \"no\"")
+  }
   if(is(pop,"MultiPop")){
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
     pop@pops = lapply(pop@pops, function(x, ...){

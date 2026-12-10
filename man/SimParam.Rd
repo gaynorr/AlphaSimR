@@ -100,9 +100,6 @@ The function must satisfy these four requirements:
 4) The return is a \code{\link{Pop-class}} object.
 See \code{\link{asCategorical}} for an example.}
 
-\item{\code{allowEmptyPop}}{if true, population arguments with nInd=0 will
-return an empty population with a warning instead of an error.}
-
 \item{\code{finalizePheno}}{function applied to newly generated phenotype values.
 It is run as the last step of generating new phenotype values and
 provides a way to automatically modify phenotype values.

@@ -1675,10 +1675,13 @@ pedigreeCross = function(founderPop, id, mother, father, matchID=FALSE,
     output = output[order(builtRow)]
   }
 
-  # Copy over names
+  # Copy over names. An unknown parent is "0", as it is for the individuals
+  # newPop makes.
   output@id = id[build]
   output@mother = mother[build]
   output@father = father[build]
+  output@mother[is.na(output@mother)] = "0"
+  output@father[is.na(output@father)] = "0"
   
   if(mapInput){
     # Give back what the user can start a simulation from: their genetic map,

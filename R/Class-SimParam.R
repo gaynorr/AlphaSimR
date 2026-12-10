@@ -161,10 +161,6 @@ SimParam = R6Class(
     #' See \code{\link{asCategorical}} for an example.
     finalizePop = "function",
 
-    #' @field allowEmptyPop if true, population arguments with nInd=0 will
-    #' return an empty population with a warning instead of an error.
-    allowEmptyPop = "logical",
-
     #' @field finalizePheno function applied to newly generated phenotype values.
     #' It is run as the last step of generating new phenotype values and
     #' provides a way to automatically modify phenotype values.
@@ -203,7 +199,6 @@ SimParam = R6Class(
       self$invalidSnp = rep(list(integer()), founderPop@nChr) # All eligible
       self$founderPop = founderPop
       self$finalizePop = function(pop, ...){return(pop)}
-      self$allowEmptyPop = FALSE # Empty populations trigger an error
       self$finalizePheno = function(pheno, ...){return(pheno)}
 
       # Private items

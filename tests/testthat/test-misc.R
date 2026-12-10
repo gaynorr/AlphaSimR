@@ -182,6 +182,41 @@ test_that("NamedMapPop subsetting by id", {
   expect_error(mapPop["a"])
 })
 
+test_that("DUPLICATE ids select every individual that carries them", {
+  founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5)
+  SP$setVarE(h2=0.5)
+  pop = newPop(founderPop, simParam=SP)
+  # Combining a population with itself repeats every id
+  twice = suppressWarnings(c(pop, pop))
+
+  # Each id gives all of its individuals, in population order, and the ids
+  # keep the order they are given in
+  expect_identical(twice[c("2","1")]@iid, twice@iid[c(2,6,1,5)])
+  expect_identical(twice[c("3","3")]@iid, twice@iid[c(3,7,3,7)])
+  expect_error(twice[c("1","z")], "invalid individuals")
+
+  # The same holds for candidates given by id
+  expect_identical(sort(selectInd(twice, 8, use="rand", candidates="4",
+                                  returnPop=FALSE, onShortfall="none",
+                                  simParam=SP)),
+                   c(4L,8L))
+
+  # And for a NamedMapPop and a HybridPop
+  named = new("NamedMapPop", id=c("a","b","a","c"),
+              mother=rep("0",4), father=rep("0",4), founderPop)
+  expect_identical(named[c("c","a")]@id, c("c","a","a"))
+  expect_equal(pullSegSiteGeno(named[c("c","a")]),
+               pullSegSiteGeno(named)[c(4,1,3), , drop=FALSE])
+  hybrid = suppressWarnings(hybridCross(pop[1:2], pop[3:4],
+                                        returnHybridPop=TRUE,
+                                        simParam=SP))
+  hybrid@id[3] = hybrid@id[1]
+  expect_identical(hybrid[hybrid@id[1]]@gv, hybrid@gv[c(1,3), , drop=FALSE])
+})
+
 test_that("getSimParam returns a supplied SimParam and refuses anything else", {
   founderPop = quickHaplo(nInd = 2, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)

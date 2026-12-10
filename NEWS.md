@@ -45,6 +45,10 @@
 * `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.
 * `randCross`, `randCross2` and `selectCross` are faster when a few males are used in very many balanced crosses.
 
+## Other changes
+
+* Removed `SP$allowEmptyPop`, which had no effect.
+
 ## Bug fixes
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits with `solver="cg"` no longer stop short of the REML estimates when the error covariance is estimated as close to singular, as it can be for a trait with few records.
@@ -68,6 +72,9 @@
 * Recombination settings out of range, such as `SP$v = -1`, give an error at the next cross, and a negative `nCrosses` in `randCross` or `randCross2` gives an error instead of making the call run forever.
 * `SP$addTraitA` and the other trait functions refuse negative variances, and `SP$setVarE` and `setPheno` refuse heritabilities that are not greater than zero and at most one and negative error variances, instead of producing `NaN` or infinite values.
 * `selectOP` explains that one plant cannot be outcrossed when only one is selected, or the population has only one, instead of failing with an unclear error.
+* `selectOP` stops with an error in a simulation with sexes, which it ignored.
+* Taking individuals from a population by ID, as in `pop[c("1", "2")]`, and giving `candidates` by ID to the selection functions, select every individual with a requested ID when IDs are repeated, rather than only the first.
+* `pedigreeCross` gives an unknown parent as `"0"`, as `newPop` does, rather than `NA`.
 * `pedBLUP` no longer warns when given `Vu` and `Ve` taken from the slots of an earlier fit.
 * The `chr` argument of the `pull*` functions accepts chromosome names, as `getGenMap` gives them.
 * `mergeMultiPops` of named `MultiPop`s no longer names the ids and other slots of the merged population, and neither does `mergePops` of a named list.

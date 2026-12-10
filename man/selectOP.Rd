@@ -88,6 +88,8 @@ This function models selection in an open pollinating
 plant population. It allows for varying the percentage of
 selfing. The function also provides an option for modeling
 selection as occurring before or after pollination.
+Any plant can pollinate any other, so the function cannot be used
+in a simulation with sexes.
 }
 \examples{
 #Create founder haplotypes

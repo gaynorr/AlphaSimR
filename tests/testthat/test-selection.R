@@ -2091,3 +2091,18 @@ test_that("selectOP explains that one plant cannot be outcrossed", {
                  simParam=SP)
   expect_identical(out@mother, out@father)
 })
+
+test_that("REFUSE selectOP in a simulation with sexes", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5)
+  SP$setVarE(h2=0.5)
+  SP$setSexes("yes_sys")
+  pop = newPop(founderPop, simParam=SP)
+  expect_error(selectOP(pop, nInd=3, nSeeds=2, simParam=SP),
+               "cannot be used in a simulation with sexes")
+  expect_error(selectOP(newMultiPop(pop, pop), nInd=3, nSeeds=2,
+                        simParam=SP),
+               "cannot be used in a simulation with sexes")
+})

@@ -34,6 +34,25 @@ getSimParam = function(simParam=NULL){
   return(as.integer(nThreads))
 }
 
+# Positions of the individuals with the given IDs, in the order the IDs are
+# given. IDs need not be unique, so an ID shared by several individuals
+# gives all of them, in population order. A membership mask with %in% is not
+# used, because it returns the population's own order, collapses an ID asked
+# for twice, and ignores an ID that is not there.
+.matchId = function(i, id){
+  take = match(i, id)
+  if(anyNA(take)){
+    stop("Trying to select invalid individuals")
+  }
+  if(anyDuplicated(id)==0L){
+    return(take)
+  }
+  # Every position of each requested ID, grouped by ID
+  hit = which(id%in%i)
+  byId = split(hit, factor(id[hit], levels=unique(i)))
+  return(unlist(byId[match(i, names(byId))], use.names=FALSE))
+}
+
 # Converts a cross plan given as a matrix of ids to one of row numbers in
 # the female and male parents, the form the crossing functions use
 .matchCrossPlan = function(crossPlan, femaleId, maleId){
