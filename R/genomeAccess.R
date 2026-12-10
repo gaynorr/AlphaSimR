@@ -264,11 +264,7 @@ densifyPop = function(pop, simParam=NULL, nThreads=NULL){
     return(pop)
   }
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   # Every locus is decoded, so the population keeps the loci of the genetic
   # map and is a valid population in its own right
   pop@geno = .decodedPop(pop, list(), simParam, nThreads)$pop@geno

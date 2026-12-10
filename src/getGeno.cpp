@@ -195,6 +195,56 @@ arma::rowvec freqFromCounts(const arma::uvec& count, arma::uword nInd,
   return output;
 }
 
+// Calls gather(chrPtr, nBins, chrLociLoc, indStart, indEnd, lociStart,
+// lociEnd, outCol0) for every tile of individuals by loci on every
+// chromosome, which is how genoDosage and genoHaplo fill their output.
+// lociLoc is zero based and has already been checked with checkLoci.
+template <typename Gather>
+void forEachTile(const PackedGeno& g, const arma::Col<int>& lociPerChr,
+                 const arma::uvec& lociLoc, int nThreads, Gather gather){
+  arma::uword nInd = g.nInd;
+  arma::uword nChr = g.chrPtr.size();
+  if(nInd < static_cast<arma::uword>(nThreads) ){
+    nThreads = nInd;
+  }
+  arma::uword indBlock = indBlockSize(nInd,nThreads);
+  // One parallel region covers every chromosome, so threads start once
+  // per call rather than once per chromosome. Every thread walks the
+  // chromosome loop and works out the same loci offsets, and the work
+  // sharing construct below splits the individuals between them.
+#ifdef _OPENMP
+#pragma omp parallel num_threads(nThreads)
+#endif
+  {
+  int loc1;
+  int loc2 = -1;
+  for(arma::uword i=0; i<nChr; ++i){
+    if(lociPerChr(i)>0){
+      // Get loci locations
+      loc1 = loc2+1;
+      loc2 += lociPerChr(i);
+      arma::uvec chrLociLoc = lociLoc(arma::span(loc1,loc2));
+      const unsigned char* chrPtr = g.chrPtr[i];
+      arma::uword nBins = g.nBins[i];
+      arma::uword nLociChr = chrLociLoc.n_elem;
+      arma::uword nIndBlock = (nInd+indBlock-1)/indBlock;
+#ifdef _OPENMP
+#pragma omp for schedule(static)
+#endif
+      for(arma::uword ib=0; ib<nIndBlock; ++ib){
+        arma::uword indStart = ib*indBlock;
+        arma::uword indEnd = std::min(indStart+indBlock,nInd);
+        for(arma::uword j0=0; j0<nLociChr; j0+=kLociBlock){
+          arma::uword j1 = std::min(j0+kLociBlock,nLociChr);
+          gather(chrPtr,nBins,chrLociLoc,indStart,indEnd,j0,j1,
+                 (arma::uword) loc1);
+        }
+      }
+    }
+  }
+  }
+}
+
 } // namespace
 
 // Allele dosage carried on haplotypes [pStart,pEnd) at a set of loci, as an
@@ -208,51 +258,15 @@ arma::Mat<unsigned char> genoDosage(const PackedGeno& g,
   checkLoci(g.nBins, lociPerChr, lociLoc);
   // R to C++ index correction
   lociLoc -= 1;
-
-  arma::uword nInd = g.nInd;
-  arma::uword nChr = g.chrPtr.size();
-  arma::uword ploidy = g.ploidy;
-  if(nInd < static_cast<arma::uword>(nThreads) ){
-    nThreads = nInd;
-  }
-  arma::uword indBlock = indBlockSize(nInd,nThreads);
-  arma::Mat<unsigned char> output(nInd,arma::sum(lociPerChr),arma::fill::zeros);
-  // One parallel region covers every chromosome, so threads start once
-  // per call rather than once per chromosome. Every thread walks the
-  // chromosome loop and works out the same loci offsets, and the work
-  // sharing construct below splits the individuals between them.
-#ifdef _OPENMP
-#pragma omp parallel num_threads(nThreads)
-#endif
-  {
-  int loc1;
-  int loc2 = -1;
-  for(arma::uword i=0; i<nChr; ++i){
-    if(lociPerChr(i)>0){
-      // Get loci locations
-      loc1 = loc2+1;
-      loc2 += lociPerChr(i);
-      arma::uvec chrLociLoc = lociLoc(arma::span(loc1,loc2));
-      const unsigned char* chrPtr = g.chrPtr[i];
-      arma::uword nBins = g.nBins[i];
-      arma::uword nLociChr = chrLociLoc.n_elem;
-      arma::uword nIndBlock = (nInd+indBlock-1)/indBlock;
-#ifdef _OPENMP
-#pragma omp for schedule(static)
-#endif
-      for(arma::uword ib=0; ib<nIndBlock; ++ib){
-        arma::uword indStart = ib*indBlock;
-        arma::uword indEnd = std::min(indStart+indBlock,nInd);
-        for(arma::uword j0=0; j0<nLociChr; j0+=kLociBlock){
-          arma::uword j1 = std::min(j0+kLociBlock,nLociChr);
-          gatherDosage(chrPtr,nBins,ploidy,chrLociLoc,pStart,pEnd,
-                       indStart,indEnd,j0,j1,
-                       (arma::uword) loc1,output);
-        }
-      }
-    }
-  }
-  }
+  arma::Mat<unsigned char> output(g.nInd,arma::sum(lociPerChr),arma::fill::zeros);
+  forEachTile(g, lociPerChr, lociLoc, nThreads,
+              [&](const unsigned char* chrPtr, arma::uword nBins,
+                  const arma::uvec& chrLociLoc,
+                  arma::uword indStart, arma::uword indEnd,
+                  arma::uword j0, arma::uword j1, arma::uword outCol0){
+                gatherDosage(chrPtr,nBins,g.ploidy,chrLociLoc,pStart,pEnd,
+                             indStart,indEnd,j0,j1,outCol0,output);
+              });
   return output;
 }
 
@@ -264,51 +278,15 @@ arma::Mat<unsigned char> genoHaplo(const PackedGeno& g,
   checkLoci(g.nBins, lociPerChr, lociLoc);
   // R to C++ index correction
   lociLoc -= 1;
-
-  arma::uword nInd = g.nInd;
-  arma::uword nChr = g.chrPtr.size();
-  arma::uword ploidy = g.ploidy;
-  if(nInd < static_cast<arma::uword>(nThreads) ){
-    nThreads = nInd;
-  }
-  arma::uword indBlock = indBlockSize(nInd,nThreads);
-  arma::Mat<unsigned char> output(nInd*ploidy,arma::sum(lociPerChr));
-  // One parallel region covers every chromosome, so threads start once
-  // per call rather than once per chromosome. Every thread walks the
-  // chromosome loop and works out the same loci offsets, and the work
-  // sharing construct below splits the individuals between them.
-#ifdef _OPENMP
-#pragma omp parallel num_threads(nThreads)
-#endif
-  {
-  int loc1;
-  int loc2 = -1;
-  for(arma::uword i=0; i<nChr; ++i){
-    if(lociPerChr(i)>0){
-      // Get loci locations
-      loc1 = loc2+1;
-      loc2 += lociPerChr(i);
-      arma::uvec chrLociLoc = lociLoc(arma::span(loc1,loc2));
-      const unsigned char* chrPtr = g.chrPtr[i];
-      arma::uword nBins = g.nBins[i];
-      arma::uword nLociChr = chrLociLoc.n_elem;
-      arma::uword nIndBlock = (nInd+indBlock-1)/indBlock;
-#ifdef _OPENMP
-#pragma omp for schedule(static)
-#endif
-      for(arma::uword ib=0; ib<nIndBlock; ++ib){
-        arma::uword indStart = ib*indBlock;
-        arma::uword indEnd = std::min(indStart+indBlock,nInd);
-        for(arma::uword j0=0; j0<nLociChr; j0+=kLociBlock){
-          arma::uword j1 = std::min(j0+kLociBlock,nLociChr);
-          gatherHaplo(chrPtr,nBins,ploidy,chrLociLoc,
-                      indStart,indEnd,j0,j1,
-                      (arma::uword) loc1,output);
-        }
-      }
-    }
-  }
-  }
+  arma::Mat<unsigned char> output(g.nInd*g.ploidy,arma::sum(lociPerChr));
+  forEachTile(g, lociPerChr, lociLoc, nThreads,
+              [&](const unsigned char* chrPtr, arma::uword nBins,
+                  const arma::uvec& chrLociLoc,
+                  arma::uword indStart, arma::uword indEnd,
+                  arma::uword j0, arma::uword j1, arma::uword outCol0){
+                gatherHaplo(chrPtr,nBins,g.ploidy,chrLociLoc,
+                            indStart,indEnd,j0,j1,outCol0,output);
+              });
   return output;
 }
 
@@ -318,22 +296,6 @@ arma::Mat<unsigned char> getGeno(const Rcpp::List& geno,
                                  arma::uvec lociLoc, int nThreads){
   PackedGeno g(geno);
   return genoDosage(g, lociPerChr, lociLoc, 0, g.ploidy, nThreads);
-}
-
-// [[Rcpp::export]]
-arma::Mat<unsigned char> getMaternalGeno(const Rcpp::List& geno,
-                                         const arma::Col<int>& lociPerChr,
-                                         arma::uvec lociLoc, int nThreads){
-  PackedGeno g(geno);
-  return genoDosage(g, lociPerChr, lociLoc, 0, g.ploidy/2, nThreads);
-}
-
-// [[Rcpp::export]]
-arma::Mat<unsigned char> getPaternalGeno(const Rcpp::List& geno,
-                                         const arma::Col<int>& lociPerChr,
-                                         arma::uvec lociLoc, int nThreads){
-  PackedGeno g(geno);
-  return genoDosage(g, lociPerChr, lociLoc, g.ploidy/2, g.ploidy, nThreads);
 }
 
 // Returns haplotype data in a matrix of nInd*ploidy by nLoci
@@ -475,17 +437,21 @@ Rcpp::List setHaplo(const Rcpp::List& geno,
 }
 
 
+// Appends a matrix to a text file
+static void appendMat(const arma::Mat<unsigned char>& output,
+                      const Rcpp::String& filePath){
+  std::ofstream outFile;
+  outFile.open(filePath, std::ios_base::app);
+  output.save(outFile,arma::raw_ascii);
+  outFile.close();
+}
+
 // [[Rcpp::export]]
 void writeGeno(const Rcpp::List& geno,
                const arma::Col<int>& lociPerChr,
                arma::uvec lociLoc,
                Rcpp::String filePath, int nThreads){
-  arma::Mat<unsigned char> output;
-  output = getGeno(geno,lociPerChr,lociLoc,nThreads);
-  std::ofstream outFile;
-  outFile.open(filePath, std::ios_base::app);
-  output.save(outFile,arma::raw_ascii);
-  outFile.close();
+  appendMat(getGeno(geno,lociPerChr,lociLoc,nThreads), filePath);
 }
 
 // [[Rcpp::export]]
@@ -493,48 +459,40 @@ void writeOneHaplo(const Rcpp::List& geno,
                    const arma::Col<int>& lociPerChr,
                    arma::uvec lociLoc, int haplo,
                    Rcpp::String filePath, int nThreads){
-  arma::Mat<unsigned char> output;
-  output = getOneHaplo(geno,lociPerChr,lociLoc,haplo,nThreads);
-  std::ofstream outFile;
-  outFile.open(filePath, std::ios_base::app);
-  output.save(outFile,arma::raw_ascii);
-  outFile.close();
+  appendMat(getOneHaplo(geno,lociPerChr,lociLoc,haplo,nThreads), filePath);
 }
 
-arma::mat genoToGenoA(const arma::Mat<unsigned char>& geno, 
-                      arma::uword ploidy, int nThreads){
+// Replaces each genotype dosage by x(dosage)
+static arma::mat lookupGeno(const arma::Mat<unsigned char>& geno,
+                            const arma::vec& x, int nThreads){
   arma::mat output(geno.n_rows,geno.n_cols);
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword j=0; j<geno.n_cols; ++j){
+    for(arma::uword i=0; i<geno.n_rows; ++i){
+      output(i,j) = x(geno(i,j));
+    }
+  }
+  return output;
+}
+
+arma::mat genoToGenoA(const arma::Mat<unsigned char>& geno,
+                      arma::uword ploidy, int nThreads){
   double dP = double(ploidy);
   arma::vec x(ploidy+1);
   for(arma::uword i=0; i<x.n_elem; ++i)
     x(i) = (double(i)-dP/2.0)*(2.0/dP);
-#ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(nThreads)
-#endif
-  for(arma::uword j=0; j<geno.n_cols; ++j){
-    for(arma::uword i=0; i<geno.n_rows; ++i){
-      output(i,j) = x(geno(i,j));
-    }
-  }
-  return output;
+  return lookupGeno(geno, x, nThreads);
 }
 
 arma::mat genoToGenoD(const arma::Mat<unsigned char>& geno, 
                       arma::uword ploidy, int nThreads){
-  arma::mat output(geno.n_rows,geno.n_cols);
   double dP = double(ploidy);
   arma::vec x(ploidy+1);
   for(arma::uword i=0; i<x.n_elem; ++i)
     x(i) = double(i)*(dP-double(i))*(2.0/dP)*(2.0/dP);
-#ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(nThreads)
-#endif
-  for(arma::uword j=0; j<geno.n_cols; ++j){
-    for(arma::uword i=0; i<geno.n_rows; ++i){
-      output(i,j) = x(geno(i,j));
-    }
-  }
-  return output;
+  return lookupGeno(geno, x, nThreads);
 }
 
 

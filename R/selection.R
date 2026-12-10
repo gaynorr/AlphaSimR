@@ -18,11 +18,7 @@
 getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,
                        allowNA=FALSE,...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(trait,"function")){
     if(is.character(use)){
       use = tolower(use)
@@ -289,11 +285,7 @@ calcPopValue = function(
   dots[[".level_offset"]] = NULL
   dots[[".paths"]] = NULL
 
-  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
-      !is.finite(level) || level != trunc(level) ||
-      abs(level) > .Machine$integer.max) {
-    stop("`level` must be a single non-NA integer value.")
-  }
+  .checkLevel(level)
   if (!is.function(FUN)) {
     stop("`FUN` must be a function.")
   }
@@ -632,13 +624,7 @@ calcPopSummary = function(
 #' @keywords internal
 getCandidates = function(pop, candidates){
   if(is.character(candidates)){
-    candidates = match(candidates, pop@id)
-    if(any(is.na(candidates))){
-      stop("Trying to select invalid individuals")
-    }
-    if(any(is.null(candidates))){
-      stop("Not valid ids")
-    }
+    candidates = .matchId(candidates, pop@id)
   }else{
     if(any(abs(candidates)>pop@nInd)){
       stop("Trying to select invalid individuals")
@@ -771,6 +757,33 @@ isEmptyRequest = function(pop, n, call=sys.call(-1)){
 #' @keywords internal
 isEmptyMember = function(pop){
   !is(pop,"MultiPop") && pop@nInd==0L
+}
+
+# The individuals of pop that may be selected: those of the requested sex,
+# among the candidates when they are given
+.eligible = function(pop, sex, candidates, simParam, ...){
+  eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
+  if(!is.null(candidates)){
+    candidates = getCandidates(pop=pop,candidates=candidates)
+    eligible = eligible[eligible%in%candidates]
+  }
+  return(eligible)
+}
+
+# The response a selection function ranks on, with the eligible
+# individuals that have none dropped as onMissing says
+.selectionResponse = function(pop, eligible, trait, use, onMissing,
+                              simParam, nThreads, ...){
+  response = getResponse(pop=pop,trait=trait,use=use,
+                         simParam=simParam,nThreads=nThreads,
+                         allowNA=TRUE,...)
+  if(is.matrix(response) && ncol(response)!=1){
+    # Reported against the selection function that was called, not this
+    # helper
+    stop(simpleError("response must have a single column", sys.call(-1)))
+  }
+  eligible = dropMissing(response, eligible, onMissing, call=sys.call(-1))
+  return(list(response=response, eligible=eligible))
 }
 
 #' Determine families
@@ -909,11 +922,7 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     if(!returnPop) stop("returnPop must be TRUE for a MultiPop")
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
@@ -930,18 +939,11 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
   if(isEmptyRequest(pop, nInd)){
     if(returnPop) return(pop) else return(integer(0))
   }
-  eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
-  if(!is.null(candidates)){
-    candidates = getCandidates(pop=pop,candidates=candidates)
-    eligible = eligible[eligible%in%candidates]
-  }
-  response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,
-                         allowNA=TRUE,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
-  }
-  eligible = dropMissing(response, eligible, onMissing)
+  eligible = .eligible(pop, sex, candidates, simParam, ...)
+  sel = .selectionResponse(pop, eligible, trait, use, onMissing, simParam,
+                           nThreads, ...)
+  response = sel$response
+  eligible = sel$eligible
   if(length(eligible)<nInd){
     reportShortfall(paste0("Suitable candidates smaller than nInd, returning ",
                            length(eligible)," individuals"),
@@ -1050,11 +1052,7 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     if(!returnPop) stop("returnPop must be TRUE for a MultiPop")
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
@@ -1072,22 +1070,15 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
   if(isEmptyRequest(pop, nFam)){
     if(returnPop) return(pop) else return(integer(0))
   }
-  eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
-  if(!is.null(candidates)){
-    candidates = getCandidates(pop=pop,candidates=candidates)
-    eligible = eligible[eligible%in%candidates]
-  }
+  eligible = .eligible(pop, sex, candidates, simParam, ...)
   # Family means use only the individuals kept by onMissing. With no
   # eligible individuals there is nothing to rank, so no response is
   # drawn, which keeps use="rand" from moving R's random stream.
   if(length(eligible)>0L){
-    response = getResponse(pop=pop,trait=trait,use=use,
-                           simParam=simParam,nThreads=nThreads,
-                           allowNA=TRUE,...)
-    if(is.matrix(response)){
-      if(ncol(response)!=1) stop("response must have a single column")
-    }
-    eligible = dropMissing(response, eligible, onMissing)
+    sel = .selectionResponse(pop, eligible, trait, use, onMissing, simParam,
+                             nThreads, ...)
+    response = sel$response
+    eligible = sel$eligible
   }
   allFam = getFam(pop=pop,famType=famType)
   availFam = allFam[eligible]
@@ -1216,11 +1207,7 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     if(!returnPop) stop("returnPop must be TRUE for a MultiPop")
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
@@ -1238,19 +1225,12 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
   if(isEmptyRequest(pop, nInd)){
     if(returnPop) return(pop) else return(integer(0))
   }
-  eligible = checkSexes(pop=pop,sex=sex,simParam=simParam,...)
-  if(!is.null(candidates)){
-    candidates = getCandidates(pop=pop,candidates=candidates)
-    eligible = eligible[eligible%in%candidates]
-  }
+  eligible = .eligible(pop, sex, candidates, simParam, ...)
   families = getFam(pop=pop,famType=famType)
-  response = getResponse(pop=pop,trait=trait,use=use,
-                         simParam=simParam,nThreads=nThreads,
-                         allowNA=TRUE,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
-  }
-  eligible = dropMissing(response, eligible, onMissing)
+  sel = .selectionResponse(pop, eligible, trait, use, onMissing, simParam,
+                           nThreads, ...)
+  response = sel$response
+  eligible = sel$eligible
   # All families are ranked together, because searching the population
   # for the members of one family at a time takes time proportional to the
   # number of families times the number of individuals. Both sorts keep
@@ -1288,6 +1268,8 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
 #' plant population. It allows for varying the percentage of
 #' selfing. The function also provides an option for modeling
 #' selection as occurring before or after pollination.
+#' Any plant can pollinate any other, so the function cannot be used
+#' in a simulation with sexes.
 #'
 #' @param pop an object of \code{\link{Pop-class}}
 #'   or \code{\link{MultiPop-class}}
@@ -1366,10 +1348,12 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
   simParam = getSimParam(simParam)
   onShortfall = resolveShortfall(onShortfall, simParam)
   onMissing = resolveOnMissing(onMissing, simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
+  nThreads = .getNThreads(nThreads, simParam)
+  # Open pollination lets any plant pollinate any other, including itself,
+  # which a simulation with sexes does not allow
+  if(simParam$sexes!="no"){
+    stop("selectOP cannot be used in a simulation with sexes; ",
+         "simParam$sexes must be \"no\"")
   }
   if(is(pop,"MultiPop")){
     if(!is.null(candidates)) stop("candidates must be NULL for a MultiPop")
@@ -1413,6 +1397,11 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
   outcross = which(rep(seq_len(nSeeds),times=nInd)>nSelf[plant])
   if(length(outcross)>0L){
     nOther = length(male)-1L
+    if(nOther==0L){
+      stop("no other plant is available to pollinate a selected plant, ",
+           "so its seeds cannot be outcrossed; select more plants or ",
+           "set probSelf=1")
+    }
     if(nOther==1L){
       # No choice to make, so no random numbers are drawn
       pollen = rep(1L,length(outcross))

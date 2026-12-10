@@ -152,3 +152,72 @@ test_that("removeTrait and switchTrait accept trait names",{
 
   expect_error(SP$removeTrait("Missing"), "did not match any trait names")
 })
+
+test_that("rescaleTraits leaves GxE alone unless asked", {
+  founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitAG(5, varGxE=2)
+  gxeEff = SP$traits[[1]]@gxeEff
+  SP$rescaleTraits(mean=1)
+  expect_identical(SP$traits[[1]]@gxeEff, gxeEff)
+  expect_equal(unname(meanG(newPop(founderPop, simParam=SP))), 1)
+  # Asking for a GxE variance still sets it
+  SP$rescaleTraits(mean=1, varGxE=1e-6)
+  expect_lt(max(abs(SP$traits[[1]]@gxeEff)), max(abs(gxeEff)))
+})
+
+test_that("rescaleTraits uses a single value for every trait", {
+  founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$rescaleTraits(mean=5)
+  expect_equal(unname(meanG(newPop(founderPop, simParam=SP))), c(5,5))
+  expect_error(SP$rescaleTraits(var=-1), "var must be zero or more")
+})
+
+test_that("addStructuredSnpChip reads a matrix of 0 and 1 as TRUE and FALSE", {
+  founderPop = quickHaplo(nInd=5, nChr=2, segSites=20)
+  structure = rbind(rep(c(1,0), 5), rep(c(0,1), 5))
+  set.seed(1)
+  SP = SimParam$new(founderPop)
+  SP$addStructuredSnpChip(5, structure=structure)
+  set.seed(1)
+  SP2 = SimParam$new(founderPop)
+  SP2$addStructuredSnpChip(5, structure=structure==1)
+  expect_identical(SP$snpChips, SP2$snpChips)
+  expect_identical(SP$snpChips[[1]]@nLoci, 5L)
+  expect_identical(SP$snpChips[[1]]@lociPerChr, c(3L,2L))
+  expect_error(SP$addStructuredSnpChip(5, structure=structure*2),
+               "only 0 and 1")
+})
+
+test_that("addStructuredSnpChip refuses a structure that is not 0/1 or logical", {
+  founderPop = quickHaplo(nInd=5, nChr=2, segSites=20)
+  SP = SimParam$new(founderPop)
+  structure = rbind(rep(c(TRUE,FALSE), 5), rep(c(FALSE,TRUE), 5))
+  withNA = structure
+  withNA[1,1] = NA
+  expect_error(SP$addStructuredSnpChip(5, structure=withNA), "only 0 and 1")
+  expect_error(SP$addStructuredSnpChip(5, structure=ifelse(structure,"1","0")),
+               "only 0 and 1")
+})
+
+test_that("traits and error variances refuse impossible values", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  expect_error(SP$addTraitA(5, var=-1), "var must be zero or more")
+  expect_error(SP$addTraitAD(5, varDD=-1), "varDD must be zero or more")
+  expect_error(SP$addTraitAG(5, varGxE=-1), "varGxE must be zero or more")
+  expect_identical(SP$nTraits, 0L)
+  SP$addTraitA(5)
+  expect_error(SP$setVarE(h2=0), "greater than zero")
+  expect_error(SP$setVarE(h2=1.5), "at most one")
+  expect_error(SP$setVarE(H2=2), "at most one")
+  expect_error(SP$setVarE(varE=-1), "negative")
+  # A missing error variance is still allowed
+  SP$setVarE(varE=NA)
+  expect_true(is.na(SP$varE))
+})

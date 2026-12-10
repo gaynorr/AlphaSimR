@@ -86,32 +86,46 @@ Rcpp::List argAltAD(Rcpp::S4 LociMap,
                             Rcpp::Named("nThreads")=nThreads);
 }
 
-// The objective function for optimization
-// [[Rcpp::export]]
-double objAltAD(arma::vec input, const Rcpp::List& args){
-  // Assign new values of meanDD and stdDevDD
-  double meanDD = input(0);
-  double stdDevDD = input(1);
-  
-  // Access variables from args
-  const arma::Mat<unsigned char>& genoMat = args["genoMat"];
+namespace {
+
+// The arguments set up by argAltAD, read once per call
+struct AltADArgs {
+  arma::Mat<unsigned char> genoMat;
+  arma::mat genoFreq;
+  arma::vec a, domDegDev, x, xa, xd, genoMu, hetHWE;
+  int nThreads;
+  explicit AltADArgs(const Rcpp::List& args) :
+    genoMat(Rcpp::as<arma::Mat<unsigned char> >(args["genoMat"])),
+    genoFreq(Rcpp::as<arma::mat>(args["genoFreq"])),
+    a(Rcpp::as<arma::vec>(args["a"])),
+    domDegDev(Rcpp::as<arma::vec>(args["domDegDev"])),
+    x(Rcpp::as<arma::vec>(args["x"])),
+    xa(Rcpp::as<arma::vec>(args["xa"])),
+    xd(Rcpp::as<arma::vec>(args["xd"])),
+    genoMu(Rcpp::as<arma::vec>(args["genoMu"])),
+    hetHWE(Rcpp::as<arma::vec>(args["hetHWE"])),
+    nThreads(Rcpp::as<int>(args["nThreads"])) {}
+};
+
+// Additive and dominance effects for a given mean and standard deviation of
+// the dominance degree, scaled to hit the target additive variance, with
+// the dominance variance and inbreeding depression they give
+struct AltADEffects {
+  arma::vec a, d;
+  double varD, inbrDepr;
+};
+
+AltADEffects scaleAltAD(const AltADArgs& in, double meanDD, double stdDevDD,
+                        double varA){
+  const arma::Mat<unsigned char>& genoMat = in.genoMat;
   arma::uword nInd = genoMat.n_rows;
   arma::uword nLoci = genoMat.n_cols;
-  const arma::mat& genoFreq = args["genoFreq"];
-  const arma::vec& a = args["a"];
-  const arma::vec& domDegDev = args["domDegDev"];
-  const arma::vec& x = args["x"];
-  const arma::vec& xa = args["xa"];
-  const arma::vec& xd = args["xd"];
-  const arma::vec& genoMu = args["genoMu"];
-  const arma::vec& hetHWE = args["hetHWE"];
-  double varA = args["varA"];
-  double varD = args["varD"];
-  double inbrDepr = args["inbrDepr"];
-  int nThreads = args["nThreads"];
+  int nThreads = in.nThreads;
+  AltADEffects out;
+  out.a = in.a;
   
   // Calculate d
-  arma::vec d = abs(a)%(domDegDev*stdDevDD + meanDD);
+  out.d = abs(in.a)%(in.domDegDev*stdDevDD + meanDD);
   
   // Allocate matrices for breeding values, dominance deviations, and means
   // Accumulators are indexed by work block, not by thread, so that
@@ -133,17 +147,15 @@ double objAltAD(arma::vec input, const Rcpp::List& args){
     arma::uword itemStart = blockStart(nLoci, nBlocks, tid);
     arma::uword itemEnd = blockStart(nLoci, nBlocks, tid+1);
     for(arma::uword i=itemStart; i<itemEnd; ++i){
-    
-    
       // Decompose genetic values into breeding values and dominance deviations
-      arma::vec gv = xa*a(i) + xd*d(i);
-      double gvMu = accu(genoFreq.col(i)%gv); // Mean genetic value
+      arma::vec gv = in.xa*out.a(i) + in.xd*out.d(i);
+      double gvMu = accu(in.genoFreq.col(i)%gv); // Mean genetic value
       gv = gv - gvMu; // Centering genetic values
-      arma::vec xc = x-genoMu(i); // Centered genotype dosage
+      arma::vec xc = in.x-in.genoMu(i); // Centered genotype dosage
     
       // Calculate average effect of an allele substitution (regression coefficient)
-      double alpha = accu(genoFreq.col(i)%gv%xc)/
-        accu(genoFreq.col(i)%xc%xc);
+      double alpha = accu(in.genoFreq.col(i)%gv%xc)/
+        accu(in.genoFreq.col(i)%xc%xc);
     
       // Calculate breeding values using alpha and dominance deviations using 
       // lack-of-fit
@@ -165,16 +177,29 @@ double objAltAD(arma::vec input, const Rcpp::List& args){
   
   // Scale effects to hit target additive variance
   double scale = sqrt(varA) / sqrt(obsVarA);
-  d *= scale;
-  obsVarD *= scale*scale;
+  out.a *= scale;
+  out.d *= scale;
+  out.varD = obsVarD*(scale*scale);
   
-  // Calculate inbreeding depression and intercept for target mean
-  double obsInbrDepr = accu(hetHWE%d);
+  // Calculate inbreeding depression
+  out.inbrDepr = accu(in.hetHWE%out.d);
+  return out;
+}
+
+} // namespace
+
+// The objective function for optimization
+// [[Rcpp::export]]
+double objAltAD(arma::vec input, const Rcpp::List& args){
+  AltADEffects eff = scaleAltAD(AltADArgs(args), input(0), input(1),
+                                Rcpp::as<double>(args["varA"]));
+  double varD = args["varD"];
+  double inbrDepr = args["inbrDepr"];
   
   // Return distance between target and observed 
   // inbreeding depression and dominance variance (as standard deviation)
-  return sqrt(std::pow(obsInbrDepr-inbrDepr, 2) +
-              std::pow(sqrt(obsVarD)-sqrt(varD), 2));
+  return sqrt(std::pow(eff.inbrDepr-inbrDepr, 2) +
+              std::pow(sqrt(eff.varD)-sqrt(varD), 2));
 }
 
 // Calculates the a and d effects and the intercept
@@ -183,88 +208,22 @@ Rcpp::List finAltAD(arma::vec input, const Rcpp::List& args){
   // Assign new values of meanDD and stdDevDD
   double meanDD = input(0);
   double stdDevDD = input(1);
-  
-  // Access variables from args
-  const arma::Mat<unsigned char>& genoMat = args["genoMat"];
+  double mean = args["mean"];
+  AltADArgs in(args);
+  AltADEffects eff = scaleAltAD(in, meanDD, stdDevDD,
+                                Rcpp::as<double>(args["varA"]));
+  const arma::Mat<unsigned char>& genoMat = in.genoMat;
   arma::uword nInd = genoMat.n_rows;
   arma::uword nLoci = genoMat.n_cols;
-  const arma::mat& genoFreq = args["genoFreq"];
-  arma::vec a = args["a"];
-  const arma::vec& domDegDev = args["domDegDev"];
-  const arma::vec& x = args["x"];
-  const arma::vec& xa = args["xa"];
-  const arma::vec& xd = args["xd"];
-  const arma::vec& genoMu = args["genoMu"];
-  const arma::vec& hetHWE = args["hetHWE"];
-  double varA = args["varA"];
-  double mean = args["mean"];
-  int nThreads = args["nThreads"];
+  int nThreads = in.nThreads;
   
-  // Calculate d
-  arma::vec d = abs(a)%(domDegDev*stdDevDD + meanDD);
-  
-  // Allocate matrices for breeding values, dominance deviations, and means
-  // Accumulators are indexed by work block, not by thread, so that
-  // their number and the order they are summed in do not depend on
-  // how many threads are available
+  // Calculate GV
+  // Genetic values use the same work blocks as the accumulators in
+  // scaleAltAD
   arma::uword nBlocks = countBlocks(nLoci);
   if(nBlocks < static_cast<arma::uword>(nThreads)){
     nThreads = static_cast<int>(nBlocks);
   }
-  arma::mat bvMat(nInd, nBlocks, arma::fill::zeros); // Breeding values
-  arma::mat ddMat(nInd, nBlocks, arma::fill::zeros); // Dominance deviations
-  
-  // Calculate breeding values and dominance deviations
-  // Involves regressions for each locus
-#ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(nThreads)
-#endif
-  for(arma::uword tid=0; tid<nBlocks; ++tid){
-    arma::uword itemStart = blockStart(nLoci, nBlocks, tid);
-    arma::uword itemEnd = blockStart(nLoci, nBlocks, tid+1);
-    for(arma::uword i=itemStart; i<itemEnd; ++i){
-    
-    
-      // Decompose genetic values into breeding values and dominance deviations
-      arma::vec gv = xa*a(i) + xd*d(i);
-      double gvMu = accu(genoFreq.col(i)%gv); // Mean genetic value
-      gv = gv - gvMu; // Centering genetic values
-      arma::vec xc = x-genoMu(i); // Centered genotype dosage
-    
-      // Calculate average effect of an allele substitution (regression coefficient)
-      double alpha = accu(genoFreq.col(i)%gv%xc)/
-        accu(genoFreq.col(i)%xc%xc);
-    
-      // Calculate breeding values using alpha and dominance deviations using 
-      // lack-of-fit
-      arma::vec bv = xc*alpha;
-      arma::vec dd = gv - bv;
-    
-      // Fill matrices for breeding values and dominance deviations
-      // Accounts for the LD component of the variances
-      for(arma::uword j=0; j<nInd; ++j){
-        bvMat(j,tid) += bv(genoMat(j,i));
-        ddMat(j,tid) += dd(genoMat(j,i));
-      }
-    }
-  }
-  
-  // Calculate additive and dominance genetic variances for population
-  double obsVarA = accu(sum(bvMat,1)%sum(bvMat,1)) / nInd;
-  double obsVarD = accu(sum(ddMat,1)%sum(ddMat,1)) / nInd;
-  
-  // Scale effects to hit target additive variance
-  double scale = sqrt(varA) / sqrt(obsVarA);
-  a *= scale;
-  d *= scale;
-  obsVarD *= scale*scale;
-  
-  // Calculate inbreeding depression and intercept for target mean
-  double obsInbrDepr = accu(hetHWE%d);
-  
-  // Calculate GV
-  // Genetic values reuse the work blocks set up for the accumulators
-  // above, so nBlocks is already in scope
   arma::mat gvMat(nInd, nBlocks, arma::fill::zeros); // Genetic values
   
 #ifdef _OPENMP
@@ -274,13 +233,7 @@ Rcpp::List finAltAD(arma::vec input, const Rcpp::List& args){
     arma::uword itemStart = blockStart(nLoci, nBlocks, tid);
     arma::uword itemEnd = blockStart(nLoci, nBlocks, tid+1);
     for(arma::uword i=itemStart; i<itemEnd; ++i){
-    
-    
-      // Decompose genetic values into breeding values and dominance deviations
-      arma::vec gv = xa*a(i) + xd*d(i);
-    
-      // Fill matrices for breeding values and dominance deviations
-      // Accounts for the LD component of the variances
+      arma::vec gv = in.xa*eff.a(i) + in.xd*eff.d(i);
       for(arma::uword j=0; j<nInd; ++j){
         gvMat(j,tid) += gv(genoMat(j,i));
       }
@@ -291,12 +244,12 @@ Rcpp::List finAltAD(arma::vec input, const Rcpp::List& args){
   
   double intercept = mean - accu(gvMat) / nInd;
   
-  return Rcpp::List::create(Rcpp::Named("a")=a,
-                            Rcpp::Named("d")=d,
+  return Rcpp::List::create(Rcpp::Named("a")=eff.a,
+                            Rcpp::Named("d")=eff.d,
                             Rcpp::Named("intercept")=intercept,
                             Rcpp::Named("meanDD")=meanDD,
                             Rcpp::Named("varDD")=stdDevDD*stdDevDD,
-                            Rcpp::Named("inbrDepr")=obsInbrDepr,
-                            Rcpp::Named("varD")=obsVarD,
+                            Rcpp::Named("inbrDepr")=eff.inbrDepr,
+                            Rcpp::Named("varD")=eff.varD,
                             Rcpp::Named("varG")=accu(arma::cov(gvMat,1)));
 }

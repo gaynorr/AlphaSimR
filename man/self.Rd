@@ -17,14 +17,16 @@ self(
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
 
-\item{nProgeny}{number of selfed progeny per individual. May be a single value 
+\item{nProgeny}{number of selfed progeny per individual. May be a single value
 for all or a vector providing values for each individual. It applies only to
 the first generation of selfing when nGen is more than 1.}
 
 \item{parents}{an optional vector of indices for allowable parents}
 
 \item{keepParents}{should previous parents be used for mother and
-father.}
+father. If \code{TRUE}, the progeny's mother and father are those of
+the individual selfed, so functions that read them, such as
+\code{\link{parentAverage}}, refer to its parents rather than to it.}
 
 \item{simParam}{an object of class \code{\link{SimParam}}. If
 \code{NULL}, the function uses the object named \code{SP} from the
@@ -40,7 +42,8 @@ Returns an object of \code{\link{Pop-class}}
 }
 \description{
 Creates selfed progeny from each individual in a
-population. Only works when sexes is "no".
+population. Sexes are ignored, so any individual can be selfed, and when
+the simulation uses sexes the progeny are given sexes as usual.
 }
 \details{
 When nGen is more than 1, the first generation makes nProgeny progeny from

@@ -161,10 +161,6 @@ SimParam = R6Class(
     #' See \code{\link{asCategorical}} for an example.
     finalizePop = "function",
 
-    #' @field allowEmptyPop if true, population arguments with nInd=0 will
-    #' return an empty population with a warning instead of an error.
-    allowEmptyPop = "logical",
-
     #' @field finalizePheno function applied to newly generated phenotype values.
     #' It is run as the last step of generating new phenotype values and
     #' provides a way to automatically modify phenotype values.
@@ -185,6 +181,9 @@ SimParam = R6Class(
     #' 5) The return is a matrix of phenotype values that will form the new
     #'    \code{pop@pheno}, so the function should not change column or
     #'    row order.
+    #' When \code{\link{setPheno}} sets only some traits, only the columns
+    #' of those traits are taken from the return; the other traits keep
+    #' their stored values, so they are not transformed twice.
     #' See \code{\link{asCategorical}} for an example.
     finalizePheno = "function",
 
@@ -203,7 +202,6 @@ SimParam = R6Class(
       self$invalidSnp = rep(list(integer()), founderPop@nChr) # All eligible
       self$founderPop = founderPop
       self$finalizePop = function(pop, ...){return(pop)}
-      self$allowEmptyPop = FALSE # Empty populations trigger an error
       self$finalizePheno = function(pheno, ...){return(pheno)}
 
       # Private items
@@ -584,6 +582,18 @@ SimParam = R6Class(
                   vapply(potSnp,length,integer(1))>=nSnpPerChr)
       stopifnot("structure must have one column per SNP, sum(nSnpPerChr)"=
                   dim(structure)[2]==sum(nSnpPerChr))
+      # structure indexes the SNPs below, so 0 and 1 have to become FALSE
+      # and TRUE. As numbers they would select the first SNP once for each
+      # 1 and drop every 0.
+      if(is.numeric(structure)){
+        if(!all(structure %in% c(0,1))){
+          stop("structure must contain only 0 and 1, or TRUE and FALSE")
+        }
+        structure = structure==1
+      }
+      if(!is.logical(structure) || anyNA(structure)){
+        stop("structure must contain only 0 and 1, or TRUE and FALSE")
+      }
       lociLoc = lapply(1:self$nChr,function(x){
         sort(sample(potSnp[[x]],nSnpPerChr[x]))
       })
@@ -612,14 +622,11 @@ SimParam = R6Class(
     addTraitA = function(nQtlPerChr,mean=0,var=1,corA=NULL,
                          gamma=FALSE,shape=1,force=FALSE,name=NULL,
                          nThreads=NULL){
+      .checkVariances(var=var)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -657,14 +664,11 @@ SimParam = R6Class(
                           varDD=0,corA=NULL,corDD=NULL,useVarA=TRUE,
                           gamma=FALSE,shape=1,force=FALSE,name=NULL,
                           nThreads=NULL){
+      .checkVariances(var=var, varDD=varDD)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -718,14 +722,11 @@ SimParam = R6Class(
                              limMeanDD=c(0,1.5),limVarDD=c(0,0.5),
                              silent=FALSE,force=FALSE,name=NULL,
                              nThreads=NULL){
+      .checkVariances(varA=varA, varD=varD)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -783,14 +784,11 @@ SimParam = R6Class(
     addTraitAG = function(nQtlPerChr,mean=0,var=1,varGxE=1e-6,varEnv=0,
                           corA=NULL,corGxE=NULL,gamma=FALSE,shape=1,
                           force=FALSE,name=NULL,nThreads=NULL){
+      .checkVariances(var=var, varGxE=varGxE, varEnv=varEnv)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -830,26 +828,8 @@ SimParam = R6Class(
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
         # GxE component
-        traitG = new("TraitA",
-                     qtlLoci,
-                     addEff=gxeEff[,i],
-                     intercept=0)
-        tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
-        if(varEnv[i]==0){
-          scaleG = sqrt(varGxE[i])/sqrt(popVar(tmpG$gv)[1])
-          trait = new("TraitAG",
-                      trait,
-                      gxeEff = gxeEff[,i]*scaleG,
-                      gxeInt = 0-mean(tmpG$gv*scaleG),
-                      envVar = 1)
-        }else{
-          scaleG = sqrt(varGxE[i]/varEnv[i])/sqrt(popVar(tmpG$gv)[1])
-          trait = new("TraitAG",
-                      trait,
-                      gxeEff = gxeEff[,i]*scaleG,
-                      gxeInt = 1-mean(tmpG$gv*scaleG),
-                      envVar = varEnv[i])
-        }
+        trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
+                                varEnv[i], nThreads)
 
         private$.addTrait(trait,var[i],var[i])
       }
@@ -860,14 +840,11 @@ SimParam = R6Class(
                            varGxE=1e-6,meanDD=0,varDD=0,corA=NULL,
                            corDD=NULL,corGxE=NULL,useVarA=TRUE,gamma=FALSE,
                            shape=1,force=FALSE,name=NULL,nThreads=NULL){
+      .checkVariances(var=var, varEnv=varEnv, varGxE=varGxE, varDD=varDD)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -919,26 +896,8 @@ SimParam = R6Class(
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
         # GxE component
-        traitG = new("TraitA",
-                     qtlLoci,
-                     addEff=gxeEff[,i],
-                     intercept=0)
-        tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
-        if(varEnv[i]==0){
-          scaleG = sqrt(varGxE[i])/sqrt(popVar(tmpG$gv)[1])
-          trait = new("TraitADG",
-                      trait,
-                      gxeEff = gxeEff[,i]*scaleG,
-                      gxeInt = 0-mean(tmpG$gv*scaleG),
-                      envVar = 1)
-        }else{
-          scaleG = sqrt(varGxE[i]/varEnv[i])/sqrt(popVar(tmpG$gv)[1])
-          trait = new("TraitADG",
-                      trait,
-                      gxeEff = gxeEff[,i]*scaleG,
-                      gxeInt = 1-mean(tmpG$gv*scaleG),
-                      envVar = varEnv[i])
-        }
+        trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
+                                varEnv[i], nThreads)
 
         if(useVarA){
           private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
@@ -952,14 +911,11 @@ SimParam = R6Class(
     addTraitAE = function(nQtlPerChr,mean=0,var=1,relAA=0,corA=NULL,
                           corAA=NULL,useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
                           name=NULL,nThreads=NULL){
+      .checkVariances(var=var, relAA=relAA)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -1019,14 +975,11 @@ SimParam = R6Class(
                            varDD=0,relAA=0,corA=NULL,corDD=NULL,corAA=NULL,
                            useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
                            name=NULL,nThreads=NULL){
+      .checkVariances(var=var, varDD=varDD, relAA=relAA)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -1093,14 +1046,11 @@ SimParam = R6Class(
     addTraitAEG = function(nQtlPerChr,mean=0,var=1,relAA=0,varGxE=1e-6,varEnv=0,
                            corA=NULL,corAA=NULL,corGxE=NULL,useVarA=TRUE,gamma=FALSE,
                            shape=1,force=FALSE,name=NULL,nThreads=NULL){
+      .checkVariances(var=var, relAA=relAA, varGxE=varGxE, varEnv=varEnv)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -1158,26 +1108,8 @@ SimParam = R6Class(
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
         # GxE component
-        traitG = new("TraitA",
-                     qtlLoci,
-                     addEff=gxeEff[,i],
-                     intercept=0)
-        tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
-        if(varEnv[i]==0){
-          scaleG = sqrt(varGxE[i])/sqrt(popVar(tmpG$gv)[1])
-          trait = new("TraitAEG",
-                      trait,
-                      gxeEff = gxeEff[,i]*scaleG,
-                      gxeInt = 0-mean(tmpG$gv*scaleG),
-                      envVar = 1)
-        }else{
-          scaleG = sqrt(varGxE[i]/varEnv[i])/sqrt(popVar(tmpG$gv)[1])
-          trait = new("TraitAEG",
-                      trait,
-                      gxeEff = gxeEff[,i]*scaleG,
-                      gxeInt = 1-mean(tmpG$gv*scaleG),
-                      envVar = varEnv[i])
-        }
+        trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
+                                varEnv[i], nThreads)
 
         if(useVarA){
           private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
@@ -1193,14 +1125,11 @@ SimParam = R6Class(
                             corDD=NULL,corAA=NULL,corGxE=NULL,useVarA=TRUE,
                             gamma=FALSE,shape=1,force=FALSE,name=NULL,
                             nThreads=NULL){
+      .checkVariances(var=var, varEnv=varEnv, varGxE=varGxE, varDD=varDD, relAA=relAA)
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
@@ -1266,26 +1195,8 @@ SimParam = R6Class(
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
         # GxE component
-        traitG = new("TraitA",
-                     qtlLoci,
-                     addEff=gxeEff[,i],
-                     intercept=0)
-        tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
-        if(varEnv[i]==0){
-          scaleG = sqrt(varGxE[i])/sqrt(popVar(tmpG$gv)[1])
-          trait = new("TraitADEG",
-                      trait,
-                      gxeEff = gxeEff[,i]*scaleG,
-                      gxeInt = 0-mean(tmpG$gv*scaleG),
-                      envVar = 1)
-        }else{
-          scaleG = sqrt(varGxE[i]/varEnv[i])/sqrt(popVar(tmpG$gv)[1])
-          trait = new("TraitADEG",
-                      trait,
-                      gxeEff = gxeEff[,i]*scaleG,
-                      gxeInt = 1-mean(tmpG$gv*scaleG),
-                      envVar = varEnv[i])
-        }
+        trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
+                                varEnv[i], nThreads)
 
         if(useVarA){
           private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
@@ -1300,11 +1211,7 @@ SimParam = R6Class(
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       stopifnot("lociMap must be a LociMap, such as a TraitA object"=
                   is(lociMap,"LociMap"))
       tmp = .calcGenParam(lociMap, self$founderPop, self, nThreads)
@@ -1327,11 +1234,7 @@ SimParam = R6Class(
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
 
       # Duplicated names would be silently dropped by the match against
       # the genetic map below, leaving their effects unused. Factors are
@@ -1539,11 +1442,7 @@ SimParam = R6Class(
       if(!force){
         private$.isRunning()
       }
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
-      }
+      nThreads = .getNThreads(nThreads, self)
       traitPos = convertTraitsToIndex(traitPos, self)
       stopifnot("lociMap must be a LociMap, such as a TraitA object"=
                   is(lociMap,"LociMap"),
@@ -1604,6 +1503,7 @@ SimParam = R6Class(
                     all(private$.varG>0),
                   "h2 needs every trait to have additive variance in the founders; use H2 or varE instead"=
                     all(private$.varA>0))
+        .checkHeritability(h2, "h2")
         varE = numeric(self$nTraits)
         for(i in seq_len(length(h2))){
           tmp = private$.varA[i]/h2[i]-private$.varG[i]
@@ -1615,7 +1515,10 @@ SimParam = R6Class(
         private$.varE = varE
       }else if(!is.null(H2)){
         stopifnot("H2 must have one value per trait"=
-                    length(H2)==self$nTraits)
+                    length(H2)==self$nTraits,
+                  "H2 needs every trait to have genetic variance in the founders"=
+                    all(private$.varG>0))
+        .checkHeritability(H2, "H2")
         varE = numeric(self$nTraits)
         for(i in seq_len(length(H2))){
           tmp = private$.varG[i]/H2[i]-private$.varG[i]
@@ -1629,6 +1532,13 @@ SimParam = R6Class(
         }else{
           stopifnot("varE must have one value per trait"=
                       length(varE)==self$nTraits)
+        }
+        # A missing value leaves a trait without phenotypes, as setVarE()
+        # does for every trait, but a negative one has no meaning
+        if(!(is.numeric(varE) || all(is.na(varE))) ||
+           any(diag(as.matrix(varE), names=FALSE)<0, na.rm=TRUE) ||
+           (!is.matrix(varE) && any(varE<0, na.rm=TRUE))){
+          stop("varE must not be negative")
         }
         private$.varE = varE
       }else{
@@ -1670,13 +1580,27 @@ SimParam = R6Class(
       invisible(self)
     },
 
-    rescaleTraits = function(mean=0,var=1,varEnv=0,
-                             varGxE=1e-6,useVarA=TRUE,nThreads=NULL){
-      if(is.null(nThreads)){
-        nThreads = self$nThreads
-      }else{
-        nThreads = as.integer(nThreads)
+    rescaleTraits = function(mean=0,var=1,varEnv=NULL,
+                             varGxE=NULL,useVarA=TRUE,nThreads=NULL){
+      nThreads = .getNThreads(nThreads, self)
+      # Leaving out both GxE arguments leaves the GxE effects as they are,
+      # so a call made only to change the mean or variance does not change
+      # the GxE of any trait. Given only one, the other takes the value it
+      # has when a trait is added.
+      keepGxE = is.null(varEnv) && is.null(varGxE)
+      if(is.null(varEnv)){
+        varEnv = rep(0, self$nTraits)
       }
+      if(is.null(varGxE)){
+        varGxE = rep(1e-6, self$nTraits)
+      }
+      # A single value serves every trait, so the defaults work with more
+      # than one trait
+      if(length(mean)==1L) mean = rep(mean, self$nTraits)
+      if(length(var)==1L) var = rep(var, self$nTraits)
+      if(length(varEnv)==1L) varEnv = rep(varEnv, self$nTraits)
+      if(length(varGxE)==1L) varGxE = rep(varGxE, self$nTraits)
+      .checkVariances(var=var, varEnv=varEnv, varGxE=varGxE)
       stopifnot("mean must have one value per trait"=
                   length(mean)==self$nTraits,
                 "var must have one value per trait"=
@@ -1711,7 +1635,7 @@ SimParam = R6Class(
         }
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
-        if(.hasSlot(trait,"gxeEff")){
+        if(.hasSlot(trait,"gxeEff") && !keepGxE){
           traitG = new("TraitA",
                        nLoci = trait@nLoci,
                        lociPerChr = trait@lociPerChr,
@@ -2277,6 +2201,32 @@ SimParam = R6Class(
       }else{
         stop("lastId doesn't equal 0, you must run resetPed to proceed")
       }
+    },
+
+    # Adds the GxE effects gxeEff to trait, scaled to give GxE variance
+    # varGxE in an environment of variance varEnv, or in a unit environment
+    # when varEnv is zero. The result is the trait's class with GxE, such as
+    # TraitADG for a TraitAD.
+    .addGxE = function(trait, qtlLoci, gxeEff, varGxE, varEnv, nThreads){
+      traitG = new("TraitA",
+                   qtlLoci,
+                   addEff=gxeEff,
+                   intercept=0)
+      tmpG = .calcGenParam(traitG, self$founderPop, self, nThreads)
+      if(varEnv==0){
+        scaleG = sqrt(varGxE)/sqrt(popVar(tmpG$gv)[1])
+        gxeInt = 0-mean(tmpG$gv*scaleG)
+        envVar = 1
+      }else{
+        scaleG = sqrt(varGxE/varEnv)/sqrt(popVar(tmpG$gv)[1])
+        gxeInt = 1-mean(tmpG$gv*scaleG)
+        envVar = varEnv
+      }
+      new(paste0(as.character(class(trait)), "G"),
+          trait,
+          gxeEff = gxeEff*scaleG,
+          gxeInt = gxeInt,
+          envVar = envVar)
     },
 
     # Adds a trait to simulation and ensures all fields are propagated
@@ -2905,6 +2855,30 @@ SimParam = R6Class(
 
 #### External helpers ----
 
+# Stops if any of the variances given, named by their arguments, is missing,
+# infinite or negative. A negative variance otherwise becomes NaN effects
+# from sqrt(), with only a warning, and the trait is added anyway.
+.checkVariances = function(...){
+  args = list(...)
+  for(nm in names(args)){
+    x = args[[nm]]
+    if(!is.numeric(x) || any(!is.finite(x)) || any(x<0)){
+      stop(nm, " must be zero or more")
+    }
+  }
+  invisible(NULL)
+}
+
+# Stops unless every value of x, a heritability named name, is greater than
+# zero and at most one. Zero needs an infinite error variance, and a value
+# above one a negative one.
+.checkHeritability = function(x, name){
+  if(!is.numeric(x) || any(!is.finite(x)) || any(x<=0) || any(x>1)){
+    stop(name, " must be greater than zero and at most one")
+  }
+  invisible(NULL)
+}
+
 #' @title Check a correlation matrix
 #'
 #' @description Stops with an informative error if a trait correlation
@@ -3177,12 +3151,6 @@ sampEpiEff = function(qtlLoci,nTraits,corr,gamma,shape,relVar){
   }
   epiEff = sweep(epiEff,2,sqrt(relVar),"*")
   return(epiEff)
-}
-
-# Test if object is of SimParam class
-isSimParam = function(x) {
-  ret = is(x, class2 = "SimParam")
-  return(ret)
 }
 
 #' @title Find LociMap superset

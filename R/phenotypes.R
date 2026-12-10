@@ -15,8 +15,29 @@ addError = function(gv, varE, reps){
     if(ncol(varE)!=nTraits){
       stop("ncol(varE) does not match the number of traits")
     }
-    error = matrix(rnorm(nInd*nTraits),
-                   ncol=nTraits)%*%transMat(varE)
+    # A trait with no error variance, as h2=1 gives, has a zero row and
+    # column, which transMat cannot scale. Such a trait gets no error and
+    # the others are sampled as usual. When every trait has error variance
+    # the random draws are the same as they always were.
+    hasErr = diag(varE)>0
+    if(anyNA(hasErr) || any(diag(varE)<0)){
+      stop("varE must have a non-negative diagonal")
+    }
+    if(any(varE[!hasErr,]!=0)){
+      stop("a trait with zero error variance must have zero error covariances")
+    }
+    if(all(hasErr)){
+      error = matrix(rnorm(nInd*nTraits),
+                     ncol=nTraits)%*%transMat(varE)
+    }else{
+      error = matrix(0, nrow=nInd, ncol=nTraits)
+      nErr = sum(hasErr)
+      if(nErr>0L){
+        errVarE = varE[hasErr,hasErr,drop=FALSE]
+        error[,hasErr] = matrix(rnorm(nInd*nErr),
+                                ncol=nErr)%*%transMat(errVarE)
+      }
+    }
   }else{
     if(length(varE)!=nTraits){
       stop("length(varE) does not match the number of traits")
@@ -144,6 +165,14 @@ calcPheno = function(pop, varE, reps, p, traits, simParam=NULL){
 #' reps is set to the number of plots per entry. The resulting phenotype
 #' represents the entry-means.
 #'
+#' When none of h2, H2 and varE is given, the error variances set in
+#' simParam with \code{\link[=SimParam-setVarE]{setVarE}} are used. A trait
+#' with no error variance set there gets missing phenotypes.
+#'
+#' The \code{finalizePheno} function in simParam is given the phenotypes
+#' of every trait, but when traits names only some of them, the phenotypes
+#' of the other traits are kept as they were.
+#'
 #' @return Returns an object of \code{\link{Pop-class}} or
 #' \code{\link{HybridPop-class}} if onlyPheno=FALSE, if
 #' onlyPheno=TRUE a matrix is returned
@@ -232,6 +261,7 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
     if(!all(varG>0)){
       stop("h2 requires genetic variance greater than zero for every trait")
     }
+    .checkHeritability(h2, "h2")
     varE = numeric(nTraits)
     for(i in seq_len(nTraits)){
       tmp = varA[i]/h2[i]-varG[i]
@@ -255,6 +285,7 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
     if(!all(varG>0)){
       stop("H2 requires genetic variance greater than zero for every trait")
     }
+    .checkHeritability(H2, "H2")
     varE = numeric(nTraits)
     for(i in seq_len(nTraits)){
       tmp = varG[i]/H2[i]-varG[i]
@@ -275,6 +306,11 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
       if(length(varE)!=nTraits){
         stop("Length of varE must equal the number of traits")
       }
+    }
+    if(!(is.numeric(varE) || all(is.na(varE))) ||
+       any(diag(as.matrix(varE), names=FALSE)<0, na.rm=TRUE) ||
+       (!is.matrix(varE) && any(varE<0, na.rm=TRUE))){
+      stop("varE must not be negative")
     }
   }else{
     if(is.matrix(simParam$varE)){
@@ -307,8 +343,18 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
     if(onlyPheno) stop("onlyPheno is not supported for a MultiPop")
     pop@pops = lapply(pop@pops, setPheno, h2=NULL, H2=NULL,
                       varE=varE, corE=NULL, reps=reps, fixEff=fixEff,
-                      p=p, traits=traits, simParam=simParam)
+                      p=p, traits=traits, simParam=simParam, ...)
     return(pop)
+  }
+
+  # Trait numbers index the traits of simParam, so they only find the same
+  # trait in a population that has every trait simParam has. One made
+  # before SP$removeTrait, for example, would get another trait's error
+  # variance.
+  if(ncol(pop@gv)!=simParam$nTraits){
+    stop("pop has ", ncol(pop@gv), " traits but simParam has ",
+         simParam$nTraits, ", so the population was made with different ",
+         "traits; use resetPop to give it the current ones")
   }
 
   # Create phenotypes
@@ -316,6 +362,13 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
                     traits=traits, simParam=simParam)
 
   pheno = simParam$finalizePheno(pheno, pop=pop, simParam=simParam, ...)
+  # finalizePheno sees every trait, but only the traits set here have new
+  # phenotypes. The others keep theirs as they were, rather than having a
+  # transformation applied to them a second time.
+  if(nTraits<ncol(pheno)){
+    kept = setdiff(seq_len(ncol(pheno)), traits)
+    pheno[,kept] = pop@pheno[,kept]
+  }
 
   colnames(pheno) = colnames(pop@gv)
 
@@ -451,33 +504,7 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
 #' pheno(pop)
 #' @export
 asLogNormal <- function(x, meanLogShift = NULL) {
-  if (!is.matrix(x)) {
-    x = as.matrix(x)
-  }
-  nTraits = ncol(x)
-  if (is.null(meanLogShift)) {
-    meanLogShift = rep(x = 0, times = nTraits)
-  }
-  if (is.numeric(meanLogShift)) {
-    if (length(meanLogShift) != nTraits) {
-      stop("You must supply meanLogShift for all traits in x!")
-    }
-    for (trt in 1:nTraits) {
-      x[, trt] = exp(meanLogShift[trt] + x[, trt])
-    }
-  } else if (is.list(meanLogShift)) {
-    if (length(meanLogShift) != nTraits) {
-      stop("You must supply meanLogShift for all traits in x!")
-    }
-    for (trt in 1:nTraits) {
-      if (!is.null(meanLogShift[[trt]])) {
-        x[, trt] = exp(meanLogShift[[trt]] + x[, trt])
-      }
-    }
-  } else {
-    stop("meanLogShift must be NULL, numeric, or list!")
-  }
-  return(x)
+  .applyLogShift(x, meanLogShift, exp)
 }
 
 #' @title Convert a normal (Gaussian) trait to an ordered categorical (threshold)
@@ -795,6 +822,14 @@ asCategorical = function(x, p = NULL, mean = 0, var = 1,
 #' pheno(pop)
 #' @export
 asPoisson <- function(x, meanLogShift = NULL) {
+  .applyLogShift(x, meanLogShift,
+                 function(eta) rpois(n = length(eta), lambda = exp(eta)))
+}
+
+# Shared by asLogNormal and asPoisson: adds meanLogShift to each trait in x
+# and applies transform to the result, trait by trait, leaving a trait
+# whose shift is NULL in a list unchanged
+.applyLogShift <- function(x, meanLogShift, transform) {
   if (!is.matrix(x)) {
     x = as.matrix(x)
   }
@@ -807,7 +842,7 @@ asPoisson <- function(x, meanLogShift = NULL) {
       stop("You must supply meanLogShift for all traits in x!")
     }
     for (trt in 1:nTraits) {
-      x[, trt] = rpois(n = nrow(x), lambda = exp(meanLogShift[trt] + x[, trt]))
+      x[, trt] = transform(meanLogShift[trt] + x[, trt])
     }
   } else if (is.list(meanLogShift)) {
     if (length(meanLogShift) != nTraits) {
@@ -815,7 +850,7 @@ asPoisson <- function(x, meanLogShift = NULL) {
     }
     for (trt in 1:nTraits) {
       if (!is.null(meanLogShift[[trt]])) {
-        x[, trt] = rpois(n = nrow(x), lambda = exp(meanLogShift[[trt]] + x[, trt]))
+        x[, trt] = transform(meanLogShift[[trt]] + x[, trt])
       }
     }
   } else {

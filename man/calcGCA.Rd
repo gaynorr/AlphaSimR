@@ -16,7 +16,10 @@ breeding values "ebv", or phenotypes "pheno"}
 \description{
 Calculate general combining ability of test crosses. Intended for
 output from hybridCross using the "testcross" option, but will work
-for any population.
+for any population. Each trait is estimated from the individuals with
+a value for it, so a missing value in one trait does not change the
+estimates of the others. A parent or cross with no values for a trait
+gets a missing value.
 }
 \examples{
 #Create founder haplotypes

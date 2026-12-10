@@ -1,5 +1,19 @@
 context("importData")
 
+test_that("importHaplo and importGenotypes refuse a ped of the wrong length", {
+  haplo = rbind(c(1,1,0,1,0),
+                c(1,1,0,1,0),
+                c(0,1,1,0,0),
+                c(0,1,1,0,0))
+  colnames(haplo) = letters[1:5]
+  genMap = data.frame(markerName=letters[1:5],
+                      chromosome=c(1,1,1,2,2),
+                      position=c(0,0.5,1,0.15,0.4))
+  expect_error(importHaplo(haplo=haplo, genMap=genMap, ploidy=2L,
+                           ped=c("a","b","c")),
+               "one id per individual")
+})
+
 test_that("importTrait",{
   # Create haplotype data
   haplo = rbind(c(1,1,0,1,0),

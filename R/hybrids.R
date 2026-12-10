@@ -141,11 +141,7 @@ hybridCross = function(females, males,
                  "are map populations. Set them on the SimParam instead"))
     }
     simParam = getSimParam(simParam)
-    if(is.null(nThreads)){
-      nThreads = simParam$nThreads
-    }else{
-      nThreads = as.integer(nThreads)
-    }
+    nThreads = .getNThreads(nThreads, simParam)
   }
   if((females@ploidy%%2L != 0L) |
      (males@ploidy%%2L != 0L)){
@@ -160,12 +156,8 @@ hybridCross = function(females, males,
       stop(paste0("crossPlan=",crossPlan," is not a valid option"))
     }
   }
-  if(is.matrix(crossPlan) && is.character(crossPlan)){ #Match by ID
-    crossPlan = cbind(match(crossPlan[,1],females@id),
-                      match(crossPlan[,2],males@id))
-    if(any(is.na(crossPlan))){
-      stop("Failed to match supplied IDs")
-    }
+  if(is.matrix(crossPlan)){
+    crossPlan = .matchCrossPlan(crossPlan, females@id, males@id)
   }
   # makeCross2 checks crossPlan as well, but returnHybridPop=TRUE does not
   # go through it, and the C++ code indexes the genotypes with crossPlan
@@ -241,6 +233,17 @@ hybridCross = function(females, males,
   if(.isGenomeKeys(females@geno)!=.isGenomeKeys(males@geno)){
     stop("populations stored by founder haplotype cannot be crossed with ",
          "populations that hold their own genotypes")
+  }
+  # A HybridPop's genetic values are computed from the parents' dosages
+  # added together, which is the hybrid's genotype only when both parents
+  # are fully inbred. A heterozygous parent gives values that no cross of
+  # it has, so the user is told. Only the QTL matter, and only the parents
+  # used.
+  if(!.isInbredAtQtl(females, unique(crossPlan[,1]), simParam, nThreads) ||
+     !.isInbredAtQtl(males, unique(crossPlan[,2]), simParam, nThreads)){
+    warning("returnHybridPop=TRUE needs fully inbred parents, but some ",
+            "parents are heterozygous at QTL, so the hybrids' genetic ",
+            "values are wrong; use returnHybridPop=FALSE for such parents")
   }
   femaleRead = .decodedPop(females, simParam$traits, simParam, nThreads)
   maleRead = .decodedPop(males, simParam$traits, simParam, nThreads)
@@ -330,7 +333,10 @@ letterCode = function(k){
 #' @description
 #' Calculate general combining ability of test crosses. Intended for
 #' output from hybridCross using the "testcross" option, but will work
-#' for any population.
+#' for any population. Each trait is estimated from the individuals with
+#' a value for it, so a missing value in one trait does not change the
+#' estimates of the others. A parent or cross with no values for a trait
+#' gets a missing value.
 #'
 #' @param pop an object of \code{\link{Pop-class}} or
 #' \code{\link{HybridPop-class}}
@@ -367,10 +373,49 @@ calcGCA = function(pop,use="pheno"){
   if(ncol(y)==0){
     stop(paste("No values for",use))
   }
-  female = factor(pop@mother,
-                  levels=unique(pop@mother))
-  male = factor(pop@father,
-                levels=unique(pop@father))
+  if(!anyNA(y)){
+    res = .gcaTables(y, pop@mother, pop@father)
+  }else{
+    # Each trait is estimated from its own records. Dropping a cross from
+    # every trait when one trait is missing would change the estimates of
+    # the others, and the balance of the design can differ between traits.
+    sca = paste(pop@mother, pop@father, sep="_")
+    levs = list(GCAf=unique(pop@mother), GCAm=unique(pop@father),
+                SCA=unique(sca))
+    res = lapply(levs, function(x){
+      matrix(NA_real_, nrow=length(x), ncol=ncol(y),
+             dimnames=list(x, NULL))
+    })
+    for(j in seq_len(ncol(y))){
+      take = !is.na(y[,j])
+      if(any(take)){
+        tmp = .gcaTables(y[take,j,drop=FALSE], pop@mother[take],
+                         pop@father[take])
+        for(k in names(res)){
+          res[[k]][rownames(tmp[[k]]),j] = tmp[[k]][,1]
+        }
+      }
+    }
+  }
+  traitNames = paste0("Trait",1:pop@nTraits)
+  out = lapply(res, function(x){
+    x = data.frame(rownames(x), unname(x), stringsAsFactors=FALSE)
+    names(x) = c("id",traitNames)
+    rownames(x) = NULL
+    return(x)
+  })
+  return(out[c("GCAf","GCAm","SCA")])
+}
+
+# Female and male GCA and SCA of the records y, a matrix with no missing
+# values, whose parents are mother and father. Returns a list of matrices
+# GCAf, GCAm and SCA, with a row for each female, male and cross, named
+# after them, in the order they first appear.
+.gcaTables = function(y, mother, father){
+  female = factor(mother,
+                  levels=unique(mother))
+  male = factor(father,
+                levels=unique(father))
   #Check for balance
   if(nlevels(female)==1 | nlevels(male)==1){
     balanced = TRUE
@@ -403,9 +448,6 @@ calcGCA = function(pop,use="pheno"){
       }
     }
   }
-  GCAf = data.frame(levels(female),GCAf,
-                    stringsAsFactors=FALSE)
-  names(GCAf) = c("id",paste0("Trait",1:pop@nTraits))
   # Male GCA
   if(nlevels(male)==1){
     GCAm = matrix(colMeans(y),nrow=1)
@@ -425,23 +467,54 @@ calcGCA = function(pop,use="pheno"){
       }
     }
   }
-  GCAm = data.frame(levels(male),GCAm,
-                    stringsAsFactors=FALSE)
-  names(GCAm) = c("id",paste0("Trait",1:pop@nTraits))
   # SCA
-  if(nlevels(sca)==pop@nInd){
+  if(nlevels(sca)==nrow(y)){
     SCA = y
   }else{
     #Calculate simple means
     tmp = aggregate(y~sca,FUN=mean)
     SCA = unname(as.matrix(tmp[,-1,drop=F]))
   }
-  SCA = data.frame(levels(sca),SCA,
-                   stringsAsFactors=FALSE)
-  names(SCA) = c("id",paste0("Trait",1:pop@nTraits))
+  GCAf = as.matrix(GCAf)
+  GCAm = as.matrix(GCAm)
+  SCA = as.matrix(SCA)
+  dimnames(GCAf) = list(levels(female), NULL)
+  dimnames(GCAm) = list(levels(male), NULL)
+  dimnames(SCA) = list(levels(sca), NULL)
   return(list(GCAf=GCAf,
               GCAm=GCAm,
               SCA=SCA))
+}
+
+# Mean of each column of the matrix y within each level of the factor group,
+# as a matrix with a row per level in level order. Each column's missing
+# values are left out of its own means only, and a level with no values gets
+# a missing value, so no level is dropped. This is what aggregate() gives on
+# complete data, where it is used for a single trait, but aggregate() drops
+# a whole row when any column is missing and leaves out empty levels.
+.groupMeans = function(y, group){
+  out = matrix(NA_real_, nrow=nlevels(group), ncol=ncol(y))
+  for(j in seq_len(ncol(y))){
+    out[,j] = tapply(y[,j], group, mean, na.rm=TRUE)
+  }
+  out[is.nan(out)] = NA_real_
+  return(out)
+}
+
+# Whether the individuals ind of pop are homozygous at the QTL of every
+# trait in simParam
+.isInbredAtQtl = function(pop, ind, simParam, nThreads){
+  if(simParam$nTraits==0L || length(ind)==0L){
+    return(TRUE)
+  }
+  pop = pop[ind]
+  for(i in seq_len(simParam$nTraits)){
+    geno = pullQtlGeno(pop, trait=i, simParam=simParam, nThreads=nThreads)
+    if(any(geno!=0L & geno!=pop@ploidy)){
+      return(FALSE)
+    }
+  }
+  return(TRUE)
 }
 
 #' @title Set GCA as phenotype
@@ -506,11 +579,7 @@ setPhenoGCA = function(pop, testers, use="pheno", h2=NULL, H2=NULL,
                        inbred=FALSE, onlyPheno=FALSE, simParam=NULL,
                        nThreads=NULL, ...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     stopifnot("testers must be a Pop"=class(testers)=="Pop",
               "onlyPheno must be FALSE for a MultiPop"=!onlyPheno)
@@ -531,36 +600,21 @@ setPhenoGCA = function(pop, testers, use="pheno", h2=NULL, H2=NULL,
   tmp = hybridCross(females=pop, males=testers, crossPlan="testcross",
                     returnHybridPop=inbred, simParam=simParam,
                     nThreads=nThreads)
-  #Get response
-  if(use=="pheno"){
-    y = setPheno(tmp, h2=h2, H2=H2, varE=varE, corE=corE,
-                 p=p, reps=reps, onlyPheno=TRUE, simParam=simParam, ...)
-  }else if(use=="gv"){
-    y = tmp@gv
-  }else{
-    stop(paste0("use=",use," is not a valid option"))
-  }
-  if(ncol(y)==0){
-    stop(paste("No values for",use))
-  }
+  y = .testCrossResponse(tmp, use=use, h2=h2, H2=H2, varE=varE, corE=corE,
+                         reps=reps, p=p, simParam=simParam, ...)
   female = factor(tmp@mother,levels=unique(tmp@mother))
   if(nlevels(female)==1){
-    GCAf = matrix(colMeans(y),nrow=1)
+    GCAf = matrix(colMeans(y,na.rm=TRUE),nrow=1)
+    GCAf[is.nan(GCAf)] = NA_real_
   }else{
     if(testers@nInd==1){
-      GCAf = y
+      GCAf = unname(y)
     }else{
         #Calculate simple means
-        tmp = aggregate(y~female,FUN=mean)
-        GCAf = unname(as.matrix(tmp[,-1,drop=F]))
+        GCAf = .groupMeans(y, female)
     }
   }
-  if(onlyPheno){
-    return(GCAf)
-  }
-  pop@pheno = GCAf
-  pop@fixEff = rep(as.integer(fixEff),pop@nInd)
-  return(pop)
+  return(.setTestCrossPheno(pop, GCAf, fixEff, onlyPheno))
 }
 
 #' @title Set progeny test as phenotype
@@ -634,11 +688,7 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
                             reps=1, fixEff=1L, p=NULL, onlyPheno=FALSE,
                             simParam=NULL,nThreads=NULL, ...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(is(pop,"MultiPop")){
     stopifnot("testPop must be a Pop"=class(testPop)=="Pop",
               "onlyPheno must be FALSE for a MultiPop"=!onlyPheno)
@@ -658,7 +708,18 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
   #Make hybrids
   tmp = randCross2(females=pop, males=testPop, nCrosses=nInd(pop)*nMatePerInd,
                    balance=TRUE, simParam=simParam, nThreads=nThreads)
-  #Get response
+  y = .testCrossResponse(tmp, use=use, h2=h2, H2=H2, varE=varE, corE=corE,
+                         reps=reps, p=p, simParam=simParam, ...)
+  female = factor(tmp@mother, levels=pop@id)
+  #Calculate simple means
+  GCAf = .groupMeans(y, female)
+  return(.setTestCrossPheno(pop, GCAf, fixEff, onlyPheno))
+}
+
+# The response of the test crosses made by setPhenoGCA and
+# setPhenoProgTest: their phenotypes or their genetic values
+.testCrossResponse = function(tmp, use, h2, H2, varE, corE, reps, p,
+                              simParam, ...){
   if(use=="pheno"){
     y = setPheno(tmp, h2=h2, H2=H2, varE=varE, corE=corE,
                  reps=reps, p=p, onlyPheno=TRUE, simParam=simParam, ...)
@@ -670,11 +731,13 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
   if(ncol(y)==0){
     stop(paste("No values for",use))
   }
-  female = factor(tmp@mother, levels=pop@id)
-  #Calculate simple means
-  tmp = aggregate(y~female, FUN=mean)
-  GCAf = unname(as.matrix(tmp[,-1,drop=F]))
+  return(y)
+}
 
+# Stores the test cross means as the phenotypes of pop, or returns them
+# alone when onlyPheno is TRUE
+.setTestCrossPheno = function(pop, GCAf, fixEff, onlyPheno){
+  colnames(GCAf) = colnames(pop@gv)
   if(onlyPheno){
     return(GCAf)
   }

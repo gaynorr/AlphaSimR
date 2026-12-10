@@ -547,28 +547,7 @@ arma::mat calcPedASub(const Rcpp::IntegerVector& mother,
   arma::mat output(k, k);
   arma::vec x(n);
   for(arma::uword c=0; c<k; ++c){
-    x.zeros();
-    x(take[c]) = 1.0;
-    // Only the target and its ancestors are nonzero on the way back
-    for(arma::uword i=n; i-->0;){
-      if(x(i)!=0.0){
-        if(ped.mother[i]>=0){
-          x(ped.mother[i]) += 0.5*x(i);
-        }
-        if(ped.father[i]>=0){
-          x(ped.father[i]) += 0.5*x(i);
-        }
-      }
-    }
-    x %= D;
-    for(arma::uword i=0; i<n; ++i){
-      if(ped.mother[i]>=0){
-        x(i) += 0.5*x(ped.mother[i]);
-      }
-      if(ped.father[i]>=0){
-        x(i) += 0.5*x(ped.father[i]);
-      }
-    }
+    colleauColumn(ped, D, take[c], n, x);
     for(arma::uword r=0; r<k; ++r){
       output(r,c) = x(take[r]);
     }

@@ -98,6 +98,14 @@ It is intended to represent replicated yield trials in plant
 breeding programs. In this case, varE is set to the plot error and
 reps is set to the number of plots per entry. The resulting phenotype
 represents the entry-means.
+
+When none of h2, H2 and varE is given, the error variances set in
+simParam with \code{\link[=SimParam-setVarE]{setVarE}} are used. A trait
+with no error variance set there gets missing phenotypes.
+
+The \code{finalizePheno} function in simParam is given the phenotypes
+of every trait, but when traits names only some of them, the phenotypes
+of the other traits are kept as they were.
 }
 \examples{
 #Create founder haplotypes

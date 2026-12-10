@@ -24,7 +24,9 @@ individual produces any the function returns an empty population.}
 \item{useFemale}{should female recombination rates be used.}
 
 \item{keepParents}{should previous parents be used for mother and
-father.}
+father. If \code{TRUE}, the DH lines' mother and father are those of
+the individual they come from, so functions that read them, such as
+\code{\link{parentAverage}}, refer to its parents rather than to it.}
 
 \item{simParam}{an object of class \code{\link{SimParam}}. If
 \code{NULL}, the function uses the object named \code{SP} from the
@@ -39,7 +41,9 @@ Returns an object of \code{\link{Pop-class}}
 \description{
 Creates DH lines from each individual in a population.
 Only works with diploid individuals. For polyploids, use
-\code{\link{reduceGenome}} and \code{\link{doubleGenome}}.
+\code{\link{reduceGenome}} and \code{\link{doubleGenome}}. Sexes are
+ignored, so DH lines can be made from any individual, and when the
+simulation uses sexes the DH lines are given sexes as usual.
 }
 \examples{
 #Create founder haplotypes

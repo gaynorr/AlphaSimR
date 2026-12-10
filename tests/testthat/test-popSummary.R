@@ -479,8 +479,10 @@ test_that("HYBRIDPOP summaries accept a HybridPop", {
   SP$addTraitA(10, mean=c(0, 0), var=c(1, 1))
   SP$setVarE(h2=c(0.6, 0.4))
   pop = newPop(founderPop, simParam=SP)
-  hybrid = hybridCross(pop[1:3], pop[4:6], returnHybridPop=TRUE,
-                       simParam=SP)
+  # The parents are not inbred, which does not matter for the summaries
+  hybrid = suppressWarnings(hybridCross(pop[1:3], pop[4:6],
+                                        returnHybridPop=TRUE,
+                                        simParam=SP))
   expect_true(isHybridPop(hybrid))
 
   expect_equal(meanG(hybrid), colMeans(hybrid@gv))

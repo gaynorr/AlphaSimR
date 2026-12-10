@@ -71,11 +71,7 @@ writePlink = function(pop, baseName, traits=1, use="pheno",
     stop("writePlink() only supports ploidy=2")
   } 
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   # Pull "phenotype" data indicated by traits
   y = getResponse(pop=pop, trait=traits, use=use,

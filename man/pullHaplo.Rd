@@ -75,7 +75,8 @@ only supported by \code{\link{pullSegSiteHaplo}} and
 one haplotype set. In diploids, use \code{haplo=1} for female-derived
 haplotypes and \code{haplo=2} for male-derived haplotypes.}
 
-\item{chr}{Integer vector of chromosomes to retrieve. If \code{NULL},
+\item{chr}{chromosomes to retrieve, as numbers or as names like those
+in the chr column of \code{\link{getGenMap}}. If \code{NULL},
 all chromosomes are retrieved.}
 
 \item{asRaw}{Logical; if \code{TRUE}, returns haplotypes in raw (byte) format.}

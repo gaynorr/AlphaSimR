@@ -23,66 +23,43 @@ arma::Cube<unsigned char> packHaplo(arma::Mat<unsigned char>& haplo,
     ++nBins;
   }
   arma::Cube<unsigned char> output(nBins,ploidy,nInd);
-  arma::uword chr=0;
-  arma::uword locus;
-  std::bitset<8> workBits;
-  for(arma::uword i=0; i<nHap; ++i){
-    if(inbred){
-      for(chr=0; chr<ploidy; ++chr){
-        locus = 0;
-        
-        // Fill in bins known to be complete
-        if(nBins > 1){
-          for(arma::uword j=0; j<(nBins-1); ++j){
-            for(arma::uword k=0; k<8; ++k){
-              workBits[k] = haplo(i,locus);
-              ++locus;
-            }
-            output.slice(i).col(chr).row(j) = 
-              toByte(workBits);
-          }
-        }
-        
-        // Fill in potentially incomplete bins
+  // Packs row i of haplo into chromosome copy chr of individual ind
+  auto packRow = [&](arma::uword i, arma::uword ind, arma::uword chr){
+    std::bitset<8> workBits;
+    arma::uword locus = 0;
+
+    // Fill in bins known to be complete
+    if(nBins > 1){
+      for(arma::uword j=0; j<(nBins-1); ++j){
         for(arma::uword k=0; k<8; ++k){
-          if(locus<nLoci){
-            workBits[k] = haplo(i,locus);
-            ++locus;
-          }else{
-            workBits[k] = 0;
-          }
-        }
-        output.slice(i).col(chr).row(nBins-1) = 
-          toByte(workBits);
-      }
-    }else{
-      locus = 0;
-      
-      // Fill in bins known to be complete
-      if(nBins > 1){
-        for(arma::uword j=0; j<(nBins-1); ++j){
-          for(arma::uword k=0; k<8; ++k){
-            workBits[k] = haplo(i,locus);
-            ++locus;
-          }
-          output.slice(i/ploidy).col(chr).row(j) = 
-            toByte(workBits);
-        }
-      }
-      
-      // Fill in potentially incomplete bins
-      for(arma::uword k=0; k<8; ++k){
-        if(locus<nLoci){
           workBits[k] = haplo(i,locus);
           ++locus;
-        }else{
-          workBits[k] = 0;
         }
+        output.slice(ind).col(chr).row(j) =
+          toByte(workBits);
       }
-      output.slice(i/ploidy).col(chr).row(nBins-1) = 
-        toByte(workBits);
-      ++chr;
-      chr = chr%ploidy; 
+    }
+
+    // Fill in potentially incomplete bins
+    for(arma::uword k=0; k<8; ++k){
+      if(locus<nLoci){
+        workBits[k] = haplo(i,locus);
+        ++locus;
+      }else{
+        workBits[k] = 0;
+      }
+    }
+    output.slice(ind).col(chr).row(nBins-1) =
+      toByte(workBits);
+  };
+  for(arma::uword i=0; i<nHap; ++i){
+    if(inbred){
+      // Every chromosome copy of an inbred individual is the same
+      for(arma::uword chr=0; chr<ploidy; ++chr){
+        packRow(i, i, chr);
+      }
+    }else{
+      packRow(i, i/ploidy, i%ploidy);
     }
   }
   return output;

@@ -447,10 +447,7 @@ setMethod("[",
             # A NamedMapPop carries IDs, so it is subset by ID in the same
             # way as a Pop. A MapPop has no IDs and stays index only.
             if(is.character(i)){
-              i = match(i, x@id)
-              if(any(is.na(i))){
-                stop("Trying to select invalid individuals")
-              }
+              i = .matchId(i, x@id)
             }else{
               if(any(abs(i)>x@nInd)){
                 stop("Trying to select invalid individuals")
@@ -510,7 +507,12 @@ setMethod("c",
 #' @description
 #' Merges the chromosomes of multiple \code{\link{MapPop-class}} or
 #' \code{\link{NamedMapPop-class}} objects.
-#' Each MapPop must have the same number of chromosomes
+#' Each MapPop must have the same number of individuals and the same
+#' ploidy. If two
+#' chromosomes have the same name, the chromosomes are renamed with their
+#' numbers in the result, and if two loci have the same name, every locus
+#' is renamed with its chromosome's name and its position on it, as in
+#' "2_15".
 #'
 #' @param ... \code{\link{MapPop-class}} or \code{\link{NamedMapPop-class}}
 #' objects to be combined
@@ -550,6 +552,19 @@ cChr = function(...){
         x@nLoci = c(x@nLoci,y@nLoci)
         x@inbred = x@inbred & y@inbred
       }
+    }
+  }
+  # Chromosomes and loci are found by name, as in addSnpChipByName and
+  # importTrait, so the names have to stay unique. Populations made apart,
+  # such as two from quickHaplo, all start their numbering at 1.
+  if(anyDuplicated(names(x@genMap))){
+    names(x@genMap) = as.character(seq_len(x@nChr))
+  }
+  lociNames = unlist(lapply(x@genMap, names), use.names=FALSE)
+  if(anyDuplicated(lociNames)){
+    for(i in seq_len(x@nChr)){
+      names(x@genMap[[i]]) = paste(names(x@genMap)[i],
+                                   seq_along(x@genMap[[i]]), sep="_")
     }
   }
   return(x)
@@ -735,13 +750,7 @@ setMethod("[",
           signature(x = "Pop"),
           function(x, i){
             if(is.character(i)){
-              i = match(i, x@id)
-              if(any(is.na(i))){
-                stop("Trying to select invalid individuals")
-              }
-              if(any(is.null(i))){
-                stop("Not valid ids")
-              }
+              i = .matchId(i, x@id)
             }else{
               if(any(abs(i)>x@nInd)){
                 stop("Trying to select invalid individuals")
@@ -883,11 +892,7 @@ setMethod("length",
 #' @export
 newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if(missing(rawPop) && !is.null(ploidy)){
     return(newEmptyPop(ploidy=ploidy, simParam=simParam))
   }
@@ -931,11 +936,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
                    femaleParentPop=NULL, maleParentPop=NULL,
                    hist=NULL, simParam=NULL, nThreads=NULL,...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   if(!all(lengths(simParam$genMap)==rawPop@nLoci)){
     stop("Number of loci in rawPop does not match the genetic map in simParam")
@@ -1123,11 +1124,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
 #' @export
 resetPop = function(pop,simParam=NULL,nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   pop@nTraits = simParam$nTraits
 
   # The number of traits may have changed since this population was built,

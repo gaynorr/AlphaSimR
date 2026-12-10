@@ -56,7 +56,8 @@ pullMarkerGeno(
 only supported by \code{\link{pullSegSiteGeno}} and 
 \code{\link{pullMarkerGeno}}.}
 
-\item{chr}{Integer vector of chromosomes to retrieve. If \code{NULL},
+\item{chr}{chromosomes to retrieve, as numbers or as names like those
+in the chr column of \code{\link{getGenMap}}. If \code{NULL},
 all chromosomes are retrieved.}
 
 \item{asRaw}{Logical; if \code{TRUE}, returns genotypes in raw (byte) format.}

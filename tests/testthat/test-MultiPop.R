@@ -334,8 +334,10 @@ test_that("MultiPop REJECTS a HybridPop", {
   SP$nThreads = 1L
   SP$addTraitA(10)
   pop = newPop(founderPop, simParam=SP)
-  hybrid = hybridCross(pop[1:2], pop[3:4], returnHybridPop=TRUE,
-                       simParam=SP)
+  # The parents are not inbred, which does not matter here
+  hybrid = suppressWarnings(hybridCross(pop[1:2], pop[3:4],
+                                        returnHybridPop=TRUE,
+                                        simParam=SP))
 
   expect_error(newMultiPop(pop, hybrid), "must be a Pop or a MultiPop")
   expect_error(new("MultiPop", pops=list(hybrid)), "is not a Pop or a MultiPop")

@@ -89,6 +89,12 @@ solveRRBLUP_EM = function(Y, X, M, Vu, Ve, tol, maxIter, useEM){
 solveRRBLUP_EM2 = function(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM){
   .Deprecated(msg=emDeprecation("solveRRBLUP_EM2", "solveRRBLUPMK",
                                 "list(M1, M2)", "c(Vu1, Vu2)"))
+  # u has a column for each term, so the terms need the same number of
+  # markers. The C++ code would fail without saying why.
+  if(ncol(M2)!=ncol(M1)){
+    stop("M2 must have as many columns as M1; solveRRBLUPMK accepts ",
+         "marker matrices with different numbers of columns")
+  }
   return(.solveRRBLUP_EM2(Y, X, M1, M2, Vu1, Vu2, Ve, tol, maxIter, useEM))
 }
 
@@ -127,6 +133,11 @@ solveRRBLUP_EM3 = function(Y, X, M1, M2, M3, Vu1, Vu2, Vu3, Ve, tol, maxIter,
                            useEM){
   .Deprecated(msg=emDeprecation("solveRRBLUP_EM3", "solveRRBLUPMK",
                                 "list(M1, M2, M3)", "c(Vu1, Vu2, Vu3)"))
+  # See solveRRBLUP_EM2
+  if((ncol(M2)!=ncol(M1)) || (ncol(M3)!=ncol(M1))){
+    stop("M2 and M3 must have as many columns as M1; solveRRBLUPMK ",
+         "accepts marker matrices with different numbers of columns")
+  }
   return(.solveRRBLUP_EM3(Y, X, M1, M2, M3, Vu1, Vu2,
                           Vu3, Ve, tol, maxIter, useEM))
 }

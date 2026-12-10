@@ -26,11 +26,7 @@ writeRecords = function(pop,dir,snpChip=1,useQtl=FALSE,
                         includeHaplo=FALSE,append=TRUE,simParam=NULL,
                         nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   snpChip = as.integer(snpChip)
   dir = normalizePath(dir, mustWork=TRUE)
   if(!append){

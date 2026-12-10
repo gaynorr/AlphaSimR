@@ -25,6 +25,58 @@ getSimParam = function(simParam=NULL){
   return(simParam)
 }
 
+# Returns the number of threads a function should use: the one supplied, as
+# an integer, or the SimParam's default when none is
+.getNThreads = function(nThreads, simParam){
+  if(is.null(nThreads)){
+    return(simParam$nThreads)
+  }
+  return(as.integer(nThreads))
+}
+
+# Positions of the individuals with the given IDs, in the order the IDs are
+# given. IDs need not be unique, so an ID shared by several individuals
+# gives all of them, in population order. A membership mask with %in% is not
+# used, because it returns the population's own order, collapses an ID asked
+# for twice, and ignores an ID that is not there.
+.matchId = function(i, id){
+  take = match(i, id)
+  if(anyNA(take)){
+    stop("Trying to select invalid individuals")
+  }
+  if(anyDuplicated(id)==0L){
+    return(take)
+  }
+  # Every position of each requested ID, grouped by ID
+  hit = which(id%in%i)
+  byId = split(hit, factor(id[hit], levels=unique(i)))
+  return(unlist(byId[match(i, names(byId))], use.names=FALSE))
+}
+
+# Converts a cross plan given as a matrix of ids to one of row numbers in
+# the female and male parents, the form the crossing functions use
+.matchCrossPlan = function(crossPlan, femaleId, maleId){
+  if(is.character(crossPlan)){
+    crossPlan = cbind(match(crossPlan[,1],femaleId),
+                      match(crossPlan[,2],maleId))
+    if(any(is.na(crossPlan))){
+      stop("Failed to match supplied IDs")
+    }
+  }
+  return(crossPlan)
+}
+
+# Checks the level argument of the functions that flatten or merge a
+# MultiPop
+.checkLevel = function(level){
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
+      !is.finite(level) || level != trunc(level) ||
+      abs(level) > .Machine$integer.max) {
+    stop("`level` must be a single non-NA integer value.")
+  }
+  invisible(NULL)
+}
+
 #' @rdname isFemale
 #' @title Test if individuals of a population are female or male
 #'
@@ -327,11 +379,7 @@ selIndex = function(Y,b,scale=FALSE){
 editGenome = function (pop, ind, chr, segSites, allele, simParam = NULL,
                        nThreads=NULL) {
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   ind = unique(as.integer(ind))
   stopifnot("ind must index individuals in pop"=all(ind %in% (1:pop@nInd)))
   chr = as.integer(chr)
@@ -418,11 +466,7 @@ editGenome = function (pop, ind, chr, segSites, allele, simParam = NULL,
 editGenomeTopQtl = function(pop, ind, nQtl, trait = 1, increase = TRUE,
                             simParam = NULL, nThreads=NULL) {
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   trait = convertTraitsToIndex(trait, simParam)
   stopifnot("trait must be a single trait"=length(trait) == 1L,
             "trait must be between 1 and nTraits"=
@@ -554,11 +598,7 @@ editGenomeTopQtl = function(pop, ind, nQtl, trait = 1, increase = TRUE,
 usefulness = function(pop,trait=1,use="gv",p=0.1,
                       selectTop=TRUE,simParam=NULL,nThreads=NULL,...){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   response = getResponse(pop=pop, trait=trait, use=use,
                          simParam=simParam, nThreads=nThreads, ...)
   response = sort(response, decreasing=selectTop)
@@ -714,11 +754,7 @@ setMethod("mutate",
           function(pop, mutRate=2.5e-8, returnPos=FALSE, simParam=NULL,
                    nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   # Mutation history variable
   IND=NULL; CHR=NULL; HAP=NULL; SITE=NULL

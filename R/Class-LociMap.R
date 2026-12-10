@@ -34,12 +34,6 @@ setValidity("LociMap",function(object){
   }
 })
 
-# Test if object is of LociMap class
-isLociMap = function(x) {
-  ret = is(x, class2 = "LociMap")
-  return(ret)
-}
-
 #TraitA----
 #' @title Additive trait
 #'
@@ -74,12 +68,6 @@ setValidity("TraitA",function(object){
   }
 })
 
-# Test if object is of a TraitA class
-isTraitA = function(x) {
-  ret = is(x, class2 = "TraitA")
-  return(ret)
-}
-
 #TraitA2----
 #' @title Sex specific additive trait
 #'
@@ -112,12 +100,6 @@ setValidity("TraitA2",function(object){
   }
 })
 
-# Test if object is of a TraitA2 class
-isTraitA2 = function(x) {
-  ret = is(x, class2 = "TraitA2")
-  return(ret)
-}
-
 #TraitAE----
 #' @title Additive and epistatic trait
 #'
@@ -137,7 +119,8 @@ setClass("TraitAE",
          slots=c(epiEff="matrix"),
          contains="TraitA")
 
-setValidity("TraitAE",function(object){
+# Validity checks of the epistatic effects shared by TraitAE and TraitADE
+.checkEpiEff = function(object){
   errors = character()
   if(object@nLoci!=(2*nrow(object@epiEff))){
     errors = c(errors,"nLoci!=2*nrow(epiEff)")
@@ -152,18 +135,17 @@ setValidity("TraitAE",function(object){
       errors = c(errors,"epiEff columns 1 and 2 must contain each locus index as numeric 1:nLoci exactly once")
     }
   }
+  return(errors)
+}
+
+setValidity("TraitAE",function(object){
+  errors = .checkEpiEff(object)
   if(length(errors)==0){
     return(TRUE)
   }else{
     return(errors)
   }
 })
-
-# Test if object is of a TraitAE class
-isTraitAE = function(x) {
-  ret = is(x, class2 = "TraitAE")
-  return(ret)
-}
 
 #TraitAD----
 #' @title Additive and dominance trait
@@ -196,12 +178,6 @@ setValidity("TraitAD",function(object){
   }
 })
 
-# Test if object is of a TraitAD class
-isTraitAD = function(x) {
-  ret = is(x, class2 = "TraitAD")
-  return(ret)
-}
-
 #TraitA2D----
 #' @title Sex specific additive and dominance trait
 #'
@@ -233,12 +209,6 @@ setValidity("TraitA2D",function(object){
   }
 })
 
-# Test if object is of a TraitA2D class
-isTraitA2D = function(x) {
-  ret = is(x, class2 = "TraitA2D")
-  return(ret)
-}
-
 #TraitADE----
 #' @title Additive, dominance, and epistatic trait
 #'
@@ -259,32 +229,13 @@ setClass("TraitADE",
          contains="TraitAD")
 
 setValidity("TraitADE",function(object){
-  errors = character()
-  if(object@nLoci!=(2*nrow(object@epiEff))){
-    errors = c(errors,"nLoci!=2*nrow(epiEff)")
-  }
-  if(ncol(object@epiEff)!=3){
-    errors = c(errors,"ncol(epiEff)!=3")
-  }else{
-    # Every locus must belong to exactly one pair; pair and row order are arbitrary.
-    loci = as.vector(object@epiEff[,1:2,drop=FALSE])
-    if(!is.numeric(loci) || any(!is.finite(loci)) ||
-       !identical(sort(as.numeric(loci)), as.numeric(seq_len(object@nLoci)))){
-      errors = c(errors,"epiEff columns 1 and 2 must contain each locus index as numeric 1:nLoci exactly once")
-    }
-  }
+  errors = .checkEpiEff(object)
   if(length(errors)==0){
     return(TRUE)
   }else{
     return(errors)
   }
 })
-
-# Test if object is of a TraitADE class
-isTraitADE = function(x) {
-  ret = is(x, class2 = "TraitADE")
-  return(ret)
-}
 
 #TraitAG----
 #' @title Additive and GxE trait
@@ -321,12 +272,6 @@ setValidity("TraitAG",function(object){
   }
 })
 
-# Test if object is of a TraitAG class
-isTraitAG = function(x) {
-  ret = is(x, class2 = "TraitAG")
-  return(ret)
-}
-
 #TraitAEG----
 #' @title Additive, epistasis and GxE trait
 #'
@@ -361,12 +306,6 @@ setValidity("TraitAEG",function(object){
     return(errors)
   }
 })
-
-# Test if object is of a TraitAEG class
-isTraitAEG = function(x) {
-  ret = is(x, class2 = "TraitAEG")
-  return(ret)
-}
 
 #TraitADG----
 #' @title Additive, dominance and GxE trait
@@ -403,12 +342,6 @@ setValidity("TraitADG",function(object){
   }
 })
 
-# Test if object is of a TraitADG class
-isTraitADG = function(x) {
-  ret = is(x, class2 = "TraitADG")
-  return(ret)
-}
-
 #TraitADEG----
 #' @title Additive, dominance, epistasis, and GxE trait
 #'
@@ -443,9 +376,3 @@ setValidity("TraitADEG",function(object){
     return(errors)
   }
 })
-
-# Test if object is of a TraitADEG class
-isTraitADEG = function(x) {
-  ret = is(x, class2 = "TraitADEG")
-  return(ret)
-}

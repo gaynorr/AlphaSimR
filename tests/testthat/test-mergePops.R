@@ -749,3 +749,18 @@ test_that("mergeMultiPops preserves requested levels for mixed inputs", {
   )
   expect_identical(result[[3]], pop[7:8])
 })
+
+test_that("mergeMultiPops of named MultiPops gives unnamed slots", {
+  founderPop = quickHaplo(nInd=8, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  pop = newPop(founderPop, simParam=SP)
+  a = newMultiPop(x=pop[1:2], y=pop[3:4])
+  b = newMultiPop(pop[5:6], pop[7:8])
+  merged = mergeMultiPops(a, b)
+  expect_null(names(merged@id))
+  expect_null(names(merged@iid))
+  expect_null(names(merged@mother))
+  expect_null(names(merged@sex))
+  expect_identical(merged@id, pop@id)
+})

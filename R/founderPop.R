@@ -82,7 +82,14 @@ newMapPop = function(genMap, haplotypes, inbred=FALSE,
   }
   output = vector("list",length(genMap))
   for(chr in seq_len(length(genMap))){
-    geno = packHaplo(as.matrix(haplotypes[[chr]]),
+    haplo = as.matrix(haplotypes[[chr]])
+    # Packing to raw turns any other value into 0 or 1 without an error,
+    # so it would silently become a different allele
+    vals = if(is.raw(haplo)) as.integer(haplo) else haplo
+    if(anyNA(vals) || !all(vals==0 | vals==1)){
+      stop("haplotypes must contain only 0 and 1")
+    }
+    geno = packHaplo(haplo,
                      ploidy=ploidy,inbred=inbred)
     output[[chr]] = new("MapPop",
                         nInd=as.integer(nInd),

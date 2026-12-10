@@ -1,21 +1,32 @@
 #include "alphasimr.h"
 
-arma::field<arma::vec> getHybridGvE(const Rcpp::S4& trait, 
-                                    const Rcpp::S4& females,
-                                    arma::uvec& femaleParents,
-                                    const Rcpp::S4& males,
-                                    arma::uvec& maleParents,
-                                    int nThreads){
-  arma::mat E;
-  E = Rcpp::as<arma::mat>(trait.slot("epiEff"));
-  E.col(0) -= 1; //R to C++
-  E.col(1) -= 1; //R to C++
-  femaleParents -= 1; // R to C++
-  maleParents -= 1; // R to C++
-  arma::field<arma::vec> output;
-  bool hasD = trait.hasSlot("domEff");
-  bool hasGxe = trait.hasSlot("gxeEff");
-  arma::uword nInd = femaleParents.n_elem;
+namespace {
+
+// What the loops over loci and over pairs of loci share: the trait's
+// effects, the parents' genotypes at its loci, and accumulators indexed by
+// work block
+struct HybridGvWork {
+  bool hasD, hasGxe;
+  arma::uword nInd;
+  arma::vec a, d, g, xa, xd;
+  arma::Mat<unsigned char> femaleGeno, maleGeno;
+  arma::uword nBlocks;
+  int nThreads;
+  arma::mat gv, gxe;
+};
+
+// nItems is the number of work items the loop is split over, which is the
+// number of loci, or of pairs of loci for epistasis
+HybridGvWork setupHybridGv(const Rcpp::S4& trait,
+                           const Rcpp::S4& females,
+                           const Rcpp::S4& males,
+                           arma::uword nInd,
+                           arma::uword nItems,
+                           int nThreads){
+  HybridGvWork w;
+  w.hasD = trait.hasSlot("domEff");
+  w.hasGxe = trait.hasSlot("gxeEff");
+  w.nInd = nInd;
   arma::uword ploidyF = females.slot("ploidy");
   arma::uword ploidyM = males.slot("ploidy");
   // Calculate progeny ploidy without averaging
@@ -24,83 +35,101 @@ arma::field<arma::vec> getHybridGvE(const Rcpp::S4& trait,
   double dP = double(ploidy);
   const arma::Col<int>& lociPerChr = trait.slot("lociPerChr");
   arma::uvec lociLoc = trait.slot("lociLoc");
-  arma::vec a,d,g;
-  a = Rcpp::as<arma::vec>(trait.slot("addEff"));
-  if(hasD){
-    d = Rcpp::as<arma::vec>(trait.slot("domEff"));
+  w.a = Rcpp::as<arma::vec>(trait.slot("addEff"));
+  if(w.hasD){
+    w.d = Rcpp::as<arma::vec>(trait.slot("domEff"));
   }
   // Accumulators are indexed by work block, not by thread, so that
   // their number and the order they are summed in do not depend on
   // how many threads are available
-  arma::uword nBlocks = countBlocks(E.n_rows);
-  if(nBlocks < static_cast<arma::uword>(nThreads)){
-    nThreads = static_cast<int>(nBlocks);
+  w.nBlocks = countBlocks(nItems);
+  if(w.nBlocks < static_cast<arma::uword>(nThreads)){
+    nThreads = static_cast<int>(w.nBlocks);
   }
-  arma::mat gv(nInd,nBlocks),gxe;
-  gv.fill(double(trait.slot("intercept"))/double(nBlocks));
-  if(hasGxe){
-    g = Rcpp::as<arma::vec>(trait.slot("gxeEff"));
-    output.set_size(2);
-    output(0).set_size(nInd);
-    output(1).set_size(nInd);
-    gxe.set_size(nInd,nBlocks);
-    gxe.fill(double(trait.slot("gxeInt"))/double(nBlocks));
-  }else{
-    output.set_size(1);
-    output(0).set_size(nInd);
+  w.nThreads = nThreads;
+  w.gv.set_size(nInd,w.nBlocks);
+  w.gv.fill(double(trait.slot("intercept"))/double(w.nBlocks));
+  if(w.hasGxe){
+    w.g = Rcpp::as<arma::vec>(trait.slot("gxeEff"));
+    w.gxe.set_size(nInd,w.nBlocks);
+    w.gxe.fill(double(trait.slot("gxeInt"))/double(w.nBlocks));
   }
   arma::vec x(ploidy+1); // Genotype dosage
   for(arma::uword i=0; i<x.n_elem; ++i)
     x(i) = double(i);
-  arma::vec xa = (x-dP/2.0)*(2.0/dP);
-  arma::vec xd = x%(dP-x)*(2.0/dP)*(2.0/dP);
+  w.xa = (x-dP/2.0)*(2.0/dP);
+  w.xd = x%(dP-x)*(2.0/dP)*(2.0/dP);
   
   // Read in place from the packed genotypes, see PackedGeno
   PackedGeno femaleG(females);
   PackedGeno maleG(males);
-  arma::Mat<unsigned char> femaleGeno = genoDosage(femaleG, lociPerChr, lociLoc,
-                                                  0, femaleG.ploidy, nThreads);
-  arma::Mat<unsigned char> maleGeno = genoDosage(maleG, lociPerChr, lociLoc,
-                                                0, maleG.ploidy, nThreads);
+  w.femaleGeno = genoDosage(femaleG, lociPerChr, lociLoc,
+                            0, femaleG.ploidy, nThreads);
+  w.maleGeno = genoDosage(maleG, lociPerChr, lociLoc,
+                          0, maleG.ploidy, nThreads);
+  return w;
+}
+
+// Sums the accumulators into the list getHybridGv returns
+arma::field<arma::vec> finishHybridGv(const HybridGvWork& w){
+  arma::field<arma::vec> output(w.hasGxe ? 2 : 1);
+  output(0) = sum(w.gv,1);
+  if(w.hasGxe){
+    output(1) = sum(w.gxe,1);
+  }
+  return output;
+}
+
+// Genetic values for a trait with epistasis, which loops over pairs of loci.
+// Parents are zero based.
+arma::field<arma::vec> getHybridGvE(const Rcpp::S4& trait,
+                                    const Rcpp::S4& females,
+                                    const arma::uvec& femaleParents,
+                                    const Rcpp::S4& males,
+                                    const arma::uvec& maleParents,
+                                    int nThreads){
+  arma::mat E;
+  E = Rcpp::as<arma::mat>(trait.slot("epiEff"));
+  E.col(0) -= 1; //R to C++
+  E.col(1) -= 1; //R to C++
+  HybridGvWork w = setupHybridGv(trait, females, males, femaleParents.n_elem,
+                                 E.n_rows, nThreads);
   
   //Loop through loci pairs
 #ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(nThreads)
+#pragma omp parallel for schedule(static) num_threads(w.nThreads)
 #endif
-  for(arma::uword tid=0; tid<nBlocks; ++tid){
-    arma::uword itemStart = blockStart(E.n_rows, nBlocks, tid);
-    arma::uword itemEnd = blockStart(E.n_rows, nBlocks, tid+1);
+  for(arma::uword tid=0; tid<w.nBlocks; ++tid){
+    arma::uword itemStart = blockStart(E.n_rows, w.nBlocks, tid);
+    arma::uword itemEnd = blockStart(E.n_rows, w.nBlocks, tid+1);
     for(arma::uword i=itemStart; i<itemEnd; ++i){
     
       unsigned char geno1, geno2;
-      for(arma::uword j=0; j<nInd; ++j){
-        geno1 = femaleGeno(femaleParents(j),(E(i,0)))+maleGeno(maleParents(j),(E(i,0)));
-        geno2 = femaleGeno(femaleParents(j),(E(i,1)))+maleGeno(maleParents(j),(E(i,1)));
-        if(hasD){
-          gv(j,tid) += a(E(i,0))*xa(geno1) + 
-            d(E(i,0))*xd(geno1) + 
-            a(E(i,1))*xa(geno2) + 
-            d(E(i,1))*xd(geno2) + 
-            E(i,2)*xa(geno1)*xa(geno2);
+      for(arma::uword j=0; j<w.nInd; ++j){
+        geno1 = w.femaleGeno(femaleParents(j),(E(i,0)))+w.maleGeno(maleParents(j),(E(i,0)));
+        geno2 = w.femaleGeno(femaleParents(j),(E(i,1)))+w.maleGeno(maleParents(j),(E(i,1)));
+        if(w.hasD){
+          w.gv(j,tid) += w.a(E(i,0))*w.xa(geno1) +
+            w.d(E(i,0))*w.xd(geno1) +
+            w.a(E(i,1))*w.xa(geno2) +
+            w.d(E(i,1))*w.xd(geno2) +
+            E(i,2)*w.xa(geno1)*w.xa(geno2);
         }else{
-          gv(j,tid) += a(E(i,0))*xa(geno1) + 
-            a(E(i,1))*xa(geno2) + 
-            E(i,2)*xa(geno1)*xa(geno2);
+          w.gv(j,tid) += w.a(E(i,0))*w.xa(geno1) +
+            w.a(E(i,1))*w.xa(geno2) +
+            E(i,2)*w.xa(geno1)*w.xa(geno2);
         }
-        if(hasGxe){
-          gxe(j,tid) += g(E(i,0))*xa(geno1) + 
-            g(E(i,1))*xa(geno2);
+        if(w.hasGxe){
+          w.gxe(j,tid) += w.g(E(i,0))*w.xa(geno1) +
+            w.g(E(i,1))*w.xa(geno2);
         }
       }
     }
   }
-  output(0) = sum(gv,1);
-  if(hasGxe){
-    output(1) = sum(gxe,1);
-  }
-  return output;
-  
+  return finishHybridGv(w);
 }
+
+} // namespace
 
 // Calculates genetic values for cross between two inbreds
 // Returns output in a list with length 1 or 2
@@ -129,92 +158,41 @@ arma::field<arma::vec> getHybridGv(const Rcpp::S4& trait,
       Rcpp::stop("Invalid parent index");
     }
   }
+  femaleParents -= 1; // R to C++
+  maleParents -= 1; // R to C++
   if(trait.hasSlot("epiEff")){
     return getHybridGvE(trait, females, femaleParents,
                         males, maleParents, nThreads);
   }
-  femaleParents -= 1; // R to C++
-  maleParents -= 1; // R to C++
-  arma::field<arma::vec> output;
-  bool hasD = trait.hasSlot("domEff");
-  bool hasGxe = trait.hasSlot("gxeEff");
-  arma::uword nInd = femaleParents.n_elem;
-  arma::uword ploidyF = females.slot("ploidy");
-  arma::uword ploidyM = males.slot("ploidy");
-  // Calculate progeny ploidy without averaging
-  // I'm not averaging because AlphaSimR scales for different ploidy
-  arma::uword ploidy = ploidyF+ploidyM; 
-  double dP = double(ploidy);
-  const arma::Col<int>& lociPerChr = trait.slot("lociPerChr");
-  arma::uvec lociLoc = trait.slot("lociLoc");
-  arma::vec a,d,g;
-  a = Rcpp::as<arma::vec>(trait.slot("addEff"));
-  if(hasD){
-    d = Rcpp::as<arma::vec>(trait.slot("domEff"));
-  }
-  // Accumulators are indexed by work block, not by thread, so that
-  // their number and the order they are summed in do not depend on
-  // how many threads are available
-  arma::uword nBlocks = countBlocks(a.n_elem);
-  if(nBlocks < static_cast<arma::uword>(nThreads)){
-    nThreads = static_cast<int>(nBlocks);
-  }
-  arma::mat gv(nInd,nBlocks),gxe;
-  gv.fill(double(trait.slot("intercept"))/double(nBlocks));
-  if(hasGxe){
-    g = Rcpp::as<arma::vec>(trait.slot("gxeEff"));
-    output.set_size(2);
-    output(0).set_size(nInd);
-    output(1).set_size(nInd);
-    gxe.set_size(nInd,nBlocks);
-    gxe.fill(double(trait.slot("gxeInt"))/double(nBlocks));
-  }else{
-    output.set_size(1);
-    output(0).set_size(nInd);
-  }
-  arma::vec x(ploidy+1); // Genotype dosage
-  for(arma::uword i=0; i<x.n_elem; ++i)
-    x(i) = double(i);
-  arma::vec xa = (x-dP/2.0)*(2.0/dP);
-  arma::vec xd = x%(dP-x)*(2.0/dP)*(2.0/dP);
-  
-  // Read in place from the packed genotypes, see PackedGeno
-  PackedGeno femaleG(females);
-  PackedGeno maleG(males);
-  arma::Mat<unsigned char> femaleGeno = genoDosage(femaleG, lociPerChr, lociLoc,
-                                                  0, femaleG.ploidy, nThreads);
-  arma::Mat<unsigned char> maleGeno = genoDosage(maleG, lociPerChr, lociLoc,
-                                                0, maleG.ploidy, nThreads);
+  arma::uword nLoci = Rcpp::as<arma::uword>(trait.slot("nLoci"));
+  HybridGvWork w = setupHybridGv(trait, females, males, femaleParents.n_elem,
+                                 nLoci, nThreads);
   
 #ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(nThreads)
+#pragma omp parallel for schedule(static) num_threads(w.nThreads)
 #endif
-  for(arma::uword tid=0; tid<nBlocks; ++tid){
-    arma::uword itemStart = blockStart(a.n_elem, nBlocks, tid);
-    arma::uword itemEnd = blockStart(a.n_elem, nBlocks, tid+1);
+  for(arma::uword tid=0; tid<w.nBlocks; ++tid){
+    arma::uword itemStart = blockStart(nLoci, w.nBlocks, tid);
+    arma::uword itemEnd = blockStart(nLoci, w.nBlocks, tid+1);
     for(arma::uword i=itemStart; i<itemEnd; ++i){
-      arma::vec eff(ploidy+1),gEff(ploidy+1);
-      eff = xa*a(i);
-      if(hasD){
-        eff += xd*d(i);
+      arma::vec eff(w.xa.n_elem),gEff(w.xa.n_elem);
+      eff = w.xa*w.a(i);
+      if(w.hasD){
+        eff += w.xd*w.d(i);
       }
-      if(hasGxe){
-        gEff = xa*g(i);
+      if(w.hasGxe){
+        gEff = w.xa*w.g(i);
       }
-      for(arma::uword j=0; j<nInd; ++j){
-        gv(j,tid) += eff(femaleGeno(femaleParents(j),i)+
-          maleGeno(maleParents(j),i));
-        if(hasGxe){
-          gxe(j,tid) += gEff(femaleGeno(femaleParents(j),i)+
-            maleGeno(maleParents(j),i));
+      for(arma::uword j=0; j<w.nInd; ++j){
+        w.gv(j,tid) += eff(w.femaleGeno(femaleParents(j),i)+
+          w.maleGeno(maleParents(j),i));
+        if(w.hasGxe){
+          w.gxe(j,tid) += gEff(w.femaleGeno(femaleParents(j),i)+
+            w.maleGeno(maleParents(j),i));
         }
       }
     
     }
   }
-  output(0) = sum(gv,1);
-  if(hasGxe){
-    output(1) = sum(gxe,1);
-  }
-  return output;
+  return finishHybridGv(w);
 }

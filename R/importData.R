@@ -111,26 +111,7 @@ importGenMap = function(genMap){
 #' 
 #' @export
 importInbredGeno = function(geno, genMap, ped=NULL, genLen=NULL){
-  # Extract pedigree, if supplied
-  if(!is.null(ped)){
-    if(is.vector(ped)){
-      id = as.character(ped)
-      stopifnot("ped must have one id per row of geno"=
-                  length(id)==nrow(geno),
-                "ped must not contain duplicated ids"=
-                  !any(duplicated(id)))
-      mother = father = rep("0", length(id))
-    }else{
-      id = as.character(ped[,1])
-      stopifnot("ped must have one id per row of geno"=
-                  length(id)==nrow(geno),
-                "ped must not contain duplicated ids"=
-                  !any(duplicated(id)))
-      mother = as.character(ped[,2])
-      father = as.character(ped[,3])
-    }
-  }
-  
+  ped = .importPed(ped, nrow(geno), "ped must have one id per row of geno")
   genMap = importGenMap(genMap)
   
   # Get marker names
@@ -166,39 +147,12 @@ importInbredGeno = function(geno, genMap, ped=NULL, genLen=NULL){
     }
   }
 
-  # Create haplotype list
-  haplotypes = vector("list", length=length(genMap))
-
-  # Order haplotypes by chromosome
-  for(i in seq_len(length(genMap))){
-    mapMarkers = names(genMap[[i]])
-    take = match(mapMarkers, markerName)
-    if(any(is.na(take))){
-      # take is NA for map markers with no genotype, so the markers that
-      # are kept are the ones where take is NOT missing. Dropping the
-      # complement kept exactly the wrong loci.
-      genMap[[i]] = genMap[[i]][!is.na(take)]
-      stopifnot("a chromosome of genMap has no markers in common with the column names of the genotypes"=
-                  length(genMap[[i]]) >= 1L)
-      take = na.omit(take)
-    }
-    haplotypes[[i]] = geno[,take,drop=FALSE]
-  }
-
-  founderPop = newMapPop(genMap=genMap,
-                         haplotypes=haplotypes,
+  byChr = .splitByMap(geno, markerName, genMap)
+  founderPop = newMapPop(genMap=byChr$genMap,
+                         haplotypes=byChr$haplotypes,
                          inbred=TRUE,
                          genLen=genLen)
-
-  if(!is.null(ped)){
-    founderPop = new("NamedMapPop",
-                     id=id,
-                     mother=mother,
-                     father=father,
-                     founderPop)
-  }
-
-  return(founderPop)
+  return(.addImportedPed(founderPop, ped))
 }
 
 
@@ -260,26 +214,8 @@ importInbredGeno = function(geno, genMap, ped=NULL, genLen=NULL){
 #' @export
 importHaplo = function(haplo, genMap, ploidy=2L, ped=NULL,
                        genLen=NULL){
-  # Extract pedigree, if supplied
-  if(!is.null(ped)){
-    if(is.vector(ped)){
-      id = as.character(ped)
-      stopifnot("ped must have one id per individual, nrow(haplo)/ploidy"=
-                  length(id)==(nrow(haplo)/ploidy),
-                "ped must not contain duplicated ids"=
-                  !any(duplicated(id)))
-      mother = father = rep("0", length(id))
-    }else{
-      id = as.character(ped[,1])
-      stopifnot("ped must have one id per individual, nrow(haplo)/ploidy"=
-                  length(id)==(nrow(haplo)/ploidy),
-                "ped must not contain duplicated ids"=
-                  !any(duplicated(id)))
-      mother = as.character(ped[,2])
-      father = as.character(ped[,3])
-    }
-  }
-  
+  ped = .importPed(ped, nrow(haplo)/ploidy,
+                   "ped must have one id per individual, nrow(haplo)/ploidy")
   genMap = importGenMap(genMap)
   
   # Get marker names
@@ -293,10 +229,43 @@ importHaplo = function(haplo, genMap, ploidy=2L, ped=NULL,
   stopifnot("haplo must contain only 0 and 1"=
               all(haplo==as.raw(0) | haplo==as.raw(1)))
   
-  # Create haplotype list
+  byChr = .splitByMap(haplo, markerName, genMap)
+  founderPop = newMapPop(genMap=byChr$genMap,
+                         haplotypes=byChr$haplotypes,
+                         ploidy=ploidy,
+                         genLen=genLen)
+  return(.addImportedPed(founderPop, ped))
+}
+
+# Reads the pedigree given to importInbredGeno or importHaplo: a vector of
+# ids, or a matrix or data.frame of id, mother and father. nId is the
+# number of individuals in the genotypes and msg the error when ped does
+# not match it. Returns NULL when no pedigree is given.
+.importPed = function(ped, nId, msg){
+  if(is.null(ped)){
+    return(NULL)
+  }
+  if(is.vector(ped)){
+    id = as.character(ped)
+    mother = father = rep("0", length(id))
+  }else{
+    id = as.character(ped[,1])
+    mother = as.character(ped[,2])
+    father = as.character(ped[,3])
+  }
+  if(length(id)!=nId){
+    stop(msg)
+  }
+  if(any(duplicated(id))){
+    stop("ped must not contain duplicated ids")
+  }
+  return(list(id=id, mother=mother, father=father))
+}
+
+# Splits the columns of a genotype or haplotype matrix by chromosome in the
+# order of the genetic map, dropping map markers that have no column
+.splitByMap = function(geno, markerName, genMap){
   haplotypes = vector("list", length=length(genMap))
-  
-  # Order haplotypes by chromosome
   for(i in seq_len(length(genMap))){
     mapMarkers = names(genMap[[i]])
     take = match(mapMarkers, markerName)
@@ -309,21 +278,19 @@ importHaplo = function(haplo, genMap, ploidy=2L, ped=NULL,
                   length(genMap[[i]]) >= 1L)
       take = na.omit(take)
     }
-    haplotypes[[i]] = haplo[,take,drop=FALSE]
+    haplotypes[[i]] = geno[,take,drop=FALSE]
   }
-  
-  founderPop = newMapPop(genMap=genMap,
-                         haplotypes=haplotypes,
-                         ploidy=ploidy,
-                         genLen=genLen)
-  
-  if(!is.null(ped)){
-    founderPop = new("NamedMapPop",
-                     id=id,
-                     mother=mother,
-                     father=father,
-                     founderPop)
+  return(list(genMap=genMap, haplotypes=haplotypes))
+}
+
+# Adds the pedigree read by .importPed, if there is one
+.addImportedPed = function(founderPop, ped){
+  if(is.null(ped)){
+    return(founderPop)
   }
-  
-  return(founderPop)
+  return(new("NamedMapPop",
+             id=ped$id,
+             mother=ped$mother,
+             father=ped$father,
+             founderPop))
 }

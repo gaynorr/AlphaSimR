@@ -1,3 +1,14 @@
+# The level a summary of a MultiPop is simplified to, which must be at
+# least one
+.simplifyLevel = function(simplify, level){
+  if (simplify && level < 1L) {
+    warning(simpleWarning("`level` should be >= 1. Setting default `level=1`",
+                          sys.call(-1)))
+    level = 1L
+  }
+  return(level)
+}
+
 #' @title Mean genetic values
 #'
 #' @description
@@ -84,10 +95,7 @@
 #'
 #' @export
 meanG = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) colMeans(x@gv),
@@ -176,10 +184,7 @@ meanG = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 meanP = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) colMeans(x@pheno),
@@ -282,10 +287,7 @@ meanP = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 meanEBV = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) colMeans(x@ebv),
@@ -1148,11 +1150,7 @@ varPPop = function(x, level = 1L) {
 #' @export
 genParam = function(pop,simParam=NULL,nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
 
   nInd = nInd(pop)
   nTraits = simParam$nTraits
@@ -2016,10 +2014,7 @@ genicVarN = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' @export
 gv = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) x@gv,
@@ -2110,10 +2105,7 @@ gv = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 pheno = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) x@pheno,
@@ -2214,10 +2206,7 @@ pheno = function(pop, simplify = FALSE, level = 1L){
 #'
 #' @export
 ebv = function(pop, simplify = FALSE, level = 1L){
-  if (simplify && level < 1L) {
-    warning("`level` should be >= 1. Setting default `level=1`")
-    level = 1L
-  }
+  level = .simplifyLevel(simplify, level)
   calcPopValue(
     pop,
     FUN = function(x) x@ebv,
@@ -2227,6 +2216,13 @@ ebv = function(pop, simplify = FALSE, level = 1L){
 }
 
 #' @title Calculate parent average
+#'
+#' @description
+#' Averages the values of each individual's mother and father, as recorded
+#' in the population. Individuals made by \code{\link{self}} or
+#' \code{\link{makeDH}} with \code{keepParents=TRUE}, the default, record
+#' the parents of the individual selfed rather than that individual, so
+#' their parent average is that of the earlier generation.
 #'
 #' @param pop \code{\link{Pop-class}} with individuals whose parent average
 #'   will be calculated
@@ -2266,11 +2262,7 @@ ebv = function(pop, simplify = FALSE, level = 1L){
 parentAverage = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
                          use = "gv", simParam = NULL, nThreads=NULL) {
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   if (!is.null(parents)) {
     matchMothers = match(x = pop@mother, table = parents@id)
     matchFathers = match(x = pop@father, table = parents@id)
@@ -2355,11 +2347,7 @@ parentAverage = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
 mendelianSampling = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
                              use = "gv", simParam = NULL, nThreads=NULL) {
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   pa = parentAverage(pop = pop, parents = parents, mothers = mothers, fathers = fathers,
                      use = use, simParam = simParam, nThreads=nThreads)
   if (use %in% c("gv", "ebv", "pheno")) {

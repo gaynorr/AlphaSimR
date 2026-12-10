@@ -43,11 +43,7 @@
 reduceGenome = function(pop,nProgeny=1,useFemale=TRUE,keepParents=TRUE,
                         simRecomb=TRUE,simParam=NULL,nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   if(pop@ploidy%%2L){
     stop("You cannot reduce odd ploidy levels")
@@ -168,11 +164,7 @@ reduceGenome = function(pop,nProgeny=1,useFemale=TRUE,keepParents=TRUE,
 doubleGenome = function(pop, keepParents=TRUE,
                         simParam=NULL,nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
   # The history is also how genomes stored by founder haplotype are built,
   # so it is made whenever either needs it
@@ -281,19 +273,9 @@ doubleGenome = function(pop, keepParents=TRUE,
 #' @export
 mergeGenome = function(females,males,crossPlan,simParam=NULL,nThreads=NULL){
   simParam = getSimParam(simParam)
-  if(is.null(nThreads)){
-    nThreads = simParam$nThreads
-  }else{
-    nThreads = as.integer(nThreads)
-  }
+  nThreads = .getNThreads(nThreads, simParam)
   
-  if(is.character(crossPlan)){ #Match by ID
-    crossPlan = cbind(match(crossPlan[,1],females@id),
-                      match(crossPlan[,2],males@id))
-    if(any(is.na(crossPlan))){
-      stop("Failed to match supplied IDs")
-    }
-  }
+  crossPlan = .matchCrossPlan(crossPlan, females@id, males@id)
   
   # any() rather than max() and min(), which warn on an empty cross plan
   if(any(crossPlan[,1]>nInd(females) | crossPlan[,2]>nInd(males) |

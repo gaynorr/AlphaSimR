@@ -86,12 +86,7 @@ setMethod("[",
           signature(x = "HybridPop"),
           function(x, i){
             if(is.character(i)){
-              # match, not %in%: a membership mask returns the population's
-              # own order, collapses duplicates, and ignores unknown ids
-              i = match(i, x@id)
-              if(any(is.na(i))){
-                stop("Trying to select invalid individuals")
-              }
+              i = .matchId(i, x@id)
             }
             x@id = x@id[i]
             x@mother = x@mother[i]

@@ -41,7 +41,11 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 a matrix of parent averages with dimensions nInd by nTraits
 }
 \description{
-Calculate parent average
+Averages the values of each individual's mother and father, as recorded
+in the population. Individuals made by \code{\link{self}} or
+\code{\link{makeDH}} with \code{keepParents=TRUE}, the default, record
+the parents of the individual selfed rather than that individual, so
+their parent average is that of the earlier generation.
 }
 \examples{
 #Create founder haplotypes
