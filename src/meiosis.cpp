@@ -951,6 +951,18 @@ void findQuadrivalentCO(const arma::vec& genMap, double genLen,
 // start and stop are 1-indexed site numbers, as recorded in a recombination
 // history.
 //
+// A haplotype is written as a series of these calls, one per segment, in
+// order of site from site 1, so that each covers the sites the one before it
+// stopped at. Bits after stop in its byte may therefore be set to zero,
+// because the next segment writes them, and bits before start in its byte
+// are kept, because the segment before wrote them. A byte is only merged
+// with what outChr holds when an earlier segment has written part of it.
+// The new genotypes are not initialized, and a merge with an unwritten byte
+// gives the right bits but reads the others, which valgrind reports as use
+// of uninitialized memory in everything later computed from the genotypes:
+// compilers may compute the merge with an exclusive or, which valgrind
+// cannot see does not depend on the bits that are kept.
+//
 // The haplotypes are passed as pointers rather than as arma::Col so that a
 // caller can hand over a column of a cube without Armadillo materializing a
 // temporary copy of it.
@@ -970,10 +982,19 @@ void transferGeno(const unsigned char* inChr,
     outChr[byte] = static_cast<unsigned char>(
       (inChr[byte] & mask) | (outChr[byte] & ~mask));
   };
+  // Takes the bits in mask from inChr and sets the others to zero, for a
+  // byte that no earlier segment has written
+  auto put = [&](int byte, unsigned int mask){
+    outChr[byte] = static_cast<unsigned char>(inChr[byte] & mask);
+  };
   if(startByte == stopByte){
     // A byte past the end is never read, because its mask is zero
     if(first & last){
-      merge(startByte, first & last);
+      if(first == 0xFFu){
+        put(startByte, last);
+      }else{
+        merge(startByte, first & last);
+      }
     }
     return;
   }
@@ -984,7 +1005,7 @@ void transferGeno(const unsigned char* inChr,
   std::memcpy(outChr+startByte, inChr+startByte,
               static_cast<std::size_t>(stopByte-startByte));
   if(last != 0u){
-    merge(stopByte, last);
+    put(stopByte, last);
   }
 }
 
