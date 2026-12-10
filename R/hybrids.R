@@ -419,6 +419,35 @@ calcGCA = function(pop,use="pheno"){
   return(out[c("GCAf","GCAm","SCA")])
 }
 
+# Least squares means of the levels of the factor a, from a model with an
+# effect for every level of a and of b and no intercept, with the effects
+# of b constrained to sum to zero. These are the coefficients of a in
+# lm(y ~ a + b - 1, contrasts=list(b="contr.sum")), with one column per
+# column of y. Fitting that model to its design matrix, with a row per
+# record and a column per parent, costs the number of records times the
+# square of the number of parents, which is slow with a few hundred
+# parents. The normal equations are instead built from the table of
+# counts of each pair of levels and the sums of the records within each
+# level, so the work on the records is a single pass and the system solved
+# has one row per parent. Where the design leaves the means not estimable,
+# the solve gives the same minimum norm solution as the design matrix
+# would, because the pseudoinverse of X'X times X' is that of X.
+.lsMeans = function(y, a, b){
+  na = nlevels(a)
+  nb = nlevels(b)
+  N = matrix(as.numeric(table(a, b)), nrow=na, ncol=nb)
+  # Effects of b written through the sum to zero contrasts
+  C = contr.sum(nb)
+  NC = N %*% C
+  XtX = rbind(cbind(diag(rowSums(N), nrow=na), NC),
+              cbind(t(NC), crossprod(C, colSums(N)*C)))
+  # rowsum orders the sums by the levels of the factor
+  Xty = rbind(rowsum(y, a, reorder=TRUE),
+              crossprod(C, rowsum(y, b, reorder=TRUE)))
+  dimnames(Xty) = NULL
+  return(calcCoef(XtX, Xty)[seq_len(na),,drop=FALSE])
+}
+
 # Female and male GCA and SCA of the records y, a matrix with no missing
 # values, whose parents are mother and father. Returns a list of matrices
 # GCAf, GCAm and SCA, with a row for each female, male and cross, named
@@ -455,8 +484,7 @@ calcGCA = function(pop,use="pheno"){
         GCAf = unname(as.matrix(tmp[,-1,drop=F]))
       }else{
         #Calculate population marginal means
-        X = model.matrix(~female+male-1,contrasts=list(male="contr.sum"))
-        GCAf = calcCoef(X,y)[1:nlevels(female),,drop=FALSE]
+        GCAf = .lsMeans(y, female, male)
       }
     }
   }
@@ -474,8 +502,7 @@ calcGCA = function(pop,use="pheno"){
         GCAm = unname(as.matrix(tmp[,-1,drop=F]))
       }else{
         #Calculate population marginal means
-        X = model.matrix(~male+female-1,contrasts=list(female="contr.sum"))
-        GCAm = calcCoef(X,y)[1:nlevels(male),,drop=FALSE]
+        GCAm = .lsMeans(y, male, female)
       }
     }
   }

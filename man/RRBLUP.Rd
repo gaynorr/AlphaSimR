@@ -59,7 +59,7 @@ preconditioned conjugate gradient, which needs far less memory, and
 estimates the variance components by REML with Monte Carlo traces.
 "direct" fits it directly, from an eigendecomposition of the markers or
 the records, gives the exact REML estimates, and is the faster when the
-records far outnumber the markers. See details.}
+records are few or far outnumber the markers. See details.}
 
 \item{Vu}{marker effect variance, or for several traits the covariance
 matrix of the marker effects among traits. Supplied with Ve, it is the
@@ -213,7 +213,9 @@ barely do: on 5,000 to 50,000 records with 4,000 markers, and 5,000 with
 direct fit above 0.99999. Solver "direct" is the faster when the records far
 outnumber the markers, as they do with 4,000 markers and 50,000 records,
 where it took 9 seconds and solver "cg" 14, but its memory grows with
-the square of the smaller of the two.
+the square of the smaller of the two. It is also the faster on about a
+thousand records. In between, with a few thousand records and a few
+thousand markers, solver "cg" was two to three times faster.
 
 The variance components can instead be estimated on a subset of the
 records, which costs less time on a large training population: fit the

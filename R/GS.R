@@ -774,7 +774,9 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' direct fit above 0.99999. Solver "direct" is the faster when the records far
 #' outnumber the markers, as they do with 4,000 markers and 50,000 records,
 #' where it took 9 seconds and solver "cg" 14, but its memory grows with
-#' the square of the smaller of the two.
+#' the square of the smaller of the two. It is also the faster on about a
+#' thousand records. In between, with a few thousand records and a few
+#' thousand markers, solver "cg" was two to three times faster.
 #'
 #' The variance components can instead be estimated on a subset of the
 #' records, which costs less time on a large training population: fit the
@@ -820,7 +822,7 @@ fastMKVarComp = function(Vu, Ve, nTerm, nTraits){
 #' estimates the variance components by REML with Monte Carlo traces.
 #' "direct" fits it directly, from an eigendecomposition of the markers or
 #' the records, gives the exact REML estimates, and is the faster when the
-#' records far outnumber the markers. See details.
+#' records are few or far outnumber the markers. See details.
 #' @param Vu marker effect variance, or for several traits the covariance
 #' matrix of the marker effects among traits. Supplied with Ve, it is the
 #' value REML starts from, or with estVarComp FALSE the value held fixed. If
@@ -1213,8 +1215,8 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' faster for most training populations, and estimates the variance
 #' components by REML with Monte Carlo traces. "direct" fits it directly, on
 #' the variance matrix of the records or Henderson's mixed model equations,
-#' gives the exact REML estimates, is the more accurate on a few thousand
-#' records or fewer, and is the faster with few markers and many records.
+#' gives the exact REML estimates, and is the faster on about a thousand
+#' records or with few markers and many records.
 #' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
@@ -1333,12 +1335,18 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' values correlated with those of the direct fit above 0.997, and above
 #' 0.9996 from 8,000 individuals, and their accuracy differed from that of
 #' the direct fit by at most 0.01. The error is largest on small training
-#' populations, and larger still with little genetic variance, so on a few
-#' thousand records or fewer solver "direct" is the better choice, being more
-#' accurate there as well as quick: the lowest correlation, 0.997, was at
-#' 2,000 records. Solver "direct" is also the faster of the two when the
-#' records far outnumber the marker effects: with 500 markers and 50,000
-#' records, by up to six times.
+#' populations, and larger still with little genetic variance: the lowest
+#' correlation, 0.997, was at 2,000 records. Even there accuracy differed by
+#' no more than 0.01, so the choice of solver is mostly one of time and
+#' memory. The direct fit needs an eigendecomposition whose size is the
+#' smaller of the number of records and the number of marker effects, while
+#' each iteration of solver "cg" costs about their product. Solver "direct"
+#' is therefore the faster on small training populations, of about a
+#' thousand records, and when the records far outnumber the marker effects:
+#' with 500 markers and 50,000 records it was about three times faster. In
+#' between, with a few thousand records and a few thousand markers, solver
+#' "cg" was two to seven times faster. Solver "direct" depends more on the
+#' BLAS that R uses, and is slower still without an optimized one.
 #' }
 #'
 #' \subsection{Starting from an earlier fit}{
@@ -1712,8 +1720,8 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' faster for most training populations, and estimates the variance
 #' components by REML with Monte Carlo traces. "direct" fits it directly, on
 #' the variance matrix of the records or Henderson's mixed model equations,
-#' gives the exact REML estimates, is the more accurate on a few thousand
-#' records or fewer, and is the faster with few markers and many records.
+#' gives the exact REML estimates, and is the faster on about a thousand
+#' records or with few markers and many records.
 #' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
@@ -1835,12 +1843,18 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' values correlated with those of the direct fit above 0.997, and above
 #' 0.9996 from 8,000 individuals, and their accuracy differed from that of
 #' the direct fit by at most 0.01. The error is largest on small training
-#' populations, and larger still with little genetic variance, so on a few
-#' thousand records or fewer solver "direct" is the better choice, being more
-#' accurate there as well as quick: the lowest correlation, 0.997, was at
-#' 2,000 records. Solver "direct" is also the faster of the two when the
-#' records far outnumber the marker effects: with 500 markers and 50,000
-#' records, by up to six times.
+#' populations, and larger still with little genetic variance: the lowest
+#' correlation, 0.997, was at 2,000 records. Even there accuracy differed by
+#' no more than 0.01, so the choice of solver is mostly one of time and
+#' memory. The direct fit needs an eigendecomposition whose size is the
+#' smaller of the number of records and the number of marker effects, while
+#' each iteration of solver "cg" costs about their product. Solver "direct"
+#' is therefore the faster on small training populations, of about a
+#' thousand records, and when the records far outnumber the marker effects:
+#' with 500 markers and 50,000 records it was about three times faster. In
+#' between, with a few thousand records and a few thousand markers, solver
+#' "cg" was two to seven times faster. Solver "direct" depends more on the
+#' BLAS that R uses, and is slower still without an optimized one.
 #' }
 #'
 #' \subsection{Starting from an earlier fit}{
@@ -2235,8 +2249,8 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' faster for most training populations, and estimates the variance
 #' components by REML with Monte Carlo traces. "direct" fits it directly, on
 #' the variance matrix of the records or Henderson's mixed model equations,
-#' gives the exact REML estimates, is the more accurate on a few thousand
-#' records or fewer, and is the faster with few markers and many records.
+#' gives the exact REML estimates, and is the faster on about a thousand
+#' records or with few markers and many records.
 #' See details.
 #' @param Vu the variances of the marker effects, one per random term. For
 #' one trait, a vector, and for several traits, a list of covariance
@@ -2359,12 +2373,18 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' values correlated with those of the direct fit above 0.997, and above
 #' 0.9996 from 8,000 individuals, and their accuracy differed from that of
 #' the direct fit by at most 0.01. The error is largest on small training
-#' populations, and larger still with little genetic variance, so on a few
-#' thousand records or fewer solver "direct" is the better choice, being more
-#' accurate there as well as quick: the lowest correlation, 0.997, was at
-#' 2,000 records. Solver "direct" is also the faster of the two when the
-#' records far outnumber the marker effects: with 500 markers and 50,000
-#' records, by up to six times.
+#' populations, and larger still with little genetic variance: the lowest
+#' correlation, 0.997, was at 2,000 records. Even there accuracy differed by
+#' no more than 0.01, so the choice of solver is mostly one of time and
+#' memory. The direct fit needs an eigendecomposition whose size is the
+#' smaller of the number of records and the number of marker effects, while
+#' each iteration of solver "cg" costs about their product. Solver "direct"
+#' is therefore the faster on small training populations, of about a
+#' thousand records, and when the records far outnumber the marker effects:
+#' with 500 markers and 50,000 records it was about three times faster. In
+#' between, with a few thousand records and a few thousand markers, solver
+#' "cg" was two to seven times faster. Solver "direct" depends more on the
+#' BLAS that R uses, and is slower still without an optimized one.
 #' }
 #'
 #' \subsection{Starting from an earlier fit}{

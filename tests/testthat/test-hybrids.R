@@ -457,6 +457,29 @@ test_that("VALID a HybridPop gxe slot of the wrong length is caught", {
   expect_false(isTRUE(validObject(bad, test=TRUE)))
 })
 
+test_that("MEANS calcGCA of an unbalanced design are least squares means", {
+  # Four females and three males, with crosses missing and others
+  # replicated unequally, and two traits
+  set.seed(4211)
+  cross = expand.grid(f=1:4, m=1:3)[-c(2, 7, 11),]
+  cross = cross[rep(seq_len(nrow(cross)), c(1, 3, 2, 1, 2, 1, 1, 4, 2)),]
+  mother = paste0("F", cross$f)
+  father = paste0("M", cross$m)
+  pheno = matrix(rnorm(2*nrow(cross)), ncol=2)
+  gca = calcGCA(gcaPop(mother, father, pheno))
+
+  female = factor(mother, levels=unique(mother))
+  male = factor(father, levels=unique(father))
+  fitF = lm(pheno ~ female + male - 1, contrasts=list(male="contr.sum"))
+  fitM = lm(pheno ~ male + female - 1, contrasts=list(female="contr.sum"))
+  expect_equal(gca$GCAf$id, levels(female))
+  expect_equal(unname(as.matrix(gca$GCAf[,-1])),
+               unname(coef(fitF)[seq_len(nlevels(female)),]))
+  expect_equal(gca$GCAm$id, levels(male))
+  expect_equal(unname(as.matrix(gca$GCAm[,-1])),
+               unname(coef(fitM)[seq_len(nlevels(male)),]))
+})
+
 test_that("calcGCA estimates each trait from its own records", {
   founderPop = quickHaplo(nInd=8, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)

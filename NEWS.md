@@ -45,6 +45,7 @@
 * Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.
 * `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.
 * `randCross`, `randCross2` and `selectCross` are faster when a few males are used in very many balanced crosses.
+* `calcGCA` is much faster when the crosses are unbalanced, with the same results.
 
 ## Other changes
 
@@ -52,6 +53,7 @@
 * `getPed` returns each individual's internal ID and its parents' internal IDs, as columns `iid`, `motherIid` and `fatherIid`, after the names in `id`, `mother` and `father`. With `nGen` greater than 1, the individuals in `pop` are named as they are in `pop`, and their ancestors, whose names are not known, have `NA` names and are identified by internal ID. Before, every individual was given the name it was created with, which differs from its name in `pop` after `pedigreeCross` or after renaming.
 * Functions that work on the individuals of one population, such as `genParam`, `randCross`, `RRBLUP` and the `pull*` functions, stop with an error saying that a `MultiPop` or a `HybridPop` is not accepted, rather than an error about a missing slot.
 * Changing a setting of `SP` that must be set before individuals are made, such as `SP$setSexes`, now explains that `force=TRUE` makes the change anyway.
+* The help of `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`, and the genomic selection vignette, no longer say that solver "direct" is the more accurate on a few thousand records or fewer, which further testing did not bear out, and describe when each solver is the faster.
 * The help of `calcGCA` describes what it returns, that of `mergePops` recommends one call over adding populations one at a time, and the parallelization vignette shows how to run replicates in parallel.
 
 ## Bug fixes
