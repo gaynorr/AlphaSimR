@@ -193,6 +193,17 @@ test_that("addStructuredSnpChip reads a matrix of 0 and 1 as TRUE and FALSE", {
                "only 0 and 1")
 })
 
+test_that("addStructuredSnpChip refuses a structure that is not 0/1 or logical", {
+  founderPop = quickHaplo(nInd=5, nChr=2, segSites=20)
+  SP = SimParam$new(founderPop)
+  structure = rbind(rep(c(TRUE,FALSE), 5), rep(c(FALSE,TRUE), 5))
+  withNA = structure
+  withNA[1,1] = NA
+  expect_error(SP$addStructuredSnpChip(5, structure=withNA), "only 0 and 1")
+  expect_error(SP$addStructuredSnpChip(5, structure=ifelse(structure,"1","0")),
+               "only 0 and 1")
+})
+
 test_that("traits and error variances refuse impossible values", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)

@@ -2092,6 +2092,18 @@ test_that("selectOP explains that one plant cannot be outcrossed", {
   expect_identical(out@mother, out@father)
 })
 
+test_that("REFUSE a selection response with more than one column", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5)
+  pop = newPop(founderPop, simParam=SP)
+  twoColumns = function(pop, trait, ...) cbind(pop@gv[,1], pop@gv[,1])
+  msg = "response must have a single column"
+  expect_error(selectInd(pop, 2, use=twoColumns, simParam=SP), msg)
+  expect_error(selectWithinFam(pop, 1, use=twoColumns, simParam=SP), msg)
+})
+
 test_that("REFUSE selectOP in a simulation with sexes", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)

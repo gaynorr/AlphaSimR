@@ -610,3 +610,12 @@ test_that("setPheno refuses impossible heritabilities and negative varE", {
   expect_error(setPheno(pop, varE=-1, simParam=SP), "negative")
   expect_error(setPheno(pop, varE=matrix(-1), simParam=SP), "negative")
 })
+
+test_that("addError refuses an error covariance matrix it cannot sample", {
+  gv = matrix(0, nrow=4, ncol=2)
+  expect_error(AlphaSimR:::addError(gv, matrix(c(-1,0,0,1), nrow=2), 1),
+               "non-negative diagonal")
+  # A trait with no error variance cannot covary with another
+  expect_error(AlphaSimR:::addError(gv, matrix(c(0,0.5,0.5,1), nrow=2), 1),
+               "zero error covariances")
+})

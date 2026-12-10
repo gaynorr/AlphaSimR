@@ -518,6 +518,64 @@ test_that("setPhenoGCA and setPhenoProgTest keep every candidate and trait names
   expect_false(anyNA(pheno(progPop)[,1]))
 })
 
+test_that("setPhenoGCA and setPhenoProgTest handle one candidate or one tester", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2),
+               name=c("y1","y2"))
+  SP$setVarE(varE=c(1,1))
+  # The progeny made first, up to three, lose their phenotype for y2
+  SP$finalizePheno = function(pheno, ...){
+    pheno[seq_len(min(3L, nrow(pheno))),2] = NA
+    return(pheno)
+  }
+  pop = newPop(founderPop, simParam=SP)
+
+  # One candidate: every one of its progeny is missing y2
+  one = setPhenoGCA(pop[1], pop[6:7], simParam=SP)
+  expect_identical(dim(pheno(one)), c(1L,2L))
+  expect_identical(colnames(pheno(one)), c("y1","y2"))
+  expect_false(is.na(pheno(one)[1,1]))
+  expect_true(is.na(pheno(one)[1,2]))
+
+  # One tester: each candidate has one progeny, so its value is that
+  # progeny's phenotype, missing or not
+  oneTester = setPhenoGCA(pop[1:5], pop[6], simParam=SP)
+  expect_identical(dim(pheno(oneTester)), c(5L,2L))
+  expect_identical(colnames(pheno(oneTester)), c("y1","y2"))
+  expect_false(anyNA(pheno(oneTester)[,1]))
+  expect_identical(unname(is.na(pheno(oneTester)[,2])),
+                   rep(c(TRUE,FALSE), c(3,2)))
+})
+
+test_that("hybridCross makes a HybridPop without warning when there are no traits", {
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  pop = newPop(founderPop, simParam=SP)
+  expect_warning(hybrid <- hybridCross(pop[1:5], pop[6:10],
+                                       returnHybridPop=TRUE, simParam=SP),
+                 NA)
+  expect_true(is(hybrid, "HybridPop"))
+  expect_identical(nInd(hybrid), 25L)
+})
+
+test_that("THREADS hybrid genetic values do not depend on the thread count", {
+  skip_if(getNumThreads() < 2L)
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitAD(5, meanDD=0.5)
+  dh = makeDH(newPop(founderPop, simParam=SP), simParam=SP)
+  # One hybrid makes one work block, fewer than the threads asked for
+  one = hybridCross(dh[1], dh[2], returnHybridPop=TRUE, simParam=SP,
+                    nThreads=1L)
+  two = hybridCross(dh[1], dh[2], returnHybridPop=TRUE, simParam=SP,
+                    nThreads=2L)
+  expect_identical(two@gv, one@gv)
+})
+
 test_that("hybridCross warns when a HybridPop is made from heterozygous parents", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)

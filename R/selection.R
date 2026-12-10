@@ -777,8 +777,10 @@ isEmptyMember = function(pop){
   response = getResponse(pop=pop,trait=trait,use=use,
                          simParam=simParam,nThreads=nThreads,
                          allowNA=TRUE,...)
-  if(is.matrix(response)){
-    if(ncol(response)!=1) stop("response must have a single column")
+  if(is.matrix(response) && ncol(response)!=1){
+    # Reported against the selection function that was called, not this
+    # helper
+    stop(simpleError("response must have a single column", sys.call(-1)))
   }
   eligible = dropMissing(response, eligible, onMissing, call=sys.call(-1))
   return(list(response=response, eligible=eligible))
