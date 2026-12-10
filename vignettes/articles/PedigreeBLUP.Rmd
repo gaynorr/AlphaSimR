@@ -91,16 +91,18 @@ selfed = self(founders[1], simParam = SP)
 dh = makeDH(founders[1], simParam = SP)
 
 everyone = c(founders, fullSibs, halfSib, selfed, dh)
-getPed(everyone)
+getPed(everyone, simParam = SP)
 ```
 
 The selfed individual (8) and the doubled haploid (9) appear to have
-unknown parents. That is because `self` and `makeDH` default to
-`keepParents = TRUE`, which labels the new individual's `mother` and
-`father` slots with its parent's parents, here the unknown parents of a
-founder. The pedigree recorded in the `SimParam` always holds the real
-parent, with a column marking doubled haploids, and it is what the
-pedigree functions use:
+unknown parents in the `mother` and `father` columns, but have founder 1
+as both parents in `motherIid` and `fatherIid`. That is because `self`
+and `makeDH` default to `keepParents = TRUE`, which labels the new
+individual's `mother` and `father` slots with its parent's parents, here
+the unknown parents of a founder, and those slots are where the names
+come from. The internal IDs come from the pedigree recorded in the
+`SimParam`, which always holds the real parent, with a column marking
+doubled haploids, and it is what the pedigree functions use:
 
 ```{r}
 SP$pedigree

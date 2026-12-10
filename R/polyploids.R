@@ -42,6 +42,7 @@
 #' @export
 reduceGenome = function(pop,nProgeny=1,useFemale=TRUE,keepParents=TRUE,
                         simRecomb=TRUE,simParam=NULL,nThreads=NULL){
+  .checkPopClass(pop)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
   
@@ -163,6 +164,7 @@ reduceGenome = function(pop,nProgeny=1,useFemale=TRUE,keepParents=TRUE,
 #' @export
 doubleGenome = function(pop, keepParents=TRUE,
                         simParam=NULL,nThreads=NULL){
+  .checkPopClass(pop)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
   

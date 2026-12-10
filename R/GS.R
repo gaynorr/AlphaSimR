@@ -895,6 +895,7 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
                   simParam=NULL, nThreads=NULL, ...,
                   solver=c("cg", "direct"), Vu=NULL, Ve=NULL,
                   varComp=NULL, estVarComp=TRUE, onMissing=NULL){
+  .checkPopClass(pop)
   simParam = getSimParam(simParam)
   direct = .gsDirect(solver, ...)
   nThreads = .getNThreads(nThreads, simParam)
@@ -1107,6 +1108,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
                    useQtl=FALSE, maxIter=10, Vu=NULL, Ve=NULL,
                    useEM=TRUE, tol=1e-6, simParam=NULL,
                    nThreads=NULL, ...){
+  .checkPopClass(pop)
   .Deprecated(msg=numberedDeprecation("RRBLUP2", "RRBLUP", "Vu"))
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
@@ -1334,7 +1336,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' populations, and larger still with little genetic variance, so on a few
 #' thousand records or fewer solver "direct" is the better choice, being more
 #' accurate there as well as quick: the lowest correlation, 0.997, was at
-#' 2,000 records. Direct TRUE is also the faster of the two when the
+#' 2,000 records. Solver "direct" is also the faster of the two when the
 #' records far outnumber the marker effects: with 500 markers and 50,000
 #' records, by up to six times.
 #' }
@@ -1402,6 +1404,7 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                     simParam=NULL, nThreads=NULL, ...,
                     solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                     estVarComp=TRUE, onMissing=NULL){
+  .checkPopClass(pop)
   simParam = getSimParam(simParam)
   direct = .gsDirect(solver, ...)
   nThreads = .getNThreads(nThreads, simParam)
@@ -1591,6 +1594,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
                      useQtl=FALSE, maxIter=10, Va=NULL, Vd=NULL,
                      Ve=NULL, useEM=TRUE, tol=1e-6,
                      simParam=NULL, nThreads=NULL, ...){
+  .checkPopClass(pop)
   .Deprecated(msg=numberedDeprecation("RRBLUP_D2", "RRBLUP_D", "c(Va, Vd)"))
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
@@ -1834,7 +1838,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' populations, and larger still with little genetic variance, so on a few
 #' thousand records or fewer solver "direct" is the better choice, being more
 #' accurate there as well as quick: the lowest correlation, 0.997, was at
-#' 2,000 records. Direct TRUE is also the faster of the two when the
+#' 2,000 records. Solver "direct" is also the faster of the two when the
 #' records far outnumber the marker effects: with 500 markers and 50,000
 #' records, by up to six times.
 #' }
@@ -1899,6 +1903,7 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       simParam=NULL, nThreads=NULL, ...,
                       solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                       estVarComp=TRUE, onMissing=NULL){
+  .checkPopClass(pop)
   simParam = getSimParam(simParam)
   direct = .gsDirect(solver, ...)
   nThreads = .getNThreads(nThreads, simParam)
@@ -2100,6 +2105,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
                        useQtl=FALSE, maxIter=10, VuF=NULL, VuM=NULL,
                        Ve=NULL, useEM=TRUE, tol=1e-6,
                        simParam=NULL, nThreads=NULL, ...){
+  .checkPopClass(pop)
   .Deprecated(msg=numberedDeprecation("RRBLUP_GCA2", "RRBLUP_GCA",
                                       "c(VuF, VuM)"))
   simParam = getSimParam(simParam)
@@ -2356,7 +2362,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' populations, and larger still with little genetic variance, so on a few
 #' thousand records or fewer solver "direct" is the better choice, being more
 #' accurate there as well as quick: the lowest correlation, 0.997, was at
-#' 2,000 records. Direct TRUE is also the faster of the two when the
+#' 2,000 records. Solver "direct" is also the faster of the two when the
 #' records far outnumber the marker effects: with 500 markers and 50,000
 #' records, by up to six times.
 #' }
@@ -2421,6 +2427,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       simParam=NULL, nThreads=NULL, ...,
                       solver=c("cg", "direct"), Vu=NULL, Ve=NULL, varComp=NULL,
                       estVarComp=TRUE, onMissing=NULL){
+  .checkPopClass(pop)
   simParam = getSimParam(simParam)
   direct = .gsDirect(solver, ...)
   nThreads = .getNThreads(nThreads, simParam)
@@ -2636,6 +2643,7 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
                        useQtl=FALSE, maxIter=10, VuF=NULL, VuM=NULL,
                        VuD=NULL, Ve=NULL, useEM=TRUE, tol=1e-6,
                        simParam=NULL, nThreads=NULL, ...){
+  .checkPopClass(pop)
   .Deprecated(msg=numberedDeprecation("RRBLUP_SCA2", "RRBLUP_SCA",
                                       "c(VuF, VuM, VuD)"))
   # The model splits each individual's genome into one maternal and one

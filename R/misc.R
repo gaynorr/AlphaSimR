@@ -34,6 +34,39 @@ getSimParam = function(simParam=NULL){
   return(as.integer(nThreads))
 }
 
+# Stops with a clear error when a function that works on the individuals of
+# a single population is given a MultiPop or a HybridPop. Without it, the
+# function fails on the first slot the class lacks, with a message about the
+# slot rather than about the input. A MultiPop holds populations rather than
+# individuals, and a HybridPop holds only genetic values and phenotypes, with
+# no genotypes, pedigree records or EBVs. The error is reported as coming
+# from the function that called this one. It uses inherits rather than is,
+# which takes several times as long, because it runs on every cross.
+.checkPopClass = function(pop, multiPop=FALSE, hybridPop=FALSE,
+                          call=sys.call(-1L)){
+  if(!multiPop && inherits(pop, "MultiPop")){
+    stop(simpleError(paste("a MultiPop is not accepted here; apply the",
+                           "function to each population it holds"),
+                     call))
+  }
+  if(!hybridPop && inherits(pop, "HybridPop")){
+    stop(simpleError(paste("a HybridPop is not accepted here, because it",
+                           "holds only genetic values and phenotypes"),
+                     call))
+  }
+  invisible(NULL)
+}
+
+# Stops with a clear error when a population has no individuals, for the
+# functions that have no sensible result for one, such as a variance. The
+# error is reported as coming from the function that called this one.
+.checkNotEmpty = function(pop, call=sys.call(-1L)){
+  if(pop@nInd==0L){
+    stop(simpleError("pop has no individuals", call))
+  }
+  invisible(NULL)
+}
+
 # Positions of the individuals with the given IDs, in the order the IDs are
 # given. IDs need not be unique, so an ID shared by several individuals
 # gives all of them, in population order. A membership mask with %in% is not
@@ -125,39 +158,72 @@ isMale <- function(x) {
 #' @title Get pedigree
 #'
 #' @description
-#' Returns the population's pedigree as stored in the
-#' id, mother and father slots. NULL is returned if the
+#' Returns the population's pedigree, giving each individual both by the
+#' name in its id slot and by its internal ID. NULL is returned if the
 #' input population lacks the required information.
 #' With \code{nGen} greater than 1, ancestors are added
 #' from the pedigree recorded in \code{\link{SimParam}}.
 #'
 #' @param pop a population
-#' @param nGen number of generations of pedigree to return. The
-#' default of 1 returns the parents recorded in the population's
-#' slots. A larger value, or \code{Inf} for all ancestors, follows
-#' the pedigree recorded in \code{simParam}, which requires pedigree
-#' tracking to be turned on with \code{SimParam$setTrackPed(TRUE)}
-#' before the individuals were created.
+#' @param nGen number of generations of pedigree to return, counting
+#' \code{pop} itself as the first. The default of 1 returns the
+#' individuals in \code{pop} only, and 2 adds their parents. A larger
+#' value, or \code{Inf} for all ancestors, follows the pedigree
+#' recorded in \code{simParam}, which requires pedigree tracking to be
+#' turned on with \code{SimParam$setTrackPed(TRUE)} before the
+#' individuals were created.
 #' @param simParam an object of \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
-#' global environment. Only used when \code{nGen} is greater than 1.
+#' global environment. With \code{nGen} equal to 1 it is only used for
+#' the parents' internal IDs, and if none is found those are \code{NA}.
 #'
 #' @details
-#' The two sources can differ. The slots of a population made by
+#' The names in the first three columns come from the id, mother and
+#' father slots of \code{pop}, and the internal IDs in the last three
+#' come from the pedigree recorded in \code{simParam}. The two are kept
+#' apart because they can differ.
+#'
+#' A name is the one an individual has in \code{pop}, which need not be
+#' the name it was created with: \code{\link{pedigreeCross}} gives the
+#' individuals it returns the names in the pedigree supplied to it,
+#' including founders sampled from another population. Only the
+#' individuals in \code{pop} have names that are known, so with
+#' \code{nGen} greater than 1 the ancestors outside \code{pop} have
+#' \code{NA} in the name columns and are identified by internal ID
+#' alone. An internal ID is unique within a simulation and never
+#' changes.
+#'
+#' The parents can also differ. The slots of a population made by
 #' \code{\link{self}} or \code{\link{makeDH}} with
 #' \code{keepParents=TRUE} name the parents of the individuals that
 #' were selfed, while the pedigree in \code{simParam} always records
-#' the immediate parents. With \code{nGen} greater than 1, every
+#' the immediate parents. The mother and father columns keep the
+#' names in the slots, so on such a row they name different
+#' individuals from motherIid and fatherIid. With \code{nGen} greater
+#' than 1 the pedigree is walked through the internal IDs, so every
 #' meiosis, including each generation of selfing and each doubled
-#' haploid, therefore counts as one generation.
+#' haploid, counts as one generation.
 #'
-#' The returned pedigree then contains the individuals in
-#' \code{pop} and their ancestors up to \code{nGen} generations
-#' back, each once, ordered so that parents come before their
-#' progeny. Ancestors whose own parents are not included have their
-#' parents given as "0", as do founders.
+#' With \code{nGen} equal to 1, the returned pedigree has one row per
+#' individual in \code{pop}, in the same order. The internal ID columns
+#' are \code{NA} where they are not known: all three for a population
+#' that has no internal IDs, such as a \code{\link{HybridPop-class}},
+#' and the parents' for a simulation that is not tracking the
+#' pedigree.
 #'
-#' @return a data.frame with columns id, mother and father, or NULL
+#' With \code{nGen} greater than 1, the returned pedigree contains the
+#' individuals in \code{pop} and their ancestors up to \code{nGen - 1}
+#' generations back, each once, ordered so that parents come before
+#' their progeny. The internal ID columns then form a complete
+#' pedigree: ancestors whose own parents are not included have their
+#' parents given as 0, as do founders. If \code{pop} holds the same
+#' individual more than once under different names, the first is used
+#' with a warning.
+#'
+#' @return a data.frame with columns id, mother, father, iid,
+#' motherIid and fatherIid, or NULL. The first three are names, with
+#' an unknown parent as "0", and the last three are internal IDs, with
+#' an unknown parent as 0.
 #'
 #' @examples
 #' # Create a founder population
@@ -170,7 +236,8 @@ isMale <- function(x) {
 #' # Create a population
 #' pop = newPop(founderPop, simParam=SP)
 #'
-#' # Get the pedigree
+#' # Get the pedigree. The parents' internal IDs are NA because the
+#' # pedigree is not being tracked.
 #' getPed(pop)
 #'
 #' # Returns NULL when a population lacks a pedigree
@@ -197,25 +264,48 @@ getPed = function(pop, nGen=1, simParam=NULL){
        .hasSlot(pop, "father"))){
     return(NULL)
   }
+  hasIid = .hasSlot(pop, "iid")
+
   if(nGen==1){
+    # The names have always been available without a SimParam, so the
+    # internal IDs are added where they can be found rather than required
+    iid = if(hasIid) pop@iid else rep(NA_integer_, length(pop@id))
+    parentIid = matrix(NA_integer_, nrow=length(iid), ncol=2L)
+    if(hasIid){
+      if(is.null(simParam)){
+        simParam = get0("SP", envir=.GlobalEnv, inherits=FALSE)
+        if(!inherits(simParam, "SimParam")){
+          simParam = NULL
+        }
+      }else{
+        simParam = getSimParam(simParam)
+      }
+      if(!is.null(simParam) && .pedCoversIid(simParam, iid)){
+        ped = simParam$pedigree
+        parentIid[] = as.integer(ped[iid,1:2])
+      }
+    }
     df = data.frame(id = pop@id,
                     mother = pop@mother,
-                    father = pop@father)
+                    father = pop@father,
+                    iid = iid,
+                    motherIid = parentIid[,1],
+                    fatherIid = parentIid[,2])
     return(df)
   }
 
   simParam = getSimParam(simParam)
-  if(!.hasSlot(pop, "iid")){
+  if(!hasIid){
     stop("nGen > 1 needs internal IDs, which this population lacks")
   }
   if(!simParam$isTrackPed){
     stop("nGen > 1 needs pedigree tracking; turn it on with ",
          "SimParam$setTrackPed(TRUE) before creating individuals")
   }
-  ped = simParam$pedigree
-  if(any(pop@iid<1L | pop@iid>nrow(ped))){
+  if(!.pedCoversIid(simParam, pop@iid)){
     stop("pop contains individuals not recorded in simParam's pedigree")
   }
+  ped = simParam$pedigree
 
   # Walk up the recorded pedigree one generation at a time. An individual
   # already reached is not walked again, so each appears once however many
@@ -239,17 +329,50 @@ getPed = function(pop, nGen=1, simParam=NULL){
   # ordering by internal ID puts parents first. A parent left outside the
   # walk is reported as unknown.
   iid = which(keep)
-  ids = rownames(ped)
-  parentId = function(x){
-    out = rep("0", length(x))
-    known = x>0L & keep[pmax(x,1L)]
-    out[known] = ids[x[known]]
+  parentIid = function(x){
+    x = as.integer(x)
+    x[x>0L & !keep[pmax(x,1L)]] = 0L
+    x
+  }
+
+  # Names are taken from pop, because the pedigree's row names are the
+  # names individuals were created with, which pedigreeCross or the user
+  # may since have changed. An ancestor outside pop has no known name.
+  take = match(iid, pop@iid)
+  inPop = which(!is.na(take))
+  if(anyDuplicated(pop@iid)){
+    first = match(pop@iid, pop@iid)
+    if(any(pop@id!=pop@id[first] | pop@mother!=pop@mother[first] |
+           pop@father!=pop@father[first])){
+      warning("pop holds the same individual under different names; ",
+              "the first is used")
+    }
+  }
+  name = function(slotValue){
+    out = rep(NA_character_, length(iid))
+    out[inPop] = slotValue[take[inPop]]
     out
   }
-  df = data.frame(id = ids[iid],
-                  mother = parentId(ped[iid,1]),
-                  father = parentId(ped[iid,2]))
+  df = data.frame(id = name(pop@id),
+                  mother = name(pop@mother),
+                  father = name(pop@father),
+                  iid = iid,
+                  motherIid = parentIid(ped[iid,1]),
+                  fatherIid = parentIid(ped[iid,2]))
   return(df)
+}
+
+# Whether the pedigree recorded in simParam can be read by internal ID for
+# the individuals given. It can only if tracking has been on since the
+# first individual was created: tracking turned on later with force=TRUE,
+# or off for a while, leaves the pedigree shorter than the internal IDs
+# handed out, and its rows then belong to other individuals.
+.pedCoversIid = function(simParam, iid){
+  if(!simParam$isTrackPed){
+    return(FALSE)
+  }
+  nPed = nrow(simParam$pedigree)
+  nPed==simParam$lastId && !anyNA(iid) && all(iid>=1L & iid<=nPed)
 }
 
 
@@ -597,6 +720,7 @@ editGenomeTopQtl = function(pop, ind, nQtl, trait = 1, increase = TRUE,
 #' @export
 usefulness = function(pop,trait=1,use="gv",p=0.1,
                       selectTop=TRUE,simParam=NULL,nThreads=NULL,...){
+  .checkPopClass(pop)
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
   response = getResponse(pop=pop, trait=trait, use=use,
@@ -898,6 +1022,7 @@ setMethod("mutate",
 #'
 #' @export
 attrition = function(pop, p){
+  .checkPopClass(pop)
   take = as.logical(rbinom(pop@nInd, size=1, prob=1-p))
   return(pop[take])
 }

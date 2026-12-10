@@ -190,7 +190,7 @@ the direct fit by at most 0.01. The error is largest on small training
 populations, and larger still with little genetic variance, so on a few
 thousand records or fewer solver "direct" is the better choice, being more
 accurate there as well as quick: the lowest correlation, 0.997, was at
-2,000 records. Direct TRUE is also the faster of the two when the
+2,000 records. Solver "direct" is also the faster of the two when the
 records far outnumber the marker effects: with 500 markers and 50,000
 records, by up to six times.
 }

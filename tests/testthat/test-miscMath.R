@@ -188,14 +188,26 @@ test_that("getPed returns the pedigree of a population", {
   parents = newPop(founderPop, simParam=SP)
   progeny = randCross(parents, nCrosses=5, simParam=SP)
 
-  ped = getPed(progeny)
+  ped = getPed(progeny, simParam=SP)
   expect_equal(nrow(ped), nInd(progeny))
-  expect_true(all(c("id","mother","father") %in% colnames(ped)))
+  expect_identical(colnames(ped), c("id","mother","father",
+                                    "iid","motherIid","fatherIid"))
 
   # Every parent named is one of the individuals that were crossed
   expect_true(all(as.character(ped$mother) %in% parents@id))
   expect_true(all(as.character(ped$father) %in% parents@id))
   expect_equal(as.character(ped$id), progeny@id)
+
+  # The internal IDs name the same individuals as the names do
+  expect_identical(ped$iid, progeny@iid)
+  expect_identical(ped$motherIid, parents@iid[match(ped$mother, parents@id)])
+  expect_identical(ped$fatherIid, parents@iid[match(ped$father, parents@id)])
+  expect_true(all(getPed(parents, simParam=SP)$motherIid==0L))
+
+  # An empty population has an empty pedigree with the same columns
+  empty = getPed(progeny[0], simParam=SP)
+  expect_equal(nrow(empty), 0L)
+  expect_identical(colnames(empty), colnames(ped))
 })
 
 test_that("getPed with nGen follows the pedigree recorded in SimParam", {
@@ -208,25 +220,34 @@ test_that("getPed with nGen follows the pedigree recorded in SimParam", {
   gen1 = randCross(gen0, nCrosses=4, simParam=SP)
   gen2 = randCross(gen1, nCrosses=4, simParam=SP)
 
-  # nGen=1 is unchanged
-  expect_identical(getPed(gen2, nGen=1, simParam=SP), getPed(gen2))
+  # nGen=1 is the default
+  expect_identical(getPed(gen2, nGen=1, simParam=SP),
+                   getPed(gen2, simParam=SP))
 
-  # nGen=2 adds the parents, whose own parents are outside the pedigree
+  # nGen=2 adds the parents, whose own parents are outside the pedigree.
+  # The parents are not in gen2, so they have no known names.
   ped2 = getPed(gen2, nGen=2, simParam=SP)
-  expect_true(all(gen2@id %in% ped2$id))
-  expect_true(all(c(gen2@mother, gen2@father) %in% ped2$id))
-  expect_false(any(gen0@id %in% ped2$id))
-  parents = ped2[!(ped2$id %in% gen2@id),]
-  expect_true(all(parents$mother=="0" & parents$father=="0"))
+  expect_true(all(gen2@iid %in% ped2$iid))
+  expect_true(all(c(ped2$motherIid, ped2$fatherIid)[
+    c(ped2$motherIid, ped2$fatherIid)>0L] %in% ped2$iid))
+  expect_false(any(gen0@iid %in% ped2$iid))
+  parents = ped2[!(ped2$iid %in% gen2@iid),]
+  expect_true(all(parents$motherIid==0L & parents$fatherIid==0L))
+  expect_true(all(is.na(parents$id) & is.na(parents$mother) &
+                    is.na(parents$father)))
+  inPop = match(gen2@iid, ped2$iid)
+  expect_identical(ped2$id[inPop], gen2@id)
+  expect_identical(ped2$mother[inPop], gen2@mother)
 
   # nGen=Inf reaches the founders, and parents come before progeny
   pedAll = getPed(gen2, nGen=Inf, simParam=SP)
-  founders = pedAll[pedAll$mother=="0" & pedAll$father=="0",]
-  expect_true(all(founders$id %in% gen0@id))
-  expect_true(all(pedAll$mother[pedAll$mother!="0"] %in% pedAll$id))
-  expect_true(all(match(pedAll$mother[pedAll$mother!="0"], pedAll$id) <
-                    match(pedAll$id[pedAll$mother!="0"], pedAll$id)))
-  expect_false(any(duplicated(pedAll$id)))
+  founders = pedAll[pedAll$motherIid==0L & pedAll$fatherIid==0L,]
+  expect_true(all(founders$iid %in% gen0@iid))
+  known = pedAll$motherIid>0L
+  expect_true(all(pedAll$motherIid[known] %in% pedAll$iid))
+  expect_true(all(match(pedAll$motherIid[known], pedAll$iid) <
+                    which(known)))
+  expect_false(any(duplicated(pedAll$iid)))
 })
 
 test_that("getPed with nGen keeps ancestors reached alongside founders", {
@@ -240,9 +261,9 @@ test_that("getPed with nGen keeps ancestors reached alongside founders", {
   X = makeCross(c(pop, B), cbind(c(1, 3), c(7, 7)), simParam=SP)
 
   expect_warning(ped <- getPed(X, nGen=Inf, simParam=SP), NA)
-  expect_equal(ped$id, c(pop@id[c(1, 3, 4)], B@id, X@id))
-  expect_equal(ped$mother[ped$id==B@id], pop@id[3])
-  expect_equal(ped$father[ped$id==B@id], pop@id[4])
+  expect_equal(ped$iid, c(pop@iid[c(1, 3, 4)], B@iid, X@iid))
+  expect_equal(ped$motherIid[ped$iid==B@iid], pop@iid[3])
+  expect_equal(ped$fatherIid[ped$iid==B@iid], pop@iid[4])
   expect_equal(nrow(getPed(X, nGen=3, simParam=SP)), 6L)
 })
 
@@ -257,11 +278,18 @@ test_that("getPed with nGen counts each generation of selfing", {
   s2 = self(s1, simParam=SP)
 
   # The slots name the parents of the selfed individual, but the recorded
-  # pedigree names the immediate parent
+  # pedigree names the immediate parent. Each column keeps its own source.
   ped2 = getPed(s2, nGen=2, simParam=SP)
-  expect_equal(ped2$id, c(s1@id, s2@id))
-  expect_equal(ped2$mother[ped2$id==s2@id], s1@id)
+  expect_equal(ped2$iid, c(s1@iid, s2@iid))
+  expect_equal(ped2$motherIid[ped2$iid==s2@iid], s1@iid)
+  expect_equal(ped2$mother[ped2$iid==s2@iid], s2@mother)
+  expect_false(s2@mother==s1@id)
   expect_equal(nrow(getPed(s2, nGen=4, simParam=SP)), 5L)
+
+  # The same holds with nGen=1
+  ped1 = getPed(s2, simParam=SP)
+  expect_equal(ped1$mother, s2@mother)
+  expect_equal(ped1$motherIid, s1@iid)
 })
 
 test_that("getPed with nGen needs pedigree tracking", {
@@ -272,4 +300,105 @@ test_that("getPed with nGen needs pedigree tracking", {
   expect_error(getPed(pop, nGen=2, simParam=SP), "pedigree tracking")
   expect_error(getPed(pop, nGen=0, simParam=SP), "nGen")
   expect_error(getPed(pop, nGen=1.5, simParam=SP), "nGen")
+
+  # With nGen=1 the names are still returned, and the parents' internal
+  # IDs, which are not recorded, are missing
+  ped = getPed(pop, simParam=SP)
+  expect_identical(ped$id, pop@id)
+  expect_identical(ped$iid, pop@iid)
+  expect_true(all(is.na(ped$motherIid) & is.na(ped$fatherIid)))
+})
+
+test_that("getPed IGNORES a pedigree tracked only after individuals were made", {
+  founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  pop = newPop(founderPop, simParam=SP)
+  SP$setTrackPed(TRUE, force=TRUE)
+  progeny = randCross(pop, nCrosses=2, simParam=SP)
+
+  # The recorded pedigree starts at the progeny, so its rows are not read
+  # by internal ID
+  expect_true(all(is.na(getPed(progeny, simParam=SP)$motherIid)))
+  expect_error(getPed(progeny, nGen=2, simParam=SP), "not recorded")
+})
+
+test_that("getPed NAMES individuals as pop does after pedigreeCross", {
+  set.seed(1201)
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$setTrackPed(TRUE)
+  pop = newPop(founderPop, simParam=SP)
+  k = pedigreeCross(pop, c("A","B","E"), c(NA,NA,"A"), c(NA,NA,"B"),
+                    simParam=SP)
+
+  # The founders A and B are individuals of pop under new names, and E was
+  # recorded under its internal ID before it was named
+  for(nGen in c(1, Inf)){
+    ped = getPed(k, nGen=nGen, simParam=SP)
+    expect_identical(ped$id, c("A","B","E"))
+    expect_identical(ped$mother, c("0","0","A"))
+    expect_identical(ped$iid, k@iid)
+    expect_identical(ped$motherIid, c(0L, 0L, k@iid[1]))
+    expect_identical(ped$fatherIid, c(0L, 0L, k@iid[2]))
+  }
+})
+
+test_that("getPed NAMES only the individuals in pop", {
+  set.seed(1211)
+  founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$setTrackPed(TRUE)
+  pop = newPop(founderPop, simParam=SP)
+  progeny = randCross(pop, nCrosses=2, simParam=SP)
+  progeny@id = c("x","y")
+
+  ped = getPed(progeny, nGen=2, simParam=SP)
+  expect_identical(ped$id[ped$iid %in% progeny@iid], c("x","y"))
+  expect_true(all(is.na(ped$id[!(ped$iid %in% progeny@iid)])))
+
+  # A parent in pop keeps its name
+  both = c(pop, progeny)
+  ped = getPed(both, nGen=2, simParam=SP)
+  expect_identical(ped$id, c(pop@id, "x", "y"))
+})
+
+test_that("getPed WARNS when pop names one individual twice", {
+  set.seed(1221)
+  founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$setTrackPed(TRUE)
+  pop = newPop(founderPop, simParam=SP)
+  k = pedigreeCross(pop, c("A","B","E"), c(NA,NA,"A"), c(NA,NA,"B"),
+                    simParam=SP)
+
+  # The founders of k are individuals of pop under other names
+  both = c(pop, k)
+  expect_warning(ped <- getPed(both, nGen=2, simParam=SP),
+                 "different names")
+  expect_identical(ped$id[match(k@iid[1], ped$iid)],
+                   pop@id[match(k@iid[1], pop@iid)])
+
+  # The same individual twice under the same name is not a conflict
+  expect_warning(getPed(c(pop, pop), nGen=2, simParam=SP), NA)
+})
+
+test_that("getPed of a HybridPop has no internal IDs", {
+  founderPop = quickHaplo(nInd=4, nChr=1, segSites=10, inbred=TRUE)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$setTrackPed(TRUE)
+  SP$addTraitA(5)
+  pop = newPop(founderPop, simParam=SP)
+  hyb = hybridCross(pop[1:2], pop[3:4], returnHybridPop=TRUE, simParam=SP)
+
+  ped = getPed(hyb, simParam=SP)
+  expect_identical(ped$id, hyb@id)
+  expect_identical(ped$mother, hyb@mother)
+  expect_true(all(is.na(ped$iid) & is.na(ped$motherIid) &
+                    is.na(ped$fatherIid)))
+  expect_error(getPed(hyb, nGen=2, simParam=SP), "internal IDs")
 })

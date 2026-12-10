@@ -368,7 +368,7 @@ test_that("EXTEND an unknown parent is coded as newPop codes it", {
                       father=c(NA,"1"), matchID=TRUE, simParam=d$SP)
   expect_equal(out@mother, c(pop@mother[1], "1"))
   expect_equal(out@father, c(pop@father[1], "1"))
-  expect_false(anyNA(getPed(out)))
+  expect_false(anyNA(getPed(out)[c("id","mother","father")]))
 })
 
 test_that("EXTEND added founders count toward the founder budget", {

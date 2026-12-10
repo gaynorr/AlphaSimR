@@ -250,6 +250,7 @@ reference:
 
 - title: Deprecated
   contents:
+  - fastRRBLUP
   - RRBLUP2
   - RRBLUP_D2
   - RRBLUP_GCA2

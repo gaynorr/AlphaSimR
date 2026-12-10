@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9015
+# AlphaSimR 3.0.2.9016
 
 ## Changes to results from a seed
 
@@ -22,6 +22,7 @@
 * Deprecated `solveRRBLUP_EM`, `solveRRBLUP_EM2` and `solveRRBLUP_EM3`. Use `solveRRBLUP` or `solveRRBLUPMK`, which estimate the variance components far faster, or `solveRRBLUPMK` with `Vu` and `Ve` in place of `useEM = FALSE`.
 * The `useEM` argument of `RRBLUPMemUse` is now `estVarComp`, the name the models use. The old name still works, with a deprecation warning.
 * New `nRecords` argument of `RRBLUPMemUse` estimates the memory of a fit with missing records.
+* Calling `fastRRBLUP`, which was removed in 3.0.1, gives an error naming its replacement, `RRBLUP(..., solver="cg")`, rather than saying the function does not exist.
 
 ## Selection and crossing
 
@@ -48,6 +49,10 @@
 ## Other changes
 
 * Removed `SP$allowEmptyPop`, which had no effect.
+* `getPed` returns each individual's internal ID and its parents' internal IDs, as columns `iid`, `motherIid` and `fatherIid`, after the names in `id`, `mother` and `father`. With `nGen` greater than 1, the individuals in `pop` are named as they are in `pop`, and their ancestors, whose names are not known, have `NA` names and are identified by internal ID. Before, every individual was given the name it was created with, which differs from its name in `pop` after `pedigreeCross` or after renaming.
+* Functions that work on the individuals of one population, such as `genParam`, `randCross`, `RRBLUP` and the `pull*` functions, stop with an error saying that a `MultiPop` or a `HybridPop` is not accepted, rather than an error about a missing slot.
+* Changing a setting of `SP` that must be set before individuals are made, such as `SP$setSexes`, now explains that `force=TRUE` makes the change anyway.
+* The help of `calcGCA` describes what it returns, that of `mergePops` recommends one call over adding populations one at a time, and the parallelization vignette shows how to run replicates in parallel.
 
 ## Bug fixes
 
@@ -79,6 +84,8 @@
 * The `chr` argument of the `pull*` functions accepts chromosome names, as `getGenMap` gives them.
 * `mergeMultiPops` of named `MultiPop`s no longer names the ids and other slots of the merged population, and neither does `mergePops` of a named list.
 * The deprecated `solveRRBLUP_EM2` and `solveRRBLUP_EM3` explain that the marker matrices must have the same number of columns.
+* `genParam` and the functions that use it, such as `varA` and `bv`, and `varG`, `varP` and `varEBV`, stop with an error saying the population has no individuals when it is empty, rather than an unclear one. `randCross` of an empty population gives its usual error for too few individuals, and `self` returns an empty population, as `makeDH` does.
+* `SP$setFounderHap` stops with an error unless recombination is tracked and the founders, and only they, have been created. Called before them, it left the IBD haplotypes of their progeny unreadable.
 * The help pages of `self` and `makeDH` say that sexes are ignored rather than that sexes must be off, and that of `parentAverage` explains which parents it uses for selfed and doubled haploid individuals.
 
 # AlphaSimR 3.0.2

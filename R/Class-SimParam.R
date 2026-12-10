@@ -486,6 +486,19 @@ SimParam = R6Class(
 
     setFounderHap = function(hapMap){
       n = length(hapMap)
+      # The haplotypes replace the records of the founders, so the founders
+      # must already exist and be the only individuals recorded. Set before
+      # them, the founders' own records are appended after these, and every
+      # later individual is read from the record of another.
+      if(!private$.isTrackRec){
+        stop("setFounderHap needs recombination tracking; turn it on with ",
+             "setTrackRec(TRUE) before creating the founders")
+      }
+      if(private$.lastId!=n || .countRecords(private$.isFounder)!=n){
+        stop("setFounderHap must be called after the ", n, " founders are ",
+             "created and before any other individuals; ",
+             private$.lastId, " individuals have been created")
+      }
       if(is.null(names(hapMap))){
         iid = seq_len(n)
       }else{
@@ -2199,7 +2212,15 @@ SimParam = R6Class(
       if(private$.lastId==0L){
         invisible(self)
       }else{
-        stop("lastId doesn't equal 0, you must run resetPed to proceed")
+        # Every caller skips this check when given force=TRUE, so the
+        # message can offer it. The error is reported as coming from the
+        # method that called this one.
+        stop(simpleError(paste0(
+          "individuals have already been created (lastId is ",
+          private$.lastId, "), and this setting is meant to be changed ",
+          "before then. Use resetPed() to start again, or force=TRUE to ",
+          "change it anyway if you know the change is safe"),
+          sys.call(-1L)))
       }
     },
 

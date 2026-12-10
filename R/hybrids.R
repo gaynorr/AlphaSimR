@@ -343,6 +343,17 @@ letterCode = function(k){
 #' @param use tabulate either genetic values "gv", estimated
 #' breeding values "ebv", or phenotypes "pheno"
 #'
+#' @return A list of three data.frames, GCAf, GCAm and SCA, for the
+#' females, the males and the crosses. Each has a column id, naming the
+#' parent, or the cross as mother and father joined by an underscore,
+#' and a column for each trait. The values are on the scale of the
+#' records, not deviations from their mean. A GCA is the mean of the
+#' parent's crosses when the design is balanced, and its least squares
+#' mean, with the other parent's effects summing to zero, when it is not.
+#' An SCA is the mean of the records of that cross, so it includes both
+#' parents' GCA. Rows are in the order the parents and crosses first
+#' appear in \code{pop}.
+#'
 #' @examples
 #' #Create founder haplotypes
 #' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10, inbred=TRUE)
@@ -361,6 +372,7 @@ letterCode = function(k){
 #'
 #' @export
 calcGCA = function(pop,use="pheno"){
+  .checkPopClass(pop, hybridPop=TRUE)
   if(use=="pheno"){
     y = pop@pheno
   }else if(use=="gv"){
