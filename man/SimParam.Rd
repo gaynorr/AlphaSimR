@@ -120,6 +120,9 @@ The function must satisfy these five requirements:
 5) The return is a matrix of phenotype values that will form the new
    \code{pop@pheno}, so the function should not change column or
    row order.
+When \code{\link{setPheno}} sets only some traits, only the columns
+of those traits are taken from the return; the other traits keep
+their stored values, so they are not transformed twice.
 See \code{\link{asCategorical}} for an example.}
 
 \item{\code{v}}{the crossover interference parameter for a gamma model of

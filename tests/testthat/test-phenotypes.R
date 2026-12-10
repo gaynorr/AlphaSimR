@@ -546,11 +546,18 @@ test_that("setPheno leaves traits it does not set out of finalizePheno", {
   }
   pop = newPop(founderPop, simParam=SP)
   before = pheno(pop)
-  pop = setPheno(pop, traits=2, simParam=SP)
+  pop2 = setPheno(pop, traits=2, simParam=SP)
   # Trait 1 was not set, so it keeps its phenotype rather than being
   # shifted a second time
-  expect_identical(unname(pheno(pop)[,1]), unname(before[,1]))
-  expect_false(isTRUE(all.equal(pheno(pop)[,2], before[,2])))
+  expect_identical(unname(pheno(pop2)[,1]), unname(before[,1]))
+  expect_false(isTRUE(all.equal(pheno(pop2)[,2], before[,2])))
+  # The same holds for the matrix onlyPheno returns
+  only = setPheno(pop, traits=2, onlyPheno=TRUE, simParam=SP)
+  expect_identical(unname(only[,1]), unname(before[,1]))
+  # Setting trait 1 still finalizes it, and leaves trait 2 alone
+  pop1 = setPheno(pop, traits=1, simParam=SP)
+  expect_true(all(pheno(pop1)[,1] > 50))
+  expect_identical(unname(pheno(pop1)[,2]), unname(before[,2]))
 })
 
 test_that("setPheno refuses a population made with different traits", {
