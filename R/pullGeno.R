@@ -1440,6 +1440,22 @@ pullIbdHaplo = function(
 
       if (is.null(chr)) {
         chr = 1:pop@nChr
+      } else {
+        # Chromosomes can be given by name, as getGenMap reports them, but
+        # createIbdMat takes their positions, as unsigned integers, so a
+        # position outside the population is refused here
+        if (is.character(chr) || is.factor(chr)) {
+          chr = as.character(chr)
+          take = match(chr, names(simParam$genMap))
+          if (anyNA(take)) {
+            stop("chr does not name a chromosome: ",
+                 paste(chr[is.na(take)], collapse = ", "))
+          }
+          chr = take
+        }
+        if (anyNA(chr) || any(chr < 1 | chr > pop@nChr | chr != round(chr))) {
+          stop("chr must be chromosome numbers from 1 to ", pop@nChr)
+        }
       }
 
       # Retrieve IBD data

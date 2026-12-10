@@ -34,6 +34,19 @@ test_that("pullIbdHaplo needs recombination tracking", {
   expect_error(pullIbdHaplo(pop, simParam=SP), "trackRec")
 })
 
+test_that("pullIbdHaplo takes chromosomes by name or number", {
+  d = ibdPop(nInd=4, nChr=2, segSites=10)
+  chrName = getGenMap(d$SP)$chr[11]
+  expect_identical(pullIbdHaplo(d$pop, chr=chrName, simParam=d$SP),
+                   pullIbdHaplo(d$pop, chr=2, simParam=d$SP))
+  expect_identical(ncol(pullIbdHaplo(d$pop, chr=2, simParam=d$SP)), 10L)
+  expect_error(pullIbdHaplo(d$pop, chr="zz", simParam=d$SP),
+               "does not name a chromosome")
+  # Zero and positions past the last chromosome never reach the C++ code
+  expect_error(pullIbdHaplo(d$pop, chr=0, simParam=d$SP), "from 1 to 2")
+  expect_error(pullIbdHaplo(d$pop, chr=3, simParam=d$SP), "from 1 to 2")
+})
+
 test_that("setTrackRec also turns on pedigree tracking", {
   set.seed(9703)
   founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
