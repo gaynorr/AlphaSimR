@@ -40,6 +40,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
+#include <cstring>
 #include <utility>
 
 #include "mme.h"
@@ -340,6 +342,22 @@ void multTermsTFixed(double* binPtr, const unsigned char* col,
   }
 }
 
+// The ploidies with fixed record loops in this file: those of mme.h, and
+// one, for the single haplotype a diploid has from each parent, see
+// ParentTerm
+inline bool fastFixedPloidy(arma::uword ploidy){
+  return (ploidy==1) || fixedPloidy(ploidy);
+}
+
+template<class F>
+void withFastFixedPloidy(arma::uword ploidy, F&& f){
+  if(ploidy==1){
+    f(std::integral_constant<std::size_t,1>());
+  }else{
+    withFixedPloidy(ploidy, std::forward<F>(f));
+  }
+}
+
 // The model of a list of terms, or -1 for one with no fixed loops
 inline int fixedModel(const std::vector<FastTerm>& terms){
   if( (terms.size()==1) && (terms[0].kind==TermKind::additive) ){
@@ -361,11 +379,11 @@ inline int fixedModel(const std::vector<FastTerm>& terms){
   return -1;
 }
 
-// Whether the products take the fixed loops: a diploid or tetraploid, with
+// Whether the products take the fixed loops: a ploidy of one, two or four, with
 // up to maxFixedTraits traits, fitting one of the four models
 inline bool fixedTemplated(arma::uword ploidy, arma::uword nT,
                            const std::vector<FastTerm>& terms){
-  return fixedPloidy(ploidy) && (nT>=1) && (nT<=maxFixedTraits) &&
+  return fastFixedPloidy(ploidy) && (nT>=1) && (nT<=maxFixedTraits) &&
     (fixedModel(terms)>=0);
 }
 
@@ -474,7 +492,7 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
     }
     if(fixed){
       double* tPtr = Tt.memptr();
-      withFixedPloidy(ploidy, [&](auto p){
+      withFastFixedPloidy(ploidy, [&](auto p){
         withFixedModel(model, [&](auto m){
           withFixedTraits(nT, [&](auto nt){
             multTermsFixed<decltype(p)::value, decltype(m)::value,
@@ -582,7 +600,7 @@ void multTermsT(std::vector<arma::mat>& Wt, const arma::Mat<unsigned char>& plan
       if(fixed){
         const double* tPtr = Tt.memptr();
         double* binPtr = bins.data();
-        withFixedPloidy(ploidy, [&](auto p){
+        withFastFixedPloidy(ploidy, [&](auto p){
           withFixedModel(model, [&](auto m){
             withFixedTraits(nT, [&](auto nt){
               multTermsTFixed<decltype(p)::value, decltype(m)::value,
@@ -638,10 +656,10 @@ void multTermsT(std::vector<arma::mat>& Wt, const arma::Mat<unsigned char>& plan
   }
 }
 
-// The dominance code summed over every marker, for each record, which the
-// direct form of the models fits as a covariate for inbreeding depression.
-// Bits past the last marker are zero on every haplotype, so they add nothing.
-// Split over blocks of records, each summing its own records in order.
+// The dominance code summed over every marker, for each row of planes, which
+// the direct form of the models fits as a covariate for inbreeding
+// depression. Bits past the last marker are zero on every haplotype, so they
+// add nothing. Split over blocks of rows, each summing its own rows in order.
 arma::vec dominanceSum(const arma::Mat<unsigned char>& planes,
                        arma::uword ploidy, double scale, int nThreads){
   arma::uword nInd = planes.n_rows/ploidy;
@@ -682,6 +700,120 @@ arma::vec dominanceSum(const arma::Mat<unsigned char>& planes,
   return out;
 }
 
+// Records with the same genotype at every marker. Training data often
+// repeat a genotype, as when a line is recorded in several trials or
+// environments, and each such record has the same codes. The products of
+// the fast fits are therefore taken over the distinct genotypes only, see
+// FastMKSystem::termsOnRecords, which makes their cost follow the number of
+// genotypes rather than of records. planes is replaced by the planes of the
+// distinct genotypes, numbered in the order of their first record, and
+// genoOf gives each record's genotype; without repeats planes is left as it
+// is and genoOf is the identity. Each record's bytes are hashed, and
+// records whose hashes agree are compared byte for byte, so a collision of
+// hashes cannot merge two genotypes. The numbering depends only on the
+// genotypes, so it does not depend on the number of threads.
+arma::uword mergeGenotypes(arma::Mat<unsigned char>& planes,
+                           arma::uvec& genoOf, arma::uword ploidy,
+                           int nThreads){
+  const arma::uword nInd = planes.n_rows/ploidy;
+  const arma::uword nCol = planes.n_cols;
+  genoOf.set_size(nInd);
+  for(arma::uword i=0; i<nInd; ++i){
+    genoOf(i) = i;
+  }
+  if(nInd<2){
+    return nInd;
+  }
+  // FNV-1a over each record's bytes, a column at a time, so that the
+  // planes are read in the order they are stored
+  std::vector<std::uint64_t> h(nInd, 1469598103934665603ULL);
+  arma::uword nBlocks = countBlocks(nInd);
+  if(nBlocks < static_cast<arma::uword>(nThreads)){
+    nThreads = static_cast<int>(nBlocks);
+  }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword block=0; block<nBlocks; ++block){
+    arma::uword indStart = blockStart(nInd, nBlocks, block);
+    arma::uword indEnd = blockStart(nInd, nBlocks, block+1);
+    for(arma::uword c=0; c<nCol; ++c){
+      const unsigned char* col = planes.colptr(c);
+      for(arma::uword i=indStart; i<indEnd; ++i){
+        std::uint64_t x = h[i];
+        for(arma::uword b=0; b<ploidy; ++b){
+          x = (x ^ col[i*ploidy+b])*1099511628211ULL;
+        }
+        h[i] = x;
+      }
+    }
+  }
+  std::vector<arma::uword> ord(nInd);
+  for(arma::uword i=0; i<nInd; ++i){
+    ord[i] = i;
+  }
+  std::sort(ord.begin(), ord.end(), [&](arma::uword a, arma::uword b){
+    return (h[a]<h[b]) || ((h[a]==h[b]) && (a<b));
+  });
+  auto sameGeno = [&](arma::uword a, arma::uword b){
+    for(arma::uword c=0; c<nCol; ++c){
+      const unsigned char* col = planes.colptr(c);
+      if(std::memcmp(col+a*ploidy, col+b*ploidy, ploidy)!=0){
+        return false;
+      }
+    }
+    return true;
+  };
+  // Each record's first record with the same genotype. Within a run of
+  // equal hashes the records are in order, so a genotype's first record is
+  // met first.
+  std::vector<arma::uword> first(nInd);
+  std::vector<arma::uword> seen;
+  for(arma::uword r0=0; r0<nInd; ){
+    arma::uword r1 = r0+1;
+    while( (r1<nInd) && (h[ord[r1]]==h[ord[r0]]) ){
+      ++r1;
+    }
+    seen.clear();
+    for(arma::uword r=r0; r<r1; ++r){
+      const arma::uword i = ord[r];
+      first[i] = i;
+      for(arma::uword q : seen){
+        if(sameGeno(q, i)){
+          first[i] = q;
+          break;
+        }
+      }
+      if(first[i]==i){
+        seen.push_back(i);
+      }
+    }
+    r0 = r1;
+  }
+  std::vector<arma::uword> keep;
+  for(arma::uword i=0; i<nInd; ++i){
+    if(first[i]==i){
+      genoOf(i) = keep.size();
+      keep.push_back(i);
+    }else{
+      genoOf(i) = genoOf(first[i]);
+    }
+  }
+  const arma::uword nGeno = keep.size();
+  if(nGeno<nInd){
+    arma::Mat<unsigned char> distinct(nGeno*ploidy, nCol);
+    for(arma::uword c=0; c<nCol; ++c){
+      const unsigned char* col = planes.colptr(c);
+      unsigned char* out = distinct.colptr(c);
+      for(arma::uword g=0; g<nGeno; ++g){
+        std::memcpy(out+g*ploidy, col+keep[g]*ploidy, ploidy);
+      }
+    }
+    planes = std::move(distinct);
+  }
+  return nGeno;
+}
+
 // What one pass over the markers collects. Mmean holds the mean code of each
 // term, one column per term. Dkl holds, for each marker, the diagonal entry
 // of Mc_k'*S*Mc_l for every pair of terms, as a column of nTerm*nTerm values.
@@ -694,16 +826,18 @@ struct MarkerStats{
   arma::rowvec both11;
 };
 
-// The pass over the markers. Each marker is read once, its codes worked out
-// for every term from the alleles, and everything accumulated into values
-// for that marker alone, so the pass splits over blocks of markers with no
-// memory shared between threads.
-MarkerStats markerStats(const arma::Mat<unsigned char>& planes,
-                        arma::uword ploidy, arma::uword nLoci,
-                        const std::vector<FastTerm>& terms,
-                        const arma::mat& Q, int nThreads){
+// The pass over the markers for any ploidy, record by record, with each
+// record's genotype read through genoOf. Each marker is read once, its codes
+// worked out for every term from the alleles, and everything accumulated
+// into values for that marker alone, so the pass splits over blocks of
+// markers with no memory shared between threads.
+MarkerStats markerStatsGeneral(const arma::Mat<unsigned char>& planes,
+                               arma::uword ploidy, arma::uword nLoci,
+                               const std::vector<FastTerm>& terms,
+                               const arma::mat& Q, const arma::uvec& genoOf,
+                               int nThreads){
   arma::uword nTerm = terms.size();
-  arma::uword nInd = planes.n_rows/ploidy;
+  arma::uword nInd = genoOf.n_elem;
   arma::uword p = Q.n_cols;
   arma::rowvec Qsum = sum(Q,0); // Q'*1
   MarkerStats st;
@@ -734,7 +868,7 @@ MarkerStats markerStats(const arma::Mat<unsigned char>& planes,
       std::fill(count.begin(), count.end(), 0.0);
       double nBoth = 0.0;
       for(arma::uword i=0; i<nInd; ++i){
-        readBits(planes, ploidy, i, j, b.data());
+        readBits(planes, ploidy, genoOf(i), j, b.data());
         unsigned int x = 0;
         for(arma::uword h=0; h<ploidy; ++h){
           x += b[h];
@@ -787,7 +921,201 @@ MarkerStats markerStats(const arma::Mat<unsigned char>& planes,
   return st;
 }
 
-// A term's codes for a subset of records, as a dense matrix, for the exact
+// The pass over the markers. A marker's code takes one value for each
+// pattern of alleles across the haplotypes, so every sum over the records is
+// a sum over the patterns of the number of records with that pattern times
+// its code. Only the counts are gathered genotype by genotype, each weighted
+// by the genotype's number of records, together with, for each column of Q
+// that is not constant, the sum of Q over the records of each pattern. The
+// eight markers of a byte column are counted in one pass over its bytes.
+// Gathering counts in place of codes made the pass four to six times
+// faster: at 50,000 records and 20,000 markers it took 0.85 seconds rather
+// than 3 to 5. For a diploid or tetraploid the codes are whole numbers on a
+// common scale, and a fit gave the same result to the last bit as the sums
+// record by record. With more than eight haplotypes the patterns are too
+// many, and markerStatsGeneral works record by record.
+MarkerStats markerStats(const arma::Mat<unsigned char>& planes,
+                        arma::uword ploidy, arma::uword nLoci,
+                        const std::vector<FastTerm>& terms,
+                        const arma::mat& Q, const arma::uvec& genoOf,
+                        int nThreads){
+  if(ploidy>8){
+    return markerStatsGeneral(planes, ploidy, nLoci, terms, Q, genoOf,
+                              nThreads);
+  }
+  const arma::uword nTerm = terms.size();
+  const arma::uword nInd = genoOf.n_elem;
+  const arma::uword nGeno = planes.n_rows/ploidy;
+  const arma::uword p = Q.n_cols;
+  const arma::uword nPat = arma::uword(1) << ploidy;
+  // Each term's code and the dosage of every pattern, worked out as the
+  // general pass works them out
+  std::vector<double> val(nTerm*nPat);
+  std::vector<arma::uword> dose(nPat);
+  {
+    std::vector<unsigned int> b(ploidy);
+    for(arma::uword pat=0; pat<nPat; ++pat){
+      unsigned int x = 0;
+      for(arma::uword h=0; h<ploidy; ++h){
+        b[h] = (unsigned int) ((pat>>h) & 1u);
+        x += b[h];
+      }
+      dose[pat] = x;
+      for(arma::uword t=0; t<nTerm; ++t){
+        val[t*nPat+pat] = termValue(terms[t], b.data(), ploidy);
+      }
+    }
+  }
+  // Each genotype's number of records and, for the columns of Q that vary,
+  // the sum of Q over its records, in record order. A constant column, as
+  // the intercept's is when it is the only fixed effect, needs no sums by
+  // pattern: its part of Q'*M is its value times the sum of the codes.
+  std::vector<arma::uword> varCols;
+  for(arma::uword r=0; r<p; ++r){
+    const double q0 = (nInd>0) ? Q(0,r) : 0.0;
+    for(arma::uword i=1; i<nInd; ++i){
+      if(Q(i,r)!=q0){
+        varCols.push_back(r);
+        break;
+      }
+    }
+  }
+  const arma::uword nV = varCols.size();
+  std::vector<arma::uword> nRec(nGeno, 0);
+  arma::mat Qg(nV, nGeno, arma::fill::zeros);
+  for(arma::uword i=0; i<nInd; ++i){
+    const arma::uword g = genoOf(i);
+    nRec[g] += 1;
+    for(arma::uword v=0; v<nV; ++v){
+      Qg(v,g) += Q(i,varCols[v]);
+    }
+  }
+  arma::rowvec Qsum = sum(Q,0); // Q'*1
+  MarkerStats st;
+  st.Mmean.set_size(nLoci,nTerm);
+  st.Dkl.set_size(nTerm*nTerm,nLoci);
+  st.genoCount.set_size(ploidy+1,nLoci);
+  st.both11.set_size(nLoci);
+  const double dn = double(nInd);
+  arma::uword nBlocks = countBlocks(nLoci);
+  if(nBlocks < static_cast<arma::uword>(nThreads)){
+    nThreads = static_cast<int>(nBlocks);
+  }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword block=0; block<nBlocks; ++block){
+    arma::uword lociStart = blockStart(nLoci, nBlocks, block);
+    arma::uword lociEnd = blockStart(nLoci, nBlocks, block+1);
+    std::vector<arma::uword> cnt(8*nPat);
+    std::vector<double> qs(8*nPat*nV);
+    unsigned int pats[8];
+    arma::vec s1(nTerm), mean(nTerm);
+    arma::mat sKL(nTerm,nTerm), QtM(p,nTerm);
+    std::vector<double> count(ploidy+1);
+    for(arma::uword j0=lociStart; j0<lociEnd; ){
+      // The markers [j0,j1) of byte column c
+      const arma::uword c = j0/8;
+      const arma::uword j1 = std::min(lociEnd, 8*c+8);
+      const arma::uword nj = j1-j0;
+      const unsigned int s0 = (unsigned int) (j0%8);
+      std::fill(cnt.begin(), cnt.end(), 0);
+      std::fill(qs.begin(), qs.end(), 0.0);
+      const unsigned char* col = planes.colptr(c);
+      for(arma::uword g=0; g<nGeno; ++g){
+        const unsigned char* row = col+g*ploidy;
+        for(arma::uword k=0; k<nj; ++k){
+          pats[k] = 0;
+        }
+        for(arma::uword h=0; h<ploidy; ++h){
+          const unsigned int byte = ((unsigned int) row[h]) >> s0;
+          for(arma::uword k=0; k<nj; ++k){
+            pats[k] |= ((byte>>k) & 1u) << h;
+          }
+        }
+        for(arma::uword k=0; k<nj; ++k){
+          cnt[k*nPat+pats[k]] += nRec[g];
+        }
+        if(nV>0){
+          const double* qg = Qg.colptr(g);
+          for(arma::uword k=0; k<nj; ++k){
+            double* q = qs.data()+(k*nPat+pats[k])*nV;
+            for(arma::uword v=0; v<nV; ++v){
+              q[v] += qg[v];
+            }
+          }
+        }
+      }
+      for(arma::uword k=0; k<nj; ++k){
+        const arma::uword j = j0+k;
+        const arma::uword* ck = cnt.data()+k*nPat;
+        const double* qk = qs.data()+k*nPat*nV;
+        s1.zeros();
+        sKL.zeros();
+        std::fill(count.begin(), count.end(), 0.0);
+        for(arma::uword pat=0; pat<nPat; ++pat){
+          if(ck[pat]==0){
+            continue;
+          }
+          const double n = double(ck[pat]);
+          count[dose[pat]] += n;
+          for(arma::uword t=0; t<nTerm; ++t){
+            const double vt = val[t*nPat+pat];
+            s1(t) += n*vt;
+            for(arma::uword t2=t; t2<nTerm; ++t2){
+              sKL(t,t2) += n*vt*val[t2*nPat+pat];
+            }
+          }
+        }
+        for(arma::uword t=0; t<nTerm; ++t){
+          for(arma::uword r=0; r<p; ++r){
+            QtM(r,t) = Q(0,r)*s1(t);
+          }
+          for(arma::uword v=0; v<nV; ++v){
+            double a = 0.0;
+            for(arma::uword pat=0; pat<nPat; ++pat){
+              if(ck[pat]>0){
+                a += qk[pat*nV+v]*val[t*nPat+pat];
+              }
+            }
+            QtM(varCols[v],t) = a;
+          }
+        }
+        for(arma::uword t=0; t<nTerm; ++t){
+          mean(t) = s1(t)/dn;
+          st.Mmean(j,t) = mean(t);
+          // Centering a column takes its mean times Q'*1 off Q'*M
+          for(arma::uword r=0; r<p; ++r){
+            QtM(r,t) -= mean(t)*Qsum(r);
+          }
+        }
+        // Centering takes n times the product of the means off M_k'*M_l,
+        // and absorbing the fixed effects takes off the product of the
+        // projections
+        for(arma::uword t=0; t<nTerm; ++t){
+          for(arma::uword t2=t; t2<nTerm; ++t2){
+            double d = sKL(t,t2)-dn*mean(t)*mean(t2)-
+              arma::dot(QtM.col(t), QtM.col(t2));
+            if( (t==t2) && (d<0.0) ){
+              // Rounding only, the true value cannot be negative
+              d = 0.0;
+            }
+            st.Dkl(t*nTerm+t2,j) = d;
+            st.Dkl(t2*nTerm+t,j) = d;
+          }
+        }
+        for(arma::uword x=0; x<=ploidy; ++x){
+          st.genoCount(x,j) = count[x];
+        }
+        st.both11(j) = (ploidy==2) ? double(ck[3]) : 0.0;
+      }
+      j0 = j1;
+    }
+  }
+  return st;
+}
+
+// A term's codes for a subset of rows of planes, as a dense matrix, for the exact
 // traces that check the REML fit on every record. With fewer markers than records in the
 // subset these are the codes themselves. Otherwise it is the cross product of
 // the codes, M*M', built a panel of markers at a time, which is all the
@@ -1092,7 +1420,8 @@ MKDeflation mkDeflation(const arma::Mat<unsigned char>& planes,
                         arma::uword nT, arma::uword nInd, arma::uword nLoci,
                         arma::uword nPrecond, arma::uword maxRank,
                         const arma::uvec& pattern,
-                        const std::vector<arma::mat>& proj){
+                        const std::vector<arma::mat>& proj,
+                        const arma::uvec& genoOf){
   MKDeflation D;
   const arma::uword nTerm = terms.size();
   const std::vector<arma::uword>& off = w.off;
@@ -1146,7 +1475,7 @@ MKDeflation mkDeflation(const arma::Mat<unsigned char>& planes,
     panel.zeros(nRow, (stop-start)*nR);
     for(arma::uword j=start; j<stop; ++j){
       for(arma::uword i=0; i<nSub; ++i){
-        readBits(planes, ploidy, sub(i), j, bits.data());
+        readBits(planes, ploidy, genoOf(sub(i)), j, bits.data());
         for(arma::uword t=0; t<nTerm; ++t){
           codes(i,t) = termValue(terms[t], bits.data(), ploidy);
         }
@@ -1594,6 +1923,18 @@ struct PcgReport{
 // are still moving along poorly determined ones. A last correction above
 // 1e-6 of the effects is reported in roundingBound rather than passed over.
 //
+// When the tolerance is below the rounding of the product the residual is
+// computed from, neither a small residual nor one small correction shows
+// that the effects are accurate. Either can be small by chance, and with few
+// distinct genotypes, whose products take few additions, the residual of
+// poor effects can come out exactly zero. Before such a solution is accepted
+// the residual is therefore worked out again from the effects times
+// probeScale, with the factor divided back out. That changes nothing but the
+// rounding, so the correction it leads to is another measure of how far
+// rounding moves the effects, and the largest one is what is reported. It
+// takes a variance ratio far beyond one a trait would have to get there, so
+// other fits take no probes.
+//
 // A restart that does not change the effects at all, while the residual is
 // still above rounding level, has stalled: the iteration cannot resolve a
 // direction the residual lies in, as when terms' covariance matrices are
@@ -1616,6 +1957,9 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
                        double lamMax, arma::uword maxIter){
   const arma::uword nB = B.size();
   const arma::uword maxRestart = 20;
+  // Factors that are not powers of two, which would leave the rounding as it
+  // was
+  const std::vector<double> probeScale = {1.1, 1.3, 0.7};
   enum class State { restart, iterate, done };
   // What a block preconditioned for: the first search direction of a
   // restart, or the next one of the recurrence
@@ -1628,6 +1972,10 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
     double lastMove = 0.0;
     double rz = 0.0;
     arma::uword restart = 0;
+    arma::uword nProbe = 0;   // probes taken, the current one included
+    bool probing = false;     // the next residual is a probe's
+    double probeMove = 0.0;   // the largest correction a probe led to
+    arma::mat Ascaled;
     State state = State::restart;
     Wait wait = Wait::none;
   };
@@ -1645,14 +1993,58 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
     blk[b].state = State::done;
   };
 
+  // Whether the residual of block b is too coarse to show that its effects
+  // have converged
+  auto belowRounding = [&](arma::uword b){
+    const double aNorm = arma::norm(A[b], "fro");
+    return (aNorm>0.0) && (blk[b].errTol*aNorm<
+      arma::datum::eps*(lamMax*aNorm+arma::norm(B[b], "fro")));
+  };
+
+  // Ends block b, whose residual is as small as it can be made, or takes the
+  // next probe first
+  auto accept = [&](arma::uword b){
+    Block& k = blk[b];
+    if(belowRounding(b)){
+      const double aNorm = arma::norm(A[b], "fro");
+      if(k.nProbe>0){
+        k.probeMove = std::max(k.probeMove, k.lastMove/aNorm);
+      }
+      if( (k.probeMove<=1.0e-6) && (k.nProbe<probeScale.size()) &&
+          (k.restart<maxRestart) && (report.status[b].iter<maxIter) ){
+        k.Ascaled = probeScale[k.nProbe]*A[b];
+        ++k.nProbe;
+        k.probing = true;
+        k.lastMove = 0.0;
+        k.state = State::restart;
+        return;
+      }
+      if(k.probeMove>1.0e-6){
+        report.status[b].roundingBound = k.probeMove;
+      }
+    }
+    stop(b, true);
+  };
+
   // A restart once the residual of block b is in hand: the tests for
   // convergence, rounding and a stall. A block that goes on waits for its
   // first search direction from the preconditioner.
   auto restartFrom = [&](arma::uword b){
     Block& k = blk[b];
     PcgStatus& s = report.status[b];
-    if(rowsConverged(b)){
-      stop(b, true);
+    if(k.probing){
+      // The residual of a probe is only there to be solved for, unless it
+      // is zero and there is nothing to solve
+      k.probing = false;
+      if(arma::norm(k.R, "fro")>0.0){
+        k.wait = Wait::restart;
+      }else{
+        accept(b);
+      }
+      return;
+    }
+    if( rowsConverged(b) || (k.nProbe>0) ){
+      accept(b);
       return;
     }
     if(k.restart>0){
@@ -1674,8 +2066,10 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
           double move = k.lastMove/arma::norm(A[b], "fro");
           if(errOpen && (move>1.0e-6)){
             s.roundingBound = move;
+            stop(b, true);
+          }else{
+            accept(b);
           }
-          stop(b, true);
           return;
         }
       }
@@ -1727,7 +2121,7 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
         if(!(k.rz>0.0)){
           // The residual is at rounding level in every direction the
           // preconditioner sees
-          stop(b, true);
+          accept(b);
           continue;
         }
         k.Aprev = A[b];
@@ -1783,10 +2177,15 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
       Block& k = blk[b];
       if(k.state==State::iterate && report.status[b].iter>=maxIter){
         k.lastMove = arma::norm(A[b]-k.Aprev, "fro");
-        stop(b, false);
+        if(k.nProbe>0){
+          // The solution was already as good as it gets before the probe
+          accept(b);
+        }else{
+          stop(b, false);
+        }
       }
       if(k.state==State::restart){
-        in.push_back(&A[b]);
+        in.push_back(k.probing ? &k.Ascaled : &A[b]);
         who.push_back(b);
       }else if(k.state==State::iterate){
         in.push_back(&k.P);
@@ -1807,7 +2206,11 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
       k.Ap = std::move(out[i]);
       if(k.state==State::restart){
         // The true residual
-        k.R = B[b]-k.Ap;
+        if(k.probing){
+          k.R = B[b]-k.Ap/probeScale[k.nProbe-1];
+        }else{
+          k.R = B[b]-k.Ap;
+        }
         restartFrom(b);
         continue;
       }
@@ -1833,6 +2236,76 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
   return report;
 }
 
+// A maternal or paternal term taken over the distinct values of the
+// haplotypes it reads. Hybrids share their parents even when no two hybrids
+// have the same genotype: a testcross of 5,000 lines with 3 testers makes
+// 15,000 genotypes from 5,000 maternal and 3 paternal values. planes holds
+// only the term's haplotypes, once for each distinct value, and on them the
+// term is an additive term at half the ploidy, with the scale and constant
+// it has in the model.
+struct ParentTerm{
+  std::vector<FastTerm> terms; // the one term, as read from planes
+  arma::uword ploidy = 0;
+  arma::Mat<unsigned char> planes;
+  arma::uvec valueOf;          // each record's value
+  arma::uword nValue = 0;
+  arma::mat offset;            // the term's column of FastMKData::offset
+};
+
+// Splits a model into its ParentTerms, or returns none when one pass over
+// the genotypes for every term is expected to be faster. planes and genoOf
+// are those of FastMKData. Only a model whose terms all read one parent's
+// haplotypes is split, which is RRBLUP_GCA. The dominance term of RRBLUP_SCA
+// needs a pass over every genotype whatever is done for the others, and
+// splitting that model made its fits 40 percent slower. Two passes cost more
+// than one that makes the same lookups: with no parent repeated, splitting
+// made fits of RRBLUP_GCA 31 percent slower. The terms are therefore split
+// only when their distinct values need at most 0.7 times the lookups. The
+// choice depends only on the genotypes, not on the number of threads.
+std::vector<ParentTerm> splitParents(const arma::Mat<unsigned char>& planes,
+                                     const arma::uvec& genoOf,
+                                     arma::uword ploidy,
+                                     const std::vector<FastTerm>& terms,
+                                     const arma::mat& offset, int nThreads){
+  std::vector<ParentTerm> out;
+  for(const FastTerm& term : terms){
+    if( (term.kind!=TermKind::maternal) && (term.kind!=TermKind::paternal) ){
+      return out;
+    }
+  }
+  const arma::uword nGeno = planes.n_rows/ploidy;
+  double together = 0.0, split = 0.0; // lookups in each column
+  for(arma::uword t=0; t<terms.size(); ++t){
+    const arma::uword h0 = terms[t].hapStart;
+    const arma::uword nHap = terms[t].hapEnd-h0;
+    ParentTerm pt;
+    pt.terms.push_back(terms[t]);
+    pt.terms[0].kind = TermKind::additive;
+    pt.terms[0].hapStart = 0;
+    pt.terms[0].hapEnd = nHap;
+    pt.ploidy = nHap;
+    pt.planes.set_size(nGeno*nHap, planes.n_cols);
+    for(arma::uword c=0; c<planes.n_cols; ++c){
+      const unsigned char* in = planes.colptr(c);
+      unsigned char* o = pt.planes.colptr(c);
+      for(arma::uword g=0; g<nGeno; ++g){
+        std::memcpy(o+g*nHap, in+g*ploidy+h0, nHap);
+      }
+    }
+    arma::uvec valueOfGeno;
+    pt.nValue = mergeGenotypes(pt.planes, valueOfGeno, nHap, nThreads);
+    pt.valueOf = valueOfGeno.elem(genoOf);
+    pt.offset = offset.col(t);
+    together += double(nGeno*nHap);
+    split += double(pt.nValue*nHap);
+    out.push_back(std::move(pt));
+  }
+  if(split>0.7*together){
+    out.clear();
+  }
+  return out;
+}
+
 // Everything a fast multikernel fit needs that does not depend on the
 // variance components: the packed genotypes, the fixed effects and their
 // absorption, the marker statistics, and the responses with each level's
@@ -1847,11 +2320,16 @@ struct FastMKData{
   arma::uword nLoci = 0;
   int nThreads = 1;
   std::vector<FastTerm> terms;
+  // The packed genotypes of the distinct genotypes, and each record's
+  // genotype, see mergeGenotypes
   arma::Mat<unsigned char> planes;
+  arma::uvec genoOf;
+  arma::uword nGeno = 0;
   arma::mat X;
   FixedDesign fd;
   MarkerStats stats;
   arma::mat offset;      // what multTerms takes off each term's codes
+  std::vector<ParentTerm> parents; // empty unless split, see splitParents
   arma::mat Yc;          // the responses less levelOffset
   arma::mat levelOffset; // one row per level of the fixed effects
   // With missing records, when partial is set: each record's pattern of
@@ -1935,13 +2413,15 @@ FastMKData fastMKData(const arma::mat& Y, arma::uvec x,
     d.terms.push_back(makeTerm(kind, d.ploidy));
   }
   d.planes = packChipPlanes(g, pos, nThreads);
+  d.nGeno = mergeGenotypes(d.planes, d.genoOf, d.ploidy, nThreads);
 
   // Fixed effects: the sum to zero design with an intercept, as in the
   // direct form, and for the models with dominance the summed dominance code
   d.X = makeX(x);
   if(domCovariate){
     double scale = makeTerm(TermKind::dominance, d.ploidy).scale;
-    d.X = join_rows(d.X, dominanceSum(d.planes, d.ploidy, scale, nThreads));
+    arma::vec dom = dominanceSum(d.planes, d.ploidy, scale, nThreads);
+    d.X = join_rows(d.X, arma::vec(dom.elem(d.genoOf)));
   }
 
   // The fixed effects are absorbed with S = I-Q*Q', for an orthonormal basis
@@ -1951,11 +2431,13 @@ FastMKData fastMKData(const arma::mat& Y, arma::uvec x,
   d.fd = fixedDesign(d.X);
 
   d.stats = markerStats(d.planes, d.ploidy, d.nLoci, d.terms, d.fd.Q,
-                        nThreads);
+                        d.genoOf, nThreads);
   d.offset = d.stats.Mmean;
   for(arma::uword t=0; t<d.nTerm; ++t){
     d.offset.col(t) += d.terms[t].constant;
   }
+  d.parents = splitParents(d.planes, d.genoOf, d.ploidy, d.terms, d.offset,
+                           nThreads);
   d.levelOffset = levelOffsets(Y, x, d.Yc);
   if(!Y.is_finite()){
     setPartial(d, Y, name);
@@ -2019,7 +2501,8 @@ public:
                                  d.nThreads, anyNull);
     auto t2 = std::chrono::steady_clock::now();
     defl = mkDeflation(d.planes, d.ploidy, d.terms, w, P, d.nT, d.nInd,
-                       d.nLoci, nPrecond, maxRank, d.pattern, proj);
+                       d.nLoci, nPrecond, maxRank, d.pattern, proj,
+                       d.genoOf);
     auto t3 = std::chrono::steady_clock::now();
     secScale = std::chrono::duration<double>(t1-t0).count();
     secUnseen = std::chrono::duration<double>(t2-t1).count();
@@ -2346,6 +2829,102 @@ private:
   arma::mat tabs;
   std::vector<arma::mat> Ut, Wt;
   arma::mat Tt;
+  arma::mat Tg; // values of the distinct genotypes, see termsOnRecords
+  std::vector<arma::mat> parentT, parentTabs; // the same for d.parents
+
+  // The products of termsOnRecords and termsTOnRecords for a model split
+  // into its parents' terms. A record's result is the sum of its parents'
+  // values, always added in the order of the terms.
+  void parentsOnRecords(arma::mat& Tout, const std::vector<arma::mat>& Uin){
+    const arma::uword nRow = Tout.n_rows;
+    const arma::uword nPar = d.parents.size();
+    parentT.resize(nPar);
+    parentTabs.resize(nPar);
+    for(arma::uword t=0; t<nPar; ++t){
+      const ParentTerm& pt = d.parents[t];
+      parentT[t].set_size(nRow, pt.nValue);
+      parentTabs[t].set_size(32*nRow, pt.planes.n_cols);
+      const std::vector<arma::mat> Up(1, Uin[t]);
+      multTerms(parentT[t], pt.planes, pt.ploidy, pt.terms, pt.offset, Up,
+                parentTabs[t], d.nThreads);
+    }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(d.nThreads)
+#endif
+    for(arma::uword i=0; i<d.nInd; ++i){
+      double* out = Tout.colptr(i);
+      std::fill(out, out+nRow, 0.0);
+      for(arma::uword t=0; t<nPar; ++t){
+        const double* v = parentT[t].colptr(d.parents[t].valueOf(i));
+        for(arma::uword r=0; r<nRow; ++r){
+          out[r] += v[r];
+        }
+      }
+    }
+  }
+
+  void parentsTOnRecords(std::vector<arma::mat>& Wout, const arma::mat& Tin){
+    const arma::uword nPar = d.parents.size();
+    parentT.resize(nPar);
+    for(arma::uword t=0; t<nPar; ++t){
+      const ParentTerm& pt = d.parents[t];
+      parentT[t].zeros(Tin.n_rows, pt.nValue);
+      for(arma::uword i=0; i<d.nInd; ++i){
+        parentT[t].col(pt.valueOf(i)) += Tin.col(i);
+      }
+      std::vector<arma::mat> Wp(1);
+      Wp[0].set_size(Tin.n_rows, d.nLoci);
+      multTermsT(Wp, pt.planes, pt.ploidy, pt.terms, pt.offset, parentT[t],
+                 d.nThreads);
+      Wout[t] = Wp[0];
+    }
+  }
+
+  // multTerms for the records, taken over the distinct genotypes and each
+  // genotype's values copied to its records, see mergeGenotypes. Without
+  // repeated genotypes the product is taken on the records directly.
+  void termsOnRecords(arma::mat& Tout, const std::vector<arma::mat>& Uin,
+                      arma::mat& tabsWork){
+    if(!d.parents.empty()){
+      parentsOnRecords(Tout, Uin);
+      return;
+    }
+    if(d.nGeno==d.nInd){
+      multTerms(Tout, d.planes, d.ploidy, d.terms, d.offset, Uin, tabsWork,
+                d.nThreads);
+      return;
+    }
+    Tg.set_size(Tout.n_rows, d.nGeno);
+    multTerms(Tg, d.planes, d.ploidy, d.terms, d.offset, Uin, tabsWork,
+              d.nThreads);
+    const arma::uword nRow = Tout.n_rows;
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(d.nThreads)
+#endif
+    for(arma::uword i=0; i<d.nInd; ++i){
+      std::copy(Tg.colptr(d.genoOf(i)), Tg.colptr(d.genoOf(i))+nRow,
+                Tout.colptr(i));
+    }
+  }
+
+  // multTermsT for the records, with each genotype's records summed in
+  // record order before a product over the distinct genotypes
+  void termsTOnRecords(std::vector<arma::mat>& Wout, const arma::mat& Tin){
+    if(!d.parents.empty()){
+      parentsTOnRecords(Wout, Tin);
+      return;
+    }
+    if(d.nGeno==d.nInd){
+      multTermsT(Wout, d.planes, d.ploidy, d.terms, d.offset, Tin,
+                 d.nThreads);
+      return;
+    }
+    Tg.zeros(Tin.n_rows, d.nGeno);
+    for(arma::uword i=0; i<d.nInd; ++i){
+      Tg.col(d.genoOf(i)) += Tin.col(i);
+    }
+    multTermsT(Wout, d.planes, d.ploidy, d.terms, d.offset, Tg, d.nThreads);
+  }
 
   // Sizes the workspace for nRow rows of traits, nT for each block. Only a
   // change of size reallocates it, and every product overwrites what it
@@ -2366,8 +2945,7 @@ private:
   void rowsTerms(arma::mat& Tout, const std::vector<arma::mat>& Uin){
     const arma::uword nRow = Uin[0].n_rows;
     if(!chunkRows(nRow)){
-      multTerms(Tout, d.planes, d.ploidy, d.terms, d.offset, Uin, tabs,
-                d.nThreads);
+      termsOnRecords(Tout, Uin, tabs);
       return;
     }
     std::vector<arma::mat> Uc(d.nTerm);
@@ -2379,8 +2957,7 @@ private:
       }
       Tc.set_size(r1-r0, d.nInd);
       tabc.set_size(32*(r1-r0)*d.nTerm, d.planes.n_cols);
-      multTerms(Tc, d.planes, d.ploidy, d.terms, d.offset, Uc, tabc,
-                d.nThreads);
+      termsOnRecords(Tc, Uc, tabc);
       Tout.rows(r0, r1-1) = Tc;
     }
   }
@@ -2388,8 +2965,7 @@ private:
   void rowsTermsT(std::vector<arma::mat>& Wout, const arma::mat& Tin){
     const arma::uword nRow = Tin.n_rows;
     if(!chunkRows(nRow)){
-      multTermsT(Wout, d.planes, d.ploidy, d.terms, d.offset, Tin,
-                 d.nThreads);
+      termsTOnRecords(Wout, Tin);
       return;
     }
     std::vector<arma::mat> Wc(d.nTerm);
@@ -2398,8 +2974,7 @@ private:
       for(arma::uword t=0; t<d.nTerm; ++t){
         Wc[t].set_size(r1-r0, d.nLoci);
       }
-      multTermsT(Wc, d.planes, d.ploidy, d.terms, d.offset,
-                 Tin.rows(r0, r1-1), d.nThreads);
+      termsTOnRecords(Wc, Tin.rows(r0, r1-1));
       for(arma::uword t=0; t<d.nTerm; ++t){
         Wout[t].rows(r0, r1-1) = Wc[t];
       }
@@ -2898,8 +3473,8 @@ McRemlResult fastMKReml(const FastMKData& d, arma::uword nPrecond,
     K.resize(k);
     for(arma::uword g=0; g<k; ++g){
       if(!est[g]) continue;
-      arma::mat C = subsetCodes(d.planes, d.ploidy, m, d.terms[g], all,
-                                d.nThreads);
+      arma::mat C = subsetCodes(d.planes, d.ploidy, m, d.terms[g],
+                                arma::uvec(d.genoOf.elem(all)), d.nThreads);
       K[g] = (m<n) ? arma::mat(C*C.t()) : C;
     }
   }
