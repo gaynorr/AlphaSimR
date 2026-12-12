@@ -2997,7 +2997,13 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
           d = rep(0, length(a))
         }
 
-        alpha = (a+d*(q-p))/2
+        # The additive effects of a trait with separate effects for each
+        # parent are already per gamete, so only the dominance part is halved
+        if(.hasSlot(trait,"addEffMale")){
+          alpha = a+d*(q-p)/2
+        }else{
+          alpha = (a+d*(q-p))/2
+        }
         intercept = -sum((p-q)*alpha)
         trait = new("TraitA",
                     nLoci=trait@nLoci,
@@ -3054,7 +3060,13 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
           d = rep(0, length(a))
         }
 
-        alpha = (a+d*(q-p))/2
+        # The additive effects of a trait with separate effects for each
+        # parent are already per gamete, so only the dominance part is halved
+        if(.hasSlot(trait,"addEffMale")){
+          alpha = a+d*(q-p)/2
+        }else{
+          alpha = (a+d*(q-p))/2
+        }
         intercept = -sum((p-q)*alpha)
         trait = new("TraitA",
                     nLoci=trait@nLoci,

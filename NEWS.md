@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9017
+# AlphaSimR 3.0.2.9018
 
 ## Changes to results from a seed
 
@@ -61,6 +61,8 @@
 
 ## Bug fixes
 
+* `setEBV` with `value="female"` or `value="male"` and a `targetPop` gives the correct values for solutions of `RRBLUP_GCA` and `RRBLUP_SCA`. The additive effects were halved, so `RRBLUP_GCA` values had half the spread they should have, without a change in ranking, and the dominance in `RRBLUP_SCA` values had twice the weight it should have, which could change the ranking.
+* `RRBLUP_SCA` gives each parent its own additive effects in the predictions `setEBV` returns for `value="female"` and `value="male"`. The additive effects of the two parents were averaged, which could change the ranking of parents considerably. Predicted genetic values and variance components are not affected.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` warn more reliably that rounding limits the accuracy of a fit. The warning could be missed when the error variance was many orders of magnitude below the genetic variance.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits with `solver="cg"` no longer stop short of the REML estimates when the error covariance is estimated as close to singular, as it can be for a trait with few records.
 * `selectWithinFam` with `returnPop=FALSE` always returns a plain vector of indices. It returned a matrix when every family gave the same number of individuals, if more than one, and otherwise a vector named by family.
