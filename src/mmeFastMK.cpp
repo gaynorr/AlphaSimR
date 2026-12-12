@@ -342,6 +342,22 @@ void multTermsTFixed(double* binPtr, const unsigned char* col,
   }
 }
 
+// The ploidies with fixed record loops in this file: those of mme.h, and
+// one, for the single haplotype a diploid has from each parent, see
+// ParentTerm
+inline bool fastFixedPloidy(arma::uword ploidy){
+  return (ploidy==1) || fixedPloidy(ploidy);
+}
+
+template<class F>
+void withFastFixedPloidy(arma::uword ploidy, F&& f){
+  if(ploidy==1){
+    f(std::integral_constant<std::size_t,1>());
+  }else{
+    withFixedPloidy(ploidy, std::forward<F>(f));
+  }
+}
+
 // The model of a list of terms, or -1 for one with no fixed loops
 inline int fixedModel(const std::vector<FastTerm>& terms){
   if( (terms.size()==1) && (terms[0].kind==TermKind::additive) ){
@@ -363,11 +379,11 @@ inline int fixedModel(const std::vector<FastTerm>& terms){
   return -1;
 }
 
-// Whether the products take the fixed loops: a diploid or tetraploid, with
+// Whether the products take the fixed loops: a ploidy of one, two or four, with
 // up to maxFixedTraits traits, fitting one of the four models
 inline bool fixedTemplated(arma::uword ploidy, arma::uword nT,
                            const std::vector<FastTerm>& terms){
-  return fixedPloidy(ploidy) && (nT>=1) && (nT<=maxFixedTraits) &&
+  return fastFixedPloidy(ploidy) && (nT>=1) && (nT<=maxFixedTraits) &&
     (fixedModel(terms)>=0);
 }
 
@@ -476,7 +492,7 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
     }
     if(fixed){
       double* tPtr = Tt.memptr();
-      withFixedPloidy(ploidy, [&](auto p){
+      withFastFixedPloidy(ploidy, [&](auto p){
         withFixedModel(model, [&](auto m){
           withFixedTraits(nT, [&](auto nt){
             multTermsFixed<decltype(p)::value, decltype(m)::value,
@@ -584,7 +600,7 @@ void multTermsT(std::vector<arma::mat>& Wt, const arma::Mat<unsigned char>& plan
       if(fixed){
         const double* tPtr = Tt.memptr();
         double* binPtr = bins.data();
-        withFixedPloidy(ploidy, [&](auto p){
+        withFastFixedPloidy(ploidy, [&](auto p){
           withFixedModel(model, [&](auto m){
             withFixedTraits(nT, [&](auto nt){
               multTermsTFixed<decltype(p)::value, decltype(m)::value,
@@ -2146,6 +2162,76 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
   return report;
 }
 
+// A maternal or paternal term taken over the distinct values of the
+// haplotypes it reads. Hybrids share their parents even when no two hybrids
+// have the same genotype: a testcross of 5,000 lines with 3 testers makes
+// 15,000 genotypes from 5,000 maternal and 3 paternal values. planes holds
+// only the term's haplotypes, once for each distinct value, and on them the
+// term is an additive term at half the ploidy, with the scale and constant
+// it has in the model.
+struct ParentTerm{
+  std::vector<FastTerm> terms; // the one term, as read from planes
+  arma::uword ploidy = 0;
+  arma::Mat<unsigned char> planes;
+  arma::uvec valueOf;          // each record's value
+  arma::uword nValue = 0;
+  arma::mat offset;            // the term's column of FastMKData::offset
+};
+
+// Splits a model into its ParentTerms, or returns none when one pass over
+// the genotypes for every term is expected to be faster. planes and genoOf
+// are those of FastMKData. Only a model whose terms all read one parent's
+// haplotypes is split, which is RRBLUP_GCA. The dominance term of RRBLUP_SCA
+// needs a pass over every genotype whatever is done for the others, and
+// splitting that model made its fits 40 percent slower. Two passes cost more
+// than one that makes the same lookups: with no parent repeated, splitting
+// made fits of RRBLUP_GCA 31 percent slower. The terms are therefore split
+// only when their distinct values need at most 0.7 times the lookups. The
+// choice depends only on the genotypes, not on the number of threads.
+std::vector<ParentTerm> splitParents(const arma::Mat<unsigned char>& planes,
+                                     const arma::uvec& genoOf,
+                                     arma::uword ploidy,
+                                     const std::vector<FastTerm>& terms,
+                                     const arma::mat& offset, int nThreads){
+  std::vector<ParentTerm> out;
+  for(const FastTerm& term : terms){
+    if( (term.kind!=TermKind::maternal) && (term.kind!=TermKind::paternal) ){
+      return out;
+    }
+  }
+  const arma::uword nGeno = planes.n_rows/ploidy;
+  double together = 0.0, split = 0.0; // lookups in each column
+  for(arma::uword t=0; t<terms.size(); ++t){
+    const arma::uword h0 = terms[t].hapStart;
+    const arma::uword nHap = terms[t].hapEnd-h0;
+    ParentTerm pt;
+    pt.terms.push_back(terms[t]);
+    pt.terms[0].kind = TermKind::additive;
+    pt.terms[0].hapStart = 0;
+    pt.terms[0].hapEnd = nHap;
+    pt.ploidy = nHap;
+    pt.planes.set_size(nGeno*nHap, planes.n_cols);
+    for(arma::uword c=0; c<planes.n_cols; ++c){
+      const unsigned char* in = planes.colptr(c);
+      unsigned char* o = pt.planes.colptr(c);
+      for(arma::uword g=0; g<nGeno; ++g){
+        std::memcpy(o+g*nHap, in+g*ploidy+h0, nHap);
+      }
+    }
+    arma::uvec valueOfGeno;
+    pt.nValue = mergeGenotypes(pt.planes, valueOfGeno, nHap, nThreads);
+    pt.valueOf = valueOfGeno.elem(genoOf);
+    pt.offset = offset.col(t);
+    together += double(nGeno*nHap);
+    split += double(pt.nValue*nHap);
+    out.push_back(std::move(pt));
+  }
+  if(split>0.7*together){
+    out.clear();
+  }
+  return out;
+}
+
 // Everything a fast multikernel fit needs that does not depend on the
 // variance components: the packed genotypes, the fixed effects and their
 // absorption, the marker statistics, and the responses with each level's
@@ -2169,6 +2255,7 @@ struct FastMKData{
   FixedDesign fd;
   MarkerStats stats;
   arma::mat offset;      // what multTerms takes off each term's codes
+  std::vector<ParentTerm> parents; // empty unless split, see splitParents
   arma::mat Yc;          // the responses less levelOffset
   arma::mat levelOffset; // one row per level of the fixed effects
   // With missing records, when partial is set: each record's pattern of
@@ -2275,6 +2362,8 @@ FastMKData fastMKData(const arma::mat& Y, arma::uvec x,
   for(arma::uword t=0; t<d.nTerm; ++t){
     d.offset.col(t) += d.terms[t].constant;
   }
+  d.parents = splitParents(d.planes, d.genoOf, d.ploidy, d.terms, d.offset,
+                           nThreads);
   d.levelOffset = levelOffsets(Y, x, d.Yc);
   if(!Y.is_finite()){
     setPartial(d, Y, name);
@@ -2667,12 +2756,65 @@ private:
   std::vector<arma::mat> Ut, Wt;
   arma::mat Tt;
   arma::mat Tg; // values of the distinct genotypes, see termsOnRecords
+  std::vector<arma::mat> parentT, parentTabs; // the same for d.parents
+
+  // The products of termsOnRecords and termsTOnRecords for a model split
+  // into its parents' terms. A record's result is the sum of its parents'
+  // values, always added in the order of the terms.
+  void parentsOnRecords(arma::mat& Tout, const std::vector<arma::mat>& Uin){
+    const arma::uword nRow = Tout.n_rows;
+    const arma::uword nPar = d.parents.size();
+    parentT.resize(nPar);
+    parentTabs.resize(nPar);
+    for(arma::uword t=0; t<nPar; ++t){
+      const ParentTerm& pt = d.parents[t];
+      parentT[t].set_size(nRow, pt.nValue);
+      parentTabs[t].set_size(32*nRow, pt.planes.n_cols);
+      const std::vector<arma::mat> Up(1, Uin[t]);
+      multTerms(parentT[t], pt.planes, pt.ploidy, pt.terms, pt.offset, Up,
+                parentTabs[t], d.nThreads);
+    }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(d.nThreads)
+#endif
+    for(arma::uword i=0; i<d.nInd; ++i){
+      double* out = Tout.colptr(i);
+      std::fill(out, out+nRow, 0.0);
+      for(arma::uword t=0; t<nPar; ++t){
+        const double* v = parentT[t].colptr(d.parents[t].valueOf(i));
+        for(arma::uword r=0; r<nRow; ++r){
+          out[r] += v[r];
+        }
+      }
+    }
+  }
+
+  void parentsTOnRecords(std::vector<arma::mat>& Wout, const arma::mat& Tin){
+    const arma::uword nPar = d.parents.size();
+    parentT.resize(nPar);
+    for(arma::uword t=0; t<nPar; ++t){
+      const ParentTerm& pt = d.parents[t];
+      parentT[t].zeros(Tin.n_rows, pt.nValue);
+      for(arma::uword i=0; i<d.nInd; ++i){
+        parentT[t].col(pt.valueOf(i)) += Tin.col(i);
+      }
+      std::vector<arma::mat> Wp(1);
+      Wp[0].set_size(Tin.n_rows, d.nLoci);
+      multTermsT(Wp, pt.planes, pt.ploidy, pt.terms, pt.offset, parentT[t],
+                 d.nThreads);
+      Wout[t] = Wp[0];
+    }
+  }
 
   // multTerms for the records, taken over the distinct genotypes and each
   // genotype's values copied to its records, see mergeGenotypes. Without
   // repeated genotypes the product is taken on the records directly.
   void termsOnRecords(arma::mat& Tout, const std::vector<arma::mat>& Uin,
                       arma::mat& tabsWork){
+    if(!d.parents.empty()){
+      parentsOnRecords(Tout, Uin);
+      return;
+    }
     if(d.nGeno==d.nInd){
       multTerms(Tout, d.planes, d.ploidy, d.terms, d.offset, Uin, tabsWork,
                 d.nThreads);
@@ -2694,6 +2836,10 @@ private:
   // multTermsT for the records, with each genotype's records summed in
   // record order before a product over the distinct genotypes
   void termsTOnRecords(std::vector<arma::mat>& Wout, const arma::mat& Tin){
+    if(!d.parents.empty()){
+      parentsTOnRecords(Wout, Tin);
+      return;
+    }
     if(d.nGeno==d.nInd){
       multTermsT(Wout, d.planes, d.ploidy, d.terms, d.offset, Tin,
                  d.nThreads);

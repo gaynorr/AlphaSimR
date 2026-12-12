@@ -2921,3 +2921,76 @@ test_that("REPEAT fast mode REML with repeated genotypes is not affected by the 
     }
   }
 })
+
+# A testcross of inbred lines with a few inbred testers. No two hybrids have
+# the same genotype, but their maternal and paternal haplotypes repeat, so
+# RRBLUP_GCA takes its products over the distinct haplotypes of each parent,
+# see splitParents in src/mmeFastMK.cpp.
+testcrossPop = function(nLine, nTester, nTraits, ploidy=2L, nSnp=12L){
+  set.seed(8911)
+  founderPop = quickHaplo(nInd=nLine+nTester, nChr=2, segSites=10+nSnp,
+                          ploidy=ploidy, inbred=TRUE)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=nSnp, overlap=FALSE)
+  R = matrix(0.3, nTraits, nTraits)
+  diag(R) = 1
+  SP$addTraitA(nQtlPerChr=10, mean=rep(0, nTraits), var=rep(1, nTraits),
+               corA=R)
+  SP$addSnpChip(nSnpPerChr=nSnp)
+  SP$setVarE(h2=rep(0.5, nTraits))
+  parents = newPop(founderPop, simParam=SP)
+  pop = hybridCross(parents[seq_len(nLine)], parents[nLine+seq_len(nTester)],
+                    simParam=SP)
+  pop = setPheno(pop, simParam=SP)
+  pop@fixEff = rep_len(1:3, pop@nInd)
+  return(list(pop=pop, SP=SP))
+}
+
+test_that("REPEAT fast mode RRBLUP_GCA is the BLUP of the model in a testcross", {
+  for(ploidy in c(2L, 4L, 6L)){
+    d = testcrossPop(nLine=20, nTester=3, nTraits=9, ploidy=ploidy)
+    codes = mkCodes("RRBLUP_GCA", d$pop, d$SP)
+    # The hybrids are distinct and their parents are not, or this would not
+    # test what it is meant to
+    expect_equal(nrow(unique(do.call(cbind, codes))), 60)
+    expect_equal(sapply(codes, function(x) nrow(unique(x))), c(20, 3),
+                 check.attributes=FALSE)
+    X = mkFixed("RRBLUP_GCA", d$pop, codes)
+    # Nine traits are taken in two passes
+    for(nT in c(1, 3, 9)){
+      Vu = list(manyVu(nT, 0.02), manyVu(nT, 0.01))
+      Ve = manyVe(nT)
+      VuArg = if(nT==1) sapply(Vu, c) else Vu
+      VeArg = if(nT==1) c(Ve) else Ve
+      ans = RRBLUP_GCA(d$pop, solver="cg", traits=seq_len(nT), Vu=VuArg,
+                       Ve=VeArg, simParam=d$SP, estVarComp=FALSE)
+      ref = denseMkBlup(d$pop@pheno[, seq_len(nT), drop=FALSE], X, codes, Vu,
+                        Ve)
+      eff = mkEffects("RRBLUP_GCA", ans)
+      expected = mkExpected("RRBLUP_GCA", ref, codes)
+      info = paste("ploidy", ploidy, "traits", nT)
+      for(k in seq_along(eff)){
+        expect_equal(matrix(eff[[k]], ncol=nT), expected[[k]],
+                     tolerance=1e-6, info=paste(info, "term", k))
+      }
+      expect_equal(sapply(ans@gv, function(x) x@intercept), ref$beta[1, ],
+                   tolerance=1e-6, info=info)
+    }
+  }
+})
+
+test_that("REPEAT fast mode RRBLUP_GCA of a testcross is not affected by the number of threads", {
+  skip_on_cran()
+  skip_if(getNumThreads() < 2L)
+  d = testcrossPop(nLine=100, nTester=10, nTraits=2, nSnp=100L)
+  d$pop@pheno[seq(1, d$pop@nInd, by=7), 2] = NA
+  for(traits in list(1L, 1:2)){
+    fit = function(nThreads){
+      set.seed(5)
+      RRBLUP_GCA(d$pop, traits=traits, solver="cg", nThreads=nThreads,
+                 simParam=d$SP, onMissing="none")
+    }
+    expect_identical(fit(1L), fit(2L), info=length(traits))
+  }
+})
