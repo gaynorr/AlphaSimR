@@ -22,8 +22,9 @@
 // linear in s and x1*x2, and holds for loci on different chromosomes with
 // r=1/2. Linkage disequilibrium, phase and linkage enter through s and r.
 //
-// The formulas do not hold for quadrivalents, which can pass on two copies of
-// the same haplotype segment. That does not change E(g).
+// The formulas are an approximation for quadrivalents, which can pass on two
+// copies of the same haplotype segment. That raises E(g^2) and changes
+// E(g1*g2), but not E(g), so values without dominance and epistasis are exact.
 
 namespace {
 

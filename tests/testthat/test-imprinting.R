@@ -242,8 +242,19 @@ test_that("PLOIDY cases where parental origin is unknown", {
   tetraploid = doubleGenome(pop, simParam = SP)
   expect_error(makeCross2(tetraploid, pop, cbind(1, 1), simParam = SP),
                "same ploidy")
-  expect_error(SimParam$new(quickHaplo(4, 1, 10, ploidy = 3L))$addTraitAI(5),
-               "even ploidy")
+  inbred = makeDH(pop, simParam = SP)
+  expect_error(hybridCross(doubleGenome(inbred, simParam = SP), inbred,
+                           returnHybridPop = TRUE, simParam = SP),
+               "same ploidy")
+  founders = quickHaplo(4, 1, 10, ploidy = 3L)
+  SP = newSP(founders)
+  expect_error(SP$addTraitAI(5), "even ploidy")
+  SP$addTraitAD(5, meanDD = 0.5)
+  expect_error(genParam(newPop(founders, simParam = SP), simParam = SP,
+                        splitImp = TRUE), "even ploidy")
+  expect_error(new("TraitAI", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
+                   addEff = c(1, 1), impEff = 1, intercept = 0, name = "x"),
+               "impEff")
 })
 
 # 4. Decomposition ----

@@ -262,14 +262,45 @@ test_that("GCA roles by sex, threads and refused input", {
   pop@sex[1] = "H"
   expect_error(gca(pop, role = "sex", simParam = SP), "hermaphrodites")
 
-  # Quadrivalents only matter for dominance and epistasis
+  # A trait with effects estimated separately for each parent
+  SP = newSP(quickHaplo(5, 1, 2))
+  SP$manAddTrait(new("TraitA2", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
+                     addEff = c(1, 1), addEffMale = c(1, 2), intercept = 0,
+                     name = "x"))
+  expect_error(gca(newPop(SP$founderPop, simParam = SP), simParam = SP),
+               "separate effects")
+
+  # Quadrivalents are approximated by bivalents
   founders = quickHaplo(10, 1, 10, ploidy = 4L)
   SP = newSP(founders)
-  SP$addTraitAI(10, meanID = 0.5)
+  SP$addTraitADEI(10, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
   pop = newPop(founders, simParam = SP)
   bivalent = gca(pop, simParam = SP)
   SP$quadProb = 0.5
   expect_equal(gca(pop, simParam = SP), bivalent)
-  SP$addTraitAD(10, meanDD = 0.5, force = TRUE)
-  expect_error(gca(pop, simParam = SP), "quadrivalent")
+})
+
+test_that("GCA approximates simulated progeny with quadrivalents", {
+  skip_on_cran()
+  set.seed(5506)
+  founders = quickHaplo(12, 4, 50, ploidy = 4L)
+  SP = newSP(founders)
+  SP$quadProb = 1
+  SP$addTraitADE(50, meanDD = 1, varDD = 0.2, relAA = 0.5)
+  # An additive trait, for which the values are exact
+  SP$addTraitAI(50, meanID = 0.5)
+  pop = newPop(founders, simParam = SP)
+  cand = pop[1:6]
+  mates = pop[7:12]
+  prog = makeCross2(cand, mates, as.matrix(expand.grid(1:6, 1:6)),
+                    nProgeny = 1000, simParam = SP)
+  expected = gca(cand, mates, center = FALSE, simParam = SP)
+  seen = sapply(1:2, function(t) {
+    rowMeans(matrix(rowMeans(matrix(gv(prog)[, t], 36, byrow = TRUE)), 6))
+  })
+  se = apply(gv(prog), 2, sd) / sqrt(6000)
+  expect_gt(cor(expected[, 1], seen[, 1]), 0.99)
+  # Double reduction lowers the mean with positive dominance
+  expect_gt(mean(expected[, 1]), mean(seen[, 1]) + 5 * se[1])
+  expect_lt(max(abs(expected[, 2] - seen[, 2])), 5 * se[2])
 })

@@ -65,11 +65,16 @@ seededExpected = list(
   prediction = list(
     varComp = c(0.0097907986395395531, 0.0030645577895989473,
                 0.86302672708237405),
-    addEff = 1.0764402074881738, domEff = 0.92352174838907297)
+    addEff = 1.0764402074881738, domEff = 0.92352174838907297),
+  imprinting = list(
+    qtl = c(77796, 82597),
+    impEff = c(-1.3725731633093474, -1.0653097287915936),
+    gv = c(-0.23484073323311452, 0.70780737508670322, -1.8570845821399289,
+           0.75528591425723379, -2.6297473094174082, -0.13999228722916909))
 )
 
 # Observations that are real numbers rather than exact
-seededReal = c("addEff", "domEff", "gv", "pheno", "varComp")
+seededReal = c("addEff", "domEff", "impEff", "gv", "pheno", "varComp")
 
 for (scenario in names(seededExpected)) {
   test_that(paste("SEEDED", scenario, "results match the stored values"), {

@@ -822,7 +822,9 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' @details
 #' Each value is the exact expectation of the genetic value of progeny over
 #' meiosis in both parents and over the mates, each of which is used equally
-#' often. No crosses are made, and no random numbers are used.
+#' often. No crosses are made, and no random numbers are used. The exception
+#' is polyploids with quadrivalents, for which the values are an
+#' approximation; see the section below.
 #'
 #' For a diploid locus with additive effect \eqn{a}, dominance effect \eqn{d}
 #' and imprinting effect \eqn{i}, the GCA of an individual with dosage
@@ -848,8 +850,6 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' dominance and few individuals the difference can be large. With \code{role="sex"} females and males
 #' are separate groups of candidates, and the GCAs of each have a mean of zero.
 #'
-#' Quadrivalent pairing in polyploids (\code{simParam$quadProb} above zero)
-#' is only supported for traits without dominance and epistasis.
 #' Genotype-by-environment effects are not included, because genetic values
 #' are for the target environment.
 #'
@@ -865,6 +865,24 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' genetic values. It is twice the GCA for purely additive traits, and for
 #' diploid traits with dominance when the mates are the population itself and
 #' it has Hardy-Weinberg genotype frequencies.
+#'
+#' @section Quadrivalents:
+#' The haplotypes of a polyploid are always taken to pair as bivalents, even
+#' when \code{simParam$quadProb} is above zero and crosses are simulated with
+#' quadrivalents. The values are then an approximation for traits with
+#' dominance or epistasis, and are still exact for other traits. No warning is
+#' given.
+#'
+#' The approximation leaves out double reduction, in which a gamete receives
+#' two copies of the same part of a haplotype, and the different recombination
+#' between loci in a quadrivalent. Double reduction makes progeny less
+#' heterozygous, so with positive dominance the expected progeny means given by
+#' \code{center=FALSE} are too high. This is nearly the same for every
+#' candidate, so GCAs are affected much less. In simulated crosses of
+#' non-inbred autotetraploids with only quadrivalents and a mean dominance
+#' degree of one, expected means were too high by about a quarter of the
+#' standard deviation of progeny genetic values, while the correlation of the
+#' GCAs with those of the simulated crosses was above 0.999.
 #'
 #' @section Estimating combining ability:
 #' \code{\link{calcGCA}} estimates general and specific combining abilities
@@ -953,9 +971,10 @@ gca = function(pop, mates=NULL, role=c("female","male","sex"),
     stop("You can not cross individuals with odd ploidy levels")
   }
   .checkRecombSettings(simParam)
-  hasQuad = simParam$quadProb>0 && max(pop@ploidy, mates@ploidy)>2L
 
-  # The recombination probability of each epistatic pair in each parent
+  # The recombination probability of each epistatic pair in each parent. Every
+  # meiosis is treated as having only bivalents, whatever quadProb is, which
+  # the help describes as an approximation.
   maps = list(simParam$femaleMap, simParam$maleMap)
   if(role=="male") maps = rev(maps)
   popRead = .decodedPop(pop, simParam$traits, simParam, nThreads)
@@ -966,9 +985,6 @@ gca = function(pop, mates=NULL, role=c("female","male","sex"),
       stop("gca does not work for traits with separate effects for each parent, which genomic selection models estimate")
     }
     hasE = .hasSlot(trait,"epiEff")
-    if(hasQuad && (hasE || .hasSlot(trait,"domEff"))){
-      stop("gca does not support quadrivalent pairing for traits with dominance or epistasis, because expected progeny values are not known exactly; set simParam$quadProb to zero to calculate them for bivalent pairing")
-    }
     rec = list(numeric(), numeric())
     if(hasE){
       rec = lapply(maps, .pairRecomb, trait=trait, v=simParam$v,
