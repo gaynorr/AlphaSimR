@@ -1,10 +1,11 @@
-# AlphaSimR 3.0.2.9016
+# AlphaSimR 3.0.2.9017
 
 ## Changes to results from a seed
 
 * Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method, as is the first crossover on each arm of a quadrivalent after the first. Their distribution has not changed.
 * `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates and a bug fix below.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different results when individuals in the training population share a genotype, and for hexaploids and octoploids. The differences start at the level of rounding, and estimated variance components stay well within their Monte Carlo error.
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
 * A simulation with GxE traits that calls `SP$rescaleTraits` without `varEnv` or `varGxE` gives different results, because the GxE effects are now kept rather than rescaled to a GxE variance of 1e-6 (see Bug fixes).
 
@@ -46,6 +47,7 @@
 * `selectWithinFam` is much faster when there are many families, and `selectOP` when many plants are selected from a large population.
 * `randCross`, `randCross2` and `selectCross` are faster when a few males are used in very many balanced crosses.
 * `calcGCA` is much faster when the crosses are unbalanced, with the same results.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` are faster and use less memory when individuals in the training population share a genotype, as when a line is recorded in several trials or environments: most of their work grows with the number of distinct genotypes rather than of records. With every genotype recorded four times they take about half as long. They also start faster on large training populations.
 
 ## Other changes
 

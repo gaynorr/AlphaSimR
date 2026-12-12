@@ -2833,3 +2833,91 @@ test_that("FIXED a variance of zero outside fast mode leaves its term out", {
   expect_true(all(RRBLUP(d$pop, Vu=0, Ve=1, simParam=d$SP, solver="direct",
                          estVarComp=FALSE)@gv[[1]]@addEff==0))
 })
+
+# Records that repeat a genotype, as a line recorded in several trials. Fast
+# mode takes its products with the genotypes over the distinct genotypes
+# only, see mergeGenotypes in src/mmeFastMK.cpp, so these fits check that
+# every record still enters the model as a record of its own. The first 30
+# genotypes are recorded again, in reverse order, with new phenotypes and a
+# level of the fixed effects of their own.
+repeatPop = function(d){
+  extra = setPheno(d$pop[30:1], simParam=d$SP)
+  extra@fixEff = rep(4L, extra@nInd)
+  return(c(d$pop, extra))
+}
+
+test_that("REPEAT fast mode RRBLUP is the BLUP of the model with repeated genotypes", {
+  for(ploidy in c(2L, 4L, 6L)){
+    d = mvPop(nInd=60, nSnp=12, ploidy=ploidy)
+    pop = repeatPop(d)
+    for(traits in list(1L, 1:3)){
+      nT = length(traits)
+      Vu = if(nT==1) 0.02 else mvVu
+      Ve = if(nT==1) 1 else mvVe
+      ans = RRBLUP(pop, traits=traits, solver="cg", Vu=Vu, Ve=Ve,
+                   simParam=d$SP, estVarComp=FALSE)
+      p = pop
+      p@pheno = p@pheno[, traits, drop=FALSE]
+      ref = denseMvBlup(p, d$SP, as.matrix(Vu), as.matrix(Ve))
+      expect_equal(unname(matrix(addEffAll(ans), ncol=nT)), unname(ref),
+                   tolerance=1e-6,
+                   info=paste("ploidy", ploidy, "traits", nT))
+    }
+  }
+})
+
+test_that("REPEAT fast mode multikernel models are the BLUP of their models with repeated genotypes", {
+  for(model in names(mkModels)){
+    for(ploidy in c(2L, 4L)){
+      if( (model=="RRBLUP_SCA") & (ploidy!=2L) ) next
+      d = mvPop(nInd=60, nSnp=12, ploidy=ploidy)
+      pop = repeatPop(d)
+      codes = mkCodes(model, pop, d$SP)
+      X = mkFixed(model, pop, codes)
+      for(traits in list(1L, 1:3)){
+        nT = length(traits)
+        Vu = mkVu(model, nT)
+        Ve = if(nT==1) 1 else mvVe
+        ans = mkModels[[model]](pop, traits=traits, solver="cg", Vu=Vu,
+                                Ve=Ve, simParam=d$SP, estVarComp=FALSE)
+        VuList = if(nT==1) as.list(Vu) else Vu
+        ref = denseMkBlup(pop@pheno[, traits, drop=FALSE], X, codes,
+                          lapply(VuList, as.matrix), as.matrix(Ve))
+        info = paste(model, "ploidy", ploidy, "traits", nT)
+        eff = mkEffects(model, ans)
+        expected = mkExpected(model, ref, codes)
+        for(k in seq_along(eff)){
+          expect_equal(matrix(eff[[k]], ncol=nT), expected[[k]],
+                       tolerance=1e-6, info=paste(info, "term", k))
+        }
+        expect_equal(sapply(ans@gv, function(x) x@intercept), ref$beta[1, ],
+                     tolerance=1e-6, info=info)
+      }
+    }
+  }
+})
+
+test_that("REPEAT fast mode REML with repeated genotypes is not affected by the number of threads", {
+  skip_on_cran()
+  skip_if(getNumThreads() < 2L)
+  # 1000 records and 300 of them again puts more than one block of records,
+  # of genotypes and of markers in every product. Some repeated records miss
+  # a trait, so a genotype's records also differ in what they record.
+  d = mcPopMV(nInd=1000)
+  extra = setPheno(d$pop[300:1], simParam=d$SP)
+  extra@fixEff = rep(2L, extra@nInd)
+  extra@pheno[seq(1, 300, by=7), 2] = NA
+  pop = c(d$pop, extra)
+  for(model in c("RRBLUP", names(mkModels))){
+    fitter = if(model=="RRBLUP") RRBLUP else mkModels[[model]]
+    for(traits in list(1L, 1:2)){
+      set.seed(5)
+      one = fitter(pop, traits=traits, solver="cg", nThreads=1L,
+                   simParam=d$SP, onMissing="none")
+      set.seed(5)
+      two = fitter(pop, traits=traits, solver="cg", nThreads=2L,
+                   simParam=d$SP, onMissing="none")
+      expect_identical(one, two, info=paste(model, length(traits)))
+    }
+  }
+})
