@@ -318,6 +318,20 @@ The GCA sum and SCA deviation are highly correlated with `bv()` and
 `varD`, but with six parents on each side they are not equal. The
 agreement improves as more parents are crossed.
 
+`bvCross()` instead calculates breeding values of the parents for crosses
+to a given population of mates. For diploid traits without epistasis,
+half of these breeding values are the parents' centered GCA effects with
+those mates, without making the crosses.
+
+```{r gca-from-bvcross}
+stopifnot(isTRUE(all.equal(
+  bvCross(females, mates=males, role="female", simParam=SPgca)[, 1]/2,
+  gcaFemale, check.attributes=FALSE)))
+stopifnot(isTRUE(all.equal(
+  bvCross(males, mates=females, role="male", simParam=SPgca)[, 1]/2,
+  gcaMale, check.attributes=FALSE)))
+```
+
 ## Selection and prediction {#selection}
 
 The examples use `use="gv"` to expose the simulated genetic values.

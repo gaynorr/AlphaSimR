@@ -283,7 +283,9 @@ without imprinting.
 
 With \code{splitImp=TRUE}, the imprinting deviations (\code{impDev}) are
 fitted after the breeding values and before the dominance deviations, by
-regression on the paternal less the maternal dosage. The breeding values do
+regression on the paternal less the maternal dosage. Breeding values and
+imprinting deviations together are the additive genetic values of
+\insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}. The breeding values do
 not change, and the dominance deviations are those without
 \code{splitImp} less the imprinting deviations, so
 \code{gv[, t] = mu[t] + bv[, t] + impDev[, t] + dd[, t] + aa[, t]}.
@@ -301,7 +303,8 @@ so the imprinting deviations, are arbitrary.
 
 The breeding values describe the individuals in \code{pop}. With
 imprinting, an individual's expected progeny also depend on whether it is
-used as a mother or as a father, which they do not take into account.
+used as a mother or as a father, which they do not take into account. See
+\code{\link{bvCross}} for breeding values that do.
 }
 
 \examples{

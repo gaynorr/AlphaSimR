@@ -29,7 +29,7 @@ This article explains how `AlphaSimR` constructs genetic values from genotypic e
 
 While we try to introduce these concepts in a user-friendly way, it is expected that the reader is familiar with the background theory [@falconer1996Introduction; @lynch1998Genetics]. Also, the companion `vignette("traits")` introduces trait specification and should be read first so you understand how `AlphaSimR` generates genetic values. For an application to cross performance involving multiple populations (pools / breeds), the [Combining Ability](CombiningAbility.html) article demonstrates general and specific combining ability (GCA and SCA).
 
-<!-- TODO: Mention the companion imprinting article here when it is available. -->
+The article assumes that an allele has the same effect whichever parent it came from. The companion [Imprinting](Imprinting.html) article explains what changes when it does not, and how to calculate breeding values for a given population of mates.
 
 Principles of quantitative genetics are conceptually simple, but the stated and implied assumptions can be subtle. We address these subtleties across this article to the best of our ability within the scope of this article.
 

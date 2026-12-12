@@ -475,3 +475,156 @@ test_that("THREADS results do not depend on nThreads", {
   expect_identical(gv(resetPop(pop, simParam = SP, nThreads = 1)),
                    gv(resetPop(pop, simParam = SP, nThreads = 2)))
 })
+
+# 5. Breeding values for a mate population and role ----
+
+test_that("BVCROSS half of it is the GCA of a factorial of inbreds", {
+  set.seed(5501)
+  # Linked loci, and two pools that differ in allele frequency
+  founders = runMacs(60, 2, 100, inbred = TRUE)
+  SP = newSP(founders)
+  SP$addTraitADI(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4, varID = 0.3)
+  SP$addTraitAD(20, meanDD = 0.5, varDD = 0.2)
+  SP$addTraitAI(20, meanID = 0.4)
+  SP$addTraitA(20)
+  pop = newPop(founders, simParam = SP)
+  geno = rowSums(pullSegSiteGeno(pop, simParam = SP))
+  f = pop[order(geno)[1:20]]
+  m = pop[order(-geno)[1:25]]
+  F1 = makeCross2(f, m, as.matrix(expand.grid(1:20, 1:25)), simParam = SP)
+  bvF = bvCross(f, mates = m, role = "female", simParam = SP)
+  bvM = bvCross(m, mates = f, role = "male", simParam = SP)
+  for (t in 1:4) {
+    Y = matrix(gv(F1)[, t], 20, 25)
+    expect_equal(unname(bvF[, t]) / 2, rowMeans(Y) - mean(Y))
+    expect_equal(unname(bvM[, t]) / 2, colMeans(Y) - mean(Y))
+  }
+  expect_equal(colnames(bvF), SP$traitNames)
+})
+
+test_that("BVCROSS heterozygous parents match their expected progeny", {
+  skip_on_cran()
+  set.seed(5502)
+  founders = quickHaplo(6, 2, 20)
+  SP = newSP(founders)
+  SP$addTraitADI(10, meanDD = 0.5, meanID = 0.5)
+  pop = newPop(founders, simParam = SP)
+  plan = as.matrix(expand.grid(1:6, 1:6))
+  # Allow selfing, so that every mate is used equally
+  prog = makeCross2(pop, pop, plan, nProgeny = 2000, simParam = SP)
+  Y = matrix(rowMeans(matrix(gv(prog)[, 1], 36, byrow = TRUE)), 6)
+  tol = 5 * sd(gv(prog)) / sqrt(12000)
+  expect_lt(max(abs(bvCross(pop, role = "female", simParam = SP)[, 1] / 2 -
+                      (rowMeans(Y) - mean(Y)))), tol)
+  expect_lt(max(abs(bvCross(pop, role = "male", simParam = SP)[, 1] / 2 -
+                      (colMeans(Y) - mean(Y)))), tol)
+})
+
+test_that("BVCROSS agrees with bv for random mating without imprinting", {
+  # One locus at exact Hardy-Weinberg frequencies
+  mat = rep(c(0, 1, 0, 1), times = c(16, 24, 24, 36))
+  pat = rep(c(0, 0, 1, 1), times = c(16, 24, 24, 36))
+  founders = newMapPop(list(0), list(matrix(c(rbind(mat, pat)), ncol = 1)))
+  SP = newSP(founders)
+  SP$addTraitAD(1, meanDD = 0.5)
+  pop = newPop(founders, simParam = SP)
+  expect_equal(bvCross(pop, simParam = SP), bv(pop, simParam = SP))
+  # The values of Table C2 for separate pools of mates, where the alleles of
+  # the candidates have frequency 0.6 and those of their mates 0.9
+  SP = newSP(founders)
+  SP$manAddTrait(new("TraitADI", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L,
+                     addEff = 1, domEff = 0.75, impEff = 0.5, intercept = 0,
+                     name = "x"))
+  pop = newPop(founders, simParam = SP)
+  x = mat + pat
+  mates = pop[c(which(x == 2)[1:8], which(x == 1)[1:2])]
+  expect_equal(unname(bvCross(pop, mates, "female", simParam = SP)[, 1]),
+               (x - 1.2) * -0.1)
+  expect_equal(unname(bvCross(pop, simParam = SP)[, 1]), (x - 1.2) * 0.35)
+  expect_equal(unname(bvCross(pop, role = "male", simParam = SP)[, 1]),
+               (x - 1.2) * 1.35)
+})
+
+test_that("BVCROSS polyploid and epistatic traits are regressions on dosage", {
+  set.seed(5503)
+  # Expected dominance coding of a tetraploid's progeny, written out over its
+  # gametes and those of the mates
+  founders = quickHaplo(60, 1, 8, ploidy = 4L)
+  SP = newSP(founders)
+  SP$addTraitADI(8, meanDD = 0.5, varDD = 0.2, meanID = 0.4)
+  pop = newPop(founders, simParam = SP)
+  cand = pop[1:40]
+  mates = pop[41:60]
+  tr = SP$traits[[1]]
+  X = pullQtlGeno(cand, simParam = SP)
+  M = pullQtlGeno(mates, simParam = SP)
+  out = 0
+  for (j in 1:8) {
+    gMate = colMeans(t(sapply(M[, j], function(x) dhyper(0:2, x, 4 - x, 2))))
+    v = sapply(0:4, function(x) {
+      g = dhyper(0:2, x, 4 - x, 2)
+      y = outer(0:2, 0:2, "+")
+      s = outer(0:2, 0:2, function(mat, pat) pat - mat) / 2
+      val = (y / 2 - 1) * tr@addEff[j] + y * (4 - y) / 4 * tr@domEff[j] +
+        s * tr@impEff[j]
+      sum(outer(g, gMate) * val)
+    })
+    y = 2 * v[X[, j] + 1]
+    out = out + fitted(lm(y ~ X[, j])) - mean(y)
+  }
+  expect_equal(unname(bvCross(cand, mates, "female", simParam = SP)[, 1]),
+               unname(out))
+
+  # Two unlinked loci with every combination of genotypes in both populations
+  g = expand.grid(0:2, 0:2)
+  w = rep(1:9, times = c(1, 2, 1, 3, 1, 2, 1, 1, 2))
+  hap = function(x) c(rbind(x == 2, x > 0)) * 1
+  X = as.matrix(rbind(g, g[w, ]))
+  founders = newMapPop(list(0, 0), list(matrix(hap(X[, 1]), ncol = 1),
+                                        matrix(hap(X[, 2]), ncol = 1)))
+  SP = newSP(founders)
+  SP$manAddTrait(new("TraitADEI", nLoci = 2L, lociPerChr = c(1L, 1L),
+                     lociLoc = c(1L, 1L), addEff = c(1, -0.6),
+                     domEff = c(0.5, 0.2), epiEff = matrix(c(1, 2, 0.8), 1),
+                     impEff = c(0.4, 0.7), intercept = 0, name = "x"))
+  pop = newPop(founders, simParam = SP)
+  X1 = X[1:9, ]
+  X2 = X[-(1:9), ]
+  gamete = function(x) if (x == 1) c(0.5, 0.5) else c(x == 0, x == 2)
+  expected = apply(X1, 1, function(x) {
+    mean(apply(X2, 1, function(y) {
+      total = 0
+      for (f1 in 0:1) for (f2 in 0:1) for (m1 in 0:1) for (m2 in 0:1) {
+        pr = gamete(x[1])[f1 + 1] * gamete(x[2])[f2 + 1] *
+          gamete(y[1])[m1 + 1] * gamete(y[2])[m2 + 1]
+        xa = c(f1 + m1, f2 + m2) - 1
+        total = total + pr * (sum(xa * c(1, -0.6)) + sum((xa == 0) * c(0.5, 0.2)) +
+                                0.8 * xa[1] * xa[2] +
+                                sum(c(m1 - f1, m2 - f2) * c(0.4, 0.7)))
+      }
+      total
+    }))
+  })
+  expect_equal(unname(bvCross(pop[1:9], pop[-(1:9)], "female", simParam = SP)[, 1]),
+               unname(2 * (fitted(lm(expected ~ X1)) - mean(expected))))
+})
+
+test_that("BVCROSS roles by sex and refused input", {
+  set.seed(5504)
+  founders = quickHaplo(20, 1, 10)
+  SP = newSP(founders)
+  SP$setSexes("yes_sys")
+  SP$addTraitADI(10, meanDD = 0.5, meanID = 0.5)
+  pop = newPop(founders, simParam = SP)
+  isF = pop@sex == "F"
+  out = bvCross(pop, role = "sex", simParam = SP)
+  expect_equal(out[isF, ], bvCross(pop[isF], pop[!isF], "female", simParam = SP)[, 1])
+  expect_equal(out[!isF, ], bvCross(pop[!isF], pop[isF], "male", simParam = SP)[, 1])
+  expect_error(bvCross(pop[isF], role = "sex", simParam = SP), "opposite sex")
+  expect_equal(bvCross(pop[isF], pop, "sex", simParam = SP)[, 1], out[isF, ])
+  expect_error(bvCross(pop, doubleGenome(pop, simParam = SP), simParam = SP),
+               "ploidy")
+  expect_error(bvCross(pop, pop[0], simParam = SP))
+  pop@sex[1] = "H"
+  expect_error(bvCross(pop, role = "sex", simParam = SP), "hermaphrodites")
+})
