@@ -21,7 +21,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 ## Introduction
 
-With genomic imprinting, the effect of an allele depends on whether it was inherited from the mother or the father. This article shows how to simulate traits with imprinting in `AlphaSimR`, how imprinting enters the decomposition of genetic values and variances, and how to calculate breeding values that depend on the parent an individual is used as and on its mates.
+With genomic imprinting, the effect of an allele depends on whether it was inherited from the mother or the father. This article shows how to simulate traits with imprinting in `AlphaSimR`, how imprinting enters the decomposition of genetic values and variances, and how to calculate the value of an individual as a mother or as a father with given mates.
 
 The trait model is defined in `vignette("traits")`, and the [Quantitative Genetics](QuanGen.html) article explains breeding values, dominance deviations and the reference populations used below. The theory follows @lopezcarbonell2026Breeding and builds on @obrien2019Evolutionary.
 
@@ -144,17 +144,17 @@ round(c(varA = tc$varA[1], varI = tc$varI[1], varD = tc$varD[1],
         varG = tc$varG[1]), 3)
 ```
 
-## Breeding values for mates and parental roles {#breeding-values}
+## Values of parents {#parents}
 
-The breeding values above describe the individuals in a population. They are the best summary of an individual's progeny only when the population mates at random within itself and has no imprinting. In general, what an individual's progeny are worth depends on two further things: the population it is crossed to and, with imprinting, whether it is the mother or the father.
+The breeding values above describe the individuals in a population: they are the additive part of the individuals' own genetic values. They also predict progeny when the population mates at random within itself, has Hardy-Weinberg genotype frequencies and has no imprinting. In general, what an individual's progeny are worth depends on two further things: the population it is crossed to and, with imprinting, whether it is the mother or the father.
 
-`bvCross()` returns breeding values defined by the progeny. They are twice the deviation of an individual's expected progeny from the mean of all progeny. For a diploid locus without epistasis, the breeding value of an individual with dosage $x$ is
+This is the individual's general combining ability (GCA) with those mates, which `gca()` calculates. It is the deviation of the individual's expected progeny from the mean of all progeny. For a diploid locus without epistasis, the GCA of an individual with dosage $x$ is
 
-$$(x - 2p)\,\big(a + d(1 - 2p_{mates}) - i\big)$$
+$$\left(\frac{x}{2} - p\right)\big(a + d(1 - 2p_{mates}) - i\big)$$
 
-when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates.
+when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value, to distinguish it from the additive genetic value that `bv()` returns.
 
-Half of this breeding value is the individual's general combining ability with those mates. We check this with a complete factorial of inbred lines.
+We check this with a complete factorial of inbred lines.
 
 ```{r gca}
 females = lines[1:20]
@@ -162,29 +162,29 @@ males = lines[21:50]
 factorial = makeCross2(females, males, as.matrix(expand.grid(1:20, 1:30)))
 crossMeans = matrix(gv(factorial)[, 1], nrow = 20)
 
-gca = rowMeans(crossMeans) - mean(crossMeans)
-bvFemale = bvCross(females, mates = males, role = "female")[, 1]
-all.equal(bvFemale / 2, gca, check.attributes = FALSE)
+observed = rowMeans(crossMeans) - mean(crossMeans)
+gcaFemale = gca(females, mates = males, role = "female")[, 1]
+all.equal(gcaFemale, observed, check.attributes = FALSE)
 
-# The breeding values within the females' own population are different
-cor(bv(females)[, 1], gca)
+# The additive genetic values of the females are not the same
+cor(bv(females)[, 1], observed)
 ```
 
 ### Selecting parents by role {#selection}
 
-Parents can be selected on these breeding values by giving a selection function a function for `use`. With `role = "sex"`, every individual is evaluated as a parent of its own sex with the individuals of the opposite sex as its mates. We compare the progeny of parents selected this way with those selected on `bv()`, which ignores the parental role.
+Parents can be selected on these values by giving a selection function a function for `use`. With `role = "sex"`, every individual is evaluated as a parent of its own sex with the individuals of the opposite sex as its mates. We compare the progeny of parents selected this way with those of parents selected on `bv()`, which ignores the parental role.
 
 ```{r selection}
-roleBv = function(x, trait, ...) {
-  bvCross(x, role = "sex")[, trait, drop = FALSE]
+byRole = function(x, trait, ...) {
+  gca(x, role = "sex")[, trait, drop = FALSE]
 }
 response = function(use) {
   females = selectInd(pop, nInd = 50, sex = "F", use = use)
   males = selectInd(pop, nInd = 10, sex = "M", use = use)
-  progeny = randCross2(females, males, nCrosses = 2000)
-  meanG(progeny) - meanG(pop)
+  # The expected mean of the progeny of these parents
+  mean(gca(females, mates = males, center = FALSE)) - meanG(pop)
 }
-c(bv = unname(response("bv")), bvCross = unname(response(roleBv)))
+c(bv = unname(response("bv")), gca = unname(response(byRole)))
 ```
 
 Imprinting lets the two sexes be selected for different alleles: an allele with a favorable effect when it comes from the father need not have one when it comes from the mother. Breeding values that ignore the role average the two effects.
@@ -195,6 +195,6 @@ Imprinting lets the two sexes be selected for different alleles: an allele with 
 -   Parents of a cross need the same, even ploidy level. Imprinting has no effect in haploids.
 -   The additive variance used to scale a trait and to calculate narrow-sense heritability in `SP$setVarE` does not include imprinting.
 -   The genomic selection models do not have an imprinting term. `RRBLUP_GCA` and `RRBLUP_SCA` fit separate effects for maternal and paternal alleles and are the closest to one.
--   With epistasis or in polyploids with dominance, `bvCross()` returns the part of expected progeny values that allele dosages explain, as its help page describes.
+-   `gca()` is exact, but does not support quadrivalent pairing in polyploids for traits with dominance or epistasis.
 
 ## References

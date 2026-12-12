@@ -693,6 +693,10 @@ calcPedMME <- function(mother, father, isDH, rec, fix, y, knownF = as.numeric( c
     .Call(`_AlphaSimR_calcPedMME`, mother, father, isDH, rec, fix, y, knownF, ploidy)
 }
 
+progenyMean <- function(trait, parents, mateTrait, mates, parentRec, mateRec, isMother, nThreads) {
+    .Call(`_AlphaSimR_progenyMean`, trait, parents, mateTrait, mates, parentRec, mateRec, isMother, nThreads)
+}
+
 rngDiagnosticsSampleInt <- function(n, N, reps, seed) {
     .Call(`_AlphaSimR_rngDiagnosticsSampleInt`, n, N, reps, seed)
 }

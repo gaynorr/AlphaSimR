@@ -724,7 +724,7 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
 // together, so each byte of each haplotype is read once per individual.
 // Counts are integers, so they are exact whichever thread adds them.
 arma::Mat<arma::uword> countGenotypes(const PackedGeno& g, const LociPos& pos,
-                                      int nThreads, bool ordered=false){
+                                      int nThreads, bool ordered){
   arma::uword nInd = g.nInd;
   arma::uword ploidy = g.ploidy;
   arma::uword half = ploidy/2;

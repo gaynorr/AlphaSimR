@@ -176,7 +176,7 @@ reference:
   - pheno
   - ebv
   - bv
-  - bvCross
+  - gca
   - dd
   - impDev
   - aa

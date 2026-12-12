@@ -1103,7 +1103,7 @@ varPPop = function(x, level = 1L) {
 #' The breeding values describe the individuals in \code{pop}. With
 #' imprinting, an individual's expected progeny also depend on whether it is
 #' used as a mother or as a father, which they do not take into account. See
-#' \code{\link{bvCross}} for breeding values that do.
+#' \code{\link{gca}} for values that do.
 #'
 #' @return
 #' \describe{
@@ -1720,6 +1720,13 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #' Evaluating the same individual in a different population can therefore
 #' change its returned values.
 #'
+#' These are additive genetic values: the part of individuals' own genetic
+#' values that allele dosages explain in \code{pop}. They predict the values of
+#' progeny only for purely additive traits, or when \code{pop} has
+#' Hardy-Weinberg genotype frequencies, mates at random within itself and has
+#' no imprinting or epistasis. \code{\link{gca}} gives the expected values of
+#' progeny for a given population of mates in general.
+#'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
 #'
@@ -1741,208 +1748,6 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #' @export
 bv = function(pop,simParam=NULL,nThreads=NULL){
   genParam(pop,simParam=simParam,nThreads=nThreads)$bv
-}
-
-#' @title Breeding values for a mate population and parental role
-#'
-#' @description
-#' Returns the breeding values of individuals used as mothers or as fathers in
-#' crosses to a given population of mates. A breeding value is twice what an
-#' individual's progeny are expected to exceed the mean of all progeny by, so
-#' it depends on the mates when there is dominance or epistasis, and on
-#' whether the individual is the mother or the father when there is
-#' imprinting.
-#'
-#' @param pop an object of \code{\link{Pop-class}}, the candidate parents
-#' @param mates an object of \code{\link{Pop-class}}, the population the
-#' candidates are crossed to. If \code{NULL}, the mates come from \code{pop}:
-#' all of it, or the individuals of the opposite sex with \code{role="sex"},
-#' which never uses mates that are neither \code{"F"} nor \code{"M"}.
-#' @param role the parent the candidates are used as, \code{"female"} or
-#' \code{"male"}, or \code{"sex"} to use each as its own sex
-#' @param simParam an object of class \code{\link{SimParam}}. If
-#' \code{NULL}, the function uses the object named \code{SP} from the
-#' global environment.
-#' @param nThreads number of threads to use if OpenMP is available.
-#' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
-#'
-#' @details
-#' \code{\link{bv}} decomposes the genetic values of the individuals in a
-#' population. Its breeding values predict progeny when the population mates
-#' at random within itself, has Hardy-Weinberg genotype frequencies and has no
-#' imprinting. This function drops those conditions. It regresses the expected
-#' genetic value of progeny, rather than the individual's own, on the
-#' individual's allele dosage \insertCite{lopezcarbonell2026Breeding}{AlphaSimR}.
-#'
-#' For a diploid locus with additive effect \eqn{a}, dominance effect \eqn{d}
-#' and imprinting effect \eqn{i}, the breeding value of an individual with
-#' dosage \eqn{x} is
-#' \deqn{(x - 2p)(a + d(1 - 2p_m) \mp i),}{(x - 2p)(a + d(1 - 2p_m) -/+ i),}
-#' where \eqn{p} and \eqn{p_m} are the allele frequencies of \code{pop} and
-#' \code{mates} and the sign of \eqn{i} is negative for mothers and positive
-#' for fathers. An epistatic effect adds to \eqn{a} its product with the mean
-#' additive dosage of the other locus of the pair among the progeny.
-#'
-#' The breeding values have a mean of zero in \code{pop}, so they compare
-#' individuals evaluated together. With \code{role="sex"} females and males
-#' are separate candidate populations, each with a mean of zero. Mates are
-#' taken to be used equally often.
-#'
-#' For diploid traits without epistasis, half the breeding value is exactly the
-#' individual's general combining ability with these mates, whatever the
-#' linkage disequilibrium and inbreeding in either population. Epistasis and,
-#' for polyploids, dominance make expected progeny values depend on more than
-#' a sum over allele dosages. The breeding values are then the part that
-#' dosages explain with loci independent, as elsewhere in AlphaSimR, and for
-#' polyploids without double reduction. Genotype-by-environment effects are
-#' not included, because breeding values are for the target environment.
-#'
-#' To select on these breeding values, pass a function as \code{use}; see the
-#' examples.
-#'
-#' @return An nInd by nTraits matrix.
-#'
-#' @references
-#' \insertAllCited{}
-#'
-#' @seealso \code{\link{bv}}, \code{\link{genParam}} and, for the observed
-#' performance of crosses, \code{\link{calcGCA}}
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$setSexes("yes_sys")
-#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
-#'
-#' #Create population
-#' pop = newPop(founderPop, simParam=SP)
-#'
-#' #Each individual as a parent of its own sex
-#' bvCross(pop, role="sex", simParam=SP)
-#'
-#' #Select females for crosses to a chosen set of males
-#' males = selectInd(pop, nInd=3, sex="M", use="gv", simParam=SP)
-#' females = selectInd(pop, nInd=5, sex="F", simParam=SP,
-#'                     use=function(pop, trait, ...){
-#'                       bvCross(pop, mates=males, role="female",
-#'                               simParam=SP)[,trait,drop=FALSE]
-#'                     })
-#'
-#' @export
-bvCross = function(pop, mates=NULL, role=c("female","male","sex"),
-                   simParam=NULL, nThreads=NULL){
-  .checkPopClass(pop)
-  .checkNotEmpty(pop)
-  if(!is.null(mates)){
-    .checkPopClass(mates)
-    .checkNotEmpty(mates)
-  }
-  role = match.arg(role)
-  simParam = getSimParam(simParam)
-  nThreads = .getNThreads(nThreads, simParam)
-
-  output = matrix(NA_real_, nrow=pop@nInd, ncol=simParam$nTraits)
-  colnames(output) = simParam$traitNames
-
-  if(role=="sex"){
-    if(!all(pop@sex%in%c("F","M"))){
-      stop("role=\"sex\" needs every individual in pop to be \"F\" or \"M\"; use role=\"female\" or role=\"male\" for hermaphrodites")
-    }
-    if(is.null(mates)){
-      mates = pop
-    }
-    for(s in unique(pop@sex)){
-      other = mates@sex==if(s=="F") "M" else "F"
-      if(!any(other)){
-        stop("there are no mates of the opposite sex for individuals with sex \"",
-             s,"\"")
-      }
-      take = pop@sex==s
-      output[take,] = bvCross(pop[take], mates=mates[other],
-                              role=if(s=="F") "female" else "male",
-                              simParam=simParam, nThreads=nThreads)
-    }
-    return(output)
-  }
-
-  if(is.null(mates)){
-    mates = pop
-  }
-  P = pop@ploidy
-  if(P%%2L!=0L || mates@ploidy!=P){
-    stop("pop and mates need the same, even ploidy level")
-  }
-
-  for(t in seq_len(simParam$nTraits)){
-    trait = simParam$traits[[t]]
-    if(.hasSlot(trait,"addEffMale")){
-      stop("bvCross does not work for traits with separate effects for each parent, which genomic selection models estimate")
-    }
-    # Allele frequencies of the candidates and of their mates
-    p = c(.calcGenoFreq(pop, trait@lociPerChr, trait@lociLoc, simParam,
-                        nThreads))
-    pMate = c(.calcGenoFreq(mates, trait@lociPerChr, trait@lociLoc, simParam,
-                            nThreads))
-
-    a = trait@addEff
-    if(.hasSlot(trait,"epiEff")){
-      # A locus's additive effect in the progeny depends on the mean additive
-      # dosage of its partner there, half of which comes from each parent
-      E = trait@epiEff
-      xaMean = p+pMate-1
-      a[E[,1]] = a[E[,1]]+E[,3]*xaMean[E[,2]]
-      a[E[,2]] = a[E[,2]]+E[,3]*xaMean[E[,1]]
-    }
-    if(.hasSlot(trait,"impEff")){
-      a = if(role=="female") a-trait@impEff else a+trait@impEff
-    }
-    # Effects on the additive coding. Half of a parent's dosage goes to its
-    # progeny, and a breeding value is twice what that half does.
-    alpha = a
-    if(.hasSlot(trait,"domEff")){
-      alpha = alpha+trait@domEff*.domSlope(pop, trait, pMate, simParam,
-                                           nThreads)
-    }
-    tmp = new("TraitA", nLoci=trait@nLoci, lociPerChr=trait@lociPerChr,
-              lociLoc=trait@lociLoc, addEff=alpha,
-              intercept=-sum((2*p-1)*alpha))
-    output[,t] = .getGv(tmp, pop, simParam, nThreads)[[1]]
-  }
-  return(output)
-}
-
-# Twice the regression, on a parent's additive coding, of the dominance coding
-# its progeny are expected to have, for each locus of a trait. pMate is the
-# allele frequency of the mates.
-#
-# A gamete of a parent with dosage x carries x/2 copies on average, and
-# x/2+k*x*(x-1) is the mean square of the number it carries, where k is zero
-# for a diploid. So for a diploid the expectation is linear in x and the
-# regression does not depend on the parents. Otherwise it depends on their
-# genotype frequencies, through the regression of x^2 on x.
-.domSlope = function(pop, trait, pMate, simParam, nThreads){
-  P = pop@ploidy
-  if(P==2L){
-    return(1-2*pMate)
-  }
-  h = P/2
-  k = h*(h-1)/(P*(P-1))
-  read = .decodedPop(pop, list(trait), simParam, nThreads)
-  freq = calcGenParamMulti(read$maps, read$pop, nThreads,
-                           locusTables=TRUE)[[1]]$tables$freq
-  # Dosage of each genotype, which are told apart by parental origin when the
-  # trait has imprinting
-  x = if(nrow(freq)==P+1L) 0:P else c(outer(0:h, 0:h, "+"))
-  m = colSums(freq*x)
-  v = colSums(freq*x^2)-m^2
-  sq = (colSums(freq*x^3)-m*colSums(freq*x^2))/v
-  sq[v<1e-14] = 0 # Every deviation from the mean is zero here
-  slope = P/2-1/2-pMate*h-k*(sq-1)
-  return(2*(2/P)^2*slope*(P/2))
 }
 
 #' @title Dominance deviations

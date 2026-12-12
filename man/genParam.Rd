@@ -304,7 +304,7 @@ so the imprinting deviations, are arbitrary.
 The breeding values describe the individuals in \code{pop}. With
 imprinting, an individual's expected progeny also depend on whether it is
 used as a mother or as a father, which they do not take into account. See
-\code{\link{bvCross}} for breeding values that do.
+\code{\link{gca}} for values that do.
 }
 
 \examples{

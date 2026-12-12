@@ -1162,6 +1162,24 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// progenyMean
+arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents, const Rcpp::S4& mateTrait, const Rcpp::S4& mates, const arma::vec& parentRec, const arma::vec& mateRec, bool isMother, int nThreads);
+RcppExport SEXP _AlphaSimR_progenyMean(SEXP traitSEXP, SEXP parentsSEXP, SEXP mateTraitSEXP, SEXP matesSEXP, SEXP parentRecSEXP, SEXP mateRecSEXP, SEXP isMotherSEXP, SEXP nThreadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::S4& >::type trait(traitSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::S4& >::type parents(parentsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::S4& >::type mateTrait(mateTraitSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::S4& >::type mates(matesSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type parentRec(parentRecSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type mateRec(mateRecSEXP);
+    Rcpp::traits::input_parameter< bool >::type isMother(isMotherSEXP);
+    Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(progenyMean(trait, parents, mateTrait, mates, parentRec, mateRec, isMother, nThreads));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rngDiagnosticsSampleInt
 arma::imat rngDiagnosticsSampleInt(arma::uword n, arma::uword N, arma::uword reps, uint64_t seed);
 RcppExport SEXP _AlphaSimR_rngDiagnosticsSampleInt(SEXP nSEXP, SEXP NSEXP, SEXP repsSEXP, SEXP seedSEXP) {
@@ -1305,6 +1323,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_calcPedA", (DL_FUNC) &_AlphaSimR_calcPedA, 4},
     {"_AlphaSimR_calcPedASub", (DL_FUNC) &_AlphaSimR_calcPedASub, 6},
     {"_AlphaSimR_calcPedMME", (DL_FUNC) &_AlphaSimR_calcPedMME, 8},
+    {"_AlphaSimR_progenyMean", (DL_FUNC) &_AlphaSimR_progenyMean, 8},
     {"_AlphaSimR_rngDiagnosticsSampleInt", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleInt, 4},
     {"_AlphaSimR_rngDiagnosticsSamplePoisson", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSamplePoisson, 3},
     {"_AlphaSimR_rngDiagnosticsSampleGamma", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleGamma, 4},

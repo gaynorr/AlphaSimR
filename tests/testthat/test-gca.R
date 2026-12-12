@@ -1,0 +1,246 @@
+context("gca")
+
+# Values are checked against complete factorials, against expectations written
+# out over every gamete, and against simulated progeny
+
+newSP = function(founderPop) {
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP
+}
+
+# Expected genetic values of progeny written out over every gamete each parent
+# can make, for a trait with one epistatic pair. r is the probability that the
+# two loci recombine in a bivalent.
+rGametes = function(H, r) {
+  # H has a row for each haplotype and a column for each locus. Returns the
+  # gametes' dosages at the two loci and their probabilities.
+  P = nrow(H)
+  pairings = if (P == 2) list(list(1:2)) else
+    list(list(1:2, 3:4), list(c(1, 3), c(2, 4)), list(c(1, 4), 2:3))
+  out = NULL
+  for (pairing in pairings) {
+    g = data.frame(x1 = 0, x2 = 0, p = 1 / length(pairings))
+    for (biv in pairing) {
+      one = data.frame(y1 = H[biv[c(1, 2, 1, 2)], 1],
+                       y2 = H[biv[c(1, 2, 2, 1)], 2],
+                       q = c(1 - r, 1 - r, r, r) / 2)
+      g = merge(g, one, by = NULL)
+      g = data.frame(x1 = g$x1 + g$y1, x2 = g$x2 + g$y2, p = g$p * g$q)
+    }
+    out = rbind(out, g)
+  }
+  out
+}
+
+rProgenyMean = function(pop, mates, trait, r, SP, role = "female") {
+  gametes = function(x) {
+    H = pullQtlHaplo(x, simParam = SP)
+    lapply(seq_len(nInd(x)), function(i) {
+      rGametes(H[(i - 1) * x@ploidy + seq_len(x@ploidy), , drop = FALSE], r)
+    })
+  }
+  P = (pop@ploidy + mates@ploidy) / 2
+  mateG = do.call(rbind, gametes(mates))
+  mateG$p = mateG$p / nInd(mates)
+  eff = function(s, l) if (.hasSlot(trait, s)) slot(trait, s)[l] else 0
+  sgn = if (role == "female") 1 else -1
+  sapply(gametes(pop), function(g) {
+    a = merge(g, setNames(mateG, c("m1", "m2", "pm")), by = NULL)
+    xa = 0
+    val = trait@intercept
+    for (l in 1:2) {
+      x = a[[paste0("x", l)]]
+      m = a[[paste0("m", l)]]
+      xa = (x + m) * 2 / P - 1
+      val = val + xa * eff("addEff", l) +
+        (x + m) * (P - x - m) * (2 / P)^2 * eff("domEff", l) +
+        sgn * (m - x) * 2 / P * eff("impEff", l)
+      if (l == 1) xa1 = xa
+    }
+    if (.hasSlot(trait, "epiEff")) val = val + xa1 * xa * trait@epiEff[1, 3]
+    sum(val * a$p * a$pm)
+  })
+}
+
+test_that("GCA a factorial of inbreds gives the same values", {
+  set.seed(5501)
+  # Linked loci, and two pools that differ in allele frequency
+  founders = runMacs(60, 2, 100, inbred = TRUE)
+  for (storage in c("dense", "founder")) {
+    SP = SimParam$new(founders, genoStorage = storage)
+    SP$nThreads = 1L
+    SP$addTraitADEI(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4, varID = 0.3,
+                    relAA = 0.5)
+    SP$addTraitADI(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4)
+    SP$addTraitAE(20, mean = 5, relAA = 0.5)
+    SP$addTraitA(20)
+    pop = newPop(founders, simParam = SP)
+    geno = rowSums(pullSegSiteGeno(pop, simParam = SP))
+    f = pop[order(geno)[1:20]]
+    m = pop[order(-geno)[1:25]]
+    F1 = makeCross2(f, m, as.matrix(expand.grid(1:20, 1:25)), simParam = SP)
+    gcaF = gca(f, mates = m, simParam = SP)
+    gcaM = gca(m, mates = f, role = "male", simParam = SP)
+    meanF = gca(f, mates = m, center = FALSE, simParam = SP)
+    meanM = gca(m, mates = f, role = "male", center = FALSE, simParam = SP)
+    for (t in 1:4) {
+      Y = matrix(gv(F1)[, t], 20, 25)
+      expect_equal(unname(meanF[, t]), rowMeans(Y))
+      expect_equal(unname(meanM[, t]), colMeans(Y))
+      expect_equal(unname(gcaF[, t]), rowMeans(Y) - mean(Y))
+      expect_equal(unname(gcaM[, t]), colMeans(Y) - mean(Y))
+    }
+    # The expected mean of the next generation
+    expect_equal(colMeans(meanF), meanG(F1))
+    expect_equal(colnames(gcaF), SP$traitNames)
+  }
+})
+
+test_that("GCA recombination fractions match the crossover model", {
+  d = c(0, 0.01, 0.1, 0.5, 2)
+  haldane = (1 - exp(-2 * d)) / 2
+  expect_equal(AlphaSimR:::recombFrac(d, v = 1, p = 0), haldane)
+  expect_equal(AlphaSimR:::recombFrac(d, v = 1, p = 0.4), haldane)
+  expect_equal(AlphaSimR:::recombFrac(d, v = 2.6, p = 1), haldane)
+  expect_equal(AlphaSimR:::recombFrac(d, v = 2.6, p = 0), tanh(2 * d) / 2,
+               tolerance = 0.005)
+  expect_equal(AlphaSimR:::recombFrac(50, v = 2.6, p = 0), 0.5)
+
+  # Recombinants counted among gametes
+  skip_on_cran()
+  set.seed(5502)
+  pos = c(0.1, 0.15, 0.35, 0.9)
+  founders = newMapPop(list(pos), list(rbind(rep(0, 4), rep(1, 4))))
+  SP = newSP(founders)
+  pop = newPop(founders, simParam = SP)
+  for (vp in list(c(2.6, 0), c(8, 0.2), c(0.5, 0))) {
+    SP$v = vp[1]
+    SP$p = vp[2]
+    H = pullSegSiteGeno(makeDH(pop, nDH = 40000, simParam = SP), simParam = SP) / 2
+    seen = colMeans(H[, -1] != H[, 1])
+    expect_lt(max(abs(seen - AlphaSimR:::recombFrac(pos[-1] - pos[1], vp[1], vp[2]))),
+              5 * 0.5 / sqrt(40000))
+  }
+})
+
+test_that("GCA values are exact expectations over gametes", {
+  set.seed(5503)
+  trait = new("TraitADEI", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
+              addEff = c(1, -0.6), domEff = c(0.5, 0.2),
+              epiEff = matrix(c(2, 1, 0.8), 1), impEff = c(0.4, 0.7),
+              intercept = 3, name = "x")
+  for (ploidy in c(2L, 4L)) {
+    # Linked loci, whose phase differs between individuals
+    founders = quickHaplo(30, 1, 2, genLen = 0.15, ploidy = ploidy)
+    SP = newSP(founders)
+    SP$manAddTrait(trait)
+    pop = newPop(founders, simParam = SP)
+    cand = pop[1:20]
+    mates = pop[21:30]
+    d = diff(SP$genMap[[1]])
+    r = AlphaSimR:::recombFrac(unname(d), SP$v, SP$p)
+    for (role in c("female", "male")) {
+      expect_equal(unname(gca(cand, mates, role, center = FALSE, simParam = SP)[, 1]),
+                   rProgenyMean(cand, mates, trait, r, SP, role))
+    }
+  }
+  # Parents of different ploidy levels, for a trait without imprinting
+  SP2 = newSP(founders)
+  trait = as(trait, "TraitADE")
+  SP2$manAddTrait(trait)
+  tetra = newPop(founders, simParam = SP2)
+  dip = reduceGenome(tetra, simParam = SP2)
+  expect_equal(unname(gca(tetra, dip, center = FALSE, simParam = SP2)[, 1]),
+               rProgenyMean(tetra, dip, trait, r, SP2))
+  expect_equal(unname(gca(dip, tetra, "male", center = FALSE, simParam = SP2)[, 1]),
+               rProgenyMean(dip, tetra, trait, r, SP2, "male"))
+})
+
+test_that("GCA matches simulated progeny of heterozygous parents", {
+  skip_on_cran()
+  set.seed(5504)
+  for (ploidy in c(2L, 4L)) {
+    founders = quickHaplo(6, 2, 20, ploidy = ploidy)
+    SP = newSP(founders)
+    SP$setRecombRatio(4) # Different maps for the two parents
+    SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 2)
+    # Pairs of neighboring loci, so that linkage matters
+    tr = SP$traits[[1]]
+    tr@epiEff[, 1:2] = matrix(1:40, ncol = 2, byrow = TRUE)
+    SP$switchTrait(1, tr)
+    pop = newPop(founders, simParam = SP)
+    prog = makeCross2(pop, pop, as.matrix(expand.grid(1:6, 1:6)),
+                      nProgeny = 2000, simParam = SP)
+    Y = matrix(rowMeans(matrix(gv(prog)[, 1], 36, byrow = TRUE)), 6)
+    tol = 5 * sd(gv(prog)) / sqrt(12000)
+    expect_lt(max(abs(gca(pop, center = FALSE, simParam = SP)[, 1] - rowMeans(Y))), tol)
+    expect_lt(max(abs(gca(pop, role = "male", center = FALSE, simParam = SP)[, 1] -
+                        colMeans(Y))), tol)
+  }
+})
+
+test_that("GCA is half the breeding value", {
+  # One locus at exact Hardy-Weinberg frequencies
+  mat = rep(c(0, 1, 0, 1), times = c(16, 24, 24, 36))
+  pat = rep(c(0, 0, 1, 1), times = c(16, 24, 24, 36))
+  founders = newMapPop(list(0), list(matrix(c(rbind(mat, pat)), ncol = 1)))
+  SP = newSP(founders)
+  SP$addTraitAD(1, meanDD = 0.5)
+  pop = newPop(founders, simParam = SP)
+  expect_equal(2 * gca(pop, simParam = SP), bv(pop, simParam = SP))
+  # The between generation slopes of Figure 3 and Table C2 in
+  # Lopez-Carbonell et al. for candidates with an allele frequency of 0.6 and
+  # mates with 0.6, and equation 9 for mates with 0.9
+  SP = newSP(founders)
+  SP$manAddTrait(new("TraitADI", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L,
+                     addEff = 1, domEff = 0.75, impEff = 0.5, intercept = 0,
+                     name = "x"))
+  pop = newPop(founders, simParam = SP)
+  x = mat + pat
+  mates = pop[c(which(x == 2)[1:8], which(x == 1)[1:2])]
+  expect_equal(unname(2 * gca(pop, simParam = SP)[, 1]), (x - 1.2) * 0.35)
+  expect_equal(unname(2 * gca(pop, role = "male", simParam = SP)[, 1]),
+               (x - 1.2) * 1.35)
+  expect_equal(unname(2 * gca(pop, mates, "female", simParam = SP)[, 1]),
+               (x - 1.2) * -0.1)
+})
+
+test_that("GCA roles by sex, threads and refused input", {
+  set.seed(5505)
+  founders = quickHaplo(80, 1, 20)
+  SP = newSP(founders)
+  SP$setSexes("yes_sys")
+  SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  pop = newPop(founders, simParam = SP)
+  isF = pop@sex == "F"
+  out = gca(pop, role = "sex", simParam = SP)
+  expect_equal(out[isF, ], gca(pop[isF], pop[!isF], "female", simParam = SP)[, 1])
+  expect_equal(out[!isF, ], gca(pop[!isF], pop[isF], "male", simParam = SP)[, 1])
+  expect_equal(gca(pop[isF], pop, "sex", simParam = SP)[, 1], out[isF, ])
+  # Both parents expect the same mean of the next generation
+  means = gca(pop, role = "sex", center = FALSE, simParam = SP)[, 1]
+  expect_equal(mean(means[isF]), mean(means[!isF]))
+  if (getNumThreads() > 1) {
+    expect_identical(gca(pop, simParam = SP, nThreads = 1),
+                     gca(pop, simParam = SP, nThreads = 2))
+  }
+
+  expect_error(gca(pop[isF], role = "sex", simParam = SP), "opposite sex")
+  expect_error(gca(pop, pop[0], simParam = SP))
+  expect_error(gca(pop, doubleGenome(pop, simParam = SP), simParam = SP), "ploidy")
+  expect_error(gca(reduceGenome(pop, simParam = SP), simParam = SP), "odd ploidy")
+  pop@sex[1] = "H"
+  expect_error(gca(pop, role = "sex", simParam = SP), "hermaphrodites")
+
+  # Quadrivalents only matter for dominance and epistasis
+  founders = quickHaplo(10, 1, 10, ploidy = 4L)
+  SP = newSP(founders)
+  SP$addTraitAI(10, meanID = 0.5)
+  pop = newPop(founders, simParam = SP)
+  bivalent = gca(pop, simParam = SP)
+  SP$quadProb = 0.5
+  expect_equal(gca(pop, simParam = SP), bivalent)
+  SP$addTraitAD(10, meanDD = 0.5, force = TRUE)
+  expect_error(gca(pop, simParam = SP), "quadrivalent")
+})

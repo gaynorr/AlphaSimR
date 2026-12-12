@@ -17,7 +17,6 @@ export(asLogNormal)
 export(asPoisson)
 export(attrition)
 export(bv)
-export(bvCross)
 export(cChr)
 export(calcGCA)
 export(calcPopSummary)
@@ -30,6 +29,7 @@ export(editGenome)
 export(editGenomeTopQtl)
 export(fastRRBLUP)
 export(flattenMultiPop)
+export(gca)
 export(genParam)
 export(genicVarA)
 export(genicVarAA)
@@ -196,6 +196,7 @@ importFrom(stats,
   model.matrix,
   na.omit,
   optimize,
+  pgamma,
   pnorm,
   qgamma,
   qnorm,

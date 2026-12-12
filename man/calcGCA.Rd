@@ -50,3 +50,8 @@ pop2 = hybridCross(pop, pop, simParam=SP)
 GCA = calcGCA(pop2, use="gv")
 
 }
+\seealso{
+\code{\link{gca}}, which calculates the true GCA of individuals
+with a population of mates from the trait's effects, without making
+crosses
+}

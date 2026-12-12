@@ -29,6 +29,13 @@ which supplies the reference quantities used by \code{\link{genParam}}.
 Evaluating the same individual in a different population can therefore
 change its returned values.
 
+These are additive genetic values: the part of individuals' own genetic
+values that allele dosages explain in \code{pop}. They predict the values of
+progeny only for purely additive traits, or when \code{pop} has
+Hardy-Weinberg genotype frequencies, mates at random within itself and has
+no imprinting or epistasis. \code{\link{gca}} gives the expected values of
+progeny for a given population of mates in general.
+
 See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 background theory and its demonstration.
 }

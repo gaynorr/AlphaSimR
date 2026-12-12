@@ -161,6 +161,10 @@ LociPos findLoci(const PackedGeno& g,
                  const arma::Col<int>& lociPerChr,
                  const arma::uvec& lociLoc);
 
+// Counts the genotypes at each locus, defined in calcGenParam.cpp
+arma::Mat<arma::uword> countGenotypes(const PackedGeno& g, const LociPos& pos,
+                                      int nThreads, bool ordered=false);
+
 // Genetic values for sets of effects that all have exactly the loci in pos.
 // Each result holds the genetic values and, when there are GxE effects, the
 // GxE values. Results do not depend on the thread count, and a set of

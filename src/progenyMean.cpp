@@ -1,0 +1,246 @@
+#include "alphasimr.h"
+#include "packedGv.h"
+
+// Expected genetic values of the progeny of parents crossed to a population
+// of mates. Every parent is taken to be crossed equally often to every mate.
+//
+// A gamete of a parent with ploidy P has h=P/2 haplotypes, one from each
+// bivalent. The parent's haplotypes pair at random, separately for each
+// chromosome. Let g and m be the dosages of the gametes of the parent and the
+// mate, which are independent given the two. A trait's additive and
+// imprinting values are linear in g and m, so only their means matter.
+// Dominance also needs the mean of g^2 and epistasis the mean of g1*g2 for
+// the two loci of a pair:
+//   E(g)     = x/2
+//   E(g^2)   = x/2 + x*(x-1)*h*(h-1)/(P*(P-1))
+//   E(g1*g2) = h*((1-r)*s/P + r*c) + h*(h-1)*c,  c = (x1*x2-s)/(P*(P-1))
+// where x is the parent's dosage, s the number of its haplotypes that carry
+// the allele at both loci, and r the probability that the loci of a bivalent
+// recombine. The first part of the last one is two alleles from the same
+// bivalent, which come from the same haplotype unless the loci recombine, and
+// the second part is alleles from different bivalents. E(g1*g2) is thus
+// linear in s and x1*x2, and holds for loci on different chromosomes with
+// r=1/2. Linkage disequilibrium, phase and linkage enter through s and r.
+//
+// The formulas do not hold for quadrivalents, which can pass on two copies of
+// the same haplotype segment. That does not change E(g).
+
+namespace {
+
+// Mean of the square of the dosage of a gamete
+double meanGameteSq(double x, double dP){
+  double h = dP/2.0;
+  return x/2.0+x*(x-1.0)*h*(h-1.0)/(dP*(dP-1.0));
+}
+
+// Coefficients of s and x1*x2 in E(g1*g2)
+struct PairCoef{
+  arma::vec joint, prod;
+  PairCoef(const arma::vec& r, double dP){
+    double h = dP/2.0;
+    prod = (h*r+h*(h-1.0))/(dP*(dP-1.0));
+    joint = h*(1.0-r)/dP-prod;
+  }
+};
+
+// Calls f(j, i, x1, x2, s) for individuals indStart to indEnd and every pair
+// of loci, in the order of the pairs for each individual
+template<class F>
+void forPairs(const PackedGeno& g, const LociPos& pos, const arma::uvec& loc1,
+              const arma::uvec& loc2, arma::uword indStart,
+              arma::uword indEnd, const F& f){
+  const arma::uword kTile = 32;
+  for(arma::uword t0=indStart; t0<indEnd; t0+=kTile){
+    arma::uword t1 = std::min(t0+kTile, indEnd);
+    for(arma::uword i=0; i<loc1.n_elem; ++i){
+      arma::uword l1 = loc1(i), l2 = loc2(i);
+      arma::uword hs1 = pos.hapStride(l1), hs2 = pos.hapStride(l2);
+      arma::uword bit1 = pos.bit(l1), bit2 = pos.bit(l2);
+      for(arma::uword j=t0; j<t1; ++j){
+        const unsigned char* p1 = pos.base[l1]+pos.indStride(l1)*j;
+        const unsigned char* p2 = pos.base[l2]+pos.indStride(l2)*j;
+        unsigned int x1 = 0, x2 = 0, s = 0;
+        for(arma::uword h=0; h<g.ploidy; ++h){
+          unsigned int a = (p1[hs1*h]>>bit1) & 1u;
+          unsigned int b = (p2[hs2*h]>>bit2) & 1u;
+          x1 += a;
+          x2 += b;
+          s += a & b;
+        }
+        f(j, i, x1, x2, s);
+      }
+    }
+  }
+}
+
+} // namespace
+
+// Expected genetic value of each parent's progeny for one trait.
+// parents and mates are populations whose genotypes hold the trait's loci,
+//   each with its own copy of the trait, because the loci of a population
+//   stored by founder haplotype are numbered when they are decoded
+// parentRec and mateRec, for each epistatic pair of loci, the probability
+//   that they recombine in the parents and in the mates
+// isMother, are the parents the mothers of the progeny
+// [[Rcpp::export]]
+arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
+                      const Rcpp::S4& mateTrait, const Rcpp::S4& mates,
+                      const arma::vec& parentRec, const arma::vec& mateRec,
+                      bool isMother, int nThreads){
+  PackedGeno gP(parents), gM(mates);
+  LociPos posP = findLoci(gP, Rcpp::as<arma::Col<int> >(trait.slot("lociPerChr")),
+                          Rcpp::as<arma::uvec>(trait.slot("lociLoc")));
+  LociPos posM = findLoci(gM, Rcpp::as<arma::Col<int> >(mateTrait.slot("lociPerChr")),
+                          Rcpp::as<arma::uvec>(mateTrait.slot("lociLoc")));
+  arma::vec a = trait.slot("addEff");
+  arma::uword nLoci = a.n_elem;
+  if(posP.base.size()!=nLoci || posM.base.size()!=nLoci){
+    Rcpp::stop("number of loci does not match the number of effects");
+  }
+  if(gP.ploidy%2!=0 || gM.ploidy%2!=0 || gP.ploidy==0 || gM.ploidy==0){
+    Rcpp::stop("parents need an even ploidy level");
+  }
+  if(gP.nInd==0 || gM.nInd==0){
+    Rcpp::stop("there must be at least one parent and one mate");
+  }
+  arma::vec d(nLoci, arma::fill::zeros), im(nLoci, arma::fill::zeros);
+  if(trait.hasSlot("domEff")){
+    d = Rcpp::as<arma::vec>(trait.slot("domEff"));
+  }
+  if(trait.hasSlot("impEff")){
+    if(gP.ploidy!=gM.ploidy){
+      Rcpp::stop("traits with imprinting need parents with the same ploidy level");
+    }
+    im = Rcpp::as<arma::vec>(trait.slot("impEff"));
+  }
+  if(d.n_elem!=nLoci || im.n_elem!=nLoci){
+    Rcpp::stop("number of loci does not match the number of effects");
+  }
+  bool hasE = trait.hasSlot("epiEff");
+  arma::uvec loc1, loc2;
+  arma::vec e;
+  if(hasE){
+    arma::mat E = Rcpp::as<arma::mat>(trait.slot("epiEff"));
+    if(E.n_cols!=3 || E.n_rows!=parentRec.n_elem ||
+       E.n_rows!=mateRec.n_elem){
+      Rcpp::stop("epiEff does not match the recombination probabilities");
+    }
+    loc1.set_size(E.n_rows);
+    loc2.set_size(E.n_rows);
+    for(arma::uword i=0; i<E.n_rows; ++i){
+      if(!(E(i,0)>=1 && E(i,0)<=nLoci && E(i,1)>=1 && E(i,1)<=nLoci)){
+        Rcpp::stop("epiEff refers to a locus the trait does not have");
+      }
+      loc1(i) = arma::uword(E(i,0))-1; // R to C++
+      loc2(i) = arma::uword(E(i,1))-1;
+    }
+    e = E.col(2);
+  }
+  double pP = double(gP.ploidy), pM = double(gM.ploidy);
+  double dP = (pP+pM)/2.0; // Ploidy of the progeny
+  double sc = 2.0/dP;
+
+  // Means over the mates of their gametes' dosage and its square
+  arma::Mat<arma::uword> counts = countGenotypes(gM, posM, nThreads);
+  arma::vec m(nLoci, arma::fill::zeros), mSq(nLoci, arma::fill::zeros);
+  for(arma::uword l=0; l<nLoci; ++l){
+    for(arma::uword x=0; x<counts.n_rows; ++x){
+      double f = double(counts(x,l))/double(gM.nInd);
+      m(l) += f*double(x)/2.0;
+      mSq(l) += f*meanGameteSq(double(x), pM);
+    }
+  }
+
+  // What each locus adds for each dosage of the parent, and a constant
+  double imSign = isMother ? 1.0 : -1.0;
+  arma::uword nGeno = gP.ploidy+1;
+  arma::mat tab(nGeno, nLoci);
+  double constant = trait.slot("intercept");
+  for(arma::uword l=0; l<nLoci; ++l){
+    for(arma::uword k=0; k<nGeno; ++k){
+      double x = double(k), g = x/2.0;
+      double ySq = meanGameteSq(x, pP)+2.0*g*m(l)+mSq(l);
+      tab(k,l) = a(l)*(sc*(g+m(l))-1.0)+
+        d(l)*sc*sc*(dP*(g+m(l))-ySq)+
+        imSign*im(l)*sc*(m(l)-g);
+    }
+  }
+  arma::vec wJoint, wProd;
+  if(hasE){
+    // The mean of m1*m2 over the mates, from integer sums, which are the
+    // same whichever thread adds them
+    arma::uword nPair = e.n_elem;
+    arma::uword nBlocks = countBlocks(gM.nInd);
+    arma::Mat<arma::uword> sumJoint(nPair, nBlocks, arma::fill::zeros);
+    arma::Mat<arma::uword> sumProd(nPair, nBlocks, arma::fill::zeros);
+    int nt = std::max(1, std::min(nThreads, int(nBlocks)));
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nt)
+#endif
+    for(arma::uword block=0; block<nBlocks; ++block){
+      arma::uword* sj = sumJoint.colptr(block);
+      arma::uword* sp = sumProd.colptr(block);
+      forPairs(gM, posM, loc1, loc2, blockStart(gM.nInd, nBlocks, block),
+               blockStart(gM.nInd, nBlocks, block+1),
+               [&](arma::uword, arma::uword i, unsigned int x1,
+                   unsigned int x2, unsigned int s){
+                 sj[i] += s;
+                 sp[i] += x1*x2;
+               });
+    }
+    PairCoef coefM(mateRec, pM), coefP(parentRec, pP);
+    for(arma::uword i=0; i<nPair; ++i){
+      arma::uword l1 = loc1(i), l2 = loc2(i);
+      double mm = (coefM.joint(i)*double(arma::accu(sumJoint.row(i)))+
+                   coefM.prod(i)*double(arma::accu(sumProd.row(i))))/
+                     double(gM.nInd);
+      // The parts of the pair's value that are linear in one parental dosage
+      for(arma::uword k=0; k<nGeno; ++k){
+        double g = double(k)/2.0;
+        tab(k,l1) += e(i)*(sc*sc*g*m(l2)-sc*g);
+        tab(k,l2) += e(i)*(sc*sc*g*m(l1)-sc*g);
+      }
+      constant += e(i)*(sc*sc*mm-sc*(m(l1)+m(l2))+1.0);
+    }
+    wJoint = sc*sc*(e%coefP.joint);
+    wProd = sc*sc*(e%coefP.prod);
+  }
+
+  // Individuals are split into blocks that own their part of the output, and
+  // each sums its loci and pairs in order
+  arma::vec output(gP.nInd);
+  output.fill(constant);
+  arma::uword nBlocks = countBlocks(gP.nInd);
+  nThreads = std::max(1, std::min(nThreads, int(nBlocks)));
+  DosageTiles tiles(gP, posP);
+  const arma::uword kTile = 32;
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword block=0; block<nBlocks; ++block){
+    arma::uword indStart = blockStart(gP.nInd, nBlocks, block);
+    arma::uword indEnd = blockStart(gP.nInd, nBlocks, block+1);
+    std::vector<unsigned char> buf(nLoci*kTile);
+    for(arma::uword t0=indStart; t0<indEnd; t0+=kTile){
+      arma::uword nj = std::min(t0+kTile, indEnd)-t0;
+      tiles.decode(t0, nj, kTile, buf.data());
+      double* out = output.memptr()+t0;
+      for(arma::uword l=0; l<nLoci; ++l){
+        const double* eff = tab.colptr(l);
+        const unsigned char* b = &buf[l*kTile];
+        for(arma::uword j=0; j<nj; ++j){
+          out[j] += eff[b[j]];
+        }
+      }
+    }
+    if(hasE){
+      double* out = output.memptr();
+      forPairs(gP, posP, loc1, loc2, indStart, indEnd,
+               [&](arma::uword j, arma::uword i, unsigned int x1,
+                   unsigned int x2, unsigned int s){
+                 out[j] += wJoint(i)*double(s)+wProd(i)*double(x1*x2);
+               });
+    }
+  }
+  return output;
+}

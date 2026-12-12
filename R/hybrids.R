@@ -354,6 +354,10 @@ letterCode = function(k){
 #' parents' GCA. Rows are in the order the parents and crosses first
 #' appear in \code{pop}.
 #'
+#' @seealso \code{\link{gca}}, which calculates the true GCA of individuals
+#' with a population of mates from the trait's effects, without making
+#' crosses
+#'
 #' @examples
 #' #Create founder haplotypes
 #' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10, inbred=TRUE)
@@ -783,4 +787,243 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
   pop@pheno = GCAf
   pop@fixEff = rep(as.integer(fixEff),pop@nInd)
   return(pop)
+}
+
+#' @title General combining ability with a population of mates
+#'
+#' @description
+#' Returns the general combining ability (GCA) of individuals for crosses to a
+#' given population of mates, calculated from the trait's effects rather than
+#' estimated from crosses. It is what an individual's progeny are expected to
+#' exceed the mean of all progeny by. GCA depends on the mates when there is
+#' dominance or epistasis, and on whether the individual is the mother or the
+#' father when there is imprinting.
+#'
+#' @param pop an object of \code{\link{Pop-class}}, the candidate parents
+#' @param mates an object of \code{\link{Pop-class}}, the population the
+#' candidates are crossed to. If \code{NULL}, the mates come from \code{pop}:
+#' all of it, or the individuals of the opposite sex with \code{role="sex"},
+#' which never uses mates that are neither \code{"F"} nor \code{"M"}.
+#' @param role the parent the candidates are used as, \code{"female"} or
+#' \code{"male"}, or \code{"sex"} to use each as its own sex
+#' @param center if \code{TRUE}, the values are deviations from the mean of
+#' all progeny, which are GCAs. If \code{FALSE}, they are the expected genetic
+#' values of each individual's progeny.
+#' @param simParam an object of class \code{\link{SimParam}}. If
+#' \code{NULL}, the function uses the object named \code{SP} from the
+#' global environment.
+#' @param nThreads number of threads to use if OpenMP is available.
+#' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#'
+#' @details
+#' Each value is the exact expectation of the genetic value of progeny over
+#' meiosis in both parents and over the mates, each of which is used equally
+#' often. No crosses are made, and no random numbers are used.
+#'
+#' For a diploid locus with additive effect \eqn{a}, dominance effect \eqn{d}
+#' and imprinting effect \eqn{i}, the GCA of an individual with dosage
+#' \eqn{x} is
+#' \deqn{(x/2 - p)(a + d(1 - 2p_m) \mp i),}{(x/2 - p)(a + d(1 - 2p_m) -/+ i),}
+#' where \eqn{p} and \eqn{p_m} are the allele frequencies of \code{pop} and
+#' \code{mates} and the sign of \eqn{i} is negative for mothers and positive
+#' for fathers. Without epistasis these sum over loci, and linkage
+#' disequilibrium does not matter.
+#'
+#' With epistasis, progeny also depend on which alleles at the two loci of an
+#' epistatic pair are passed on together. This is worked out from each
+#' individual's haplotypes and the probability that the two loci recombine,
+#' given the genetic map of the parent's sex and the settings \code{v} and
+#' \code{p} of \code{simParam}. Linkage disequilibrium among the mates changes
+#' the progeny of every candidate equally, so it is part of the means given by
+#' \code{center=FALSE} but not of the GCAs.
+#'
+#' The mean of the values with \code{center=FALSE} is the expected mean of the
+#' next generation when parents are crossed at random, so it can be used to
+#' compare groups of parents. With \code{role="sex"} females and males
+#' are separate groups of candidates, and the GCAs of each have a mean of zero.
+#'
+#' Quadrivalent pairing in polyploids (\code{simParam$quadProb} above zero)
+#' is only supported for traits without dominance and epistasis.
+#' Genotype-by-environment effects are not included, because genetic values
+#' are for the target environment.
+#'
+#' @section Breeding values:
+#' Twice the GCA is the breeding value in the sense of the value of an
+#' individual as a parent, with the given mates and in the given role
+#' \insertCite{lopezcarbonell2026Breeding}{AlphaSimR}. \code{\link{bv}}
+#' instead returns the additive part of individuals' own genetic values.
+#' The two agree without imprinting and epistasis when the mates are the
+#' population itself and it has Hardy-Weinberg genotype frequencies, or when
+#' the trait is purely additive.
+#'
+#' @section Estimating combining ability:
+#' \code{\link{calcGCA}} estimates general and specific combining abilities
+#' from the phenotypes, genetic values or estimated breeding values of crosses
+#' that were made, and \code{\link{setPhenoGCA}} simulates a testcross.
+#' \code{gca} gives the true GCA that such trials estimate when the
+#' testers are the \code{mates}. \code{calcGCA} returns the means of
+#' crosses, which correspond to \code{center=FALSE}.
+#'
+#' @return An nInd by nTraits matrix.
+#'
+#' @references
+#' \insertAllCited{}
+#'
+#' @seealso \code{\link{calcGCA}}, \code{\link{bv}}, \code{\link{genParam}}
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop)
+#' \dontshow{SP$nThreads = 1L}
+#' SP$setSexes("yes_sys")
+#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#'
+#' #Create population
+#' pop = newPop(founderPop, simParam=SP)
+#'
+#' #Each individual as a parent of its own sex
+#' gca(pop, role="sex", simParam=SP)
+#'
+#' #Select females for crosses to a chosen set of males
+#' males = selectInd(pop, nInd=3, sex="M", use="gv", simParam=SP)
+#' females = selectInd(pop, nInd=5, sex="F", simParam=SP,
+#'                     use=function(pop, trait, ...){
+#'                       gca(pop, mates=males, role="female",
+#'                           simParam=SP)[,trait,drop=FALSE]
+#'                     })
+#'
+#' #Expected mean of the progeny of these crosses
+#' colMeans(gca(females, mates=males, center=FALSE, simParam=SP))
+#'
+#' @export
+gca = function(pop, mates=NULL, role=c("female","male","sex"),
+               center=TRUE, simParam=NULL, nThreads=NULL){
+  .checkPopClass(pop)
+  .checkNotEmpty(pop)
+  if(!is.null(mates)){
+    .checkPopClass(mates)
+    .checkNotEmpty(mates)
+  }
+  role = match.arg(role)
+  simParam = getSimParam(simParam)
+  nThreads = .getNThreads(nThreads, simParam)
+
+  output = matrix(NA_real_, nrow=pop@nInd, ncol=simParam$nTraits)
+  colnames(output) = simParam$traitNames
+
+  if(role=="sex"){
+    if(!all(pop@sex%in%c("F","M"))){
+      stop("role=\"sex\" needs every individual in pop to be \"F\" or \"M\"; use role=\"female\" or role=\"male\" for hermaphrodites")
+    }
+    if(is.null(mates)){
+      mates = pop
+    }
+    for(s in unique(pop@sex)){
+      other = mates@sex==if(s=="F") "M" else "F"
+      if(!any(other)){
+        stop("there are no mates of the opposite sex for individuals with sex \"",
+             s,"\"")
+      }
+      take = pop@sex==s
+      output[take,] = gca(pop[take], mates=mates[other],
+                          role=if(s=="F") "female" else "male",
+                          center=center, simParam=simParam,
+                          nThreads=nThreads)
+    }
+    return(output)
+  }
+
+  if(is.null(mates)){
+    mates = pop
+  }
+  if(pop@ploidy%%2L!=0L || mates@ploidy%%2L!=0L){
+    stop("You can not cross individuals with odd ploidy levels")
+  }
+  .checkRecombSettings(simParam)
+  hasQuad = simParam$quadProb>0 && max(pop@ploidy, mates@ploidy)>2L
+
+  # The recombination probability of each epistatic pair in each parent
+  maps = list(simParam$femaleMap, simParam$maleMap)
+  if(role=="male") maps = rev(maps)
+  popRead = .decodedPop(pop, simParam$traits, simParam, nThreads)
+  mateRead = .decodedPop(mates, simParam$traits, simParam, nThreads)
+  for(t in seq_len(simParam$nTraits)){
+    trait = simParam$traits[[t]]
+    if(.hasSlot(trait,"addEffMale")){
+      stop("gca does not work for traits with separate effects for each parent, which genomic selection models estimate")
+    }
+    hasE = .hasSlot(trait,"epiEff")
+    if(hasQuad && (hasE || .hasSlot(trait,"domEff"))){
+      stop("gca does not support quadrivalent pairing for traits with dominance or epistasis, because expected progeny values are not known exactly; set simParam$quadProb to zero to calculate them for bivalent pairing")
+    }
+    rec = list(numeric(), numeric())
+    if(hasE){
+      rec = lapply(maps, .pairRecomb, trait=trait, v=simParam$v,
+                   p=simParam$p)
+    }
+    output[,t] = progenyMean(popRead$maps[[t]], popRead$pop,
+                             mateRead$maps[[t]], mateRead$pop,
+                             rec[[1]], rec[[2]], role=="female", nThreads)
+  }
+  if(center){
+    output = sweep(output, 2, colMeans(output))
+  }
+  return(output)
+}
+
+# Probability that the two loci of each of a trait's epistatic pairs recombine
+# in a bivalent. genMap is the genetic map of the parent.
+.pairRecomb = function(genMap, trait, v, p){
+  chr = rep(seq_along(trait@lociPerChr), trait@lociPerChr)
+  pos = numeric(length(chr))
+  for(i in unique(chr)){
+    pos[chr==i] = genMap[[i]][trait@lociLoc[chr==i]]
+  }
+  l1 = trait@epiEff[,1]
+  l2 = trait@epiEff[,2]
+  r = recombFrac(abs(pos[l1]-pos[l2]), v=v, p=p)
+  r[chr[l1]!=chr[l2]] = 0.5
+  return(r)
+}
+
+#' @title Recombination fraction under the crossover model
+#'
+#' @description
+#' Calculates the probability that two loci recombine in a bivalent from the
+#' genetic distance between them, under the gamma sprinkling model used to
+#' simulate meiosis.
+#'
+#' @param d genetic distances in Morgans
+#' @param v the crossover interference parameter
+#' @param p the proportion of crossovers from the non-interfering pathway
+#'
+#' @details
+#' A gamete takes part in each chiasma with probability one half, so with at
+#' least one chiasma between two loci it is equally likely to be recombinant
+#' or not. The recombination fraction is therefore half the probability of at
+#' least one chiasma between the loci. Chiasmata of the interfering pathway
+#' are a stationary renewal process with gamma distributed gaps, for which the
+#' probability of none in an interval is the mean part of a gap that exceeds
+#' the interval's length, divided by the mean gap. Those of the other pathway
+#' are a Poisson process.
+#'
+#' @returns a vector of recombination fractions
+#'
+#' @keywords internal
+recombFrac = function(d, v, p){
+  # The same limits as in meiosis, where p this close to zero or one switches
+  # to a single pathway
+  if((1-p)<1e-6){
+    return((1-exp(-2*d))/2)
+  }
+  if(p<1e-6){
+    p = 0
+  }
+  rate = 2*v*(1-p)
+  none = pgamma(d, v+1, rate, lower.tail=FALSE)-
+    d*rate/v*pgamma(d, v, rate, lower.tail=FALSE)
+  return((1-pmax(none, 0)*exp(-2*p*d))/2)
 }
