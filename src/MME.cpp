@@ -1266,10 +1266,14 @@ void scaAverageEffects(const arma::rowvec& Mmean1, const arma::rowvec& Mmean2,
       double gv1, gv0, gvMu, alpha, numer, denom;
       if(fixed(i)==0){
         d(i,k) = u2(i,k) + meanD;
+        // A heterozygote's value depends on which parent gave it the allele,
+        // because the two parents have effects of their own
+        double hetMat = d(i,k) + u0(i,k) - u1(i,k); // Allele from the mother
+        double hetPat = d(i,k) - u0(i,k) + u1(i,k); // Allele from the father
         //alpha1
         gv1 = (p2(i)+intraD(i)/p1(i))*(u0(i,k)+u1(i,k)) +
-          ((1-p2(i))-intraD(i)/p1(i))*d(i,k);
-        gv0 = (p2(i)-intraD(i)/(1-p1(i)))*d(i,k) +
+          ((1-p2(i))-intraD(i)/p1(i))*hetMat;
+        gv0 = (p2(i)-intraD(i)/(1-p1(i)))*hetPat +
           ((1-p2(i))+intraD(i)/(1-p1(i)))*(-u0(i,k)-u1(i,k));
         gvMu = p1(i)*gv1+(1-p1(i))*gv0;
         numer = p1(i)*(gv1-gvMu)*(1.0-Mmean1(i)) +
@@ -1281,8 +1285,8 @@ void scaAverageEffects(const arma::rowvec& Mmean1, const arma::rowvec& Mmean2,
         alpha1(i,k) = alpha;
         //alpha2
         gv1 = (p1(i)+intraD(i)/p2(i))*(u0(i,k)+u1(i,k)) +
-          ((1-p1(i))-intraD(i)/p2(i))*d(i,k);
-        gv0 = (p1(i)-intraD(i)/(1-p2(i)))*d(i,k) +
+          ((1-p1(i))-intraD(i)/p2(i))*hetPat;
+        gv0 = (p1(i)-intraD(i)/(1-p2(i)))*hetMat +
           ((1-p1(i))+intraD(i)/(1-p2(i)))*(-u0(i,k)-u1(i,k));
         gvMu = p2(i)*gv1+(1-p2(i))*gv0;
         numer = p2(i)*(gv1-gvMu)*(1.0-Mmean2(i)) +
@@ -1716,10 +1720,14 @@ Rcpp::List callRRBLUP_SCA2(arma::mat y, arma::uvec x,
     double gv1, gv0, gvMu, alpha, numer, denom;
     if(fixed(i)==0){
       d(i) = u(i,2) + meanD;
+      // A heterozygote's value depends on which parent gave it the allele,
+      // because the two parents have effects of their own
+      double hetMat = d(i) + u(i,0) - u(i,1); // Allele from the mother
+      double hetPat = d(i) - u(i,0) + u(i,1); // Allele from the father
       //alpha1
       gv1 = (p2(i)+intraD(i)/p1(i))*(u(i,0)+u(i,1)) + 
-        ((1-p2(i))-intraD(i)/p1(i))*d(i);
-      gv0 = (p2(i)-intraD(i)/(1-p1(i)))*d(i) + 
+        ((1-p2(i))-intraD(i)/p1(i))*hetMat;
+      gv0 = (p2(i)-intraD(i)/(1-p1(i)))*hetPat + 
         ((1-p2(i))+intraD(i)/(1-p1(i)))*(-u(i,0)-u(i,1));
       gvMu = p1(i)*gv1+(1-p1(i))*gv0;
       numer = p1(i)*(gv1-gvMu)*(1.0-Mmean1(i)) + 
@@ -1731,8 +1739,8 @@ Rcpp::List callRRBLUP_SCA2(arma::mat y, arma::uvec x,
       alpha1(i) = alpha;
       //alpha2
       gv1 = (p1(i)+intraD(i)/p2(i))*(u(i,0)+u(i,1)) + 
-        ((1-p1(i))-intraD(i)/p2(i))*d(i);
-      gv0 = (p1(i)-intraD(i)/(1-p2(i)))*d(i) + 
+        ((1-p1(i))-intraD(i)/p2(i))*hetPat;
+      gv0 = (p1(i)-intraD(i)/(1-p2(i)))*hetMat + 
         ((1-p1(i))+intraD(i)/(1-p2(i)))*(-u(i,0)-u(i,1));
       gvMu = p2(i)*gv1+(1-p2(i))*gv0;
       numer = p2(i)*(gv1-gvMu)*(1.0-Mmean2(i)) + 

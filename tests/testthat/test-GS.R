@@ -894,6 +894,126 @@ test_that("setEBV with a targetPop uses the target's allele frequencies", {
   expect_equal(c(ebv(out)), c(expected), tolerance=1e-10)
 })
 
+# Two pools of inbreds, and every cross between them when nCross is NULL or a
+# random set of crosses otherwise. Trait 2 is a trait with separate effects for
+# each parent, as the hybrid models predict with.
+hybridPools = function(nCross=NULL, seed=8601){
+  set.seed(seed)
+  founderPop = quickHaplo(nInd=24, nChr=2, segSites=20, inbred=TRUE)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitAD(nQtlPerChr=10, meanDD=0.3)
+  qtl = SP$traits[[1L]]
+  hybTrait = new("TraitA2D",
+                 nLoci=qtl@nLoci,
+                 lociPerChr=qtl@lociPerChr,
+                 lociLoc=qtl@lociLoc,
+                 addEff=rnorm(qtl@nLoci),
+                 addEffMale=rnorm(qtl@nLoci),
+                 domEff=rnorm(qtl@nLoci),
+                 intercept=3,
+                 name="est_GV_hybTrait")
+  SP$manAddTrait(hybTrait)
+  SP$addSnpChip(nSnpPerChr=10)
+  SP$setVarE(h2=c(0.5, 0.5))
+  pop = newPop(founderPop, simParam=SP)
+  females = pop[1:10]
+  males = pop[11:24]
+  plan = as.matrix(expand.grid(1:10, 1:14))
+  if(!is.null(nCross)){
+    plan = plan[sample.int(nrow(plan), nCross), ]
+  }
+  hybrids = setPheno(makeCross2(females, males, plan, simParam=SP),
+                     simParam=SP)
+  return(list(females=females, males=males, hybrids=hybrids, SP=SP,
+              hybTrait=hybTrait))
+}
+
+# Deviations from the mean, as setEBV and the true values can be centered on
+# different populations
+centered = function(x) c(x) - mean(x)
+
+# The GCA of the females and males of a full factorial, which are the row and
+# column means of its genetic values
+factorialGca = function(gv, d){
+  gv = matrix(gv, d$females@nInd, d$males@nInd)
+  return(list(female=centered(rowMeans(gv)), male=centered(colMeans(gv))))
+}
+
+test_that("setEBV with a targetPop gives the GCA of a trait with parental effects", {
+  d = hybridPools()
+  ans = new("RRsol", gv=list(d$hybTrait), bv=list(), female=list(),
+            male=list(), Vu=diag(1), Ve=diag(1), model="RRBLUP_SCA")
+  gca = factorialGca(gv(d$hybrids)[, 2L], d)
+  female = setEBV(d$females, ans, value="female", targetPop=d$males,
+                  onlyValues=TRUE, simParam=d$SP)
+  male = setEBV(d$males, ans, value="male", targetPop=d$females,
+                onlyValues=TRUE, simParam=d$SP)
+  expect_equal(centered(female), gca$female, tolerance=1e-10)
+  expect_equal(centered(male), gca$male, tolerance=1e-10)
+
+  # Traits with the same effects for both parents count alleles in both
+  # gametes, so their additive effects are halved along with the dominance
+  ans@gv = d$SP$traits[1L]
+  gca = factorialGca(gv(d$hybrids)[, 1L], d)
+  female = setEBV(d$females, ans, value="female", targetPop=d$males,
+                  onlyValues=TRUE, simParam=d$SP)
+  male = setEBV(d$males, ans, value="male", targetPop=d$females,
+                onlyValues=TRUE, simParam=d$SP)
+  expect_equal(centered(female), gca$female, tolerance=1e-10)
+  expect_equal(centered(male), gca$male, tolerance=1e-10)
+})
+
+test_that("setEBV gives the GCA of the hybrids RRBLUP_GCA and RRBLUP_SCA predict", {
+  d = hybridPools()
+  fits = list(
+    RRBLUP_GCA(d$hybrids, Vu=c(0.1, 0.2), Ve=1, estVarComp=FALSE,
+               solver="direct", simParam=d$SP),
+    RRBLUP_SCA(d$hybrids, Vu=c(0.1, 0.2, 0.05), Ve=1, estVarComp=FALSE,
+               solver="direct", simParam=d$SP),
+    RRBLUP_SCA(d$hybrids, Vu=c(0.1, 0.2, 0.05), Ve=1, estVarComp=FALSE,
+               solver="cg", simParam=d$SP),
+    suppressWarnings(RRBLUP_SCA2(d$hybrids, VuF=0.1, VuM=0.2, VuD=0.05, Ve=1,
+                                 useEM=FALSE, simParam=d$SP),
+                     classes="deprecatedWarning"))
+  for(ans in fits){
+    gca = factorialGca(setEBV(d$hybrids, ans, onlyValues=TRUE,
+                              simParam=d$SP), d)
+    # The factorial is also the training population, so the frequencies of
+    # the opposite pool are the ones the model uses without a targetPop
+    for(useTarget in c(FALSE, TRUE)){
+      female = setEBV(d$females, ans, value="female",
+                      targetPop=if(useTarget) d$males else NULL,
+                      onlyValues=TRUE, simParam=d$SP)
+      male = setEBV(d$males, ans, value="male",
+                    targetPop=if(useTarget) d$females else NULL,
+                    onlyValues=TRUE, simParam=d$SP)
+      expect_equal(centered(female), gca$female, tolerance=1e-8)
+      expect_equal(centered(male), gca$male, tolerance=1e-8)
+    }
+  }
+})
+
+test_that("RRBLUP_SCA parental effects are regressions on the parental alleles", {
+  # In an unbalanced set of crosses the alleles of the two parents are
+  # associated, which the average effects account for
+  d = hybridPools(nCross=40)
+  M1 = 2*pullSnpHaplo(d$hybrids, haplo=1, simParam=d$SP) - 1
+  M2 = 2*pullSnpHaplo(d$hybrids, haplo=2, simParam=d$SP) - 1
+  ans = RRBLUP_SCA(d$hybrids, Vu=c(0.1, 0.2, 0.05), Ve=1, estVarComp=FALSE,
+                   solver="direct", simParam=d$SP)
+  fit = ans@gv[[1L]]
+  seg = which(apply(M1, 2, var)>0 & apply(M2, 2, var)>0)
+  expect_gt(length(seg), 5L)
+  expected = sapply(unname(seg), function(i){
+    value = M1[, i]*fit@addEff[i] + M2[, i]*fit@addEffMale[i] +
+      (M1[, i]!=M2[, i])*fit@domEff[i]
+    c(cov(value, M1[, i])/var(M1[, i]), cov(value, M2[, i])/var(M2[, i]))
+  })
+  expect_equal(ans@female[[1L]]@addEff[seg], expected[1L, ], tolerance=1e-8)
+  expect_equal(ans@male[[1L]]@addEff[seg], expected[2L, ], tolerance=1e-8)
+})
+
 test_that("the dominance and hybrid models are not affected by the number of threads", {
   skip_on_cran()
   skip_if(getNumThreads() < 2L)
