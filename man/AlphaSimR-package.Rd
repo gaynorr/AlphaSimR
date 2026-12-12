@@ -55,6 +55,7 @@ Other contributors:
   \item Daniel Ariza Suarez (\href{https://orcid.org/0000-0002-1871-3514}{ORCID}) [contributor]
   \item Chen-Yang Su [contributor]
   \item Joash Joshua Ayo (\href{https://orcid.org/0009-0007-1642-0172}{ORCID}) [contributor]
+  \item David López-Carbonell [contributor]
   \item Gary Chen (Author of the bundled MaCS software, see LICENSE.note) [contributor, copyright holder]
 }
 

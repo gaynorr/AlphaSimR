@@ -634,6 +634,263 @@ NULL
 #' @aliases SimParam$addTraitADEG
 NULL
 
+#' Add additive traits with imprinting
+#'
+#' @description
+#' Randomly assigns eligible QTLs for one or more traits with imprinting.
+#' If simulating more than one trait, all traits will be pleiotropic
+#' with correlated effects.
+#'
+#' @eval .simParamUsage("addTraitAI")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
+#'     effect to its additive effect. With a degree of 1 only the paternal
+#'     allele has an additive effect, with -1 only the maternal allele, and
+#'     with 0 there is no imprinting.}
+#'   \item{\code{varID}}{variance of imprinting degree}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population, which does not include imprinting.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
+#'
+#' @details
+#' With imprinting, the two heterozygotes of a diploid differ. For an
+#' additive effect \eqn{a}, a dominance effect \eqn{d} and an imprinting effect
+#' \eqn{i}, an individual whose allele 1 came from its father has value
+#' \eqn{d+i} and one whose allele 1 came from its mother has value \eqn{d-i}.
+#' So a paternal allele has effect \eqn{a+i} and a maternal allele effect
+#' \eqn{a-i}. For other ploidy levels the imprinting effect multiplies the
+#' paternal less the maternal dosage, scaled by two over the ploidy level.
+#'
+#' The first half of an individual's haplotypes are maternal and the second
+#' half paternal. In founders, which have no parents, the same order is used
+#' although it is arbitrary. Inbred lines and doubled haploids have no
+#' heterozygotes, so imprinting only shows in their crosses. The ploidy level
+#' has to be even, and both parents of a cross need the same one. Imprinting
+#' has no effect in haploids.
+#'
+#' See \code{\link{genParam}} for how imprinting enters the decomposition of
+#' genetic values and variances.
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop)
+#' \dontshow{SP$nThreads = 1L}
+#' SP$addTraitAI(10, meanID=0.5)
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitAI
+#' @aliases SimParam$addTraitAI
+NULL
+
+#' Add additive traits with dominance and imprinting
+#'
+#' @description
+#' Randomly assigns eligible QTLs for one or more traits with dominance and imprinting.
+#' If simulating more than one trait, all traits will be pleiotropic
+#' with correlated effects.
+#'
+#' @eval .simParamUsage("addTraitADI")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{meanDD}}{mean dominance degree}
+#'   \item{\code{varDD}}{variance of dominance degree}
+#'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
+#'     effect to its additive effect. With a degree of 1 only the paternal
+#'     allele has an additive effect, with -1 only the maternal allele, and
+#'     with 0 there is no imprinting.}
+#'   \item{\code{varID}}{variance of imprinting degree}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
+#'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population, which does not include imprinting.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
+#'
+#' @details
+#' See \code{\link[=SimParam-addTraitAI]{addTraitAI}} for how imprinting is
+#' modeled.
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop)
+#' \dontshow{SP$nThreads = 1L}
+#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitADI
+#' @aliases SimParam$addTraitADI
+NULL
+
+#' Add additive traits with epistasis and imprinting
+#'
+#' @description
+#' Randomly assigns eligible QTLs for one or more traits with epistasis and imprinting.
+#' If simulating more than one trait, all traits will be pleiotropic
+#' with correlated effects.
+#'
+#' @eval .simParamUsage("addTraitAEI")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
+#'     effect to its additive effect. With a degree of 1 only the paternal
+#'     allele has an additive effect, with -1 only the maternal allele, and
+#'     with 0 there is no imprinting.}
+#'   \item{\code{varID}}{variance of imprinting degree}
+#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
+#'     to additive genetic variance used to sample epistatic genotypic effects,
+#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
+#'     with allele frequencies of 0.5.
+#'     The realized variance ratio in the founder population can differ.}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
+#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population, which does not include imprinting.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
+#'
+#' @details
+#' See \code{\link[=SimParam-addTraitAI]{addTraitAI}} for how imprinting is
+#' modeled.
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop)
+#' \dontshow{SP$nThreads = 1L}
+#' SP$addTraitAEI(10, meanID=0.5, relAA=0.1)
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitAEI
+#' @aliases SimParam$addTraitAEI
+NULL
+
+#' Add additive traits with dominance, epistasis and imprinting
+#'
+#' @description
+#' Randomly assigns eligible QTLs for one or more traits with dominance, epistasis and imprinting.
+#' If simulating more than one trait, all traits will be pleiotropic
+#' with correlated effects.
+#'
+#' @eval .simParamUsage("addTraitADEI")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'   \item{\code{var}}{a vector of desired genetic variances in the founder
+#'     population for one or more traits}
+#'   \item{\code{meanDD}}{mean dominance degree}
+#'   \item{\code{varDD}}{variance of dominance degree}
+#'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
+#'     effect to its additive effect. With a degree of 1 only the paternal
+#'     allele has an additive effect, with -1 only the maternal allele, and
+#'     with 0 there is no imprinting.}
+#'   \item{\code{varID}}{variance of imprinting degree}
+#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
+#'     to additive genetic variance used to sample epistatic genotypic effects,
+#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
+#'     with allele frequencies of 0.5.
+#'     The realized variance ratio in the founder population can differ.}
+#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
+#'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
+#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
+#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
+#'     the requested additive genetic variance (variance of breeding values)
+#'     in the founder population, which does not include imprinting.
+#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{shape}}{the shape parameter for the gamma distribution
+#'     (the rate/scale parameter of the gamma distribution is accounted
+#'     for via the desired level of genetic variance, the var argument)}
+#'   \item{\code{force}}{should the check for a running simulation be
+#'     ignored. Only set to TRUE if you know what you are doing.}
+#'   \item{\code{name}}{optional name for trait(s)}
+#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
+#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#' }
+#'
+#' @details
+#' See \code{\link[=SimParam-addTraitAI]{addTraitAI}} for how imprinting is
+#' modeled.
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop)
+#' \dontshow{SP$nThreads = 1L}
+#' SP$addTraitADEI(10, meanDD=0.5, meanID=0.5, relAA=0.1)
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitADEI
+#' @aliases SimParam$addTraitADEI
+NULL
+
 #' Add an additive and dominance trait by an alternative method
 #'
 #' @description
@@ -746,7 +1003,8 @@ NULL
 #' formatting the trait as a \code{\link{LociMap-class}}.
 #' The formatting is performed automatically for the user,
 #' with more user friendly data.frames or matrices taken as
-#' inputs. This function works for A, AD, AE and ADE trait types.
+#' inputs. This function works for A, AD, AE and ADE trait types, with or
+#' without imprinting.
 #'
 #' @eval .simParamUsage("importTrait")
 #'
@@ -772,6 +1030,9 @@ NULL
 #'     effects, a matrix with one row for each row of \code{epiPairs} and
 #'     one column for each trait. Alternatively, a vector of length
 #'     \code{nrow(epiPairs)} can be supplied for a single trait.}
+#'   \item{\code{impEff}}{optional imprinting genotypic effects for each locus
+#'     (nLoci x nTraits, or a vector of length nLoci for a single trait). See
+#'     \code{\link[=SimParam-addTraitAI]{addTraitAI}} for what they mean.}
 #' }
 #'
 #' @details See \code{vignette("traits", package = "AlphaSimR")} for the

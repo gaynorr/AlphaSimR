@@ -4,7 +4,7 @@
 \alias{varD}
 \title{Dominance genetic variance}
 \usage{
-varD(pop, simParam = NULL, nThreads = NULL)
+varD(pop, simParam = NULL, nThreads = NULL, splitImp = FALSE)
 }
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
@@ -15,6 +15,9 @@ global environment.}
 
 \item{nThreads}{number of threads to use if OpenMP is available.
 If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{splitImp}{should imprinting deviations be separated from dominance
+deviations? See \code{\link{genParam}}.}
 }
 \value{
 An nTraits by nTraits matrix of variances and covariances between traits.
@@ -26,6 +29,9 @@ Returns dominance genetic variance for all traits
 This is the variance of dominance deviations in \code{pop}.
 Variances and covariances use the population divisor \code{nInd},
 rather than the sample divisor \code{nInd - 1} (see \code{\link{popVar}}).
+
+With imprinting, the dominance deviations include the imprinting
+deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 
 See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 background theory and its demonstration.

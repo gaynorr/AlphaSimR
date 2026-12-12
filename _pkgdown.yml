@@ -33,6 +33,10 @@ reference:
   - SimParam-addTraitADG
   - SimParam-addTraitAEG
   - SimParam-addTraitADEG
+  - SimParam-addTraitAI
+  - SimParam-addTraitADI
+  - SimParam-addTraitAEI
+  - SimParam-addTraitADEI
   - SimParam-altAddTraitAD
   - SimParam-manAddTrait
   - SimParam-importTrait
@@ -173,6 +177,7 @@ reference:
   - ebv
   - bv
   - dd
+  - impDev
   - aa
   - nd
   - genParam
@@ -190,6 +195,7 @@ reference:
   - varP
   - varA
   - varD
+  - varI
   - varAA
   - varN
   - varEBV
@@ -198,6 +204,7 @@ reference:
   - genicVarG
   - genicVarA
   - genicVarD
+  - genicVarI
   - genicVarAA
   - genicVarN
   - popVar
@@ -245,6 +252,10 @@ reference:
   - TraitADG-class
   - TraitAEG-class
   - TraitADEG-class
+  - TraitAI-class
+  - TraitADI-class
+  - TraitAEI-class
+  - TraitADEI-class
   - TraitA2-class
   - TraitA2D-class
 

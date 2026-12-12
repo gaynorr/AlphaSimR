@@ -4,7 +4,7 @@
 \alias{dd}
 \title{Dominance deviations}
 \usage{
-dd(pop, simParam = NULL, nThreads = NULL)
+dd(pop, simParam = NULL, nThreads = NULL, splitImp = FALSE)
 }
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
@@ -15,6 +15,9 @@ global environment.}
 
 \item{nThreads}{number of threads to use if OpenMP is available.
 If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{splitImp}{should imprinting deviations be separated from dominance
+deviations? See \code{\link{genParam}}.}
 }
 \value{
 An nInd by nTraits matrix.
@@ -28,6 +31,9 @@ They have mean zero in \code{pop},
 which supplies the reference quantities used by \code{\link{genParam}}.
 Evaluating the same individual in a different population can therefore
 change returned values.
+
+With imprinting, the dominance deviations include the imprinting
+deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 
 See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 background theory and its demonstration.

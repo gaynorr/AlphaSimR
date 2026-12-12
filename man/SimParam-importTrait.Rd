@@ -10,7 +10,8 @@ manAddTrait function, this function does not require
 formatting the trait as a \code{\link{LociMap-class}}.
 The formatting is performed automatically for the user,
 with more user friendly data.frames or matrices taken as
-inputs. This function works for A, AD, AE and ADE trait types.
+inputs. This function works for A, AD, AE and ADE trait types, with or
+without imprinting.
 }
 \details{
 See \code{vignette("traits", package = "AlphaSimR")} for the
@@ -39,7 +40,8 @@ the loci are put in map order.
   force = FALSE,
   nThreads = NULL,
   epiPairs = NULL,
-  epiEff = NULL
+  epiEff = NULL,
+  impEff = NULL
 )}
 }
 
@@ -66,6 +68,9 @@ the loci are put in map order.
     effects, a matrix with one row for each row of \code{epiPairs} and
     one column for each trait. Alternatively, a vector of length
     \code{nrow(epiPairs)} can be supplied for a single trait.}
+  \item{\code{impEff}}{optional imprinting genotypic effects for each locus
+    (nLoci x nTraits, or a vector of length nLoci for a single trait). See
+    \code{\link[=SimParam-addTraitAI]{addTraitAI}} for what they mean.}
 }
 }
 

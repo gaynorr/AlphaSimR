@@ -791,16 +791,20 @@ varPPop = function(x, level = 1L) {
 #' to zero over either locus of its pair. The sums are taken in R, in a
 #' fixed order, so that they do not depend on BLAS threading.
 #'
-#' @return a list of nTraits by nTraits matrices: \code{A}, \code{D} and
-#' \code{AA}, the genic covariances under Hardy-Weinberg and linkage
-#' equilibrium, and \code{A_HW}, \code{D_HW} and \code{AA_HW}, the genic
-#' covariances under the observed marginal genotype frequencies less those
+#' The tables of every trait use the same genotypes: one for each dosage or,
+#' when parental origin matters, one for each pair of maternal and paternal
+#' dosages.
+#'
+#' @return a list of nTraits by nTraits matrices: \code{A}, \code{D},
+#' \code{I} and \code{AA}, the genic covariances under Hardy-Weinberg and
+#' linkage equilibrium, and \code{A_HW}, \code{D_HW}, \code{I_HW} and
+#' \code{AA_HW}, the genic covariances under the observed marginal genotype frequencies less those
 #' under Hardy-Weinberg frequencies
 #'
 #' @keywords internal
 .genicCovMatrices = function(tabs, traits, pop){
   nTraits = length(traits)
-  nGeno = pop@ploidy + 1L
+  nGeno = nrow(tabs[[1]]$freq)
 
   # Genome-wide index of each trait's loci, in the order of its tables
   offset = c(0L, cumsum(pop@nLoci))[seq_len(pop@nChr)]
@@ -847,6 +851,7 @@ varPPop = function(x, level = 1L) {
   }
   covA = covPair("bv", "bvE")
   covD = covPair("dd", "ddE")
+  covI = covPair("id", "idE")
 
   # Epistatic deviations are keyed by their pair of loci, with the lower
   # index first. A table whose pair runs the other way is transposed, so
@@ -901,6 +906,7 @@ varPPop = function(x, level = 1L) {
 
   return(list(A=covA$genic, A_HW=covA$hw,
               D=covD$genic, D_HW=covD$hw,
+              I=covI$genic, I_HW=covI$hw,
               AA=covAA$genic, AA_HW=covAA$hw))
 }
 
@@ -916,6 +922,9 @@ varPPop = function(x, level = 1L) {
 #' global environment.
 #' @param nThreads number of threads to use if OpenMP is available.
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#' @param splitImp should imprinting deviations be separated from dominance
+#' deviations? If \code{FALSE}, the default, imprinting is part of the
+#' dominance deviations. See the section on imprinting.
 #'
 #' @details See \code{vignette("traits", package = "AlphaSimR")} and
 #' the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
@@ -931,12 +940,13 @@ varPPop = function(x, level = 1L) {
 #' To generate trait genetic values, AlphaSimR uses a trait model with
 #' the genotypic parameterization of genetic values into
 #' the trait intercept (\code{gv_mu}; fixed for a given trait definition) and
-#' contributions from additive (\code{gv_a}), dominance (\code{gv_d}), and
+#' contributions from additive (\code{gv_a}), dominance (\code{gv_d}),
+#' imprinting (\code{gv_i}), and
 #' additive-by-additive epistatic (\code{gv_aa}) genotypic effects.
 #' For trait \code{t},
-#' \code{gv[, t] = gv_mu[t] + gv_a[, t] + gv_d[, t] + gv_aa[, t] =
-#' gv_mu[t] + gv_a[, t] + gv_n[, t]}.
-#' Here, \code{gv_n = gv_d + gv_aa}. These contributions need not have
+#' \code{gv[, t] = gv_mu[t] + gv_a[, t] + gv_d[, t] + gv_i[, t] +
+#' gv_aa[, t] = gv_mu[t] + gv_a[, t] + gv_n[, t]}.
+#' Here, \code{gv_n = gv_d + gv_i + gv_aa}. These contributions need not have
 #' the population mean of zero. The intercept is calibrated to achieve the
 #' requested founder mean and need not equal the population mean genetic value.
 #' This genotypic parameterization is also called the "functional" or "biological" model,
@@ -1001,7 +1011,7 @@ varPPop = function(x, level = 1L) {
 #' whereas \code{mu} is the population mean of genetic value \eqn{\bar{G}}.
 #' Despite its name, \code{gv_mu} is not the mean of \code{gv}.
 #' For the returned quantities, the following identity holds
-#' \code{mu = gv_mu + colMeans(gv_a + gv_d + gv_aa)}.
+#' \code{mu = gv_mu + colMeans(gv_a + gv_d + gv_i + gv_aa)}.
 #' After scaling the genotypic effects,
 #' the trait intercept is chosen as
 #' the requested founder mean minus
@@ -1015,7 +1025,8 @@ varPPop = function(x, level = 1L) {
 #' observed genotype frequencies at each locus but no linkage
 #' disequilibrium, and \code{mu} is the observed mean. So
 #' \code{mu_LE - mu_HW} is the change in the mean from departures from
-#' Hardy-Weinberg genotype frequencies, which comes from dominance effects,
+#' Hardy-Weinberg genotype frequencies, which comes from dominance effects
+#' and, when reciprocal heterozygotes differ in frequency, from imprinting,
 #' and \code{mu - mu_LE} is the change from linkage disequilibrium, which
 #' comes from epistatic effects: for a diploid it is the sum over epistatic
 #' pairs of each pair's epistatic effect times the covariance of its two
@@ -1052,6 +1063,44 @@ varPPop = function(x, level = 1L) {
 #' These matrices are covariances between traits within one component; the
 #' within-trait covariances between components, such as \code{covAD_L},
 #' are only given as vectors.
+#'
+#' @section Imprinting:
+#' With imprinting, as in traits added with
+#' \code{\link[=SimParam-addTraitAI]{addTraitAI}}, the two heterozygotes of a
+#' diploid have different genetic values. The reference population then has
+#' the observed frequency of each heterozygote, told apart by the parent each
+#' allele came from. The idealized population has Hardy-Weinberg genotype
+#' frequencies at the allele frequency of both parents together, so its
+#' heterozygotes are equally frequent.
+#'
+#' The average effect of a locus is still the regression of its genetic value
+#' on dosage, and what dosage does not explain at the locus is still the
+#' dominance deviation. Imprinting is therefore part of the dominance
+#' deviations and their variance, even for a trait without dominance effects.
+#' A trait whose imprinting effects are all zero gives the same results as one
+#' without imprinting.
+#'
+#' With \code{splitImp=TRUE}, the imprinting deviations (\code{impDev}) are
+#' fitted after the breeding values and before the dominance deviations, by
+#' regression on the paternal less the maternal dosage. The breeding values do
+#' not change, and the dominance deviations are those without
+#' \code{splitImp} less the imprinting deviations, so
+#' \code{gv[, t] = mu[t] + bv[, t] + impDev[, t] + dd[, t] + aa[, t]}.
+#' In the reference population all of these are uncorrelated.
+#'
+#' Imprinting deviations are a property of the population as well as of the
+#' trait. With dominance, a maternal and a paternal allele have different
+#' average effects whenever the two heterozygotes differ in frequency, as in a
+#' cross between two populations, so the imprinting deviations and
+#' \code{varI} can then differ from zero without any imprinting effects.
+#' Conversely, they are zero where dosage already tells which parent an allele
+#' came from, as in a testcross to one inbred male, because the breeding values
+#' have then taken all of it. In founders the order of the haplotypes, and
+#' so the imprinting deviations, are arbitrary.
+#'
+#' The breeding values describe the individuals in \code{pop}. With
+#' imprinting, an individual's expected progeny also depend on whether it is
+#' used as a mother or as a father, which they do not take into account.
 #'
 #' @return
 #' \describe{
@@ -1135,6 +1184,8 @@ varPPop = function(x, level = 1L) {
 #'   contributions to genetic values (genotypic parameterization)}
 #' \item{gv_aa}{an nInd by nTraits matrix of additive-by-additive epistatic genotypic effect
 #'   contributions to genetic values (genotypic parameterization)}
+#' \item{gv_i}{an nInd by nTraits matrix of imprinting genotypic effect
+#'   contributions to genetic values (genotypic parameterization)}
 #' \item{gv_n}{an nInd by nTraits matrix of non-additive genotypic effects
 #'   contributions to genetic values (genotypic parameterization)}
 #' \item{alpha}{a list of average effects of allele substitution
@@ -1144,6 +1195,13 @@ varPPop = function(x, level = 1L) {
 #'   calculated using Hardy-Weinberg genotype frequencies at the observed
 #'   allele frequencies, with length nTraits}
 #' }
+#' With \code{splitImp=TRUE} the list also has \code{impDev}, an nInd by
+#' nTraits matrix of imprinting deviations, and the variances and covariances
+#' of the imprinting component, named as those of the others: \code{varI},
+#' \code{genicVarI}, \code{covI_HW}, \code{covI_L}, \code{genicCovI},
+#' \code{covI_HWMat}, \code{covI_LMat}, and its within-trait covariances
+#' with breeding values, dominance deviations and epistatic deviations,
+#' \code{covAI_L}, \code{covDI_L} and \code{covIAA_L}.
 #'
 #' @references
 #' \insertAllCited{}
@@ -1162,7 +1220,7 @@ varPPop = function(x, level = 1L) {
 #' genParam(pop, simParam=SP)
 #'
 #' @export
-genParam = function(pop,simParam=NULL,nThreads=NULL){
+genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
   .checkPopClass(pop)
   .checkNotEmpty(pop)
   simParam = getSimParam(simParam)
@@ -1175,14 +1233,15 @@ genParam = function(pop,simParam=NULL,nThreads=NULL){
   # Blank nInd x nTrait matrices
   gv = matrix(NA_real_, nrow=nInd, ncol=nTraits)
   colnames(gv) = traitNames
-  bv = dd = aa = nd = gv_a = gv_d = gv_aa = gv_n = gv
+  bv = dd = aa = nd = impDev = gv_a = gv_d = gv_i = gv_aa = gv_n = gv
 
   # Blank nTrait vectors
   genicVarA = rep(NA_real_, nTraits)
   names(genicVarA) = traitNames
-  genicVarD = genicVarAA = genicVarN =
-    covG_HW = covA_HW = covD_HW = covAA_HW = covN_HW =
+  genicVarD = genicVarI = genicVarAA = genicVarN =
+    covG_HW = covA_HW = covD_HW = covI_HW = covAA_HW = covN_HW =
     covAD_L = covAAA_L = covDAA_L = covAN_L =
+    covAI_L = covDI_L = covIAA_L =
     mu = mu_HW = mu_LE = gv_mu = genicVarA
 
   # Average effect of an allele substitution
@@ -1196,7 +1255,8 @@ genParam = function(pop,simParam=NULL,nThreads=NULL){
   # The traits' loci are decoded first if pop is stored by founder haplotype
   gpRead = .decodedPop(pop, simParam$traits, simParam, nThreads)
   allTmp = calcGenParamMulti(gpRead$maps,gpRead$pop,nThreads,
-                             locusTables=nTraits>1)
+                             locusTables=nTraits>1,
+                             splitImp=splitImp)
 
   #Loop through trait calculations
   for(i in seq_len(nTraits)){
@@ -1215,20 +1275,43 @@ genParam = function(pop,simParam=NULL,nThreads=NULL){
     gv_mu[i] = tmp$gv_mu # trait gv intercept
     gv_a[,i] = tmp$gv_a
     gv_n[,i] = rep(0,pop@nInd)
-    if(.hasSlot(trait,"domEff")){
+    # Dominance deviations are what dosage leaves unexplained at a locus, so a
+    # trait with imprinting has them without any dominance effects
+    if(!is.null(tmp$dd)){
       genicVarD[i] = tmp$genicVarD2
       genicVarN[i] = genicVarN[i] + genicVarD[i]
       covD_HW[i] = tmp$genicVarD-tmp$genicVarD2
       covN_HW[i] = covN_HW[i] + covD_HW[i]
       dd[,i] = tmp$dd
       nd[,i] = nd[,i] + dd[,i]
-      gv_d[,i] = tmp$gv_d
-      gv_n[,i] = gv_n[,i] + gv_d[,i]
     }else{
       genicVarD[i] = 0
       covD_HW[i] = 0
       dd[,i] = rep(0,pop@nInd)
+    }
+    if(!is.null(tmp$gv_d)){
+      gv_d[,i] = tmp$gv_d
+      gv_n[,i] = gv_n[,i] + gv_d[,i]
+    }else{
       gv_d[,i] = rep(0,pop@nInd)
+    }
+    if(!is.null(tmp$id)){
+      genicVarI[i] = tmp$genicVarI2
+      genicVarN[i] = genicVarN[i] + genicVarI[i]
+      covI_HW[i] = tmp$genicVarI-tmp$genicVarI2
+      covN_HW[i] = covN_HW[i] + covI_HW[i]
+      impDev[,i] = tmp$id
+      nd[,i] = nd[,i] + impDev[,i]
+    }else{
+      genicVarI[i] = 0
+      covI_HW[i] = 0
+      impDev[,i] = rep(0,pop@nInd)
+    }
+    if(!is.null(tmp$gv_i)){
+      gv_i[,i] = tmp$gv_i
+      gv_n[,i] = gv_n[,i] + gv_i[,i]
+    }else{
+      gv_i[,i] = rep(0,pop@nInd)
     }
     if(.hasSlot(trait,"epiEff")){
       genicVarAA[i] = tmp$genicVarAA2
@@ -1250,11 +1333,17 @@ genParam = function(pop,simParam=NULL,nThreads=NULL){
       covAAA_L[i] = 0
       covDAA_L[i] = 0
       covAN_L[i] = 0
+      covAI_L[i] = 0
+      covDI_L[i] = 0
+      covIAA_L[i] = 0
     } else {
       covAD_L[i] = popVar(cbind(bv[,i],dd[,i]))[1,2]
       covAAA_L[i] = popVar(cbind(bv[,i],aa[,i]))[1,2]
       covDAA_L[i] = popVar(cbind(dd[,i],aa[,i]))[1,2]
       covAN_L[i] = popVar(cbind(bv[,i],nd[,i]))[1,2]
+      covAI_L[i] = popVar(cbind(bv[,i],impDev[,i]))[1,2]
+      covDI_L[i] = popVar(cbind(dd[,i],impDev[,i]))[1,2]
+      covIAA_L[i] = popVar(cbind(impDev[,i],aa[,i]))[1,2]
     }
     alpha[[i]] = tmp$alpha
     alpha_HW[[i]] = tmp$alpha_HW
@@ -1269,14 +1358,18 @@ genParam = function(pop,simParam=NULL,nThreads=NULL){
   varD = popVar(dd)
   rownames(varD) = colnames(varD) = traitNames
 
+  varI = popVar(impDev)
+  rownames(varI) = colnames(varI) = traitNames
+
   varAA = popVar(aa)
   rownames(varAA) = colnames(varAA) = traitNames
 
   varN = popVar(nd)
   rownames(varN) = colnames(varN) = traitNames
 
-  genicVarG = genicVarA + genicVarD + genicVarAA
-  covG_HW = covA_HW + covD_HW + covAA_HW
+  # The imprinting component is zero unless it is split from dominance
+  genicVarG = genicVarA + genicVarD + genicVarI + genicVarAA
+  covG_HW = covA_HW + covD_HW + covI_HW + covAA_HW
 
   # Genic covariance matrices between traits. Their diagonals are set to the
   # vectors above, which they equal up to rounding, so that the two forms of
@@ -1297,15 +1390,17 @@ genParam = function(pop,simParam=NULL,nThreads=NULL){
   }
   genicCovA = traitMat(cm$A, genicVarA)
   genicCovD = traitMat(cm$D, genicVarD)
+  genicCovI = traitMat(cm$I, genicVarI)
   genicCovAA = traitMat(cm$AA, genicVarAA)
   # Summed in the same order as the vectors, so the diagonals match exactly
-  genicCovN = genicCovD + genicCovAA
-  genicCovG = genicCovA + genicCovD + genicCovAA
+  genicCovN = genicCovD + genicCovI + genicCovAA
+  genicCovG = genicCovA + genicCovD + genicCovI + genicCovAA
   covA_HWMat = traitMat(cm$A_HW, covA_HW)
   covD_HWMat = traitMat(cm$D_HW, covD_HW)
+  covI_HWMat = traitMat(cm$I_HW, covI_HW)
   covAA_HWMat = traitMat(cm$AA_HW, covAA_HW)
-  covN_HWMat = covD_HWMat + covAA_HWMat
-  covG_HWMat = covA_HWMat + covD_HWMat + covAA_HWMat
+  covN_HWMat = covD_HWMat + covI_HWMat + covAA_HWMat
+  covG_HWMat = covA_HWMat + covD_HWMat + covI_HWMat + covAA_HWMat
 
   output = list(varG=varG,
                 varA=varA,
@@ -1357,10 +1452,27 @@ genParam = function(pop,simParam=NULL,nThreads=NULL){
                 gv_mu=gv_mu, # trait gv intercept
                 gv_a=gv_a,
                 gv_d=gv_d,
+                gv_i=gv_i,
                 gv_aa=gv_aa,
                 gv_n=gv_n,
                 alpha=alpha,
                 alpha_HW=alpha_HW)
+  # Only given when asked for. Without splitImp imprinting is in the
+  # dominance component, and zeros here would say there is none.
+  if(splitImp){
+    output = c(output,
+               list(varI=varI,
+                    genicVarI=genicVarI,
+                    covI_HW=covI_HW,
+                    covI_L=diag(varI)-genicVarI-covI_HW,
+                    covAI_L=covAI_L,
+                    covDI_L=covDI_L,
+                    covIAA_L=covIAA_L,
+                    genicCovI=genicCovI,
+                    covI_HWMat=covI_HWMat,
+                    covI_LMat=varI-genicCovI-covI_HWMat,
+                    impDev=impDev))
+  }
   return(output)
 }
 
@@ -1413,11 +1525,16 @@ varA = function(pop,simParam=NULL,nThreads=NULL){
 #' global environment.
 #' @param nThreads number of threads to use if OpenMP is available.
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#' @param splitImp should imprinting deviations be separated from dominance
+#' deviations? See \code{\link{genParam}}.
 #'
 #' @details
 #' This is the variance of dominance deviations in \code{pop}.
 #' Variances and covariances use the population divisor \code{nInd},
 #' rather than the sample divisor \code{nInd - 1} (see \code{\link{popVar}}).
+#'
+#' With imprinting, the dominance deviations include the imprinting
+#' deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
@@ -1438,8 +1555,52 @@ varA = function(pop,simParam=NULL,nThreads=NULL){
 #' varD(pop, simParam=SP)
 #'
 #' @export
-varD = function(pop,simParam=NULL,nThreads=NULL){
-  genParam(pop,simParam=simParam,nThreads=nThreads)$varD
+varD = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
+  genParam(pop,simParam=simParam,nThreads=nThreads,splitImp=splitImp)$varD
+}
+
+#' @title Imprinting genetic variance
+#'
+#' @description Returns imprinting genetic variance for all traits
+#'
+#' @param pop an object of \code{\link{Pop-class}}
+#' @param simParam an object of class \code{\link{SimParam}}. If
+#' \code{NULL}, the function uses the object named \code{SP} from the
+#' global environment.
+#' @param nThreads number of threads to use if OpenMP is available.
+#' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#'
+#' @details
+#' This is the variance of imprinting deviations in \code{pop}.
+#' Variances and covariances use the population divisor \code{nInd},
+#' rather than the sample divisor \code{nInd - 1} (see \code{\link{popVar}}).
+#'
+#' These are the values \code{\link{genParam}} gives with
+#' \code{splitImp=TRUE}, and its help explains them. Without it, imprinting is
+#' part of the dominance deviations, so do not add these to the dominance
+#' deviations or variances given by default.
+#'
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' background theory and its demonstration.
+#'
+#' @return An nTraits by nTraits matrix of variances and covariances between traits.
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop)
+#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#' \dontshow{SP$nThreads = 1L}
+#'
+#' #Create population
+#' pop = newPop(founderPop, simParam=SP)
+#' varI(pop, simParam=SP)
+#'
+#' @export
+varI = function(pop,simParam=NULL,nThreads=NULL){
+  genParam(pop,simParam=simParam,nThreads=nThreads,splitImp=TRUE)$varI
 }
 
 #' @title Additive-by-additive epistatic genetic variance
@@ -1589,6 +1750,8 @@ bv = function(pop,simParam=NULL,nThreads=NULL){
 #' global environment.
 #' @param nThreads number of threads to use if OpenMP is available.
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#' @param splitImp should imprinting deviations be separated from dominance
+#' deviations? See \code{\link{genParam}}.
 #'
 #' @details
 #' Dominance deviations derive from the breeding value parameterization of genetic values.
@@ -1596,6 +1759,9 @@ bv = function(pop,simParam=NULL,nThreads=NULL){
 #' which supplies the reference quantities used by \code{\link{genParam}}.
 #' Evaluating the same individual in a different population can therefore
 #' change returned values.
+#'
+#' With imprinting, the dominance deviations include the imprinting
+#' deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
@@ -1616,8 +1782,54 @@ bv = function(pop,simParam=NULL,nThreads=NULL){
 #' dd(pop, simParam=SP)
 #'
 #' @export
-dd = function(pop,simParam=NULL,nThreads=NULL){
-  genParam(pop,simParam=simParam,nThreads=nThreads)$dd
+dd = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
+  genParam(pop,simParam=simParam,nThreads=nThreads,splitImp=splitImp)$dd
+}
+
+#' @title Imprinting deviations
+#'
+#' @description Returns imprinting deviations for all traits
+#'
+#' @param pop an object of \code{\link{Pop-class}}
+#' @param simParam an object of class \code{\link{SimParam}}. If
+#' \code{NULL}, the function uses the object named \code{SP} from the
+#' global environment.
+#' @param nThreads number of threads to use if OpenMP is available.
+#' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#'
+#' @details
+#' Imprinting deviations derive from the breeding value parameterization of genetic values.
+#' They have mean zero in \code{pop},
+#' which supplies the reference quantities used by \code{\link{genParam}}.
+#' Evaluating the same individual in a different population can therefore
+#' change returned values.
+#'
+#' These are the values \code{\link{genParam}} gives with
+#' \code{splitImp=TRUE}, and its help explains them. Without it, imprinting is
+#' part of the dominance deviations, so do not add these to the dominance
+#' deviations or variances given by default.
+#'
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' background theory and its demonstration.
+#'
+#' @return An nInd by nTraits matrix.
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop)
+#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#' \dontshow{SP$nThreads = 1L}
+#'
+#' #Create population
+#' pop = newPop(founderPop, simParam=SP)
+#' impDev(pop, simParam=SP)
+#'
+#' @export
+impDev = function(pop,simParam=NULL,nThreads=NULL){
+  genParam(pop,simParam=simParam,nThreads=nThreads,splitImp=TRUE)$impDev
 }
 
 #' @title Additive-by-additive epistatic deviations
@@ -1803,6 +2015,8 @@ genicVarA = function(pop,simParam=NULL,nThreads=NULL){
 #' global environment.
 #' @param nThreads number of threads to use if OpenMP is available.
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#' @param splitImp should imprinting deviations be separated from dominance
+#' deviations? See \code{\link{genParam}}.
 #'
 #' @details
 #' Genic variances refer to an idealized population with the same allele
@@ -1812,6 +2026,9 @@ genicVarA = function(pop,simParam=NULL,nThreads=NULL){
 #' rather than variances of values evaluated in the observed population.
 #' See \code{\link{genParam}} for the corresponding genetic variances
 #' and contributions from departures from equilibrium.
+#'
+#' With imprinting, the dominance deviations include the imprinting
+#' deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
@@ -1832,8 +2049,56 @@ genicVarA = function(pop,simParam=NULL,nThreads=NULL){
 #' genicVarD(pop, simParam=SP)
 #'
 #' @export
-genicVarD = function(pop,simParam=NULL,nThreads=NULL){
-  genParam(pop,simParam=simParam,nThreads=nThreads)$genicVarD
+genicVarD = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
+  genParam(pop,simParam=simParam,nThreads=nThreads,splitImp=splitImp)$genicVarD
+}
+
+#' @title Imprinting genic variance
+#'
+#' @description Returns imprinting genic variance for all traits
+#'
+#' @param pop an object of \code{\link{Pop-class}}
+#' @param simParam an object of class \code{\link{SimParam}}. If
+#' \code{NULL}, the function uses the object named \code{SP} from the
+#' global environment.
+#' @param nThreads number of threads to use if OpenMP is available.
+#' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
+#'
+#' @details
+#' Genic variances refer to an idealized population with the same allele
+#' frequencies as \code{pop}, but with Hardy-Weinberg genotype frequencies
+#' and linkage equilibrium.
+#' They are theoretical expectations under this reference distribution,
+#' rather than variances of values evaluated in the observed population.
+#' See \code{\link{genParam}} for the corresponding genetic variances
+#' and contributions from departures from equilibrium.
+#'
+#' These are the values \code{\link{genParam}} gives with
+#' \code{splitImp=TRUE}, and its help explains them. Without it, imprinting is
+#' part of the dominance deviations, so do not add these to the dominance
+#' deviations or variances given by default.
+#'
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' background theory and its demonstration.
+#'
+#' @return A vector of length nTraits.
+#'
+#' @examples
+#' #Create founder haplotypes
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#'
+#' #Set simulation parameters
+#' SP = SimParam$new(founderPop)
+#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#' \dontshow{SP$nThreads = 1L}
+#'
+#' #Create population
+#' pop = newPop(founderPop, simParam=SP)
+#' genicVarI(pop, simParam=SP)
+#'
+#' @export
+genicVarI = function(pop,simParam=NULL,nThreads=NULL){
+  genParam(pop,simParam=simParam,nThreads=nThreads,splitImp=TRUE)$genicVarI
 }
 
 #' @title Additive-by-additive epistatic genic variance

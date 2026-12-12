@@ -323,8 +323,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // calcGenParamMulti
-Rcpp::List calcGenParamMulti(const Rcpp::List& traitList, const Rcpp::S4& pop, int nThreads, bool locusTables);
-RcppExport SEXP _AlphaSimR_calcGenParamMulti(SEXP traitListSEXP, SEXP popSEXP, SEXP nThreadsSEXP, SEXP locusTablesSEXP) {
+Rcpp::List calcGenParamMulti(const Rcpp::List& traitList, const Rcpp::S4& pop, int nThreads, bool locusTables, bool splitImp);
+RcppExport SEXP _AlphaSimR_calcGenParamMulti(SEXP traitListSEXP, SEXP popSEXP, SEXP nThreadsSEXP, SEXP locusTablesSEXP, SEXP splitImpSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -332,7 +332,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::S4& >::type pop(popSEXP);
     Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
     Rcpp::traits::input_parameter< bool >::type locusTables(locusTablesSEXP);
-    rcpp_result_gen = Rcpp::wrap(calcGenParamMulti(traitList, pop, nThreads, locusTables));
+    Rcpp::traits::input_parameter< bool >::type splitImp(splitImpSEXP);
+    rcpp_result_gen = Rcpp::wrap(calcGenParamMulti(traitList, pop, nThreads, locusTables, splitImp));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1250,7 +1251,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_objAltAD", (DL_FUNC) &_AlphaSimR_objAltAD, 2},
     {"_AlphaSimR_finAltAD", (DL_FUNC) &_AlphaSimR_finAltAD, 2},
     {"_AlphaSimR_calcGenParam", (DL_FUNC) &_AlphaSimR_calcGenParam, 3},
-    {"_AlphaSimR_calcGenParamMulti", (DL_FUNC) &_AlphaSimR_calcGenParamMulti, 4},
+    {"_AlphaSimR_calcGenParamMulti", (DL_FUNC) &_AlphaSimR_calcGenParamMulti, 5},
     {"_AlphaSimR_newGenomeTag", (DL_FUNC) &_AlphaSimR_newGenomeTag, 0},
     {"_AlphaSimR_founderGenomes", (DL_FUNC) &_AlphaSimR_founderGenomes, 4},
     {"_AlphaSimR_genomeHaps", (DL_FUNC) &_AlphaSimR_genomeHaps, 1},

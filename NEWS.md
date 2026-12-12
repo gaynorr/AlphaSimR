@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9018
+# AlphaSimR 3.0.2.9019
 
 ## Changes to results from a seed
 
@@ -14,6 +14,11 @@
 * New experimental `genoStorage = "founder"` argument of `SimParam$new()`. The `SimParam` then keeps the founders' haplotypes and, for each individual, the founder haplotype segments its chromosomes are made of, and a population holds only a key to each of its individuals, so populations take far less memory. A simulation gives the same results from a seed with either setting. A population stored this way can only be used with the `SimParam` that created it.
 * New `SP$pruneGenomes()` frees the stored genotypes of every population except those given to it, and new `densifyPop()` gives a population its own genotypes, so that it can be saved or used on its own.
 * Added an article to the package website on [genotype storage](https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html), which explains when to use each setting and how to free memory.
+
+## Imprinting
+
+* New `SP$addTraitAI`, `SP$addTraitADI`, `SP$addTraitAEI` and `SP$addTraitADEI` add traits with imprinting, in which an allele's effect depends on the parent it came from, alone or with dominance and epistasis. `SP$importTrait` takes imprinting effects in its new `impEff` argument. Based on work by David López-Carbonell.
+* New `splitImp` argument of `genParam`, `dd`, `varD` and `genicVarD` separates imprinting deviations from dominance deviations, which include them by default. New `impDev`, `varI` and `genicVarI` return the imprinting deviations and their genetic and genic variances. `genParam` also returns `gv_i`, what imprinting effects contribute to genetic values.
 
 ## Genomic selection
 

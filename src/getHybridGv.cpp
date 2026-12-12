@@ -6,9 +6,10 @@ namespace {
 // effects, the parents' genotypes at its loci, and accumulators indexed by
 // work block
 struct HybridGvWork {
-  bool hasD, hasGxe;
+  bool hasD, hasGxe, hasI;
   arma::uword nInd;
-  arma::vec a, d, g, xa, xd;
+  arma::vec a, d, g, s, xa, xd;
+  double impScale; // Scales the paternal less the maternal dosage
   arma::Mat<unsigned char> femaleGeno, maleGeno;
   arma::uword nBlocks;
   int nThreads;
@@ -38,6 +39,16 @@ HybridGvWork setupHybridGv(const Rcpp::S4& trait,
   w.a = Rcpp::as<arma::vec>(trait.slot("addEff"));
   if(w.hasD){
     w.d = Rcpp::as<arma::vec>(trait.slot("domEff"));
+  }
+  // The parents are inbred, so half of each one's dosage is the gamete it
+  // passes on, and the progeny's ploidy used here counts both halves
+  w.hasI = trait.hasSlot("impEff");
+  w.impScale = 2.0/dP;
+  if(w.hasI){
+    if(ploidyF!=ploidyM){
+      Rcpp::stop("traits with imprinting need parents with the same ploidy level");
+    }
+    w.s = Rcpp::as<arma::vec>(trait.slot("impEff"));
   }
   // Accumulators are indexed by work block, not by thread, so that
   // their number and the order they are summed in do not depend on
@@ -119,6 +130,14 @@ arma::field<arma::vec> getHybridGvE(const Rcpp::S4& trait,
             w.a(E(i,1))*w.xa(geno2) +
             E(i,2)*w.xa(geno1)*w.xa(geno2);
         }
+        if(w.hasI){
+          for(arma::uword c=0; c<2; ++c){
+            arma::uword l = arma::uword(E(i,c));
+            w.gv(j,tid) += w.s(l)*w.impScale*
+              (double(w.maleGeno(maleParents(j),l))-
+               double(w.femaleGeno(femaleParents(j),l)));
+          }
+        }
         if(w.hasGxe){
           w.gxe(j,tid) += w.g(E(i,0))*w.xa(geno1) +
             w.g(E(i,1))*w.xa(geno2);
@@ -186,6 +205,11 @@ arma::field<arma::vec> getHybridGv(const Rcpp::S4& trait,
       for(arma::uword j=0; j<w.nInd; ++j){
         w.gv(j,tid) += eff(w.femaleGeno(femaleParents(j),i)+
           w.maleGeno(maleParents(j),i));
+        if(w.hasI){
+          w.gv(j,tid) += w.s(i)*w.impScale*
+            (double(w.maleGeno(maleParents(j),i))-
+             double(w.femaleGeno(femaleParents(j),i)));
+        }
         if(w.hasGxe){
           w.gxe(j,tid) += gEff(w.femaleGeno(femaleParents(j),i)+
             w.maleGeno(maleParents(j),i));
