@@ -61,6 +61,7 @@
 
 ## Bug fixes
 
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` warn more reliably that rounding limits the accuracy of a fit. The warning could be missed when the error variance was many orders of magnitude below the genetic variance.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits with `solver="cg"` no longer stop short of the REML estimates when the error covariance is estimated as close to singular, as it can be for a trait with few records.
 * `selectWithinFam` with `returnPop=FALSE` always returns a plain vector of indices. It returned a matrix when every family gave the same number of individuals, if more than one, and otherwise a vector named by family.
 * The deprecated `solveRRBLUP_EM`, `solveRRBLUP_EM2` and `solveRRBLUP_EM3` stop with an error when given missing values, instead of returning `NaN`.

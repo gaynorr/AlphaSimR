@@ -2570,6 +2570,49 @@ test_that("fast mode gives the BLUP when markers depend on each other", {
                  "rounding limits the accuracy")
 })
 
+test_that("fast mode warns or is accurate when rounding limits the solution", {
+  # The population above with few records in each group and variance ratios
+  # no data would give. With so few distinct genotypes the residual of a
+  # poor solution can come out exactly zero, which must not pass for
+  # convergence. The contrasts between the groups take off the intercept
+  # exactly and leave two well conditioned equations for the exact effects.
+  L = rbind(c(-1, 1, 0), c(-1, 0, 1))
+  warned = NULL
+  for(n in c(4, 8, 32)){
+    d = haploPop(list(c("00", "11"), c("10", "10"), c("01", "00")), n)
+    M = lapply(mkCodes("RRBLUP_GCA", d$pop, d$SP),
+               function(m) m[c(1, n+1, 2*n+1), ])
+    for(Vu in list(c(0.02, 0.03), c(0.1, 0.1), c(0.05, 0.2))){
+      for(Ve in 10^seq(-14, -4)){
+        # Phenotypes that left silent errors of 1e-4 to 3e-2 before the
+        # solver checked itself against a second rounding of the residual
+        y = if(Vu[1]==0.1) c(0, -2, 1) else c(0, 4, 1)
+        d$pop@pheno = matrix(rep(y, each=n), ncol=1)
+        V = Vu[1]*tcrossprod(M[[1]])+Vu[2]*tcrossprod(M[[2]])+diag(Ve/n, 3)
+        z = t(L) %*% solve(L %*% V %*% t(L), L %*% y)
+        exact = c(Vu[1]*t(M[[1]]) %*% z, Vu[2]*t(M[[2]]) %*% z)
+        w = FALSE
+        ans = withCallingHandlers(
+          RRBLUP_GCA(d$pop, solver="cg", Vu=Vu, Ve=Ve, maxIter=10000L,
+                     simParam=d$SP, estVarComp=FALSE),
+          warning=function(cond){
+            w <<- TRUE
+            invokeRestart("muffleWarning")
+          })
+        eff = c(ans@female[[1]]@addEff, ans@male[[1]]@addEff)
+        info = paste("records", 3*n, "Vu", Vu[1], "Ve", Ve)
+        if(!w){
+          expect_lt(max(abs(eff-exact))/max(abs(exact)), 1e-5, label=info)
+        }
+        # Nothing to warn about at a ratio rounding can still handle
+        if(Ve>=1e-6) expect_false(w, info=info)
+        warned = c(warned, w)
+      }
+    }
+  }
+  expect_true(any(warned))
+})
+
 test_that("fast mode gives the BLUP when several null directions share a marker", {
   # At the first marker the three SCA codes are proportional once the
   # intercept and the summed dominance codes are absorbed, so their cross

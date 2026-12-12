@@ -1923,6 +1923,18 @@ struct PcgReport{
 // are still moving along poorly determined ones. A last correction above
 // 1e-6 of the effects is reported in roundingBound rather than passed over.
 //
+// When the tolerance is below the rounding of the product the residual is
+// computed from, neither a small residual nor one small correction shows
+// that the effects are accurate. Either can be small by chance, and with few
+// distinct genotypes, whose products take few additions, the residual of
+// poor effects can come out exactly zero. Before such a solution is accepted
+// the residual is therefore worked out again from the effects times
+// probeScale, with the factor divided back out. That changes nothing but the
+// rounding, so the correction it leads to is another measure of how far
+// rounding moves the effects, and the largest one is what is reported. It
+// takes a variance ratio far beyond one a trait would have to get there, so
+// other fits take no probes.
+//
 // A restart that does not change the effects at all, while the residual is
 // still above rounding level, has stalled: the iteration cannot resolve a
 // direction the residual lies in, as when terms' covariance matrices are
@@ -1945,6 +1957,9 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
                        double lamMax, arma::uword maxIter){
   const arma::uword nB = B.size();
   const arma::uword maxRestart = 20;
+  // Factors that are not powers of two, which would leave the rounding as it
+  // was
+  const std::vector<double> probeScale = {1.1, 1.3, 0.7};
   enum class State { restart, iterate, done };
   // What a block preconditioned for: the first search direction of a
   // restart, or the next one of the recurrence
@@ -1957,6 +1972,10 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
     double lastMove = 0.0;
     double rz = 0.0;
     arma::uword restart = 0;
+    arma::uword nProbe = 0;   // probes taken, the current one included
+    bool probing = false;     // the next residual is a probe's
+    double probeMove = 0.0;   // the largest correction a probe led to
+    arma::mat Ascaled;
     State state = State::restart;
     Wait wait = Wait::none;
   };
@@ -1974,14 +1993,58 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
     blk[b].state = State::done;
   };
 
+  // Whether the residual of block b is too coarse to show that its effects
+  // have converged
+  auto belowRounding = [&](arma::uword b){
+    const double aNorm = arma::norm(A[b], "fro");
+    return (aNorm>0.0) && (blk[b].errTol*aNorm<
+      arma::datum::eps*(lamMax*aNorm+arma::norm(B[b], "fro")));
+  };
+
+  // Ends block b, whose residual is as small as it can be made, or takes the
+  // next probe first
+  auto accept = [&](arma::uword b){
+    Block& k = blk[b];
+    if(belowRounding(b)){
+      const double aNorm = arma::norm(A[b], "fro");
+      if(k.nProbe>0){
+        k.probeMove = std::max(k.probeMove, k.lastMove/aNorm);
+      }
+      if( (k.probeMove<=1.0e-6) && (k.nProbe<probeScale.size()) &&
+          (k.restart<maxRestart) && (report.status[b].iter<maxIter) ){
+        k.Ascaled = probeScale[k.nProbe]*A[b];
+        ++k.nProbe;
+        k.probing = true;
+        k.lastMove = 0.0;
+        k.state = State::restart;
+        return;
+      }
+      if(k.probeMove>1.0e-6){
+        report.status[b].roundingBound = k.probeMove;
+      }
+    }
+    stop(b, true);
+  };
+
   // A restart once the residual of block b is in hand: the tests for
   // convergence, rounding and a stall. A block that goes on waits for its
   // first search direction from the preconditioner.
   auto restartFrom = [&](arma::uword b){
     Block& k = blk[b];
     PcgStatus& s = report.status[b];
-    if(rowsConverged(b)){
-      stop(b, true);
+    if(k.probing){
+      // The residual of a probe is only there to be solved for, unless it
+      // is zero and there is nothing to solve
+      k.probing = false;
+      if(arma::norm(k.R, "fro")>0.0){
+        k.wait = Wait::restart;
+      }else{
+        accept(b);
+      }
+      return;
+    }
+    if( rowsConverged(b) || (k.nProbe>0) ){
+      accept(b);
       return;
     }
     if(k.restart>0){
@@ -2003,8 +2066,10 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
           double move = k.lastMove/arma::norm(A[b], "fro");
           if(errOpen && (move>1.0e-6)){
             s.roundingBound = move;
+            stop(b, true);
+          }else{
+            accept(b);
           }
-          stop(b, true);
           return;
         }
       }
@@ -2056,7 +2121,7 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
         if(!(k.rz>0.0)){
           // The residual is at rounding level in every direction the
           // preconditioner sees
-          stop(b, true);
+          accept(b);
           continue;
         }
         k.Aprev = A[b];
@@ -2112,10 +2177,15 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
       Block& k = blk[b];
       if(k.state==State::iterate && report.status[b].iter>=maxIter){
         k.lastMove = arma::norm(A[b]-k.Aprev, "fro");
-        stop(b, false);
+        if(k.nProbe>0){
+          // The solution was already as good as it gets before the probe
+          accept(b);
+        }else{
+          stop(b, false);
+        }
       }
       if(k.state==State::restart){
-        in.push_back(&A[b]);
+        in.push_back(k.probing ? &k.Ascaled : &A[b]);
         who.push_back(b);
       }else if(k.state==State::iterate){
         in.push_back(&k.P);
@@ -2136,7 +2206,11 @@ PcgReport restartedPCG(std::vector<arma::mat>& A,
       k.Ap = std::move(out[i]);
       if(k.state==State::restart){
         // The true residual
-        k.R = B[b]-k.Ap;
+        if(k.probing){
+          k.R = B[b]-k.Ap/probeScale[k.nProbe-1];
+        }else{
+          k.R = B[b]-k.Ap;
+        }
         restartFrom(b);
         continue;
       }
