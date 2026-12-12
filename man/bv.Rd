@@ -31,9 +31,9 @@ change its returned values.
 
 These are additive genetic values: the part of individuals' own genetic
 values that allele dosages explain in \code{pop}. They predict the values of
-progeny only for purely additive traits, or when \code{pop} has
-Hardy-Weinberg genotype frequencies, mates at random within itself and has
-no imprinting or epistasis. \code{\link{gca}} gives the expected values of
+progeny only for purely additive traits, or for diploid traits without
+imprinting or epistasis when \code{pop} has Hardy-Weinberg genotype
+frequencies and mates at random within itself. \code{\link{gca}} gives the expected values of
 progeny for a given population of mates in general.
 
 See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for

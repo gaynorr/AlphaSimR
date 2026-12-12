@@ -9,6 +9,17 @@ newSP = function(founderPop) {
   SP
 }
 
+# Every way to pair up an even number of haplotypes
+rPairings = function(x) {
+  if (length(x) == 0) return(list(list()))
+  out = list()
+  for (i in 2:length(x)) {
+    out = c(out, lapply(rPairings(x[-c(1, i)]),
+                        function(rest) c(list(x[c(1, i)]), rest)))
+  }
+  out
+}
+
 # Expected genetic values of progeny written out over every gamete each parent
 # can make, for a trait with one epistatic pair. r is the probability that the
 # two loci recombine in a bivalent.
@@ -16,8 +27,7 @@ rGametes = function(H, r) {
   # H has a row for each haplotype and a column for each locus. Returns the
   # gametes' dosages at the two loci and their probabilities.
   P = nrow(H)
-  pairings = if (P == 2) list(list(1:2)) else
-    list(list(1:2, 3:4), list(c(1, 3), c(2, 4)), list(c(1, 4), 2:3))
+  pairings = rPairings(seq_len(P))
   out = NULL
   for (pairing in pairings) {
     g = data.frame(x1 = 0, x2 = 0, p = 1 / length(pairings))
@@ -145,6 +155,25 @@ test_that("GCA values are exact expectations over gametes", {
                    rProgenyMean(cand, mates, trait, r, SP, role))
     }
   }
+  # Crossovers from the non-interfering pathway, and stronger interference
+  SP$v = 8
+  SP$p = 0.3
+  r2 = AlphaSimR:::recombFrac(unname(d), 8, 0.3)
+  expect_gt(abs(r2 - AlphaSimR:::recombFrac(unname(d), 8, 0)), 0.001)
+  expect_equal(unname(gca(cand, mates, center = FALSE, simParam = SP)[, 1]),
+               rProgenyMean(cand, mates, trait, r2, SP))
+
+  # Hexaploids, with the loci on different chromosomes
+  hexa = quickHaplo(12, 2, 1, ploidy = 6L)
+  SP = newSP(hexa)
+  apart = trait
+  apart@lociPerChr = c(1L, 1L)
+  apart@lociLoc = c(1L, 1L)
+  SP$manAddTrait(apart)
+  pop = newPop(hexa, simParam = SP)
+  expect_equal(unname(gca(pop[1:8], pop[9:12], center = FALSE, simParam = SP)[, 1]),
+               rProgenyMean(pop[1:8], pop[9:12], apart, 0.5, SP))
+
   # Parents of different ploidy levels, for a trait without imprinting
   SP2 = newSP(founders)
   trait = as(trait, "TraitADE")

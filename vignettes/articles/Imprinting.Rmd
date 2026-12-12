@@ -146,13 +146,13 @@ round(c(varA = tc$varA[1], varI = tc$varI[1], varD = tc$varD[1],
 
 ## Values of parents {#parents}
 
-The breeding values above describe the individuals in a population: they are the additive part of the individuals' own genetic values. They also predict progeny when the population mates at random within itself, has Hardy-Weinberg genotype frequencies and has no imprinting. In general, what an individual's progeny are worth depends on two further things: the population it is crossed to and, with imprinting, whether it is the mother or the father.
+The breeding values above describe the individuals in a population: they are the additive part of the individuals' own genetic values. For a diploid trait without imprinting or epistasis, they also predict progeny when the population mates at random within itself and has Hardy-Weinberg genotype frequencies. In general, what an individual's progeny are worth depends on two further things: the population it is crossed to and, with imprinting, whether it is the mother or the father.
 
 This is the individual's general combining ability (GCA) with those mates, which `gca()` calculates. It is the deviation of the individual's expected progeny from the mean of all progeny. For a diploid locus without epistasis, the GCA of an individual with dosage $x$ is
 
 $$\left(\frac{x}{2} - p\right)\big(a + d(1 - 2p_{mates}) - i\big)$$
 
-when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value, to distinguish it from the additive genetic value that `bv()` returns.
+when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value for such a locus, to distinguish it from the additive genetic value that `bv()` returns.
 
 We check this with a complete factorial of inbred lines.
 

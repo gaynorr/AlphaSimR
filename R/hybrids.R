@@ -803,9 +803,13 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' @param mates an object of \code{\link{Pop-class}}, the population the
 #' candidates are crossed to. If \code{NULL}, the mates come from \code{pop}:
 #' all of it, or the individuals of the opposite sex with \code{role="sex"},
-#' which never uses mates that are neither \code{"F"} nor \code{"M"}.
+#' which never uses mates that are neither \code{"F"} nor \code{"M"}. An
+#' individual in both \code{pop} and \code{mates} is also its own mate, as
+#' when a population mates at random with selfing.
 #' @param role the parent the candidates are used as, \code{"female"} or
-#' \code{"male"}, or \code{"sex"} to use each as its own sex
+#' \code{"male"}, or \code{"sex"} to use each as its own sex. It only matters
+#' for traits with imprinting, or with epistasis when females and males have
+#' different genetic maps.
 #' @param center if \code{TRUE}, the values are deviations from the mean of
 #' all progeny, which are GCAs. If \code{FALSE}, they are the expected genetic
 #' values of each individual's progeny.
@@ -838,8 +842,10 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' \code{center=FALSE} but not of the GCAs.
 #'
 #' The mean of the values with \code{center=FALSE} is the expected mean of the
-#' next generation when parents are crossed at random, so it can be used to
-#' compare groups of parents. With \code{role="sex"} females and males
+#' next generation when \code{pop} is crossed at random to \code{mates}, so it
+#' can be used to compare groups of parents. When both are the same population
+#' it includes selfing, which \code{\link{randCross}} does not do. With
+#' dominance and few individuals the difference can be large. With \code{role="sex"} females and males
 #' are separate groups of candidates, and the GCAs of each have a mean of zero.
 #'
 #' Quadrivalent pairing in polyploids (\code{simParam$quadProb} above zero)
@@ -848,13 +854,17 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' are for the target environment.
 #'
 #' @section Breeding values:
-#' Twice the GCA is the breeding value in the sense of the value of an
-#' individual as a parent, with the given mates and in the given role
-#' \insertCite{lopezcarbonell2026Breeding}{AlphaSimR}. \code{\link{bv}}
-#' instead returns the additive part of individuals' own genetic values.
-#' The two agree without imprinting and epistasis when the mates are the
-#' population itself and it has Hardy-Weinberg genotype frequencies, or when
-#' the trait is purely additive.
+#' For diploid traits without epistasis, twice the GCA is the breeding value
+#' that \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR} define for
+#' given mates and a given parental role. They define it as a regression of
+#' expected progeny values on allele dosage. With epistasis, or with dominance
+#' in polyploids, expected progeny values are not linear in dosage, and the GCA
+#' includes what such a regression leaves out.
+#'
+#' \code{\link{bv}} instead returns the additive part of individuals' own
+#' genetic values. It is twice the GCA for purely additive traits, and for
+#' diploid traits with dominance when the mates are the population itself and
+#' it has Hardy-Weinberg genotype frequencies.
 #'
 #' @section Estimating combining ability:
 #' \code{\link{calcGCA}} estimates general and specific combining abilities
