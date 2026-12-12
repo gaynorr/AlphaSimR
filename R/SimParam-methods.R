@@ -682,7 +682,9 @@ NULL
 #'
 #' The first half of an individual's haplotypes are maternal and the second
 #' half paternal. In founders, which have no parents, the same order is used
-#' although it is arbitrary. Inbred lines and doubled haploids have no
+#' although it is arbitrary. It is also arbitrary in individuals of ploidy two
+#' or more made by \code{\link{reduceGenome}}, because all their haplotypes
+#' come from one gamete. Inbred lines and doubled haploids have no
 #' heterozygotes, so imprinting only shows in their crosses. The ploidy level
 #' has to be even, and both parents of a cross need the same one. Imprinting
 #' has no effect in haploids.

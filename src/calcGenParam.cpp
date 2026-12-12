@@ -60,6 +60,24 @@ struct GenoClasses{
   }
 };
 
+// A variance of a coding at or below this is rounding. The codings lie between
+// -1 and 1, or between 0 and the ploidy level for dosages, so one individual
+// that differs from the rest gives a variance of about 1/nInd.
+const double kNoVariance = 1e-14;
+
+// A locus's average effect, the regression of genetic value on dosage, or
+// zero when every individual has the same dosage. The frequencies of several
+// genotypes may then not add up to exactly one, which leaves the variance of
+// dosage just above zero and would make the slope a ratio of rounding errors.
+double averageEffect(const arma::vec& freq, const arma::vec& gv, double gvMu,
+                     const arma::vec& x, double genoMu){
+  double varX = accu(freq%(x-genoMu)%(x-genoMu));
+  if(!(varX>kNoVariance)){
+    return 0.0;
+  }
+  return accu(freq%(gv-gvMu)%(x-genoMu))/varX;
+}
+
 // A locus's imprinting deviations. Genetic values are regressed on dosage
 // first, which gives the breeding values, and then on what dosage leaves
 // unexplained of the imprinting coding. What remains after both is the
@@ -73,18 +91,16 @@ struct ImpDeviation{
 
   ImpDeviation(const GenoClasses& gc, const arma::vec& freq,
                const arma::vec& gv, double gvMu, double genoMu){
-    // The codings lie between -1 and 1, so a variance this small is rounding
-    const double eps = 1e-14;
     arma::vec xc = gc.x-genoMu;
     xiMu = accu(freq%gc.xi);
     arma::vec s = gc.xi-xiMu;
     double varX = accu(freq%xc%xc);
-    slope = varX>eps ? accu(freq%s%xc)/varX : 0.0;
+    slope = varX>kNoVariance ? accu(freq%s%xc)/varX : 0.0;
     s -= slope*xc;
     // Zero when dosage already says all there is to know about origin, as in
     // a testcross to one inbred male, or when no individual is heterozygous
     double varS = accu(freq%s%s);
-    gamma = varS>eps ? accu(freq%(gv-gvMu)%s)/varS : 0.0;
+    gamma = varS>kNoVariance ? accu(freq%(gv-gvMu)%s)/varS : 0.0;
     id = gamma*s;
   }
 
@@ -398,20 +414,10 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
       gvEMu1 = accu(freqE1%gvE1);
       gvEMu2 = accu(freqE2%gvE2);
     
-      alpha(E(i,0)) = accu(freq1%(gv1-gvMu1)%(x-genoMu1))/
-        accu(freq1%(x-genoMu1)%(x-genoMu1));
-      alphaHW(E(i,0)) = accu(freqE1%(gvE1-gvEMu1)%(x-genoMu1))/
-        accu(freqE1%(x-genoMu1)%(x-genoMu1));
-      alpha(E(i,1)) = accu(freq2%(gv2-gvMu2)%(x-genoMu2))/
-        accu(freq2%(x-genoMu2)%(x-genoMu2));
-      alphaHW(E(i,1)) = accu(freqE2%(gvE2-gvEMu2)%(x-genoMu2))/
-        accu(freqE2%(x-genoMu2)%(x-genoMu2));
-    
-      //Check for divide by zero
-      if(!std::isfinite(alpha(E(i,0)))) alpha(E(i,0))=0;
-      if(!std::isfinite(alphaHW(E(i,0)))) alphaHW(E(i,0))=0;
-      if(!std::isfinite(alpha(E(i,1)))) alpha(E(i,1))=0;
-      if(!std::isfinite(alphaHW(E(i,1)))) alphaHW(E(i,1))=0;
+      alpha(E(i,0)) = averageEffect(freq1, gv1, gvMu1, x, genoMu1);
+      alphaHW(E(i,0)) = averageEffect(freqE1, gvE1, gvEMu1, x, genoMu1);
+      alpha(E(i,1)) = averageEffect(freq2, gv2, gvMu2, x, genoMu2);
+      alphaHW(E(i,1)) = averageEffect(freqE2, gvE2, gvEMu2, x, genoMu2);
     
       //Breeding values
       arma::vec bv1, bv2, bvE1, bvE2;
@@ -1082,14 +1088,8 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
         eMut(tid) += gvEMu;
 
         // Average effect
-        alphat(i) = accu(freq%(gv-gvMu)%(x-genoMu))/
-          accu(freq%(x-genoMu)%(x-genoMu));
-        alphaHWt(i) = accu(freqE%(gv-gvEMu)%(x-genoMu))/
-          accu(freqE%(x-genoMu)%(x-genoMu));
-
-        // Check for divide by zero
-        if(!std::isfinite(alphat(i))) alphat(i)=0;
-        if(!std::isfinite(alphaHWt(i))) alphaHWt(i)=0;
+        alphat(i) = averageEffect(freq, gv, gvMu, x, genoMu);
+        alphaHWt(i) = averageEffect(freqE, gv, gvEMu, x, genoMu);
 
         // Set additive genic variances
         bv = (x-genoMu)*alphat(i); //Breeding values

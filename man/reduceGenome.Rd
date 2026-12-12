@@ -48,6 +48,13 @@ even ploidy level. The newly created individuals will have half
 the ploidy level of the originals. The reduction can occur with 
 or without genetic recombination.
 }
+\details{
+All haplotypes of a created individual come from the same parent. For
+traits with imprinting, the first half of them are still treated as
+maternal and the second half as paternal, which is arbitrary, so the
+genetic values of created individuals with a ploidy level of two or more
+include arbitrary imprinting. Imprinting has no effect in haploids.
+}
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=2, nChr=1, segSites=10)

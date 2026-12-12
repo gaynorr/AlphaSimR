@@ -443,6 +443,38 @@ test_that("PARTITION genic covariances between traits", {
   }
 })
 
+test_that("PARTITION average effects are zero where dosage is constant", {
+  # Whether rounding leaves the variance of dosage above zero depends on the
+  # number of individuals, so many are tried
+  effects = list(addEff = c(1, 0.7), domEff = c(0.6, 0.3),
+                 epiEff = matrix(c(1, 2, 0.8), 1), impEff = c(0, 0))
+  set.seed(5307)
+  for (n in 5:80) {
+    for (ploidy in c(2L, 4L)) {
+      # Fixed in diploids, and two copies in every tetraploid
+      h1 = if (ploidy == 2L) rep(1, 2 * n) else c(replicate(n, sample(c(1, 1, 0, 0))))
+      founders = newMapPop(list(c(0, 1)),
+                           list(cbind(h1, rbinom(ploidy * n, 1, 0.5))),
+                           ploidy = ploidy)
+      SP = newSP(founders)
+      for (type in c("AD", "ADI", "ADE", "ADEI")) {
+        use = c("addEff", "domEff", if (grepl("E", type)) "epiEff",
+                if (grepl("I", type)) "impEff")
+        SP$manAddTrait(do.call(new, c(paste0("Trait", type), effects[use],
+                                      list(nLoci = 2L, lociPerChr = 2L,
+                                           lociLoc = 1:2, intercept = 0,
+                                           name = type))))
+      }
+      gp = genParam(newPop(founders, simParam = SP), simParam = SP)
+      expect_equal(max(abs(sapply(gp$alpha, `[`, 1))), 0)
+      if (ploidy == 2L) expect_equal(max(abs(sapply(gp$alpha_HW, `[`, 1))), 0)
+      # Imprinting effects of zero change nothing
+      expect_equal(gp$alpha$AD, gp$alpha$ADI)
+      expect_equal(gp$alpha$ADE, gp$alpha$ADEI)
+    }
+  }
+})
+
 test_that("PARTITION accessors and single individuals", {
   set.seed(5306)
   founders = quickHaplo(20, 1, 10)

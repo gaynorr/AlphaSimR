@@ -61,7 +61,7 @@ data.frame(cross = gv(cross)[, 1], reciprocal = gv(reciprocal)[, 1])
 Three points about parental origin are worth remembering:
 
 -   The first half of an individual's haplotypes come from its mother and the second half from its father. `pullQtlHaplo(pop, haplo = 1)` returns a diploid's maternal haplotypes.
--   Founders have no parents. Their haplotypes are used in the same order, but which is called maternal is arbitrary.
+-   Founders have no parents. Their haplotypes are used in the same order, but which is called maternal is arbitrary. The same is true of diploids that `reduceGenome()` makes from the gametes of tetraploids.
 -   Inbred lines and doubled haploids have no heterozygous loci. Imprinting does not affect their genetic values, only those of their crosses.
 
 ## Decomposing genetic values {#decomposition}

@@ -2325,7 +2325,6 @@ SimParam = R6Class(
           envVar = envVar)
     },
 
-    # Adds a trait to simulation and ensures all fields are propagated
     # Adds traits with imprinting, with or without dominance and epistasis.
     # The imprinting effects are sampled last, so that a trait has the same
     # QTL and relative additive, dominance and epistatic effects from a seed
@@ -2428,6 +2427,7 @@ SimParam = R6Class(
       invisible(self)
     },
 
+    # Adds a trait to simulation and ensures all fields are propagated
     .addTrait = function(lociMap,varA=NA_real_,varG=NA_real_,varE=NA_real_){
       stopifnot(is.numeric(varA),is.numeric(varG),is.numeric(varE),
                 length(varA)==1,length(varG)==1,length(varE)==1)

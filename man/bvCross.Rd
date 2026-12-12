@@ -17,7 +17,8 @@ bvCross(
 
 \item{mates}{an object of \code{\link{Pop-class}}, the population the
 candidates are crossed to. If \code{NULL}, the mates come from \code{pop}:
-all of it, or the individuals of the opposite sex with \code{role="sex"}.}
+all of it, or the individuals of the opposite sex with \code{role="sex"},
+which never uses mates that are neither \code{"F"} nor \code{"M"}.}
 
 \item{role}{the parent the candidates are used as, \code{"female"} or
 \code{"male"}, or \code{"sex"} to use each as its own sex}
