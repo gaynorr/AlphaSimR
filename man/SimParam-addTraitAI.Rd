@@ -54,8 +54,9 @@ genetic values and variances.
 \describe{
   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-  \item{\code{var}}{a vector of desired genetic variances in the founder
-    population for one or more traits}
+  \item{\code{var}}{a vector of desired additive or total genetic
+    variances in the founder population for one or more traits, as
+    \code{useVarA} chooses}
   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
     effect to its additive effect. With a degree of 1 only the paternal
     allele has an additive effect, with -1 only the maternal allele, and
@@ -65,7 +66,10 @@ genetic values and variances.
   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
     the requested additive genetic variance (variance of breeding values)
-    in the founder population, which does not include imprinting.
+    in the founder population. Breeding values include imprinting
+    only to the extent that maternal and paternal allele frequencies
+    differ, which in founders depends on the arbitrary order of their
+    haplotypes.
     If \code{FALSE}, use total genetic variance (variance of genetic values).}
   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
   \item{\code{shape}}{the shape parameter for the gamma distribution

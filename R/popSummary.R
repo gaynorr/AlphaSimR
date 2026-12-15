@@ -960,7 +960,8 @@ varPPop = function(x, level = 1L) {
 #' For trait \code{t},
 #' \code{gv[, t] = mu[t] + bv[, t] + dd[, t] + aa[, t] =
 #' mu[t] + bv[, t] + nd[, t]}.
-#' Here, \code{nd = dd + aa}.
+#' Here, \code{nd = dd + aa}. With \code{splitImp = TRUE}, \code{dd} excludes
+#' the imprinting deviations and \code{nd = impDev + dd + aa}.
 #' The breeding values and all deviations have mean zero in \code{pop}.
 #' The reference quantities are calculated from \code{pop}, so the same
 #' individual can have different breeding values and deviations when
@@ -1097,8 +1098,9 @@ varPPop = function(x, level = 1L) {
 #' \code{varI} can then differ from zero without any imprinting effects.
 #' Conversely, they are zero where dosage already tells which parent an allele
 #' came from, as in a testcross to one inbred male, because the breeding values
-#' have then taken all of it. In founders the order of the haplotypes, and
-#' so the imprinting deviations, are arbitrary.
+#' have then taken all of it. In founders the order of the haplotypes is
+#' arbitrary, and so are the imprinting deviations and the part of the
+#' imprinting that the breeding values take.
 #'
 #' The breeding values describe the individuals in \code{pop}. With
 #' imprinting, an individual's expected progeny also depend on whether it is
@@ -1721,7 +1723,8 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #' change its returned values.
 #'
 #' These are additive genetic values: the part of individuals' own genetic
-#' values that allele dosages explain in \code{pop}. They predict the values of
+#' values that allele dosages explain in the reference population that
+#' \code{pop} defines (see \code{\link{genParam}}). They predict the values of
 #' progeny only for purely additive traits, or for diploid traits without
 #' imprinting or epistasis when \code{pop} has Hardy-Weinberg genotype
 #' frequencies and mates at random within itself. \code{\link{gca}} gives the expected values of

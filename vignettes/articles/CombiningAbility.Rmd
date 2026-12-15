@@ -79,7 +79,7 @@ necessarily mean that the cross has the highest genetic value.
 This is a decomposition across crosses, whereas `genParam()` decomposes
 the genetic values of individuals into breeding values and dominance
 deviations. The two are closely related. In a factorial between two sets
-of parents, $\mu + g_{F_i} + g_{M_j}$ corresponds to the hybrid's
+of parents, $g_{F_i} + g_{M_j}$ corresponds to the hybrid's
 breeding value and $s_{ij}$ to its dominance deviation, and in large
 designs `bv()` and `dd()` of the hybrids are close to them. They need
 not agree exactly, because they are calculated differently. `genParam()`

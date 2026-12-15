@@ -193,7 +193,7 @@ Imprinting lets the two sexes be selected for different alleles: an allele with 
 
 -   Traits with imprinting cannot have genotype-by-environment effects, and imprinting does not interact with other loci.
 -   Parents of a cross need the same, even ploidy level. Imprinting has no effect in haploids.
--   The additive variance used to scale a trait and to calculate narrow-sense heritability in `SP$setVarE` does not include imprinting.
+-   The additive variance used to scale a trait and to calculate narrow-sense heritability in `SP$setVarE` is that of breeding values. It includes imprinting only to the extent that maternal and paternal allele frequencies differ, which in founders depends on the arbitrary order of their haplotypes.
 -   The genomic selection models do not have an imprinting term. `RRBLUP_GCA` and `RRBLUP_SCA` fit separate effects for maternal and paternal alleles and are the closest to one.
 -   `gca()` is exact except in polyploids simulated with quadrivalents. It treats their chromosomes as pairing in bivalents, which is an approximation for traits with dominance or epistasis. Its help page describes how close it is.
 

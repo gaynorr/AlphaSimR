@@ -35,8 +35,9 @@ with correlated effects.
 \describe{
   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-  \item{\code{var}}{a vector of desired genetic variances in the founder
-    population for one or more traits}
+  \item{\code{var}}{a vector of desired additive or total genetic
+    variances in the founder population for one or more traits, as
+    \code{useVarA} chooses}
   \item{\code{meanDD}}{mean dominance degree}
   \item{\code{varDD}}{variance of dominance degree}
   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance

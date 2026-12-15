@@ -2822,8 +2822,9 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' either "gv", "bv", "female", or "male".
 #' @param targetPop an optional target population that can
 #' be used when value is "bv", "female", or "male". When
-#' supplied, the allele frequency in the targetPop is used
-#' to set these values.
+#' supplied, the values are calculated for targetPop rather
+#' than the training population and centered on the mean of
+#' its individuals; see Details.
 #' @param append should estimated values be appended to
 #' existing data in the EBV slot. If TRUE, a new column is
 #' added. If FALSE, existing data is replaced with the
@@ -2838,6 +2839,22 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' not changed.
 #'
 #' @details
+#' For a genomic selection model, value "bv" gives estimated breeding values
+#' and values "female" and "male" estimated general combining abilities
+#' (GCA). A GCA is on the scale of a single gamete, so it is half of a
+#' breeding value when the two agree.
+#'
+#' With a targetPop, the estimated marker effects are used as if they were a
+#' trait's effects, at any even ploidy. Value "bv" then uses the average
+#' effects of the markers over targetPop's genotype frequencies, with loci
+#' treated as independent, which is how \code{\link{genParam}} defines
+#' breeding values. Without a targetPop, \code{\link{RRBLUP_D}} uses the
+#' same definition for its training population, so supplying the training
+#' population as targetPop gives the same values. Values
+#' "female" and "male" give the expected genetic value of an individual's
+#' progeny with a random individual of targetPop, which plays the role of
+#' the mates, as \code{\link{gca}} defines it.
+#'
 #' For output from \code{\link{pedBLUP}}, value "gv" gives the estimated
 #' breeding value plus the estimate for the first level of the fixed
 #' effects, and value "bv" gives the estimated breeding value centered on
@@ -2930,28 +2947,8 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
           stop("This genomic selection model does not produce breeding value estimates. Try value='male' or value='female' instead.")
         }
 
-        p = .calcGenoFreq(targetPop,
-                         trait@lociPerChr,
-                         trait@lociLoc,
-                         simParam, nThreads)
-        p = c(p)
-        q = 1-p
-
-        a = trait@addEff
-        if(.hasSlot(trait,"domEff")){
-          d = trait@domEff
-        }else{
-          d = rep(0, length(a))
-        }
-
-        alpha = a+d*(q-p)
-        intercept = -sum((p-q)*alpha)
-        trait = new("TraitA",
-                    nLoci=trait@nLoci,
-                    lociPerChr=trait@lociPerChr,
-                    lociLoc=trait@lociLoc,
-                    addEff=alpha,
-                    intercept=intercept)
+        trait = .targetValueTrait(trait, "bv", pop, targetPop,
+                                  simParam, nThreads)
 
         tmp = .getGv(trait, pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
@@ -2983,34 +2980,8 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 
       for(i in seq_len(nTraits)){
         trait = solution@gv[[i]]
-        p = .calcGenoFreq(targetPop,
-                         trait@lociPerChr,
-                         trait@lociLoc,
-                         simParam, nThreads)
-        p = c(p)
-        q = 1-p
-
-        a = trait@addEff
-        if(.hasSlot(trait,"domEff")){
-          d = trait@domEff
-        }else{
-          d = rep(0, length(a))
-        }
-
-        # The additive effects of a trait with separate effects for each
-        # parent are already per gamete, so only the dominance part is halved
-        if(.hasSlot(trait,"addEffMale")){
-          alpha = a+d*(q-p)/2
-        }else{
-          alpha = (a+d*(q-p))/2
-        }
-        intercept = -sum((p-q)*alpha)
-        trait = new("TraitA",
-                    nLoci=trait@nLoci,
-                    lociPerChr=trait@lociPerChr,
-                    lociLoc=trait@lociLoc,
-                    addEff=alpha,
-                    intercept=intercept)
+        trait = .targetValueTrait(trait, "female", pop, targetPop,
+                                  simParam, nThreads)
 
         tmp = .getGv(trait, pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
@@ -3042,38 +3013,8 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 
       for(i in seq_len(nTraits)){
         trait = solution@gv[[i]]
-        p = .calcGenoFreq(targetPop,
-                         trait@lociPerChr,
-                         trait@lociLoc,
-                         simParam, nThreads)
-        p = c(p)
-        q = 1-p
-
-        if(.hasSlot(trait,"addEffMale")){
-          a = trait@addEffMale
-        }else{
-          a = trait@addEff
-        }
-        if(.hasSlot(trait,"domEff")){
-          d = trait@domEff
-        }else{
-          d = rep(0, length(a))
-        }
-
-        # The additive effects of a trait with separate effects for each
-        # parent are already per gamete, so only the dominance part is halved
-        if(.hasSlot(trait,"addEffMale")){
-          alpha = a+d*(q-p)/2
-        }else{
-          alpha = (a+d*(q-p))/2
-        }
-        intercept = -sum((p-q)*alpha)
-        trait = new("TraitA",
-                    nLoci=trait@nLoci,
-                    lociPerChr=trait@lociPerChr,
-                    lociLoc=trait@lociLoc,
-                    addEff=alpha,
-                    intercept=intercept)
+        trait = .targetValueTrait(trait, "male", pop, targetPop,
+                                  simParam, nThreads)
 
         tmp = .getGv(trait, pop, simParam, nThreads)
         ebv[,i] = tmp[[1]]
@@ -3102,6 +3043,92 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
   }
 
   return(pop)
+}
+
+# A trait whose genetic values in pop are the values setEBV gives for one
+# trait of a solution when a targetPop is supplied, centered on the mean of
+# those values over the individuals of targetPop.
+#
+# For value "bv", the average effect of each locus is the regression of its
+# genetic value on dosage over the genotype frequencies of targetPop, with
+# loci treated as independent. That is how genParam defines breeding values
+# and how RRBLUP_D sets them for its training population, so the two agree
+# when targetPop is the training population.
+#
+# For value "female" or "male", the value is the expected genetic value of
+# the progeny of a cross with a random individual of targetPop, as gca
+# gives it. A parent of ploidy P and dosage x passes on a gamete of dosage g
+# with E(g)=x/2 and E(g^2)=x/2+x(x-1)h(h-1)/(P(P-1)), h=P/2, when meiosis
+# forms only bivalents. The progeny's dominance code is (g+m)(Q-g-m)(2/Q)^2
+# for progeny ploidy Q and a mate's gamete of dosage m, so the value of a
+# locus is c1*x+c2*x^2. Dominance makes it quadratic in x unless P is 2,
+# and the additive and dominance codes of pop's ploidy express it exactly.
+.targetValueTrait = function(trait, value, pop, targetPop, simParam,
+                             nThreads){
+  read = .decodedGeno(targetPop, trait@lociPerChr, trait@lociLoc,
+                      simParam, nThreads)
+  X = getGeno(read$geno, read$lociPerChr, read$lociLoc, nThreads)
+  storage.mode(X) = "double"
+  # Moments of dosage in targetPop
+  m1 = colMeans(X)
+  m2 = colMeans(X^2)
+  m3 = colMeans(X^3)
+  rm(X)
+  P = pop@ploidy
+  Pt = targetPop@ploidy
+  a = trait@addEff
+  if(.hasSlot(trait,"domEff")){
+    d = trait@domEff
+  }else{
+    d = rep(0, length(a))
+  }
+  if(value=="bv"){
+    # A locus's genetic value in targetPop is a*(2/Pt)*x+d*(2/Pt)^2*x*(Pt-x)
+    # plus a constant. The threshold for a locus without variance is the
+    # one genParam uses.
+    varX = m2-m1^2
+    covXG = a*(2/Pt)*varX + d*(2/Pt)^2*(Pt*varX-(m3-m1*m2))
+    c1 = ifelse(varX>1e-14, covXG/varX, 0)
+    c2 = rep(0, length(a))
+  }else{
+    if(P%%2!=0 || Pt%%2!=0){
+      stop("You can not cross individuals with odd ploidy levels")
+    }
+    if(.hasSlot(trait,"addEffMale")){
+      # A trait with separate effects for each parent codes each parent's
+      # half of the progeny's haplotypes separately, (y-Q/4)*(4/Q) for a
+      # gamete with dosage y, and the whole genotype for dominance
+      if(P!=Pt){
+        stop("pop and targetPop must have the same ploidy level for a trait with separate effects for each parent")
+      }
+      if(value=="male"){
+        a = trait@addEffMale
+      }
+      Q = P
+      addPart = a*(2/Q)
+    }else{
+      Q = (P+Pt)/2
+      addPart = a/Q
+    }
+    h = P/2
+    k = h*(h-1)/(P*(P-1))
+    mBar = m1/2 # Mean dosage of a gamete of targetPop
+    c1 = addPart + d*(4/Q^2)*(Q/2-1/2+k-mBar)
+    c2 = -d*(4/Q^2)*k
+  }
+  # The value of targetPop's individuals as if they were in pop's place,
+  # which the values are centered on
+  center = sum(c1*m1+c2*m2)
+  # c1*x+c2*x^2 in the codes of ploidy P, (x-P/2)*(2/P) and x*(P-x)*(2/P)^2
+  dNew = -c2*P^2/4
+  aNew = (c1+c2*P)*P/2
+  return(new("TraitAD",
+             nLoci=trait@nLoci,
+             lociPerChr=trait@lociPerChr,
+             lociLoc=trait@lociLoc,
+             addEff=aNew,
+             domEff=dNew,
+             intercept=sum(aNew)-center))
 }
 
 #' @title RRBLUP Memory Usage

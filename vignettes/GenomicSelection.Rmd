@@ -649,12 +649,13 @@ index.
 
 ### The reference population
 
-An estimated breeding value depends on allele frequencies, because an
-average effect does. By default `setEBV` uses the frequencies implied by
-the fitted model, which are those of the training population. The
-`targetPop` argument overrides this, recomputing the average effects
-$\alpha = a + d(q - p)$ [@falconer1996Introduction] at the allele
-frequencies of the population you supply:
+An estimated breeding value depends on genotype frequencies, because an
+average effect does. By default `setEBV` uses the frequencies of the
+training population. The `targetPop` argument overrides this,
+recomputing the average effects at the genotype frequencies of the
+population you supply. In a diploid population with Hardy-Weinberg
+genotype frequencies they are $\alpha = a + d(q - p)$
+[@falconer1996Introduction]:
 
 ```{r}
 candidates = setEBV(candidates, ans, value = "bv", targetPop = candidates,

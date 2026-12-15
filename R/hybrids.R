@@ -861,9 +861,10 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' includes what such a regression leaves out.
 #'
 #' \code{\link{bv}} instead returns the additive part of individuals' own
-#' genetic values. It is twice the GCA for purely additive traits, and for
-#' diploid traits with dominance when the mates are the population itself and
-#' it has Hardy-Weinberg genotype frequencies.
+#' genetic values. It is twice the GCA for traits with only additive effects,
+#' and for diploid traits with only additive and dominance effects when the
+#' mates are the population itself and it has Hardy-Weinberg genotype
+#' frequencies. It is not twice the GCA for traits with imprinting.
 #'
 #' @section Quadrivalents:
 #' The haplotypes of a polyploid are always taken to pair as bivalents, even

@@ -204,7 +204,7 @@ An imprinting degree of 0 represents no imprinting. A degree of 1 means that onl
 
 The first half of an individual's haplotypes are the maternal ones and the second half the paternal ones. Crossing functions maintain this order. Founders have no parents, so the order of their haplotypes is arbitrary but is used in the same way. It is also arbitrary in individuals made from a single gamete by `reduceGenome`, unless they are haploid. Individuals that are fully inbred have no heterozygous loci, so imprinting does not affect their genetic values, only those of their crosses. Because the haplotypes have to divide evenly between the parents, traits with imprinting need an even ploidy level and parents with the same ploidy level. Haploids are an exception: they have no heterozygous loci and are treated like the inbred lines made by doubling them.
 
-Scaling works as for the other effects. The additive genetic variance used for scaling does not include imprinting. The [Imprinting](https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html) article on the AlphaSimR website explains how imprinting enters breeding values and variances.
+Scaling works as for the other effects. The additive genetic variance used for scaling is that of breeding values, which include imprinting only to the extent that maternal and paternal allele frequencies differ. In founders that depends on the arbitrary order of their haplotypes, so it is a small and arbitrary part of the imprinting. The [Imprinting](https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html) article on the AlphaSimR website explains how imprinting enters breeding values and variances.
 
 # References
 
