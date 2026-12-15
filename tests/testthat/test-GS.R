@@ -601,6 +601,19 @@ test_that("RRBLUPMemUse covers the measured peaks of RRBLUP", {
   covers(1.402, nInd=5000, nMarker=10000, solver="direct", nTraits=2)
 })
 
+test_that("RRBLUPMemUse counts the single row lookup tables of solver cg", {
+  # A pass of one row, as every pass of one trait is, reads one table of 256
+  # doubles for each byte of 8 markers, so with a million markers the tables
+  # alone take 0.256 GB, whether or not the variance components are
+  # estimated. With four records and the variance components fixed, little
+  # else is held, and the estimate was 0.177 GB before it counted them.
+  floorGB = 256*8*1e6/8/10^9
+  for(estVarComp in c(TRUE, FALSE)){
+    expect_gt(RRBLUPMemUse(nInd=4, nMarker=1e6, solver="cg",
+                           estVarComp=estVarComp), floorGB)
+  }
+})
+
 test_that("RRBLUPMemUse counts the multiple trait optimizer", {
   # The Newton steps hold several square matrices over the t*(t+1)
   # parameters of Vu and Ve, so with many traits they outweigh a small data
