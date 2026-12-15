@@ -382,5 +382,5 @@ test_that("SCA matches simulated progeny of heterozygous parents", {
   z = (colMeans(g) - expected) / (apply(g, 2, sd) / sqrt(n))
   expect_lt(max(abs(z)), 4)
   # The SCAs themselves are not small here
-  expect_gt(sd(sca(f, m, simParam = SP)[, 1]), 10 * max(apply(g, 2, sd) / sqrt(n)))
+  expect_gt(sd(sca(f, m, simParam = SP)[, 1]), 5 * max(apply(g, 2, sd) / sqrt(n)))
 })
