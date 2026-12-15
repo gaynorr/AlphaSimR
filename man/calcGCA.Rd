@@ -51,7 +51,6 @@ GCA = calcGCA(pop2, use="gv")
 
 }
 \seealso{
-\code{\link{gca}}, which calculates the true GCA of individuals
-with a population of mates from the trait's effects, without making
-crosses
+\code{\link{gca}} and \code{\link{sca}}, which calculate the true
+GCA and SCA from the trait's effects, without making crosses
 }

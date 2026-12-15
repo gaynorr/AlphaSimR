@@ -161,5 +161,6 @@ colMeans(gca(females, mates=males, center=FALSE, simParam=SP))
 \insertAllCited{}
 }
 \seealso{
-\code{\link{calcGCA}}, \code{\link{bv}}, \code{\link{genParam}}
+\code{\link{sca}}, \code{\link{calcGCA}}, \code{\link{bv}},
+\code{\link{genParam}}
 }

@@ -304,3 +304,83 @@ test_that("GCA approximates simulated progeny with quadrivalents", {
   expect_gt(mean(expected[, 1]), mean(seen[, 1]) + 5 * se[1])
   expect_lt(max(abs(expected[, 2] - seen[, 2])), 5 * se[2])
 })
+
+test_that("SCA a factorial of inbreds gives the same values", {
+  set.seed(5601)
+  founders = runMacs(30, 2, 100, inbred = TRUE)
+  SP = newSP(founders)
+  SP$addTraitADEI(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4, relAA = 0.5)
+  SP$addTraitA(20)
+  pop = newPop(founders, simParam = SP)
+  f = pop[1:8]
+  m = pop[9:30]
+  hybrids = hybridCross(f, m, simParam = SP)
+  means = sca(f, m, center = FALSE, simParam = SP)
+  expect_equal(unname(means), unname(gv(hybrids)))
+  expect_equal(rownames(means), paste(hybrids@mother, hybrids@father, sep = "_"))
+  out = sca(f, m, simParam = SP)
+  Y = matrix(gv(hybrids)[, 1], 22)
+  expect_equal(unname(out[, 1]), c(Y - outer(rowMeans(Y), colMeans(Y), "+") + mean(Y)))
+  # An additive trait has no SCA
+  expect_equal(unname(out[, 2]), rep(0, 176))
+  # calcGCA's SCA is the mean of each cross
+  est = calcGCA(hybrids, use = "gv")
+  expect_equal(unname(means[, 1]), est$SCA$Trait1[match(rownames(means), est$SCA$id)])
+  # Chosen crosses, by position or ID, in any order
+  plan = cbind(c(3, 1, 3), c(5, 22, 1))
+  expect_equal(sca(f, m, plan, simParam = SP),
+               out[match(paste(f@id[plan[, 1]], m@id[plan[, 2]], sep = "_"),
+                         rownames(out)), , drop = FALSE])
+  expect_equal(sca(f, m, cbind(f@id[plan[, 1]], m@id[plan[, 2]]), simParam = SP),
+               sca(f, m, plan, simParam = SP))
+  expect_error(sca(f, m, cbind(9, 1), simParam = SP), "crossPlan")
+  expect_error(sca(f, m, "diallel", simParam = SP), "crossPlan")
+})
+
+test_that("SCA adds up with GCA to the expected cross means", {
+  set.seed(5602)
+  founders = quickHaplo(20, 2, 30, ploidy = 4L)
+  SP = newSP(founders)
+  SP$setRecombRatio(3)
+  SP$addTraitADEI(30, meanDD = 0.8, varDD = 0.3, meanID = 0.5, relAA = 1)
+  pop = newPop(founders, simParam = SP)
+  f = pop[1:7]
+  m = pop[8:20]
+  means = matrix(sca(f, m, center = FALSE, simParam = SP)[, 1], 13)
+  out = matrix(sca(f, m, simParam = SP)[, 1], 13)
+  gcaF = gca(f, m, simParam = SP)[, 1]
+  gcaM = gca(m, f, "male", simParam = SP)[, 1]
+  expect_equal(means, mean(means) + outer(gcaM, gcaF, "+") + out)
+  expect_equal(rowMeans(out), rep(0, 13))
+  expect_equal(colMeans(out), rep(0, 7))
+  # A population crossed with itself includes selfs
+  self = sca(pop[1:4], pop[1:4], cbind(1:4, 1:4), center = FALSE, simParam = SP)
+  expect_equal(unname(self[, 1]),
+               unname(sapply(1:4, function(i) {
+                 gca(pop[i], pop[i], center = FALSE, simParam = SP)[, 1]
+               })))
+})
+
+test_that("SCA matches simulated progeny of heterozygous parents", {
+  skip_on_cran()
+  set.seed(5603)
+  founders = runMacs(10, 2, 200)
+  SP = newSP(founders)
+  SP$setRecombRatio(4)
+  SP$addTraitADEI(40, meanDD = 1, varDD = 0.3, meanID = 0.5, relAA = 2)
+  tr = SP$traits[[1]]
+  tr@epiEff[, 1:2] = matrix(1:80, ncol = 2, byrow = TRUE)
+  SP$switchTrait(1, tr)
+  pop = randCross(newPop(founders, simParam = SP), 10, simParam = SP)
+  f = pop[1:5]
+  m = pop[6:10]
+  n = 3000
+  prog = makeCross2(f, m, cbind(rep(1:5, each = 5), rep(1:5, 5)),
+                    nProgeny = n, simParam = SP)
+  g = matrix(gv(prog)[, 1], n)
+  expected = sca(f, m, center = FALSE, simParam = SP)[, 1]
+  z = (colMeans(g) - expected) / (apply(g, 2, sd) / sqrt(n))
+  expect_lt(max(abs(z)), 4)
+  # The SCAs themselves are not small here
+  expect_gt(sd(sca(f, m, simParam = SP)[, 1]), 10 * max(apply(g, 2, sd) / sqrt(n)))
+})

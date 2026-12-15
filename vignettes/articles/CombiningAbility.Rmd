@@ -318,12 +318,14 @@ The GCA sum and SCA deviation are highly correlated with `bv()` and
 `varD`, but with six parents on each side they are not equal. The
 agreement improves as more parents are crossed.
 
-## True GCA without making crosses {#true-gca}
+## True GCA and SCA without making crosses {#true-gca}
 
-`calcGCA()` estimates GCA from the crosses it is given. In a simulation
-the true GCA can also be calculated directly from the trait's effects.
-`gca()` does this for crosses to a given population of mates, each used
-equally often. For the complete factorial above, the two agree.
+`calcGCA()` estimates GCA and SCA from the crosses it is given. In a
+simulation the true values can also be calculated directly from the
+trait's effects. `gca()` does this for crosses to a given population of
+mates, each used equally often, and `sca()` for each cross between two
+sets of parents. For the complete factorial above, they agree with the
+values calculated from the crosses.
 
 ```{r true-gca}
 stopifnot(isTRUE(all.equal(
@@ -338,12 +340,24 @@ stopifnot(isTRUE(all.equal(
 gca(females, mates=males, center=FALSE, simParam=SPgca)[, 1]
 ```
 
+`sca()` returns one row for each cross, named as in `calcGCA()`, with
+the males varying fastest.
+
+```{r true-sca}
+trueSCA = sca(females, males, simParam=SPgca)
+stopifnot(isTRUE(all.equal(
+  trueSCA[, 1], c(t(sca)), check.attributes=FALSE)))
+head(trueSCA)
+```
+
 The parents do not have to be inbred. `gca()` returns expectations over
 the gametes they can make, which for epistasis depend on the parents'
 haplotypes and on recombination. Because the mates are an argument, the
 same candidates can be evaluated with other testers, or with the whole
 population a tester set is meant to represent, to see how well the
-testers do.
+testers do. Likewise, `sca()` with `center=FALSE` gives the expected
+value of any cross, including crosses not yet made, which can be used to
+choose which crosses to make.
 
 ## Selection and prediction {#selection}
 
