@@ -1078,6 +1078,9 @@ varPPop = function(x, level = 1L) {
 #' on dosage, and what dosage does not explain at the locus is still the
 #' dominance deviation. Imprinting is therefore part of the dominance
 #' deviations and their variance, even for a trait without dominance effects.
+#' \insertCite{spencer2002Correlation;textual}{AlphaSimR} likewise describes
+#' imprinting through additive and dominance variances alone, without a
+#' separate imprinting component.
 #' A trait whose imprinting effects are all zero gives the same results as one
 #' without imprinting.
 #'
@@ -1733,7 +1736,26 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
 #'
+#' @section Imprinting:
+#' For traits with imprinting, a breeding value from \code{bv} is neither an
+#' individual's value as a mother nor its value as a father. It is a regression
+#' on dosage alone, so it does not know which parent each allele came from. It
+#' takes up imprinting only to the extent that the maternal and paternal
+#' allele frequencies of \code{pop} differ, which in founders depends on the
+#' arbitrary order of their haplotypes. For diploid traits without epistasis,
+#' the breeding value of an individual as a parent of a given role is
+#' \code{2*gca(pop, mates, role)}, as defined by
+#' \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}, and
+#' \code{role="average"} gives the mean of the two roles, in which imprinting
+#' cancels. See \code{\link{gca}} and the
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}.
+#'
 #' @return An nInd by nTraits matrix.
+#'
+#' @references
+#' \insertAllCited{}
+#'
+#' @seealso \code{\link{gca}}, \code{\link{genParam}}
 #'
 #' @examples
 #' #Create founder haplotypes

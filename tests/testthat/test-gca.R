@@ -233,6 +233,40 @@ test_that("GCA is half the breeding value", {
                (x - 1.2) * 1.35)
   expect_equal(unname(2 * gca(pop, mates, "female", simParam = SP)[, 1]),
                (x - 1.2) * -0.1)
+
+  # Averaged over the two roles, imprinting cancels, and with equally frequent
+  # heterozygotes the breeding values are twice the average
+  female = gca(pop, role = "female", simParam = SP)
+  male = gca(pop, role = "male", simParam = SP)
+  average = gca(pop, role = "average", simParam = SP)
+  expect_false(isTRUE(all.equal(female, male)))
+  expect_equal(2 * average, female + male)
+  expect_equal(2 * average, bv(pop, simParam = SP))
+  expect_equal(gca(pop, mates, "average", center = FALSE, simParam = SP),
+               (gca(pop, mates, "female", center = FALSE, simParam = SP) +
+                  gca(pop, mates, "male", center = FALSE, simParam = SP)) / 2)
+})
+
+test_that("GCA AVERAGE over roles is that of the trait without imprinting", {
+  # Imprinting adds the same amount to a mother's progeny as it takes from a
+  # father's, at any ploidy, and does not interact with epistasis
+  set.seed(5506)
+  for (ploidy in c(2L, 4L)) {
+    founders = quickHaplo(30, 2, 20, ploidy = ploidy)
+    SP = newSP(founders)
+    SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, varID = 0.5, relAA = 0.5)
+    noImp = SP$traits[[1]]
+    noImp@impEff = rep(0, noImp@nLoci)
+    SP$manAddTrait(noImp)
+    pop = newPop(founders, simParam = SP)
+    pop = randCross(pop, 60, simParam = SP)
+    mates = pop[1:20]
+    average = gca(pop, mates, "average", center = FALSE, simParam = SP)
+    female = gca(pop, mates, "female", center = FALSE, simParam = SP)
+    expect_false(isTRUE(all.equal(female[, 1], female[, 2])))
+    expect_equal(average[, 1], average[, 2])
+    expect_equal(average[, 2], female[, 2])
+  }
 })
 
 test_that("GCA roles by sex, threads and refused input", {

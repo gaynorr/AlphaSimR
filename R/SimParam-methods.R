@@ -659,8 +659,14 @@ NULL
 #'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
 #'     effect to its additive effect. With a degree of 1 only the paternal
 #'     allele has an additive effect, with -1 only the maternal allele, and
-#'     with 0 there is no imprinting.}
-#'   \item{\code{varID}}{variance of imprinting degree}
+#'     with 0 there is no imprinting. Degrees are drawn from a normal
+#'     distribution. With a mean of 0 maternal and paternal alleles are
+#'     favored equally often, with a positive mean the paternal allele has
+#'     the larger effect on average, and with a negative mean the maternal
+#'     allele.}
+#'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
+#'     of 0 it sets how large the imprinting effects are, and with both 0
+#'     there is no imprinting.}
 #'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
 #'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
 #'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
@@ -738,8 +744,14 @@ NULL
 #'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
 #'     effect to its additive effect. With a degree of 1 only the paternal
 #'     allele has an additive effect, with -1 only the maternal allele, and
-#'     with 0 there is no imprinting.}
-#'   \item{\code{varID}}{variance of imprinting degree}
+#'     with 0 there is no imprinting. Degrees are drawn from a normal
+#'     distribution. With a mean of 0 maternal and paternal alleles are
+#'     favored equally often, with a positive mean the paternal allele has
+#'     the larger effect on average, and with a negative mean the maternal
+#'     allele.}
+#'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
+#'     of 0 it sets how large the imprinting effects are, and with both 0
+#'     there is no imprinting.}
 #'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
 #'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
 #'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
@@ -799,8 +811,14 @@ NULL
 #'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
 #'     effect to its additive effect. With a degree of 1 only the paternal
 #'     allele has an additive effect, with -1 only the maternal allele, and
-#'     with 0 there is no imprinting.}
-#'   \item{\code{varID}}{variance of imprinting degree}
+#'     with 0 there is no imprinting. Degrees are drawn from a normal
+#'     distribution. With a mean of 0 maternal and paternal alleles are
+#'     favored equally often, with a positive mean the paternal allele has
+#'     the larger effect on average, and with a negative mean the maternal
+#'     allele.}
+#'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
+#'     of 0 it sets how large the imprinting effects are, and with both 0
+#'     there is no imprinting.}
 #'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
 #'     to additive genetic variance used to sample epistatic genotypic effects,
 #'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
@@ -867,8 +885,14 @@ NULL
 #'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
 #'     effect to its additive effect. With a degree of 1 only the paternal
 #'     allele has an additive effect, with -1 only the maternal allele, and
-#'     with 0 there is no imprinting.}
-#'   \item{\code{varID}}{variance of imprinting degree}
+#'     with 0 there is no imprinting. Degrees are drawn from a normal
+#'     distribution. With a mean of 0 maternal and paternal alleles are
+#'     favored equally often, with a positive mean the paternal allele has
+#'     the larger effect on average, and with a negative mean the maternal
+#'     allele.}
+#'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
+#'     of 0 it sets how large the imprinting effects are, and with both 0
+#'     there is no imprinting.}
 #'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
 #'     to additive genetic variance used to sample epistatic genotypic effects,
 #'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium

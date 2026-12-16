@@ -7,7 +7,7 @@
 gca(
   pop,
   mates = NULL,
-  role = c("female", "male", "sex"),
+  role = c("female", "male", "sex", "average"),
   center = TRUE,
   simParam = NULL,
   nThreads = NULL
@@ -24,9 +24,10 @@ individual in both \code{pop} and \code{mates} is also its own mate, as
 when a population mates at random with selfing.}
 
 \item{role}{the parent the candidates are used as, \code{"female"} or
-\code{"male"}, or \code{"sex"} to use each as its own sex. It only matters
-for traits with imprinting, or with epistasis when females and males have
-different genetic maps.}
+\code{"male"}, \code{"sex"} to use each as its own sex, or
+\code{"average"} for the mean of the values as a female and as a male. It
+only matters for traits with imprinting, or with epistasis when females and
+males have different genetic maps.}
 
 \item{center}{if \code{TRUE}, the values are deviations from the mean of
 all progeny, which are GCAs. If \code{FALSE}, they are the expected genetic
@@ -93,11 +94,28 @@ expected progeny values on allele dosage. With epistasis, or with dominance
 in polyploids, expected progeny values are not linear in dosage, and the GCA
 includes what such a regression leaves out.
 
+Without epistasis, imprinting effects cancel in the mean of the values as a
+female and as a male, which \code{role="average"} gives. This suits
+breeding programs that do not select the sexes separately but need to allow
+for differences in allele frequency between groups of parents.
+
 \code{\link{bv}} instead returns the additive part of individuals' own
-genetic values. It is twice the GCA for traits with only additive effects,
-and for diploid traits with only additive and dominance effects when the
-mates are the population itself and it has Hardy-Weinberg genotype
-frequencies. It is not twice the GCA for traits with imprinting.
+genetic values. For diploid traits without epistasis, and with \code{pop}
+as its own mates:
+\itemize{
+  \item \code{2*gca(pop, role="average")} equals
+    \code{gca(pop, role="female") + gca(pop, role="male")}, by definition.
+  \item \code{gca(pop, role="female")} equals
+    \code{gca(pop, role="male")} when the trait has no imprinting effects.
+  \item \code{bv(pop)} equals \code{2*gca(pop, role="average")} for
+    traits with only additive effects, and otherwise when \code{pop} has
+    Hardy-Weinberg genotype frequencies with the two heterozygotes equally
+    frequent.
+}
+The last can fail outside Hardy-Weinberg proportions when there is
+dominance, even without imprinting, because \code{bv} uses the observed
+genotype frequencies and \code{gca} the expected progeny of random
+mating.
 }
 
 \section{Quadrivalents}{

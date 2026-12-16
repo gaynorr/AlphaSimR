@@ -279,6 +279,9 @@ The average effect of a locus is still the regression of its genetic value
 on dosage, and what dosage does not explain at the locus is still the
 dominance deviation. Imprinting is therefore part of the dominance
 deviations and their variance, even for a trait without dominance effects.
+\insertCite{spencer2002Correlation;textual}{AlphaSimR} likewise describes
+imprinting through additive and dominance variances alone, without a
+separate imprinting component.
 A trait whose imprinting effects are all zero gives the same results as one
 without imprinting.
 

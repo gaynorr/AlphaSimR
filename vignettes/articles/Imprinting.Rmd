@@ -36,7 +36,13 @@ At a diploid locus with additive effect $a$, dominance effect $d$ and imprinting
 | 1 | 0 | $d - i$ |
 | 1 | 1 | $a$ |
 
-So a maternal allele has effect $a - i$ and a paternal allele effect $a + i$. Imprinting effects are sampled as the additive effect times an *imprinting degree*. A degree of 1 silences the maternal allele, a degree of -1 silences the paternal allele, and a degree of 0 is no imprinting.
+So a maternal allele has effect $a - i$ and a paternal allele effect $a + i$. Imprinting effects are sampled as the additive effect times an *imprinting degree*. A degree of 1 silences the maternal allele, a degree of -1 silences the paternal allele, and a degree of 0 is no imprinting. A degree beyond 1 or -1 gives the two alleles effects of opposite sign.
+
+The degrees of a trait's loci are drawn from a normal distribution with mean `meanID` and variance `varID`, which say how the imprinting is directed:
+
+-   With `meanID = 0` there is no overall direction. Maternal and paternal alleles are favored equally often, and `varID` sets how large the imprinting effects are. With `varID = 0` as well there is no imprinting.
+-   With `meanID > 0` the paternal allele has the larger effect on average.
+-   With `meanID < 0` the maternal allele has the larger effect on average.
 
 The traits are added with `SP$addTraitAI`, `SP$addTraitADI`, `SP$addTraitAEI` and `SP$addTraitADEI`. The example below uses dominance and a moderate imprinting degree that varies between loci.
 
@@ -72,7 +78,7 @@ Three points about parental origin are worth remembering:
 2.  **Imprinting.** The regression on the paternal less the maternal dosage, after accounting for allele dosage, gives the imprinting deviation.
 3.  **Dominance.** What is left at the locus is the dominance deviation.
 
-Epistatic deviations are then what is left over all loci. There are two ways to report the result. By default, the second and third steps are not separated, so imprinting is part of the dominance deviation. This is what the dominance deviation already was: everything that allele dosage does not explain at a locus. With `splitImp = TRUE` the steps are reported separately.
+Epistatic deviations are then what is left over all loci. There are two ways to report the result. By default, the second and third steps are not separated, so imprinting is part of the dominance deviation. This is what the dominance deviation already was: everything that allele dosage does not explain at a locus. @spencer2002Correlation likewise describes imprinting through additive and dominance variances alone, without a separate imprinting component. With `splitImp = TRUE` the steps are reported separately.
 
 ```{r partitions}
 pop = randCross(lines, nCrosses = 1000)
@@ -114,7 +120,44 @@ all.equal(zero$dd[, 1], zero$dd[, 2])
 
 The same is not true of the imprinting component. It measures how much more can be explained by knowing which parent each allele came from. With dominance, that can be informative without any imprinting effects. An allele inherited from the mother meets the alleles of the fathers, and one inherited from the father meets those of the mothers. If the two groups of parents differ in allele frequency, the two alleles have different average effects.
 
-We show this with the trait without imprinting effects and a cross between two groups of lines selected in opposite directions.
+A single locus shows both sides of this. Take 100 individuals whose maternal and paternal alleles are 0/0, 0/1, 1/0 and 1/1 with frequencies 0.16, 0.40, 0.08 and 0.36, so the reciprocal heterozygotes differ in frequency. We give the locus an additive effect of 1 in two traits, one with an imprinting effect of 0.5 and no dominance, and one with a dominance effect of 0.5 and no imprinting.
+
+```{r oneLocus}
+counts = c(16, 40, 8, 36)
+mat = rep(c(0, 0, 1, 1), times = counts)
+pat = rep(c(0, 1, 0, 1), times = counts)
+oneLocusFounders = newMapPop(list(0), list(matrix(c(rbind(mat, pat)), ncol = 1)))
+SPone = SimParam$new(oneLocusFounders)
+oneLocusTrait = function(d, i) {
+  new("TraitADI", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L, addEff = 1,
+      domEff = d, impEff = i, intercept = 0, name = paste0("d", d, "_i", i))
+}
+SPone$manAddTrait(oneLocusTrait(d = 0, i = 0.5))
+SPone$manAddTrait(oneLocusTrait(d = 0.5, i = 0))
+popOne = newPop(oneLocusFounders, simParam = SPone)
+
+one = genParam(popOne, simParam = SPone, splitImp = TRUE)
+round(cbind(varA = diag(one$varA), varI = diag(one$varI),
+            varD = diag(one$varD)), 3)
+```
+
+With imprinting effects and no dominance, fitting imprinting before dominance leaves no dominance variance. Had dominance been fitted first, the same locus would show dominance variance, only because its reciprocal heterozygotes differ in frequency, and less imprinting variance:
+
+```{r dominanceFirst}
+gvImp = gv(popOne)[, 1]
+dosage = mat + pat
+het = as.numeric(dosage == 1)
+explained = function(fit) mean((fitted(fit) - mean(gvImp))^2)
+fitA = lm(gvImp ~ dosage)
+fitAD = lm(gvImp ~ dosage + het)
+fitADI = lm(gvImp ~ dosage + het + I(pat - mat))
+round(c(varA = explained(fitA), varI = explained(fitADI) - explained(fitAD),
+        varD = explained(fitAD) - explained(fitA)), 3)
+```
+
+A difference between reciprocal heterozygotes is a parent-of-origin effect, so it belongs in the imprinting component. The cost of this order is in the second trait: a dominance effect alone gives a small imprinting variance, because the maternal alleles here have a frequency of 0.44 and the paternal alleles 0.76.
+
+Over many loci, we show the same with the trait without imprinting effects and a cross between two groups of lines selected in opposite directions.
 
 ```{r pools}
 linesZero = resetPop(lines, simParam = SPzero)
@@ -169,6 +212,16 @@ all.equal(gcaFemale, observed, check.attributes = FALSE)
 # The additive genetic values of the females are not the same
 cor(bv(females)[, 1], observed)
 ```
+
+With `role = "average"`, `gca()` returns the mean of an individual's values as a mother and as a father. Without epistasis, imprinting effects cancel in it. This suits breeding programs that do not select the sexes separately but still need to allow for differences in allele frequency between groups of parents. For a diploid trait without epistasis, and a population that is its own mates, the values are related as follows:
+
+| Relationship | When it holds |
+|:-----------------------|:-----------------------|
+| `2 * gca(pop, role = "average")` equals `gca(pop, role = "female") + gca(pop, role = "male")` | Always, by definition |
+| `gca(pop, role = "female")` equals `gca(pop, role = "male")` | Without imprinting effects |
+| `bv(pop)` equals `2 * gca(pop, role = "average")` | For purely additive traits, or with Hardy-Weinberg genotype frequencies and equally frequent reciprocal heterozygotes |
+
+The last does not hold in general, because `bv()` uses the observed genotype frequencies and `gca()` the expected progeny of random mating. Outside Hardy-Weinberg proportions they can differ when there is dominance, even without imprinting.
 
 ### Selecting parents by role {#selection}
 
