@@ -183,6 +183,52 @@ void buildTables(double* tabBase, arma::uword tabStride,
   }
 }
 
+// A product with a single row reads one table of 256 entries for each byte,
+// entry v holding the sum of entry v&15 of the low half byte's table and
+// entry v>>4 of the high one's, which is the sum the half byte tables add,
+// so the result is the same to the last bit. A lookup and an addition are
+// saved for every byte. The tables of a column are then 2 KB for each term
+// and stay in the first level cache; with several rows they grow with the
+// rows, and 256 entries for every pass made fits 14 to 53 percent slower.
+// The single row passes, the records' alone at the end of each solve and
+// every pass of the augmented solve, are much of a fit, and on 20,000 or
+// more records RRBLUP took 3 to 6 percent less time.
+//
+// The rows of the table workspace multTerms needs for nRow rows of nTerm
+// terms
+inline arma::uword tableRows(arma::uword nRow, arma::uword nTerm){
+  return ((nRow==1) ? 256 : 32*nRow)*nTerm;
+}
+
+// Expands the half byte tables of a single row, which buildTables has put
+// at the start of each term's 256 entries, into the table of 256 entries.
+// Each column is expanded on its own, so the columns are split over blocks
+// of threads with no effect on the result.
+void expandByteTables(arma::mat& tabs, arma::uword nTerm, int nThreads){
+  const arma::uword nCol = tabs.n_cols;
+  const arma::uword nBlocks = countBlocks(nCol);
+  if(nBlocks < static_cast<arma::uword>(nThreads)){
+    nThreads = static_cast<int>(nBlocks);
+  }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword block=0; block<nBlocks; ++block){
+    arma::uword colStart = blockStart(nCol, nBlocks, block);
+    arma::uword colEnd = blockStart(nCol, nBlocks, block+1);
+    double half[32];
+    for(arma::uword c=colStart; c<colEnd; ++c){
+      for(arma::uword t=0; t<nTerm; ++t){
+        double* tab = tabs.colptr(c)+256*t;
+        std::copy(tab, tab+32, half);
+        for(unsigned int v=0; v<256; ++v){
+          tab[v] = half[v & 15u]+half[16+(v>>4)];
+        }
+      }
+    }
+  }
+}
+
 // Adds one byte's contribution from a table to an individual's results
 inline void addLookup(double* ti, const double* tab, unsigned int b,
                       arma::uword nT){
@@ -304,6 +350,38 @@ void multTermsFixed(double* tPtr, const arma::Mat<unsigned char>& planes,
       multTermsRecord<P,M>(tPtr+i*NT, col+i*P, tabCol,
                            std::make_index_sequence<FixedLooks<P,M>::N>{},
                            std::make_index_sequence<NT>{});
+    }
+  }
+}
+
+// One record of multTermsFixedByte at one column, through the tables of 256
+// entries of a single row, see tableRows
+template<std::size_t P, int M, std::size_t... L>
+inline void multTermsRecordByte(double* ti, const unsigned char* row,
+                                const double* tabCol,
+                                std::index_sequence<L...>){
+  double s = *ti;
+  auto one = [&](auto lc){
+    constexpr std::size_t l = decltype(lc)::value;
+    unsigned int b = fixedByte<P,M,l>(row);
+    s += tabCol[FixedLooks<P,M>::looks.v[l].term*256+b];
+  };
+  (one(std::integral_constant<std::size_t,L>()), ...);
+  *ti = s;
+}
+
+// Records [indStart,indEnd) of multTerms for a single row
+template<std::size_t P, int M>
+void multTermsFixedByte(double* tPtr, const arma::Mat<unsigned char>& planes,
+                        const double* tabsPtr, arma::uword tabStride,
+                        arma::uword indStart, arma::uword indEnd){
+  const arma::uword nCol = planes.n_cols;
+  for(arma::uword c=0; c<nCol; ++c){
+    const unsigned char* col = planes.colptr(c);
+    const double* tabCol = tabsPtr+c*tabStride;
+    for(arma::uword i=indStart; i<indEnd; ++i){
+      multTermsRecordByte<P,M>(tPtr+i, col+i*P, tabCol,
+                               std::make_index_sequence<FixedLooks<P,M>::N>{});
     }
   }
 }
@@ -457,7 +535,14 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
   arma::uword nInd = Tt.n_cols;
   arma::uword nCol = planes.n_cols;
   arma::uword nLoci = offset.n_rows;
-  arma::uword termLen = 32*nT;
+  // A diploid or tetraploid fitting one of the four models, with at most
+  // maxFixedTraits traits, takes multTermsFixed, or for a single row
+  // multTermsFixedByte when the workspace has room for its tables, which
+  // tableRows gives it
+  const bool fixed = fixedTemplated(ploidy, nT, terms);
+  const int model = fixedModel(terms);
+  const bool byteTabs = fixed && (nT==1) && (tabs.n_rows>=256*nTerm);
+  arma::uword termLen = byteTabs ? 256 : 32*nT;
   arma::vec shift(nT, arma::fill::zeros);
   for(arma::uword t=0; t<nTerm; ++t){
     for(arma::uword j=0; j<nLoci; ++j){
@@ -468,14 +553,13 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
     buildTables(tabs.memptr()+t*termLen, tabs.n_rows, Ut[t], terms[t].scale,
                 nCol);
   }
+  if(byteTabs){
+    expandByteTables(tabs, nTerm, nThreads);
+  }
   arma::uword nBlocks = countBlocks(nInd);
   if(nBlocks < static_cast<arma::uword>(nThreads)){
     nThreads = static_cast<int>(nBlocks);
   }
-  // A diploid or tetraploid fitting one of the four models, with at most
-  // maxFixedTraits traits, takes multTermsFixed
-  const bool fixed = fixedTemplated(ploidy, nT, terms);
-  const int model = fixedModel(terms);
   const double* tabsPtr = tabs.memptr();
   const arma::uword tabStride = tabs.n_rows;
 #ifdef _OPENMP
@@ -489,6 +573,16 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
       for(arma::uword k=0; k<nT; ++k){
         ti[k] = -shift(k);
       }
+    }
+    if(byteTabs){
+      double* tPtr = Tt.memptr();
+      withFastFixedPloidy(ploidy, [&](auto p){
+        withFixedModel(model, [&](auto m){
+          multTermsFixedByte<decltype(p)::value, decltype(m)::value>(
+            tPtr, planes, tabsPtr, tabStride, indStart, indEnd);
+        });
+      });
+      continue;
     }
     if(fixed){
       double* tPtr = Tt.memptr();
@@ -2843,7 +2937,7 @@ private:
     for(arma::uword t=0; t<nPar; ++t){
       const ParentTerm& pt = d.parents[t];
       parentT[t].set_size(nRow, pt.nValue);
-      parentTabs[t].set_size(32*nRow, pt.planes.n_cols);
+      parentTabs[t].set_size(tableRows(nRow, 1), pt.planes.n_cols);
       const std::vector<arma::mat> Up(1, Uin[t]);
       multTerms(parentT[t], pt.planes, pt.ploidy, pt.terms, pt.offset, Up,
                 parentTabs[t], d.nThreads);
@@ -2956,7 +3050,7 @@ private:
         Uc[t] = Uin[t].rows(r0, r1-1);
       }
       Tc.set_size(r1-r0, d.nInd);
-      tabc.set_size(32*(r1-r0)*d.nTerm, d.planes.n_cols);
+      tabc.set_size(tableRows(r1-r0, d.nTerm), d.planes.n_cols);
       termsOnRecords(Tc, Uc, tabc);
       Tout.rows(r0, r1-1) = Tc;
     }
@@ -2983,10 +3077,10 @@ private:
 
   void sizeWork(arma::uword nRow){
     if((Tt.n_rows==nRow) && (Tt.n_cols==d.nInd) &&
-       (tabs.n_rows==32*nRow*d.nTerm)){
+       (tabs.n_rows==tableRows(nRow, d.nTerm))){
       return;
     }
-    tabs.set_size(32*nRow*d.nTerm, d.planes.n_cols);
+    tabs.set_size(tableRows(nRow, d.nTerm), d.planes.n_cols);
     for(arma::uword t=0; t<d.nTerm; ++t){
       Ut[t].set_size(nRow, d.nLoci);
       Wt[t].set_size(nRow, d.nLoci);

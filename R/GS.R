@@ -3338,7 +3338,16 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     # marker; a few vectors of records per trait; and the fixed effects with
     # their orthonormal basis
     nR = nKernel*nT
-    iterDoubles = 5*nR*m+6*nKernel*nT*m+nKernel^2*m+3*nT*n+2*(q+1)*n
+    # The lookup tables of a pass of r rows, in doubles per marker and term:
+    # two tables of 16 entries for each row and byte of 8 markers, or for a
+    # single row, as every pass of one trait has, one table of 256 entries
+    # for each byte, see tableRows in src/mmeFastMK.cpp. The workspace is
+    # sized for each pass, so the larger of the two can be held at once.
+    tabDoubles = function(r){
+      if(r==1) 32 else 4*r
+    }
+    iterDoubles = 5*nR*m+(2*nT+tabDoubles(nT))*nKernel*m+nKernel^2*m+
+      3*nT*n+2*(q+1)*n
     if(estVarComp){
       # REML on every record solves the records together with five sets of
       # simulated records of every trait, each with its own copy of the
@@ -3348,8 +3357,9 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       nMC = 5
       nB = 1+nMC
       drawDoubles = nMC*nT*(nKernel*m+n)
-      solveDoubles = 7*nR*m*nB+6*nKernel*nT*nB*m+nKernel^2*m+3*nT*nB*n+
-        2*(q+1)*n
+      solveDoubles = 7*nR*m*nB+
+        (2*nT*nB+max(tabDoubles(nT*nB), tabDoubles(nT)))*nKernel*m+
+        nKernel^2*m+3*nT*nB*n+2*(q+1)*n
       # Between the solves the blocks' effects and right hand sides are kept,
       # with one pass forward of every term's effects for the records and the
       # samples and its result on the records. The augmented step adds a
@@ -3359,8 +3369,8 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
       nFwd = (2*nKernel+nMC)*nT
       nFree = (nKernel+1)*nT*(nT+1)/2
       stepDoubles = 2*nB*nR*m+nKernel*nFwd*m+nFwd*n+nB*nT*n+
-        2*nFree*(nT*n+nR*m)+5*nR*m+6*nKernel*nT*m+nKernel^2*m+3*nT*n+
-        2*(q+1)*n
+        2*nFree*(nT*n+nR*m)+5*nR*m+(2*nT+tabDoubles(nT))*nKernel*m+
+        nKernel^2*m+3*nT*n+2*(q+1)*n
       iterDoubles = drawDoubles+max(solveDoubles, stepDoubles)
     }
     # The deflation of the preconditioner, built once the variance components

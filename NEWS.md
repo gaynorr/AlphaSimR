@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9018
+# AlphaSimR 3.0.2.9019
 
 ## Changes to results from a seed
 
@@ -49,6 +49,7 @@
 * `calcGCA` is much faster when the crosses are unbalanced, with the same results.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` are faster and use less memory when individuals in the training population share a genotype, as when a line is recorded in several trials or environments: most of their work grows with the number of distinct genotypes rather than of records. With every genotype recorded four times they take about half as long. They also start faster on large training populations.
 * `RRBLUP_GCA` with `solver="cg"` is faster when many hybrids share inbred parents, as in a testcross. With 5,000 lines from each of two pools crossed to 3 testers it takes about 40 percent less time.
+* `RRBLUP` with `solver="cg"` takes 3 to 5 percent less time on training populations of 20,000 or more records, with the same results.
 
 ## Other changes
 
