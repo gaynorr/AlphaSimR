@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9019
+# AlphaSimR 3.0.2.9020
 
 ## Changes to results from a seed
 
@@ -59,6 +59,7 @@
 * Changing a setting of `SP` that must be set before individuals are made, such as `SP$setSexes`, now explains that `force=TRUE` makes the change anyway.
 * The help of `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`, and the genomic selection vignette, no longer say that solver "direct" is the more accurate on a few thousand records or fewer, which further testing did not bear out, and describe when each solver is the faster.
 * The help of `calcGCA` describes what it returns, that of `mergePops` recommends one call over adding populations one at a time, and the parallelization vignette shows how to run replicates in parallel.
+* The parallelization vignette notes that on processors with hyperthreading a number of threads between the physical and logical cores can be fastest, and that a multithreaded BLAS has its own thread setting. The genomic selection vignette points to it.
 
 ## Bug fixes
 

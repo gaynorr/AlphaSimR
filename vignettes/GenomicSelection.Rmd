@@ -264,7 +264,9 @@ and a few thousand markers, conjugate gradient is usually the faster, by
 up to about ten times. The estimates by conjugate gradient carry a Monte
 Carlo error, largest on small training populations, but the predictions
 barely differ: in `AlphaSimR`'s own testing, accuracy differed between the
-two solvers by no more than 0.01.
+two solvers by no more than 0.01. Fits with `solver="cg"` are where the
+number of threads matters most; see
+`vignette("parallelization", package = "AlphaSimR")` for choosing it.
 
 ### Fitting several traits
 
