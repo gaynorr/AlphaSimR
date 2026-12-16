@@ -857,7 +857,10 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' For diploid traits without epistasis, twice the GCA is the breeding value
 #' that \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR} define for
 #' given mates and a given parental role. They define it as a regression of
-#' expected progeny values on allele dosage. With epistasis, or with dominance
+#' expected progeny values on allele dosage. With \code{pop} as its own mates,
+#' Hardy-Weinberg genotype frequencies and the same allele frequency in both
+#' sexes, these are also the breeding values for each sex of
+#' \insertCite{spencer2002Correlation;textual}{AlphaSimR}. With epistasis, or with dominance
 #' in polyploids, expected progeny values are not linear in dosage, and the GCA
 #' includes what such a regression leaves out.
 #'

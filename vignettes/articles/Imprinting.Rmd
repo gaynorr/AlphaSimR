@@ -78,7 +78,7 @@ Three points about parental origin are worth remembering:
 2.  **Imprinting.** The regression on the paternal less the maternal dosage, after accounting for allele dosage, gives the imprinting deviation.
 3.  **Dominance.** What is left at the locus is the dominance deviation.
 
-Epistatic deviations are then what is left over all loci. There are two ways to report the result. By default, the second and third steps are not separated, so imprinting is part of the dominance deviation. This is what the dominance deviation already was: everything that allele dosage does not explain at a locus. @spencer2002Correlation likewise describes imprinting through additive and dominance variances alone, without a separate imprinting component. With `splitImp = TRUE` the steps are reported separately.
+Epistatic deviations are then what is left over all loci. There are two ways to report the result. By default, the second and third steps are not separated, so imprinting is part of the dominance deviation. This is what the dominance deviation already was: everything that allele dosage does not explain at a locus. @spencer2002Correlation partitions genetic values differently, as shown [below](#spencer). With `splitImp = TRUE` the steps are reported separately.
 
 ```{r partitions}
 pop = randCross(lines, nCrosses = 1000)
@@ -195,7 +195,7 @@ This is the individual's general combining ability (GCA) with those mates, which
 
 $$\left(\frac{x}{2} - p\right)\big(a + d(1 - 2p_{mates}) - i\big)$$
 
-when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value for such a locus, to distinguish it from the additive genetic value that `bv()` returns.
+when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value for such a locus, to distinguish it from the additive genetic value that `bv()` returns. With a population as its own mates in Hardy-Weinberg proportions, these are also the breeding values for each sex of @spencer2002Correlation.
 
 We check this with a complete factorial of inbred lines.
 
@@ -222,6 +222,47 @@ With `role = "average"`, `gca()` returns the mean of an individual's values as a
 | `bv(pop)` equals `2 * gca(pop, role = "average")` | For purely additive traits, or with Hardy-Weinberg genotype frequencies and equally frequent reciprocal heterozygotes |
 
 The last does not hold in general, because `bv()` uses the observed genotype frequencies and `gca()` the expected progeny of random mating. Outside Hardy-Weinberg proportions they can differ when there is dominance, even without imprinting.
+
+### Breeding values for each sex {#spencer}
+
+@spencer2002Correlation gives each sex its own breeding values, defined from the expected values of its progeny, and takes the dominance deviations as what those leave. He assumes Hardy-Weinberg genotype frequencies with the same allele frequency in mothers and fathers. We reproduce his Figure 2, which has an allele frequency of 0.75, $a = 1$, a value of $-0.25$ for heterozygotes with a maternal 1 allele and $0.75$ for those with a paternal 1 allele. In the notation above, these are $d = 0.25$ and $i = 0.5$.
+
+```{r spencer}
+counts = c(9, 3, 3, 1)
+matS = rep(c(1, 1, 0, 0), times = counts)
+patS = rep(c(1, 0, 1, 0), times = counts)
+spencerFounders = newMapPop(list(0), list(matrix(c(rbind(matS, patS)), ncol = 1)))
+SPs = SimParam$new(spencerFounders)
+SPs$manAddTrait(oneLocusTrait(d = 0.25, i = 0.5))
+popS = newPop(spencerFounders, simParam = SPs)
+
+popVar = function(x) mean((x - mean(x))^2)
+dosageS = matS + patS
+bvFemale = 2 * gca(popS, role = "female", simParam = SPs)[, 1]
+bvMale = 2 * gca(popS, role = "male", simParam = SPs)[, 1]
+domFemale = gv(popS)[, 1] - mean(gv(popS)[, 1]) - bvFemale
+
+# Average effects, additive variances and dominance variance in his notation
+p = 0.75; q = 0.25; d1 = -0.25; d2 = 0.75
+alphaF = 1 + d1 * q - d2 * p
+alphaM = 1 + d2 * q - d1 * p
+rbind(Spencer = c(alphaF = alphaF, alphaM = alphaM,
+                  varAf = 2 * p * q * alphaF^2, varAm = 2 * p * q * alphaM^2,
+                  varD = p * q * (p * q * (d1 + d2)^2 + (d1 - d2)^2)),
+      AlphaSimR = c(coef(lm(bvFemale ~ dosageS))[[2]],
+                    coef(lm(bvMale ~ dosageS))[[2]],
+                    popVar(bvFemale), popVar(bvMale), popVar(domFemale)))
+```
+
+His breeding values are twice the GCAs with the population as its own mates. His partition is not the one `genParam()` makes, however: his breeding values and dominance deviations are correlated, and his dominance variance is not the `varD` of either partitioning above. Under his assumptions, the two are related through the means over the sexes:
+
+```{r spencerRelation}
+spencer = genParam(popS, simParam = SPs, splitImp = TRUE)
+c(meanVarAfAm = (popVar(bvFemale) + popVar(bvMale)) / 2,
+  varAPlusVarI = spencer$varA[1] + spencer$varI[1])
+all.equal(bv(popS, simParam = SPs)[, 1], (bvFemale + bvMale) / 2,
+          check.attributes = FALSE)
+```
 
 ### Selecting parents by role {#selection}
 

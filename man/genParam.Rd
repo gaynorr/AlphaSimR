@@ -279,11 +279,18 @@ The average effect of a locus is still the regression of its genetic value
 on dosage, and what dosage does not explain at the locus is still the
 dominance deviation. Imprinting is therefore part of the dominance
 deviations and their variance, even for a trait without dominance effects.
-\insertCite{spencer2002Correlation;textual}{AlphaSimR} likewise describes
-imprinting through additive and dominance variances alone, without a
-separate imprinting component.
 A trait whose imprinting effects are all zero gives the same results as one
 without imprinting.
+
+\insertCite{spencer2002Correlation;textual}{AlphaSimR} partitions genetic
+values differently. He gives each sex its own breeding values, from the
+expected values of its progeny as \code{\link{gca}} gives them with
+\code{pop} as its own mates, and takes the dominance deviations as what
+those leave, so the two are correlated. In a population with Hardy-Weinberg
+genotype frequencies and the same allele frequency in mothers and fathers,
+as he assumes, the breeding values here are the means of his two, and
+\code{varA + varI} with \code{splitImp=TRUE} is the mean of his two
+additive variances.
 
 With \code{splitImp=TRUE}, the imprinting deviations (\code{impDev}) are
 fitted after the breeding values and before the dominance deviations, by
