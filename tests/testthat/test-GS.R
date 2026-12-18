@@ -555,6 +555,26 @@ test_that("RRBLUPMemUse counts the deflation of single trait fast mode", {
   }
 })
 
+test_that("RRBLUPMemUse counts the simulated records a fit on few individuals takes", {
+  # Fifty sets of simulated records for 100 individuals, rather than five,
+  # each with a copy of the iteration's markers by terms. That alone is 45
+  # copies of 2,000 markers, which the estimate has to grow by at least.
+  # Given variance components need no simulated records at all.
+  for(partial in c(FALSE, TRUE)){
+    nRecords = if(partial) 150 else NULL
+    used = RRBLUPMemUse(nInd=100, nMarker=2000, model="RRBLUP_D",
+                        nTraits=2, nRecords=nRecords)
+    five = withRemlControl(
+      RRBLUPMemUse(nInd=100, nMarker=2000, model="RRBLUP_D", nTraits=2,
+                   nRecords=nRecords), nMC=5)
+    expect_gt(used-five, 45*2*2000*8/1e9, label=paste("partial", partial))
+  }
+  expect_identical(
+    RRBLUPMemUse(nInd=100, nMarker=2000, estVarComp=FALSE),
+    withRemlControl(RRBLUPMemUse(nInd=100, nMarker=2000, estVarComp=FALSE),
+                    nMC=5))
+})
+
 test_that("RRBLUPMemUse counts the deflation of multiple trait fast mode", {
   # With three traits the eigenvectors have a value for every trait at each
   # marker, and there are a third as many of them, 333, which is as much

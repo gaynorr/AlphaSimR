@@ -103,7 +103,10 @@ eigenvectors of one term and trait. The variance components are estimated
 on every record, which
 solves the records together with five sets of simulated records, so the
 iteration holds six times as much, along with the random deviates the
-simulated records are made from. Between the solves, the step for
+simulated records are made from. Fewer than 1,000 individuals take more
+sets, 5,000 divided by the number of individuals, rounded up, and at most
+fifty, and
+the iteration holds correspondingly more. Between the solves, the step for
 several traits holds a vector of markers by terms and traits and a vector
 of records by traits for each covariance parameter, whose number grows
 with the square of the number of traits.

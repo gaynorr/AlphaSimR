@@ -3201,7 +3201,10 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #' on every record, which
 #' solves the records together with five sets of simulated records, so the
 #' iteration holds six times as much, along with the random deviates the
-#' simulated records are made from. Between the solves, the step for
+#' simulated records are made from. Fewer than 1,000 individuals take more
+#' sets, 5,000 divided by the number of individuals, rounded up, and at most
+#' fifty, and
+#' the iteration holds correspondingly more. Between the solves, the step for
 #' several traits holds a vector of markers by terms and traits and a vector
 #' of records by traits for each covariance parameter, whose number grows
 #' with the square of the number of traits.
@@ -3369,12 +3372,13 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     iterDoubles = 5*nR*m+(2*nT+tabDoubles(nT))*nKernel*m+nKernel^2*m+
       3*nT*n+2*(q+1)*n
     if(estVarComp){
-      # REML on every record solves the records together with five sets of
+      # REML on every record solves the records together with sets of
       # simulated records of every trait, each with its own copy of the
       # iteration's matrices, which also keeps each block's right hand side
       # and last effects, and holds the deviates the simulated records are
-      # made from
-      nMC = 5
+      # made from. The models take the number of sets from fastRemlControl,
+      # which sets more of them for fewer individuals.
+      nMC = fastRemlControl(n)[1]
       nB = 1+nMC
       drawDoubles = nMC*nT*(nKernel*m+n)
       solveDoubles = 7*nR*m*nB+
@@ -3430,8 +3434,10 @@ RRBLUPMemUse = function(nInd, nMarker, model="RRBLUP", nTraits=1L,
     if(partial){
       # The whitened fixed effects of every trait, their orthonormal basis and
       # the copies its decomposition takes, and a copy of each block's records
-      # while the fixed effects are absorbed
-      nBlock = if(estVarComp) max(6, (nKernel+1)*nT*(nT+1)/2) else 1
+      # while the fixed effects are absorbed: the records with each set of
+      # simulated records, or one block for each covariance parameter in the
+      # augmented step, whichever is more
+      nBlock = if(estVarComp) max(1+nMC, (nKernel+1)*nT*(nT+1)/2) else 1
       doubles = doubles+4*(nT*n)*(nT*(q+1))+2*nT*n*nBlock
     }
   }else if(partial & (model %in% c("RRBLUP","RRBLUP_D","RRBLUP_GCA",
