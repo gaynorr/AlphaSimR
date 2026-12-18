@@ -88,6 +88,7 @@ private:
 
 double runif(rngEngine &rng);
 arma::vec rnormVec(arma::uword n, double mean, double sd, rngEngine &rng);
+arma::vec rsignVec(arma::uword n, rngEngine &rng);
 arma::vec rgammaVec(arma::uword n, double shape, double scale, rngEngine &rng);
 arma::uvec sampleInt(arma::uword n, arma::uword N);
 arma::uvec sampleInt(arma::uword n, arma::uword N, rngEngine &rng);

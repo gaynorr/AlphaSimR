@@ -3131,17 +3131,29 @@ private:
 //
 // Simulation. The records are simulated on the whitened scale as
 // sum_k H_k*z_k*M_k' + z_e, with H_k the symmetric square root of F_k*F_k',
-// the covariance of term k on that scale, and z_k and z_e standard normal
-// deviates with t rows for each sample. They are drawn once per fit and
+// the covariance of term k on that scale, and z_k and z_e independent
+// Rademacher deviates, each -1 or 1, with t rows for each sample. The
+// traces need only the simulated records' mean of zero and covariance V,
+// which any deviates of mean zero and variance one give. Each quadratic is
+// z'*B*z for the stacked deviates z, and Rademacher deviates take from its
+// variance the part that comes from the diagonal of B, which standard normal
+// ones leave in (Hutchinson 1990, Commun Stat Simul Comput 19:433), at no
+// cost. Over 40 seeds of runMacs families with 4,000 records and 20,000
+// markers, they lowered the mean of one less the correlation of RRBLUP_D's
+// predictions with those of the direct fit by 11 percent at h2 0.3 and 28
+// percent at 0.6, and that of RRBLUP not at all, as the exact variances of
+// the quadratics predict. They are drawn once per fit and
 // rescaled at every iteration, as common random numbers, so the iteration
 // is deterministic given the draws and settles on a fixed point instead of
 // wandering with fresh noise; the symmetric square root changes smoothly
 // with the components, so that fixed point is smooth too. Gao et al. 2026
 // (doi:10.31274/wcgalp.24005) and Bermann et al. 2025 (Genet Sel Evol 57:63)
 // use five samples, and a prototype found five as accurate as ten, so five
-// are the default. Four were enough on RRBLUP_D at 20,000 records, but on
+// are the least. Four were enough on RRBLUP_D at 20,000 records, but on
 // 2,000 records the worst of five seeds fell from a correlation with the
-// predictions of the direct fit of 0.9996 to 0.997. Products wider than
+// predictions of the direct fit of 0.9996 to 0.997. Fewer records take more
+// samples, up to fifty, as fastRemlControl in R/GS.R sets, because five
+// cost accuracy on a few hundred records or fewer. Products wider than
 // maxFixedTraits rows are taken in passes of that many, see rowsTerms. The
 // deviates come from substreams of a generator seeded from R's state, one
 // for each block of markers of each term and each block of records, with
@@ -3291,7 +3303,7 @@ McRemlControl mcRemlControl(const arma::vec& control){
   return ctrl;
 }
 
-// The standard normal deviates of the simulated records: Zu[t] holds term
+// The Rademacher deviates of the simulated records: Zu[t] holds term
 // t's effects, one row per sample and one column per marker, and Ze the
 // errors, one row per sample and one column per record
 struct McDraws{
@@ -3341,7 +3353,7 @@ McDraws mcDraws(arma::uword nTerm, arma::uword nLoci, arma::uword nInd,
       start = blockStart(nInd, nBlockR, b);
       stop = blockStart(nInd, nBlockR, b+1);
     }
-    arma::vec z = alphasimrRng::rnormVec((stop-start)*nMC, 0.0, 1.0, rng);
+    arma::vec z = alphasimrRng::rsignVec((stop-start)*nMC, rng);
     for(arma::uword j=start; j<stop; ++j){
       for(arma::uword s=0; s<nMC; ++s){
         (*Z)(s,j) = z((j-start)*nMC+s);
