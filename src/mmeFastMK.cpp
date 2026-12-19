@@ -183,6 +183,52 @@ void buildTables(double* tabBase, arma::uword tabStride,
   }
 }
 
+// A product with a single row reads one table of 256 entries for each byte,
+// entry v holding the sum of entry v&15 of the low half byte's table and
+// entry v>>4 of the high one's, which is the sum the half byte tables add,
+// so the result is the same to the last bit. A lookup and an addition are
+// saved for every byte. The tables of a column are then 2 KB for each term
+// and stay in the first level cache; with several rows they grow with the
+// rows, and 256 entries for every pass made fits 14 to 53 percent slower.
+// The single row passes, the records' alone at the end of each solve and
+// every pass of the augmented solve, are much of a fit, and on 20,000 or
+// more records RRBLUP took 3 to 6 percent less time.
+//
+// The rows of the table workspace multTerms needs for nRow rows of nTerm
+// terms
+inline arma::uword tableRows(arma::uword nRow, arma::uword nTerm){
+  return ((nRow==1) ? 256 : 32*nRow)*nTerm;
+}
+
+// Expands the half byte tables of a single row, which buildTables has put
+// at the start of each term's 256 entries, into the table of 256 entries.
+// Each column is expanded on its own, so the columns are split over blocks
+// of threads with no effect on the result.
+void expandByteTables(arma::mat& tabs, arma::uword nTerm, int nThreads){
+  const arma::uword nCol = tabs.n_cols;
+  const arma::uword nBlocks = countBlocks(nCol);
+  if(nBlocks < static_cast<arma::uword>(nThreads)){
+    nThreads = static_cast<int>(nBlocks);
+  }
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword block=0; block<nBlocks; ++block){
+    arma::uword colStart = blockStart(nCol, nBlocks, block);
+    arma::uword colEnd = blockStart(nCol, nBlocks, block+1);
+    double half[32];
+    for(arma::uword c=colStart; c<colEnd; ++c){
+      for(arma::uword t=0; t<nTerm; ++t){
+        double* tab = tabs.colptr(c)+256*t;
+        std::copy(tab, tab+32, half);
+        for(unsigned int v=0; v<256; ++v){
+          tab[v] = half[v & 15u]+half[16+(v>>4)];
+        }
+      }
+    }
+  }
+}
+
 // Adds one byte's contribution from a table to an individual's results
 inline void addLookup(double* ti, const double* tab, unsigned int b,
                       arma::uword nT){
@@ -304,6 +350,38 @@ void multTermsFixed(double* tPtr, const arma::Mat<unsigned char>& planes,
       multTermsRecord<P,M>(tPtr+i*NT, col+i*P, tabCol,
                            std::make_index_sequence<FixedLooks<P,M>::N>{},
                            std::make_index_sequence<NT>{});
+    }
+  }
+}
+
+// One record of multTermsFixedByte at one column, through the tables of 256
+// entries of a single row, see tableRows
+template<std::size_t P, int M, std::size_t... L>
+inline void multTermsRecordByte(double* ti, const unsigned char* row,
+                                const double* tabCol,
+                                std::index_sequence<L...>){
+  double s = *ti;
+  auto one = [&](auto lc){
+    constexpr std::size_t l = decltype(lc)::value;
+    unsigned int b = fixedByte<P,M,l>(row);
+    s += tabCol[FixedLooks<P,M>::looks.v[l].term*256+b];
+  };
+  (one(std::integral_constant<std::size_t,L>()), ...);
+  *ti = s;
+}
+
+// Records [indStart,indEnd) of multTerms for a single row
+template<std::size_t P, int M>
+void multTermsFixedByte(double* tPtr, const arma::Mat<unsigned char>& planes,
+                        const double* tabsPtr, arma::uword tabStride,
+                        arma::uword indStart, arma::uword indEnd){
+  const arma::uword nCol = planes.n_cols;
+  for(arma::uword c=0; c<nCol; ++c){
+    const unsigned char* col = planes.colptr(c);
+    const double* tabCol = tabsPtr+c*tabStride;
+    for(arma::uword i=indStart; i<indEnd; ++i){
+      multTermsRecordByte<P,M>(tPtr+i, col+i*P, tabCol,
+                               std::make_index_sequence<FixedLooks<P,M>::N>{});
     }
   }
 }
@@ -457,7 +535,14 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
   arma::uword nInd = Tt.n_cols;
   arma::uword nCol = planes.n_cols;
   arma::uword nLoci = offset.n_rows;
-  arma::uword termLen = 32*nT;
+  // A diploid or tetraploid fitting one of the four models, with at most
+  // maxFixedTraits traits, takes multTermsFixed, or for a single row
+  // multTermsFixedByte when the workspace has room for its tables, which
+  // tableRows gives it
+  const bool fixed = fixedTemplated(ploidy, nT, terms);
+  const int model = fixedModel(terms);
+  const bool byteTabs = fixed && (nT==1) && (tabs.n_rows>=256*nTerm);
+  arma::uword termLen = byteTabs ? 256 : 32*nT;
   arma::vec shift(nT, arma::fill::zeros);
   for(arma::uword t=0; t<nTerm; ++t){
     for(arma::uword j=0; j<nLoci; ++j){
@@ -468,14 +553,13 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
     buildTables(tabs.memptr()+t*termLen, tabs.n_rows, Ut[t], terms[t].scale,
                 nCol);
   }
+  if(byteTabs){
+    expandByteTables(tabs, nTerm, nThreads);
+  }
   arma::uword nBlocks = countBlocks(nInd);
   if(nBlocks < static_cast<arma::uword>(nThreads)){
     nThreads = static_cast<int>(nBlocks);
   }
-  // A diploid or tetraploid fitting one of the four models, with at most
-  // maxFixedTraits traits, takes multTermsFixed
-  const bool fixed = fixedTemplated(ploidy, nT, terms);
-  const int model = fixedModel(terms);
   const double* tabsPtr = tabs.memptr();
   const arma::uword tabStride = tabs.n_rows;
 #ifdef _OPENMP
@@ -489,6 +573,16 @@ void multTerms(arma::mat& Tt, const arma::Mat<unsigned char>& planes,
       for(arma::uword k=0; k<nT; ++k){
         ti[k] = -shift(k);
       }
+    }
+    if(byteTabs){
+      double* tPtr = Tt.memptr();
+      withFastFixedPloidy(ploidy, [&](auto p){
+        withFixedModel(model, [&](auto m){
+          multTermsFixedByte<decltype(p)::value, decltype(m)::value>(
+            tPtr, planes, tabsPtr, tabStride, indStart, indEnd);
+        });
+      });
+      continue;
     }
     if(fixed){
       double* tPtr = Tt.memptr();
@@ -2843,7 +2937,7 @@ private:
     for(arma::uword t=0; t<nPar; ++t){
       const ParentTerm& pt = d.parents[t];
       parentT[t].set_size(nRow, pt.nValue);
-      parentTabs[t].set_size(32*nRow, pt.planes.n_cols);
+      parentTabs[t].set_size(tableRows(nRow, 1), pt.planes.n_cols);
       const std::vector<arma::mat> Up(1, Uin[t]);
       multTerms(parentT[t], pt.planes, pt.ploidy, pt.terms, pt.offset, Up,
                 parentTabs[t], d.nThreads);
@@ -2956,7 +3050,7 @@ private:
         Uc[t] = Uin[t].rows(r0, r1-1);
       }
       Tc.set_size(r1-r0, d.nInd);
-      tabc.set_size(32*(r1-r0)*d.nTerm, d.planes.n_cols);
+      tabc.set_size(tableRows(r1-r0, d.nTerm), d.planes.n_cols);
       termsOnRecords(Tc, Uc, tabc);
       Tout.rows(r0, r1-1) = Tc;
     }
@@ -2983,10 +3077,10 @@ private:
 
   void sizeWork(arma::uword nRow){
     if((Tt.n_rows==nRow) && (Tt.n_cols==d.nInd) &&
-       (tabs.n_rows==32*nRow*d.nTerm)){
+       (tabs.n_rows==tableRows(nRow, d.nTerm))){
       return;
     }
-    tabs.set_size(32*nRow*d.nTerm, d.planes.n_cols);
+    tabs.set_size(tableRows(nRow, d.nTerm), d.planes.n_cols);
     for(arma::uword t=0; t<d.nTerm; ++t){
       Ut[t].set_size(nRow, d.nLoci);
       Wt[t].set_size(nRow, d.nLoci);
@@ -3037,17 +3131,29 @@ private:
 //
 // Simulation. The records are simulated on the whitened scale as
 // sum_k H_k*z_k*M_k' + z_e, with H_k the symmetric square root of F_k*F_k',
-// the covariance of term k on that scale, and z_k and z_e standard normal
-// deviates with t rows for each sample. They are drawn once per fit and
+// the covariance of term k on that scale, and z_k and z_e independent
+// Rademacher deviates, each -1 or 1, with t rows for each sample. The
+// traces need only the simulated records' mean of zero and covariance V,
+// which any deviates of mean zero and variance one give. Each quadratic is
+// z'*B*z for the stacked deviates z, and Rademacher deviates take from its
+// variance the part that comes from the diagonal of B, which standard normal
+// ones leave in (Hutchinson 1990, Commun Stat Simul Comput 19:433), at no
+// cost. Over 40 seeds of runMacs families with 4,000 records and 20,000
+// markers, they lowered the mean of one less the correlation of RRBLUP_D's
+// predictions with those of the direct fit by 11 percent at h2 0.3 and 28
+// percent at 0.6, and that of RRBLUP not at all, as the exact variances of
+// the quadratics predict. They are drawn once per fit and
 // rescaled at every iteration, as common random numbers, so the iteration
 // is deterministic given the draws and settles on a fixed point instead of
 // wandering with fresh noise; the symmetric square root changes smoothly
 // with the components, so that fixed point is smooth too. Gao et al. 2026
 // (doi:10.31274/wcgalp.24005) and Bermann et al. 2025 (Genet Sel Evol 57:63)
 // use five samples, and a prototype found five as accurate as ten, so five
-// are the default. Four were enough on RRBLUP_D at 20,000 records, but on
+// are the least. Four were enough on RRBLUP_D at 20,000 records, but on
 // 2,000 records the worst of five seeds fell from a correlation with the
-// predictions of the direct fit of 0.9996 to 0.997. Products wider than
+// predictions of the direct fit of 0.9996 to 0.997. Fewer records take more
+// samples, up to fifty, as fastRemlControl in R/GS.R sets, because five
+// cost accuracy on a few hundred records or fewer. Products wider than
 // maxFixedTraits rows are taken in passes of that many, see rowsTerms. The
 // deviates come from substreams of a generator seeded from R's state, one
 // for each block of markers of each term and each block of records, with
@@ -3197,7 +3303,7 @@ McRemlControl mcRemlControl(const arma::vec& control){
   return ctrl;
 }
 
-// The standard normal deviates of the simulated records: Zu[t] holds term
+// The Rademacher deviates of the simulated records: Zu[t] holds term
 // t's effects, one row per sample and one column per marker, and Ze the
 // errors, one row per sample and one column per record
 struct McDraws{
@@ -3247,7 +3353,7 @@ McDraws mcDraws(arma::uword nTerm, arma::uword nLoci, arma::uword nInd,
       start = blockStart(nInd, nBlockR, b);
       stop = blockStart(nInd, nBlockR, b+1);
     }
-    arma::vec z = alphasimrRng::rnormVec((stop-start)*nMC, 0.0, 1.0, rng);
+    arma::vec z = alphasimrRng::rsignVec((stop-start)*nMC, rng);
     for(arma::uword j=start; j<stop; ++j){
       for(arma::uword s=0; s<nMC; ++s){
         (*Z)(s,j) = z((j-start)*nMC+s);

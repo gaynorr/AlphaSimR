@@ -79,6 +79,14 @@ problem rather than on the number of threads, and each piece draws its own
 random numbers, so a simulation run from the same seed gives the same
 results whatever `nThreads` is.
 
+On processors with simultaneous multithreading (hyperthreading), the
+available threads are twice the physical cores, and using all of them is not
+always fastest. In our tests on an 8-core, 16-thread processor, fits of
+`RRBLUP` and `RRBLUP_GCA` with `solver="cg"` took 7 to 19 percent less time
+with 12 threads than with 8, and slightly more with 16 than with 12. For
+large fits it is worth timing a few values of `nThreads` between the
+physical and logical cores.
+
 ## A demonstration
 
 There are several `AlphaSimR` functions that leverage parallelization,
@@ -176,3 +184,9 @@ so it is best treated as an advanced local optimization.
   On recent `R` versions, simple `BLAS` library swapping may not work cleanly,
   so follow the guidance for your specific `R` build and verify that base `R`
   still starts correctly after any change.
+
+A multithreaded `BLAS` usually controls its own threads, for example through
+the environment variable `OPENBLAS_NUM_THREADS`, separately from `nThreads`.
+On the same processor, OpenBLAS with all 16 threads made eigendecompositions
+many times slower than with 8, which slows `solver="direct"`, so setting it
+to the number of physical cores is a safer start.

@@ -4,7 +4,7 @@
 
 * Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method, as is the first crossover on each arm of a quadrivalent after the first. Their distribution has not changed.
 * `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
-* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates and a bug fix below.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because their REML simulates records from deviates of -1 or 1 rather than normal deviates, simulates more of them for training populations of fewer than 1,000 individuals (see Genomic selection), and because of a bug fix below.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different results when individuals in the training population share a genotype, and for hexaploids and octoploids. So does `RRBLUP_GCA` when hybrids share inbred parents. The differences start at the level of rounding, and estimated variance components stay well within their Monte Carlo error.
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
 * A simulation with GxE traits that calls `SP$rescaleTraits` without `varEnv` or `varGxE` gives different results, because the GxE effects are now kept rather than rescaled to a GxE variance of 1e-6 (see Bug fixes).
@@ -24,6 +24,7 @@
 ## Genomic selection
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` can fit several traits when some are missing on some individuals, such as a trait measured only at a later stage of testing, with either solver. They use every recorded value when `onMissing` is `"warning"` or `"none"`.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` predict as accurately as `solver="direct"` on small training populations. Their Monte Carlo estimates of the variance components were noisy enough with 100 to 200 individuals to cost up to 0.017 in the correlation of predictions with true genetic values, and occasionally far more in a single fit. They now use more Monte Carlo samples below 1,000 individuals, up to 50 at 100 or fewer, and samples that vary less, which takes little extra time at those sizes.
 * `solveMKM` fits multiple trait models, and `solveMKM`, `solveMVM`, `solveRRBLUPMK` and `solveRRBLUPMV` accept missing values in a multiple trait response.
 * `solveRRBLUPMK` takes `Vu` and `Ve` to hold the variance components of one trait fixed rather than estimating them.
 * Deprecated `solveRRBLUP_EM`, `solveRRBLUP_EM2` and `solveRRBLUP_EM3`. Use `solveRRBLUP` or `solveRRBLUPMK`, which estimate the variance components far faster, or `solveRRBLUPMK` with `Vu` and `Ve` in place of `useEM = FALSE`.
@@ -56,6 +57,7 @@
 * `calcGCA` is much faster when the crosses are unbalanced, with the same results.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` are faster and use less memory when individuals in the training population share a genotype, as when a line is recorded in several trials or environments: most of their work grows with the number of distinct genotypes rather than of records. With every genotype recorded four times they take about half as long. They also start faster on large training populations.
 * `RRBLUP_GCA` with `solver="cg"` is faster when many hybrids share inbred parents, as in a testcross. With 5,000 lines from each of two pools crossed to 3 testers it takes about 40 percent less time.
+* `RRBLUP` with `solver="cg"` takes 3 to 5 percent less time on training populations of 20,000 or more records, with the same results.
 
 ## Other changes
 
@@ -65,6 +67,8 @@
 * Changing a setting of `SP` that must be set before individuals are made, such as `SP$setSexes`, now explains that `force=TRUE` makes the change anyway.
 * The help of `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA`, and the genomic selection vignette, no longer say that solver "direct" is the more accurate on a few thousand records or fewer, which further testing did not bear out, and describe when each solver is the faster.
 * The help of `calcGCA` describes what it returns, that of `mergePops` recommends one call over adding populations one at a time, and the parallelization vignette shows how to run replicates in parallel.
+* The parallelization vignette notes that on processors with hyperthreading a number of threads between the physical and logical cores can be fastest, and that a multithreaded BLAS has its own thread setting. The genomic selection vignette points to it.
+* When the REML of `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA`, `solveRRBLUPMK` or `solveMKM` cannot evaluate its likelihood at the starting values, or at supplied `Vu` and `Ve`, the error now names the step that failed, such as the factorization of V on the record side, and gives the smallest eigenvalue of Ve.
 
 ## Bug fixes
 

@@ -290,7 +290,9 @@ realRemlControl = AlphaSimR:::fastRemlControl
 withRemlControl = function(expr, ...){
   args = list(...)
   testthat::with_mocked_bindings(expr,
-    fastRemlControl=function() do.call(realRemlControl, args),
+    fastRemlControl=function(nRecords){
+      do.call(realRemlControl, c(list(nRecords=nRecords), args))
+    },
     .package="AlphaSimR")
 }
 

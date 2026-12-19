@@ -521,6 +521,28 @@ test_that("INPUT an indefinite K is rejected even when V stays positive definite
   }
 })
 
+test_that("INPUT a failed evaluation at the start names the step that failed", {
+  # Records this large overflow the residual sum of squares, so the starting
+  # residual variance falls back to one, half of which goes to Ve, and y'*P*y
+  # is infinite. Nothing the iterations can do recovers from that, and the
+  # error says which step failed, on which side, and how small Ve is.
+  d = simTwoKernels(seed=9141)
+  y = d$y*1e200
+  for(side in 1:2){
+    expect_error(fitSide(y, d$X, list(d$M1, d$M2), list(), TRUE, side),
+                 paste0("solveRRBLUPMK: the REML likelihood cannot be ",
+                        "evaluated at the starting values, because the ",
+                        "log-likelihood is not finite on the ",
+                        c("record", "coefficient")[side], " side; the ",
+                        "smallest eigenvalue of Ve is 0.5"), fixed=TRUE)
+  }
+  # Variance components held fixed fail the same way
+  expect_error(solveRRBLUPMK(y, d$X, list(d$M1, d$M2), Vu=c(1, 1), Ve=2),
+               paste("at the supplied variance components, because the",
+                     "log-likelihood is not finite on the (record|coefficient)",
+                     "side; the smallest eigenvalue of Ve is 2$"))
+})
+
 test_that("SIDES agree on a K with a negative eigenvalue at rounding level", {
   # The eigenvalue -1e-9 is accepted as rounding. Left in K on the record
   # side it made the term's mean diagonal on the records negative, so the

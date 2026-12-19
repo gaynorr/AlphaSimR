@@ -165,6 +165,23 @@ arma::vec rnormVec(arma::uword n, double mean, double sd, rngEngine &rng) {
   return output;
 }
 
+// Samples n Rademacher deviates, each -1 or 1 with equal probability, from
+// the supplied RNG. Each 64-bit draw supplies the signs of 64 deviates, from
+// its lowest bit up, so the deviates depend only on the generator's state
+// and n.
+arma::vec rsignVec(arma::uword n, rngEngine &rng) {
+  arma::vec output(n);
+  uint64_t bits = 0;
+  for (arma::uword i = 0; i < n; ++i) {
+    if ((i % 64) == 0) {
+      bits = rng();
+    }
+    output(i) = (bits & 1U) ? 1.0 : -1.0;
+    bits >>= 1;
+  }
+  return output;
+}
+
 // Samples n Gamma(shape, scale) deviates from the supplied RNG.
 arma::vec rgammaVec(arma::uword n, double shape, double scale, rngEngine &rng) {
   arma::vec output(n);
