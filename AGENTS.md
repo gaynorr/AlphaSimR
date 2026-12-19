@@ -181,6 +181,18 @@ invariant is about summation order alone; that is true of `MME.cpp`,
 deviates outside its block loop, so editing it can move seeded results even
 though its loop is a plain reduction.
 
+**Quadrivalent meiosis has an exact counterpart.** `src/quadrivalent.cpp`
+calculates the expected gametes of a quadrivalent for `gca`, `sca` and
+`setEBV` with a `targetPop`. It reproduces how `sampleQuadChiasmata` in
+`src/meiosis.cpp` orders the four arms and couples each arm's first
+chiasma to those already sampled, not only the gamma model. A change
+there, or to how a quadrivalent's gamete takes its centromeres, needs the
+same change in `quadrivalent.cpp`. Nothing fails without it: the tests
+that always run check only the case without interference, where the
+order does not matter. The two quadrivalent simulation tests in
+`tests/testthat/test-gca.R` catch a mismatch, but they use
+`skip_on_cran()`, so run them with `NOT_CRAN=true`.
+
 **`SimParam` is an R6 class, so it has reference semantics.** Assigning to
 a field of a `simParam` inside a function changes the caller's simulation
 permanently, not just for the call. Never overwrite a user's settings this
