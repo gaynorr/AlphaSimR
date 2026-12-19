@@ -697,6 +697,10 @@ progenyMean <- function(trait, parents, mateTrait, mates, parentRec, mateRec, pa
     .Call(`_AlphaSimR_progenyMean`, trait, parents, mateTrait, mates, parentRec, mateRec, parentDr, mateDr, parentDq, mateDq, isMother, nThreads)
 }
 
+crossMean <- function(femaleTrait, females, maleTrait, males, female, male, femaleRec, maleRec, femaleDr, maleDr, femaleDq, maleDq, nThreads) {
+    .Call(`_AlphaSimR_crossMean`, femaleTrait, females, maleTrait, males, female, male, femaleRec, maleRec, femaleDr, maleDr, femaleDq, maleDq, nThreads)
+}
+
 quadSameHomolog <- function(t1, t2, genLen, centromere, v, p, binsPerGap = 16.0) {
     .Call(`_AlphaSimR_quadSameHomolog`, t1, t2, genLen, centromere, v, p, binsPerGap)
 }

@@ -7,8 +7,9 @@
 gca(
   pop,
   mates = NULL,
-  role = c("female", "male", "sex", "average"),
+  role = c("sex", "female", "male", "average"),
   center = TRUE,
+  selfing = TRUE,
   simParam = NULL,
   nThreads = NULL
 )
@@ -16,22 +17,56 @@ gca(
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}, the candidate parents}
 
-\item{mates}{an object of \code{\link{Pop-class}}, the population the
-candidates are crossed to. If \code{NULL}, the mates come from \code{pop}:
-all of it, or the individuals of the opposite sex with \code{role="sex"},
-which never uses mates that are neither \code{"F"} nor \code{"M"}. An
-individual in both \code{pop} and \code{mates} is also its own mate, as
-when a population mates at random with selfing.}
+\item{mates}{an object of \code{\link{Pop-class}} supplying the mates of
+the candidates in \code{pop}. If \code{NULL}, \code{pop} itself supplies
+the mates.
 
-\item{role}{the parent the candidates are used as, \code{"female"} or
-\code{"male"}, \code{"sex"} to use each as its own sex, or
-\code{"average"} for the mean of the values as a female and as a male. It
-only matters for traits with imprinting, or with epistasis when females and
-males have different genetic maps.}
+With \code{role="female"}, \code{"male"} or \code{"average"}, every
+individual in \code{mates} is used equally, whatever its recorded sex. An
+individual present in both populations, recognized by its \code{id}, is
+also crossed to itself unless \code{selfing=FALSE}.
 
-\item{center}{if \code{TRUE}, the values are deviations from the mean of
-all progeny, which are GCAs. If \code{FALSE}, they are the expected genetic
-values of each individual's progeny.}
+With \code{role="sex"}, only mates of the opposite sex are used, as
+described below.}
+
+\item{role}{how the candidates in \code{pop} are used as parents:
+\itemize{
+  \item \code{"sex"}: each candidate is used according to its sex. This is
+    the default. Candidates with sex \code{"F"} are mothers and use only
+    mates with sex \code{"M"}, and candidates with sex \code{"M"} are
+    fathers and use only mates with sex \code{"F"}. Mates with other sexes
+    are ignored, and an error is raised if a candidate has no mates of the
+    opposite sex. When every candidate has sex \code{"H"}, as when
+    \code{simParam} does not assign sexes, the candidates are hermaphrodites
+    and \code{"sex"} gives the same values as \code{"average"}. A mix of
+    \code{"H"} with \code{"F"} or \code{"M"} is an error.
+  \item \code{"female"}: each candidate is the mother, and the mates are
+    fathers.
+  \item \code{"male"}: each candidate is the father, and the mates are
+    mothers.
+  \item \code{"average"}: the mean of each candidate's values as a mother
+    and as a father, with the same mates for both.
+}
+
+The last three assign parental roles regardless of recorded sex, so they
+also suit hermaphrodites: the same individual can be evaluated as a
+mother, as a father, or equally in both roles.
+
+For the same candidates and mates, the values as a mother and as a father
+can differ because of imprinting, or because of epistasis when females and
+males have different genetic maps. \code{"sex"} can also change the values
+by restricting the mates and, when \code{center=TRUE}, by centering the
+GCAs separately within each sex.}
+
+\item{center}{if \code{TRUE}, the returned values are deviations from the
+mean of all progeny, which are GCAs. If \code{FALSE}, they are the expected
+genetic values of each individual's progeny.}
+
+\item{selfing}{if \code{TRUE}, an individual present in both \code{pop}
+and \code{mates} is also crossed to itself, as when a population mates at
+random with selfing. If \code{FALSE}, it is crossed only to the other
+mates, as in \code{\link{randCross}}. It has no effect with
+\code{role="sex"} for females and males, which never mate with themselves.}
 
 \item{simParam}{an object of class \code{\link{SimParam}}. If
 \code{NULL}, the function uses the object named \code{SP} from the
@@ -46,15 +81,17 @@ An nInd by nTraits matrix.
 \description{
 Returns the general combining ability (GCA) of individuals for crosses to a
 given population of mates, calculated from the trait's effects rather than
-estimated from crosses. It is what an individual's progeny are expected to
-exceed the mean of all progeny by. GCA depends on the mates when there is
-dominance or epistasis, and on whether the individual is the mother or the
-father when there is imprinting.
+estimated from crosses as in \code{\link{calcGCA}}. It is what an
+individual's progeny are expected to deviate from the mean of all progeny
+by. GCA depends on the mates when there is dominance or epistasis, and on
+whether the individual is the mother or the father when there is
+imprinting.
 }
 \details{
-Each value is the exact expectation of the genetic value of progeny over
-meiosis in both parents and over the mates, each of which is used equally
-often. No crosses are made, and no random numbers are used. For polyploids
+This function calculates the exact expectation of the genetic value of
+progeny over meiosis in both parents and over the mates, each of which is
+used equally often. No crosses are simulated, and no random numbers are
+used. For polyploids
 with quadrivalents part of the expectation is calculated numerically; see
 the section below.
 
@@ -78,19 +115,24 @@ the progeny of every candidate equally, so it is part of the means given by
 The mean of the values with \code{center=FALSE} is the expected mean of the
 next generation when \code{pop} is crossed at random to \code{mates}, so it
 can be used to compare groups of parents. When both are the same population
-it includes selfing, which \code{\link{randCross}} does not do. With
-dominance and few individuals the difference can be large. With \code{role="sex"} females and males
-are separate groups of candidates, and the GCAs of each have a mean of zero.
+it includes selfing by default, which \code{\link{randCross}} does not do.
+With dominance and few individuals the difference can be large, and
+\code{selfing=FALSE} gives the expectation without it. With
+\code{role="sex"} females and males are separate groups of candidates, and
+the GCAs of each have a mean of zero.
 
 Genotype-by-environment effects are not included, because genetic values
-are for the target environment.
+are for the target environment. In principle the same calculation could
+give GCAs for other environments, but it is not implemented.
 }
 \section{Breeding values}{
 
 For diploid traits without epistasis, twice the GCA is the breeding value
 that \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR} define for
 given mates and a given parental role. They define it as a regression of
-expected progeny values on allele dosage. With \code{pop} as its own mates,
+the expected values of an individual's progeny on the individual's allele
+dosage, which differs from \code{\link{bv}}, a regression of individuals'
+own genetic values on their dosage. With \code{pop} as its own mates,
 Hardy-Weinberg genotype frequencies and the same allele frequency in both
 sexes, these are also the breeding values for each sex of
 \insertCite{spencer2002Correlation;textual}{AlphaSimR}. With epistasis, or with dominance

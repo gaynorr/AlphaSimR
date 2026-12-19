@@ -90,9 +90,9 @@ test_that("GCA a factorial of inbreds gives the same values", {
     f = pop[order(geno)[1:20]]
     m = pop[order(-geno)[1:25]]
     F1 = makeCross2(f, m, as.matrix(expand.grid(1:20, 1:25)), simParam = SP)
-    gcaF = gca(f, mates = m, simParam = SP)
+    gcaF = gca(f, mates = m, role = "female", simParam = SP)
     gcaM = gca(m, mates = f, role = "male", simParam = SP)
-    meanF = gca(f, mates = m, center = FALSE, simParam = SP)
+    meanF = gca(f, mates = m, role = "female", center = FALSE, simParam = SP)
     meanM = gca(m, mates = f, role = "male", center = FALSE, simParam = SP)
     for (t in 1:4) {
       Y = matrix(gv(F1)[, t], 20, 25)
@@ -160,7 +160,7 @@ test_that("GCA values are exact expectations over gametes", {
   SP$p = 0.3
   r2 = AlphaSimR:::recombFrac(unname(d), 8, 0.3)
   expect_gt(abs(r2 - AlphaSimR:::recombFrac(unname(d), 8, 0)), 0.001)
-  expect_equal(unname(gca(cand, mates, center = FALSE, simParam = SP)[, 1]),
+  expect_equal(unname(gca(cand, mates, "female", center = FALSE, simParam = SP)[, 1]),
                rProgenyMean(cand, mates, trait, r2, SP))
 
   # Hexaploids, with the loci on different chromosomes
@@ -171,7 +171,7 @@ test_that("GCA values are exact expectations over gametes", {
   apart@lociLoc = c(1L, 1L)
   SP$manAddTrait(apart)
   pop = newPop(hexa, simParam = SP)
-  expect_equal(unname(gca(pop[1:8], pop[9:12], center = FALSE, simParam = SP)[, 1]),
+  expect_equal(unname(gca(pop[1:8], pop[9:12], "female", center = FALSE, simParam = SP)[, 1]),
                rProgenyMean(pop[1:8], pop[9:12], apart, 0.5, SP))
 
   # Parents of different ploidy levels, for a trait without imprinting
@@ -180,7 +180,7 @@ test_that("GCA values are exact expectations over gametes", {
   SP2$manAddTrait(trait)
   tetra = newPop(founders, simParam = SP2)
   dip = reduceGenome(tetra, simParam = SP2)
-  expect_equal(unname(gca(tetra, dip, center = FALSE, simParam = SP2)[, 1]),
+  expect_equal(unname(gca(tetra, dip, "female", center = FALSE, simParam = SP2)[, 1]),
                rProgenyMean(tetra, dip, trait, r, SP2))
   expect_equal(unname(gca(dip, tetra, "male", center = FALSE, simParam = SP2)[, 1]),
                rProgenyMean(dip, tetra, trait, r, SP2, "male"))
@@ -203,7 +203,8 @@ test_that("GCA matches simulated progeny of heterozygous parents", {
                       nProgeny = 2000, simParam = SP)
     Y = matrix(rowMeans(matrix(gv(prog)[, 1], 36, byrow = TRUE)), 6)
     tol = 5 * sd(gv(prog)) / sqrt(12000)
-    expect_lt(max(abs(gca(pop, center = FALSE, simParam = SP)[, 1] - rowMeans(Y))), tol)
+    expect_lt(max(abs(gca(pop, role = "female", center = FALSE, simParam = SP)[, 1] -
+                        rowMeans(Y))), tol)
     expect_lt(max(abs(gca(pop, role = "male", center = FALSE, simParam = SP)[, 1] -
                         colMeans(Y))), tol)
   }
@@ -217,7 +218,7 @@ test_that("GCA is half the breeding value", {
   SP = newSP(founders)
   SP$addTraitAD(1, meanDD = 0.5)
   pop = newPop(founders, simParam = SP)
-  expect_equal(2 * gca(pop, simParam = SP), bv(pop, simParam = SP))
+  expect_equal(2 * gca(pop, role = "female", simParam = SP), bv(pop, simParam = SP))
   # The between generation slopes of Figure 3 and Table C2 in
   # Lopez-Carbonell et al. for candidates with an allele frequency of 0.6 and
   # mates with 0.6, and equation 9 for mates with 0.9
@@ -228,7 +229,8 @@ test_that("GCA is half the breeding value", {
   pop = newPop(founders, simParam = SP)
   x = mat + pat
   mates = pop[c(which(x == 2)[1:8], which(x == 1)[1:2])]
-  expect_equal(unname(2 * gca(pop, simParam = SP)[, 1]), (x - 1.2) * 0.35)
+  expect_equal(unname(2 * gca(pop, role = "female", simParam = SP)[, 1]),
+               (x - 1.2) * 0.35)
   expect_equal(unname(2 * gca(pop, role = "male", simParam = SP)[, 1]),
                (x - 1.2) * 1.35)
   expect_equal(unname(2 * gca(pop, mates, "female", simParam = SP)[, 1]),
@@ -291,10 +293,12 @@ test_that("GCA roles by sex, threads and refused input", {
 
   expect_error(gca(pop[isF], role = "sex", simParam = SP), "opposite sex")
   expect_error(gca(pop, pop[0], simParam = SP))
-  expect_error(gca(pop, doubleGenome(pop, simParam = SP), simParam = SP), "ploidy")
-  expect_error(gca(reduceGenome(pop, simParam = SP), simParam = SP), "odd ploidy")
+  expect_error(gca(pop, doubleGenome(pop, simParam = SP), "female", simParam = SP),
+               "ploidy")
+  expect_error(gca(reduceGenome(pop, simParam = SP), role = "female", simParam = SP),
+               "odd ploidy")
   pop@sex[1] = "H"
-  expect_error(gca(pop, role = "sex", simParam = SP), "hermaphrodites")
+  expect_error(gca(pop, role = "sex", simParam = SP), "mix")
 
   # A trait with effects estimated separately for each parent
   SP = newSP(quickHaplo(5, 1, 2))
@@ -325,6 +329,65 @@ test_that("GCA roles by sex, threads and refused input", {
   expect_identical(gca(pop, simParam = SP), bivalent)
 })
 
+test_that("GCA DEFAULT role is each candidate's sex, or both for hermaphrodites", {
+  set.seed(5509)
+  founders = quickHaplo(20, 1, 20)
+  SP = newSP(founders)
+  SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  pop = newPop(founders, simParam = SP)
+  expect_true(all(pop@sex == "H"))
+  expect_equal(gca(pop, simParam = SP), gca(pop, role = "average", simParam = SP))
+  expect_equal(gca(pop, pop[1:5], center = FALSE, simParam = SP),
+               gca(pop, pop[1:5], "average", center = FALSE, simParam = SP))
+  SP = newSP(founders)
+  SP$setSexes("yes_sys")
+  SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  pop = newPop(founders, simParam = SP)
+  expect_equal(gca(pop, simParam = SP), gca(pop, role = "sex", simParam = SP))
+})
+
+test_that("GCA SELFING can be left out", {
+  set.seed(5508)
+  for (ploidy in c(2L, 4L)) {
+    founders = quickHaplo(12, 2, 20, ploidy = ploidy)
+    SP = newSP(founders)
+    SP$setRecombRatio(2) # Different maps for the two parents
+    SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 1)
+    pop = newPop(founders, simParam = SP)
+    n = nInd(pop)
+    # Every cross, with mothers in rows and selfs on the diagonal
+    Y = matrix(sca(pop, pop, center = FALSE, simParam = SP)[, 1], n, byrow = TRUE)
+    off = Y
+    diag(off) = NA
+    offF = rowMeans(off, na.rm = TRUE)
+    offM = colMeans(off, na.rm = TRUE)
+    allF = rowMeans(Y)
+    allM = colMeans(Y)
+    for (role in c("female", "male", "average")) {
+      withSelf = switch(role, female = allF, male = allM, average = (allF + allM) / 2)
+      noSelf = switch(role, female = offF, male = offM, average = (offF + offM) / 2)
+      expect_equal(unname(gca(pop, role = role, center = FALSE,
+                              simParam = SP)[, 1]), withSelf)
+      expect_equal(unname(gca(pop, role = role, center = FALSE, selfing = FALSE,
+                              simParam = SP)[, 1]), noSelf)
+      # Centered on the mean of the crosses that are made
+      expect_equal(unname(gca(pop, role = role, selfing = FALSE,
+                              simParam = SP)[, 1]), noSelf - mean(off, na.rm = TRUE))
+    }
+    # Only candidates that are also mates lose a cross
+    sub = Y[1:6, 4:12]
+    sub[cbind(4:6, 1:3)] = NA
+    expect_equal(unname(gca(pop[1:6], pop[4:12], "female", center = FALSE,
+                            selfing = FALSE, simParam = SP)[, 1]),
+                 rowMeans(sub, na.rm = TRUE))
+    expect_equal(gca(pop[1:3], pop[4:12], "female", selfing = FALSE, simParam = SP),
+                 gca(pop[1:3], pop[4:12], "female", simParam = SP))
+  }
+  expect_error(gca(pop[1], pop[1], "female", selfing = FALSE, simParam = SP),
+               "no mates")
+  expect_error(gca(pop, selfing = NA, simParam = SP), "selfing")
+})
+
 test_that("GCA matches simulated progeny with quadrivalents", {
   skip_on_cran()
   set.seed(5506)
@@ -345,7 +408,7 @@ test_that("GCA matches simulated progeny with quadrivalents", {
                       nProgeny = 1000, simParam = SP)
     Y = matrix(rowMeans(matrix(gv(prog)[, 1], 36, byrow = TRUE)), 6)
     s = sd(gv(prog))
-    expect_lt(max(abs(gca(cand, mates, center = FALSE, simParam = SP)[, 1] -
+    expect_lt(max(abs(gca(cand, mates, "female", center = FALSE, simParam = SP)[, 1] -
                         rowMeans(Y))), 5 * s / sqrt(6000))
     expect_lt(max(abs(gca(mates, cand, "male", center = FALSE,
                           simParam = SP)[, 1] - colMeans(Y))),
@@ -353,7 +416,7 @@ test_that("GCA matches simulated progeny with quadrivalents", {
     # Taking every meiosis to be bivalents leaves out double reduction, which
     # lowers the mean with positive dominance
     SP$quadProb = 0
-    expect_gt(mean(gca(cand, mates, center = FALSE, simParam = SP)[, 1]),
+    expect_gt(mean(gca(cand, mates, "female", center = FALSE, simParam = SP)[, 1]),
               mean(Y) + 5 * s / sqrt(36000))
   }
 })
@@ -465,6 +528,14 @@ test_that("SCA a factorial of inbreds gives the same values", {
                          rownames(out)), , drop = FALSE])
   expect_equal(sca(f, m, cbind(f@id[plan[, 1]], m@id[plan[, 2]]), simParam = SP),
                sca(f, m, plan, simParam = SP))
+  # Expected values of chosen crosses alone are those of the factorial
+  expect_equal(sca(f, m, plan, center = FALSE, simParam = SP),
+               means[match(paste(f@id[plan[, 1]], m@id[plan[, 2]], sep = "_"),
+                           rownames(means)), , drop = FALSE])
+  if (getNumThreads() > 1) {
+    expect_identical(sca(f, m, center = FALSE, simParam = SP, nThreads = 1),
+                     sca(f, m, center = FALSE, simParam = SP, nThreads = 2))
+  }
   expect_error(sca(f, m, cbind(9, 1), simParam = SP), "crossPlan")
   expect_error(sca(f, m, "diallel", simParam = SP), "crossPlan")
 })
@@ -480,7 +551,7 @@ test_that("SCA adds up with GCA to the expected cross means", {
   m = pop[8:20]
   means = matrix(sca(f, m, center = FALSE, simParam = SP)[, 1], 13)
   out = matrix(sca(f, m, simParam = SP)[, 1], 13)
-  gcaF = gca(f, m, simParam = SP)[, 1]
+  gcaF = gca(f, m, "female", simParam = SP)[, 1]
   gcaM = gca(m, f, "male", simParam = SP)[, 1]
   expect_equal(means, mean(means) + outer(gcaM, gcaF, "+") + out)
   expect_equal(rowMeans(out), rep(0, 13))
@@ -490,7 +561,7 @@ test_that("SCA adds up with GCA to the expected cross means", {
   SP$quadProb = 0.5
   means = matrix(sca(f, m, center = FALSE, simParam = SP)[, 1], 13)
   out = matrix(sca(f, m, simParam = SP)[, 1], 13)
-  gcaF = gca(f, m, simParam = SP)[, 1]
+  gcaF = gca(f, m, "female", simParam = SP)[, 1]
   gcaM = gca(m, f, "male", simParam = SP)[, 1]
   expect_equal(means, mean(means) + outer(gcaM, gcaF, "+") + out)
   expect_gt(max(abs(means - bivalent)), 1e-3)
@@ -499,7 +570,7 @@ test_that("SCA adds up with GCA to the expected cross means", {
   self = sca(pop[1:4], pop[1:4], cbind(1:4, 1:4), center = FALSE, simParam = SP)
   expect_equal(unname(self[, 1]),
                unname(sapply(1:4, function(i) {
-                 gca(pop[i], pop[i], center = FALSE, simParam = SP)[, 1]
+                 gca(pop[i], pop[i], "female", center = FALSE, simParam = SP)[, 1]
                })))
 })
 

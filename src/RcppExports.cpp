@@ -1184,6 +1184,29 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// crossMean
+arma::vec crossMean(const Rcpp::S4& femaleTrait, const Rcpp::S4& females, const Rcpp::S4& maleTrait, const Rcpp::S4& males, const arma::uvec& female, const arma::uvec& male, const arma::vec& femaleRec, const arma::vec& maleRec, const arma::vec& femaleDr, const arma::vec& maleDr, const arma::vec& femaleDq, const arma::vec& maleDq, int nThreads);
+RcppExport SEXP _AlphaSimR_crossMean(SEXP femaleTraitSEXP, SEXP femalesSEXP, SEXP maleTraitSEXP, SEXP malesSEXP, SEXP femaleSEXP, SEXP maleSEXP, SEXP femaleRecSEXP, SEXP maleRecSEXP, SEXP femaleDrSEXP, SEXP maleDrSEXP, SEXP femaleDqSEXP, SEXP maleDqSEXP, SEXP nThreadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::S4& >::type femaleTrait(femaleTraitSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::S4& >::type females(femalesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::S4& >::type maleTrait(maleTraitSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::S4& >::type males(malesSEXP);
+    Rcpp::traits::input_parameter< const arma::uvec& >::type female(femaleSEXP);
+    Rcpp::traits::input_parameter< const arma::uvec& >::type male(maleSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type femaleRec(femaleRecSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type maleRec(maleRecSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type femaleDr(femaleDrSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type maleDr(maleDrSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type femaleDq(femaleDqSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type maleDq(maleDqSEXP);
+    Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(crossMean(femaleTrait, females, maleTrait, males, female, male, femaleRec, maleRec, femaleDr, maleDr, femaleDq, maleDq, nThreads));
+    return rcpp_result_gen;
+END_RCPP
+}
 // quadSameHomolog
 arma::vec quadSameHomolog(const arma::vec& t1, const arma::vec& t2, double genLen, double centromere, double v, double p, double binsPerGap);
 RcppExport SEXP _AlphaSimR_quadSameHomolog(SEXP t1SEXP, SEXP t2SEXP, SEXP genLenSEXP, SEXP centromereSEXP, SEXP vSEXP, SEXP pSEXP, SEXP binsPerGapSEXP) {
@@ -1366,6 +1389,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_calcPedASub", (DL_FUNC) &_AlphaSimR_calcPedASub, 6},
     {"_AlphaSimR_calcPedMME", (DL_FUNC) &_AlphaSimR_calcPedMME, 8},
     {"_AlphaSimR_progenyMean", (DL_FUNC) &_AlphaSimR_progenyMean, 12},
+    {"_AlphaSimR_crossMean", (DL_FUNC) &_AlphaSimR_crossMean, 13},
     {"_AlphaSimR_quadSameHomolog", (DL_FUNC) &_AlphaSimR_quadSameHomolog, 7},
     {"_AlphaSimR_quadGameteTerms", (DL_FUNC) &_AlphaSimR_quadGameteTerms, 11},
     {"_AlphaSimR_rngDiagnosticsSampleInt", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleInt, 4},

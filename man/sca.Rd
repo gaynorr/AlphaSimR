@@ -41,8 +41,9 @@ ordered as in \code{\link{hybridCross}}, with the males varying fastest.
 \description{
 Returns the specific combining ability (SCA) of crosses between females and
 males, calculated from the trait's effects rather than estimated from
-crosses. It is what the progeny of a cross are expected to deviate from the
-sum of the overall mean and the two parents' general combining abilities.
+crosses as in \code{\link{calcGCA}}. It is what the progeny of a cross are
+expected to deviate from the sum of the overall mean and the two parents'
+general combining abilities.
 }
 \details{
 The expected genetic value of the progeny of female \eqn{j} and male
@@ -51,10 +52,15 @@ The expected genetic value of the progeny of female \eqn{j} and male
 where \eqn{\mu} is the mean of all crosses between \code{females} and
 \code{males}, \eqn{GCA_j} is the GCA of the female with all the males as
 mates, as \code{\link{gca}} returns it, and \eqn{GCA_k} that of the male
-with all the females. The SCAs of a female, or of a male, therefore have a
-mean of zero over all its crosses \insertCite{sprague1942General}{AlphaSimR}.
+with all the females. The SCA is a property of a cross, and the SCAs of
+the crosses of any one female, or of any one male, have a mean of zero
+\insertCite{sprague1942General}{AlphaSimR}.
 This holds for every cross whatever \code{crossPlan} is: the GCAs and the
 mean always refer to all combinations of \code{females} and \code{males}.
+SCAs therefore need the expected values of every combination, even when
+\code{crossPlan} asks for few crosses, and the time they take grows with
+the number of females times the number of males. With
+\code{center=FALSE} only the crosses in \code{crossPlan} are calculated.
 
 Expected values are calculated exactly, in the same way as by
 \code{\link{gca}}, over meiosis in both parents, and include dominance,

@@ -337,7 +337,7 @@ stopifnot(isTRUE(all.equal(
 
 # Expected means of progeny rather than deviations from their mean,
 # which are what calcGCA returns
-gca(females, mates=males, center=FALSE, simParam=SPgca)[, 1]
+gca(females, mates=males, role="female", center=FALSE, simParam=SPgca)[, 1]
 ```
 
 `sca()` returns one row for each cross, named as in `calcGCA()`, with

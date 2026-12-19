@@ -92,6 +92,75 @@ void forPairs(const PackedGeno& g, const LociPos& pos, const arma::uvec& loc1,
   }
 }
 
+// The effects of one trait as progenyMean and crossMean use them, checked
+// against the loci found in the two populations and against what is known
+// about the meiosis of their parents
+struct ProgenyEffects{
+  arma::vec a, d, im, e;
+  arma::uvec loc1, loc2;
+  double intercept;
+  bool hasE;
+  arma::uword nLoci;
+  ProgenyEffects(const Rcpp::S4& trait, const PackedGeno& g1,
+                 const LociPos& pos1, const PackedGeno& g2,
+                 const LociPos& pos2, const arma::vec& rec1,
+                 const arma::vec& rec2, const arma::vec& dr1,
+                 const arma::vec& dr2, const arma::vec& dq1,
+                 const arma::vec& dq2){
+    a = Rcpp::as<arma::vec>(trait.slot("addEff"));
+    nLoci = a.n_elem;
+    if(pos1.base.size()!=nLoci || pos2.base.size()!=nLoci){
+      Rcpp::stop("number of loci does not match the number of effects");
+    }
+    if(g1.ploidy%2!=0 || g2.ploidy%2!=0 || g1.ploidy==0 || g2.ploidy==0){
+      Rcpp::stop("parents need an even ploidy level");
+    }
+    if(g1.nInd==0 || g2.nInd==0){
+      Rcpp::stop("there must be at least one parent and one mate");
+    }
+    d.zeros(nLoci);
+    im.zeros(nLoci);
+    if(trait.hasSlot("domEff")){
+      d = Rcpp::as<arma::vec>(trait.slot("domEff"));
+    }
+    if(trait.hasSlot("impEff")){
+      if(g1.ploidy!=g2.ploidy){
+        Rcpp::stop("traits with imprinting need parents with the same ploidy level");
+      }
+      im = Rcpp::as<arma::vec>(trait.slot("impEff"));
+    }
+    if(d.n_elem!=nLoci || im.n_elem!=nLoci){
+      Rcpp::stop("number of loci does not match the number of effects");
+    }
+    if((dr1.n_elem!=0 && dr1.n_elem!=nLoci) ||
+       (dr2.n_elem!=0 && dr2.n_elem!=nLoci)){
+      Rcpp::stop("double reduction does not match the number of loci");
+    }
+    hasE = trait.hasSlot("epiEff");
+    if(hasE){
+      arma::mat E = Rcpp::as<arma::mat>(trait.slot("epiEff"));
+      if(E.n_cols!=3 || E.n_rows!=rec1.n_elem || E.n_rows!=rec2.n_elem){
+        Rcpp::stop("epiEff does not match the recombination probabilities");
+      }
+      loc1.set_size(E.n_rows);
+      loc2.set_size(E.n_rows);
+      for(arma::uword i=0; i<E.n_rows; ++i){
+        if(!(E(i,0)>=1 && E(i,0)<=nLoci && E(i,1)>=1 && E(i,1)<=nLoci)){
+          Rcpp::stop("epiEff refers to a locus the trait does not have");
+        }
+        loc1(i) = arma::uword(E(i,0))-1; // R to C++
+        loc2(i) = arma::uword(E(i,1))-1;
+      }
+      e = E.col(2);
+    }
+    if((dq1.n_elem!=0 && dq1.n_elem!=e.n_elem) ||
+       (dq2.n_elem!=0 && dq2.n_elem!=e.n_elem)){
+      Rcpp::stop("quadrivalent pair terms do not match the epistatic pairs");
+    }
+    intercept = trait.slot("intercept");
+  }
+};
+
 } // namespace
 
 // Expected genetic value of each parent's progeny for one trait.
@@ -118,58 +187,16 @@ arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
                           Rcpp::as<arma::uvec>(trait.slot("lociLoc")));
   LociPos posM = findLoci(gM, Rcpp::as<arma::Col<int> >(mateTrait.slot("lociPerChr")),
                           Rcpp::as<arma::uvec>(mateTrait.slot("lociLoc")));
-  arma::vec a = trait.slot("addEff");
-  arma::uword nLoci = a.n_elem;
-  if(posP.base.size()!=nLoci || posM.base.size()!=nLoci){
-    Rcpp::stop("number of loci does not match the number of effects");
-  }
-  if(gP.ploidy%2!=0 || gM.ploidy%2!=0 || gP.ploidy==0 || gM.ploidy==0){
-    Rcpp::stop("parents need an even ploidy level");
-  }
-  if(gP.nInd==0 || gM.nInd==0){
-    Rcpp::stop("there must be at least one parent and one mate");
-  }
-  arma::vec d(nLoci, arma::fill::zeros), im(nLoci, arma::fill::zeros);
-  if(trait.hasSlot("domEff")){
-    d = Rcpp::as<arma::vec>(trait.slot("domEff"));
-  }
-  if(trait.hasSlot("impEff")){
-    if(gP.ploidy!=gM.ploidy){
-      Rcpp::stop("traits with imprinting need parents with the same ploidy level");
-    }
-    im = Rcpp::as<arma::vec>(trait.slot("impEff"));
-  }
-  if(d.n_elem!=nLoci || im.n_elem!=nLoci){
-    Rcpp::stop("number of loci does not match the number of effects");
-  }
-  if((parentDr.n_elem!=0 && parentDr.n_elem!=nLoci) ||
-     (mateDr.n_elem!=0 && mateDr.n_elem!=nLoci)){
-    Rcpp::stop("double reduction does not match the number of loci");
-  }
-  bool hasE = trait.hasSlot("epiEff");
-  arma::uvec loc1, loc2;
-  arma::vec e;
-  if(hasE){
-    arma::mat E = Rcpp::as<arma::mat>(trait.slot("epiEff"));
-    if(E.n_cols!=3 || E.n_rows!=parentRec.n_elem ||
-       E.n_rows!=mateRec.n_elem){
-      Rcpp::stop("epiEff does not match the recombination probabilities");
-    }
-    loc1.set_size(E.n_rows);
-    loc2.set_size(E.n_rows);
-    for(arma::uword i=0; i<E.n_rows; ++i){
-      if(!(E(i,0)>=1 && E(i,0)<=nLoci && E(i,1)>=1 && E(i,1)<=nLoci)){
-        Rcpp::stop("epiEff refers to a locus the trait does not have");
-      }
-      loc1(i) = arma::uword(E(i,0))-1; // R to C++
-      loc2(i) = arma::uword(E(i,1))-1;
-    }
-    e = E.col(2);
-  }
-  if((parentDq.n_elem!=0 && parentDq.n_elem!=e.n_elem) ||
-     (mateDq.n_elem!=0 && mateDq.n_elem!=e.n_elem)){
-    Rcpp::stop("quadrivalent pair terms do not match the epistatic pairs");
-  }
+  ProgenyEffects eff(trait, gP, posP, gM, posM, parentRec, mateRec,
+                     parentDr, mateDr, parentDq, mateDq);
+  const arma::vec& a = eff.a;
+  const arma::vec& d = eff.d;
+  const arma::vec& im = eff.im;
+  const arma::vec& e = eff.e;
+  const arma::uvec& loc1 = eff.loc1;
+  const arma::uvec& loc2 = eff.loc2;
+  arma::uword nLoci = eff.nLoci;
+  bool hasE = eff.hasE;
   double pP = double(gP.ploidy), pM = double(gM.ploidy);
   double dP = (pP+pM)/2.0; // Ploidy of the progeny
   double sc = 2.0/dP;
@@ -190,7 +217,7 @@ arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
   double imSign = isMother ? 1.0 : -1.0;
   arma::uword nGeno = gP.ploidy+1;
   arma::mat tab(nGeno, nLoci);
-  double constant = trait.slot("intercept");
+  double constant = eff.intercept;
   for(arma::uword l=0; l<nLoci; ++l){
     for(arma::uword k=0; k<nGeno; ++k){
       double x = double(k), g = x/2.0;
@@ -276,6 +303,100 @@ arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
                    unsigned int x2, unsigned int s){
                  out[j] += wJoint(i)*double(s)+wProd(i)*double(x1*x2);
                });
+    }
+  }
+  return output;
+}
+
+// Expected genetic value of the progeny of each of a set of crosses for one
+// trait, the same as progenyMean gives a mother with that father as her only
+// mate. It needs only the crosses asked for, where progenyMean needs every
+// combination, and it gives the value of selfing an individual when it is
+// both the mother and the father.
+// females and males, with their copies of the trait, are populations whose
+//   genotypes hold the trait's loci, as for progenyMean
+// female and male, the C++ indices of the mother and the father of each
+//   cross, which the caller has checked
+// femaleRec to maleDq, what progenyMean takes for the parents and the mates,
+//   here for the mothers and the fathers
+// [[Rcpp::export]]
+arma::vec crossMean(const Rcpp::S4& femaleTrait, const Rcpp::S4& females,
+                    const Rcpp::S4& maleTrait, const Rcpp::S4& males,
+                    const arma::uvec& female, const arma::uvec& male,
+                    const arma::vec& femaleRec, const arma::vec& maleRec,
+                    const arma::vec& femaleDr, const arma::vec& maleDr,
+                    const arma::vec& femaleDq, const arma::vec& maleDq,
+                    int nThreads){
+  PackedGeno gF(females), gM(males);
+  LociPos posF = findLoci(gF, Rcpp::as<arma::Col<int> >(femaleTrait.slot("lociPerChr")),
+                          Rcpp::as<arma::uvec>(femaleTrait.slot("lociLoc")));
+  LociPos posM = findLoci(gM, Rcpp::as<arma::Col<int> >(maleTrait.slot("lociPerChr")),
+                          Rcpp::as<arma::uvec>(maleTrait.slot("lociLoc")));
+  ProgenyEffects eff(femaleTrait, gF, posF, gM, posM, femaleRec, maleRec,
+                     femaleDr, maleDr, femaleDq, maleDq);
+  if(female.n_elem!=male.n_elem){
+    Rcpp::stop("female and male must have the same length");
+  }
+  if(female.n_elem>0 && (female.max()>=gF.nInd || male.max()>=gM.nInd)){
+    Rcpp::stop("a cross refers to a parent that does not exist");
+  }
+  arma::uword nLoci = eff.nLoci;
+  arma::uword nPair = eff.e.n_elem;
+  double pF = double(gF.ploidy), pM = double(gM.ploidy);
+  double dP = (pF+pM)/2.0; // Ploidy of the progeny
+  double sc = 2.0/dP;
+  PairCoef coefF(femaleRec, pF, femaleDq), coefM(maleRec, pM, maleDq);
+  DosageTiles tilesF(gF, posF), tilesM(gM, posM);
+
+  // Crosses are split into blocks that own their part of the output, and
+  // each cross sums its loci and pairs in order, so the result does not
+  // depend on the number of threads
+  arma::uword nCross = female.n_elem;
+  arma::vec output(nCross);
+  arma::uword nBlocks = countBlocks(nCross);
+  nThreads = std::max(1, std::min(nThreads, int(nBlocks)));
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(nThreads)
+#endif
+  for(arma::uword block=0; block<nBlocks; ++block){
+    std::vector<unsigned char> xF(nLoci), xM(nLoci);
+    arma::vec ggF(nPair), ggM(nPair);
+    for(arma::uword c=blockStart(nCross, nBlocks, block);
+        c<blockStart(nCross, nBlocks, block+1); ++c){
+      arma::uword jF = female(c), jM = male(c);
+      tilesF.decode(jF, 1, 1, xF.data());
+      tilesM.decode(jM, 1, 1, xM.data());
+      double out = eff.intercept;
+      for(arma::uword l=0; l<nLoci; ++l){
+        double f = double(xF[l]), m = double(xM[l]);
+        double g = f/2.0, h = m/2.0;
+        double ySq = meanGameteSq(f, pF, femaleDr.n_elem ? femaleDr(l) : 0.0)+
+          2.0*g*h+meanGameteSq(m, pM, maleDr.n_elem ? maleDr(l) : 0.0);
+        out += eff.a(l)*(sc*(g+h)-1.0)+
+          eff.d(l)*sc*sc*(dP*(g+h)-ySq)+
+          eff.im(l)*sc*(h-g);
+      }
+      if(eff.hasE){
+        // E(g1*g2) of each parent's gamete for every epistatic pair
+        forPairs(gF, posF, eff.loc1, eff.loc2, jF, jF+1,
+                 [&](arma::uword, arma::uword i, unsigned int x1,
+                     unsigned int x2, unsigned int s){
+                   ggF(i) = coefF.joint(i)*double(s)+coefF.prod(i)*double(x1*x2);
+                 });
+        forPairs(gM, posM, eff.loc1, eff.loc2, jM, jM+1,
+                 [&](arma::uword, arma::uword i, unsigned int x1,
+                     unsigned int x2, unsigned int s){
+                   ggM(i) = coefM.joint(i)*double(s)+coefM.prod(i)*double(x1*x2);
+                 });
+        for(arma::uword i=0; i<nPair; ++i){
+          arma::uword l1 = eff.loc1(i), l2 = eff.loc2(i);
+          double g1 = double(xF[l1])/2.0, g2 = double(xF[l2])/2.0;
+          double h1 = double(xM[l1])/2.0, h2 = double(xM[l2])/2.0;
+          out += eff.e(i)*(sc*sc*(ggF(i)+g1*h2+g2*h1+ggM(i))-
+            sc*(g1+g2+h1+h2)+1.0);
+        }
+      }
+      output(c) = out;
     }
   }
   return output;

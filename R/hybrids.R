@@ -793,26 +793,60 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' @description
 #' Returns the general combining ability (GCA) of individuals for crosses to a
 #' given population of mates, calculated from the trait's effects rather than
-#' estimated from crosses. It is what an individual's progeny are expected to
-#' exceed the mean of all progeny by. GCA depends on the mates when there is
-#' dominance or epistasis, and on whether the individual is the mother or the
-#' father when there is imprinting.
+#' estimated from crosses as in \code{\link{calcGCA}}. It is what an
+#' individual's progeny are expected to deviate from the mean of all progeny
+#' by. GCA depends on the mates when there is dominance or epistasis, and on
+#' whether the individual is the mother or the father when there is
+#' imprinting.
 #'
 #' @param pop an object of \code{\link{Pop-class}}, the candidate parents
-#' @param mates an object of \code{\link{Pop-class}}, the population the
-#' candidates are crossed to. If \code{NULL}, the mates come from \code{pop}:
-#' all of it, or the individuals of the opposite sex with \code{role="sex"},
-#' which never uses mates that are neither \code{"F"} nor \code{"M"}. An
-#' individual in both \code{pop} and \code{mates} is also its own mate, as
-#' when a population mates at random with selfing.
-#' @param role the parent the candidates are used as, \code{"female"} or
-#' \code{"male"}, \code{"sex"} to use each as its own sex, or
-#' \code{"average"} for the mean of the values as a female and as a male. It
-#' only matters for traits with imprinting, or with epistasis when females and
-#' males have different genetic maps.
-#' @param center if \code{TRUE}, the values are deviations from the mean of
-#' all progeny, which are GCAs. If \code{FALSE}, they are the expected genetic
-#' values of each individual's progeny.
+#' @param mates an object of \code{\link{Pop-class}} supplying the mates of
+#' the candidates in \code{pop}. If \code{NULL}, \code{pop} itself supplies
+#' the mates.
+#'
+#' With \code{role="female"}, \code{"male"} or \code{"average"}, every
+#' individual in \code{mates} is used equally, whatever its recorded sex. An
+#' individual present in both populations, recognized by its \code{id}, is
+#' also crossed to itself unless \code{selfing=FALSE}.
+#'
+#' With \code{role="sex"}, only mates of the opposite sex are used, as
+#' described below.
+#' @param role how the candidates in \code{pop} are used as parents:
+#' \itemize{
+#'   \item \code{"sex"}: each candidate is used according to its sex. This is
+#'     the default. Candidates with sex \code{"F"} are mothers and use only
+#'     mates with sex \code{"M"}, and candidates with sex \code{"M"} are
+#'     fathers and use only mates with sex \code{"F"}. Mates with other sexes
+#'     are ignored, and an error is raised if a candidate has no mates of the
+#'     opposite sex. When every candidate has sex \code{"H"}, as when
+#'     \code{simParam} does not assign sexes, the candidates are hermaphrodites
+#'     and \code{"sex"} gives the same values as \code{"average"}. A mix of
+#'     \code{"H"} with \code{"F"} or \code{"M"} is an error.
+#'   \item \code{"female"}: each candidate is the mother, and the mates are
+#'     fathers.
+#'   \item \code{"male"}: each candidate is the father, and the mates are
+#'     mothers.
+#'   \item \code{"average"}: the mean of each candidate's values as a mother
+#'     and as a father, with the same mates for both.
+#' }
+#'
+#' The last three assign parental roles regardless of recorded sex, so they
+#' also suit hermaphrodites: the same individual can be evaluated as a
+#' mother, as a father, or equally in both roles.
+#'
+#' For the same candidates and mates, the values as a mother and as a father
+#' can differ because of imprinting, or because of epistasis when females and
+#' males have different genetic maps. \code{"sex"} can also change the values
+#' by restricting the mates and, when \code{center=TRUE}, by centering the
+#' GCAs separately within each sex.
+#' @param center if \code{TRUE}, the returned values are deviations from the
+#' mean of all progeny, which are GCAs. If \code{FALSE}, they are the expected
+#' genetic values of each individual's progeny.
+#' @param selfing if \code{TRUE}, an individual present in both \code{pop}
+#' and \code{mates} is also crossed to itself, as when a population mates at
+#' random with selfing. If \code{FALSE}, it is crossed only to the other
+#' mates, as in \code{\link{randCross}}. It has no effect with
+#' \code{role="sex"} for females and males, which never mate with themselves.
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the
 #' global environment.
@@ -820,9 +854,10 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #'
 #' @details
-#' Each value is the exact expectation of the genetic value of progeny over
-#' meiosis in both parents and over the mates, each of which is used equally
-#' often. No crosses are made, and no random numbers are used. For polyploids
+#' This function calculates the exact expectation of the genetic value of
+#' progeny over meiosis in both parents and over the mates, each of which is
+#' used equally often. No crosses are simulated, and no random numbers are
+#' used. For polyploids
 #' with quadrivalents part of the expectation is calculated numerically; see
 #' the section below.
 #'
@@ -846,18 +881,23 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' The mean of the values with \code{center=FALSE} is the expected mean of the
 #' next generation when \code{pop} is crossed at random to \code{mates}, so it
 #' can be used to compare groups of parents. When both are the same population
-#' it includes selfing, which \code{\link{randCross}} does not do. With
-#' dominance and few individuals the difference can be large. With \code{role="sex"} females and males
-#' are separate groups of candidates, and the GCAs of each have a mean of zero.
+#' it includes selfing by default, which \code{\link{randCross}} does not do.
+#' With dominance and few individuals the difference can be large, and
+#' \code{selfing=FALSE} gives the expectation without it. With
+#' \code{role="sex"} females and males are separate groups of candidates, and
+#' the GCAs of each have a mean of zero.
 #'
 #' Genotype-by-environment effects are not included, because genetic values
-#' are for the target environment.
+#' are for the target environment. In principle the same calculation could
+#' give GCAs for other environments, but it is not implemented.
 #'
 #' @section Breeding values:
 #' For diploid traits without epistasis, twice the GCA is the breeding value
 #' that \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR} define for
 #' given mates and a given parental role. They define it as a regression of
-#' expected progeny values on allele dosage. With \code{pop} as its own mates,
+#' the expected values of an individual's progeny on the individual's allele
+#' dosage, which differs from \code{\link{bv}}, a regression of individuals'
+#' own genetic values on their dosage. With \code{pop} as its own mates,
 #' Hardy-Weinberg genotype frequencies and the same allele frequency in both
 #' sexes, these are also the breeding values for each sex of
 #' \insertCite{spencer2002Correlation;textual}{AlphaSimR}. With epistasis, or with dominance
@@ -950,8 +990,8 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' colMeans(gca(females, mates=males, center=FALSE, simParam=SP))
 #'
 #' @export
-gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
-               center=TRUE, simParam=NULL, nThreads=NULL){
+gca = function(pop, mates=NULL, role=c("sex","female","male","average"),
+               center=TRUE, selfing=TRUE, simParam=NULL, nThreads=NULL){
   .checkPopClass(pop)
   .checkNotEmpty(pop)
   if(!is.null(mates)){
@@ -959,15 +999,23 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
     .checkNotEmpty(mates)
   }
   role = match.arg(role)
+  if(!is.logical(selfing) || length(selfing)!=1L || is.na(selfing)){
+    stop("selfing must be TRUE or FALSE")
+  }
   simParam = getSimParam(simParam)
   nThreads = .getNThreads(nThreads, simParam)
 
   output = matrix(NA_real_, nrow=pop@nInd, ncol=simParam$nTraits)
   colnames(output) = simParam$traitNames
 
+  # Hermaphrodites have no sex to be used as, so they are used equally as
+  # mothers and fathers
+  if(role=="sex" && all(pop@sex=="H")){
+    role = "average"
+  }
   if(role=="sex"){
     if(!all(pop@sex%in%c("F","M"))){
-      stop("role=\"sex\" needs every individual in pop to be \"F\" or \"M\"; use role=\"female\" or role=\"male\" for hermaphrodites")
+      stop("role=\"sex\" needs every individual in pop to be \"F\" or \"M\", or every one to be \"H\"; use another role for a mix")
     }
     if(is.null(mates)){
       mates = pop
@@ -981,8 +1029,8 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
       take = pop@sex==s
       output[take,] = gca(pop[take], mates=mates[other],
                           role=if(s=="F") "female" else "male",
-                          center=center, simParam=simParam,
-                          nThreads=nThreads)
+                          center=center, selfing=selfing,
+                          simParam=simParam, nThreads=nThreads)
     }
     return(output)
   }
@@ -1002,6 +1050,22 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
     output[] = .expectedProgeny(popRead, mateRead, role=="female", simParam,
                                 nThreads)
   }
+  if(!selfing){
+    # Each value is the mean over all mates, so the crosses of a candidate
+    # to itself are taken out of that mean. Selfing gives the same value
+    # whichever role the candidate has, because it is both parents.
+    nSelf = as.vector(table(factor(mates@id, levels=unique(pop@id)))[pop@id])
+    take = which(nSelf>0L)
+    if(length(take)>0L){
+      if(any(nSelf[take]==mates@nInd)){
+        stop("selfing=FALSE leaves no mates for an individual whose only mate is itself")
+      }
+      self = .crossValues(popRead, mateRead, take,
+                          match(pop@id[take], mates@id), simParam, nThreads)
+      output[take,] = (mates@nInd*output[take,,drop=FALSE]-nSelf[take]*self)/
+        (mates@nInd-nSelf[take])
+    }
+  }
   if(center){
     output = sweep(output, 2, colMeans(output))
   }
@@ -1009,11 +1073,19 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
 }
 
 # Expected genetic values of the progeny of each individual of a population
-# crossed to every individual of mates, an nInd by nTraits matrix. popRead and
-# mateRead are what .decodedPop returns for the two populations and the
-# traits. isMother says whether the population gives the mothers. terms is
-# what .meiosisTerms returns for the same populations and isMother, which a
-# caller with several sets of mates of one ploidy can work out once.
+# crossed to every individual of mates, each mate used equally often.
+#
+# popRead, mateRead: what .decodedPop returns for the candidates and for the
+#   mates with simParam$traits as the maps, that is the populations with
+#   their genotypes decoded and each trait's loci numbered within them
+# isMother: TRUE if the candidates are the mothers of the progeny and FALSE
+#   if they are the fathers
+# simParam, nThreads: as for gca
+# terms: what .meiosisTerms returns for the same populations and isMother,
+#   or NULL to work it out here. A caller with several sets of mates of one
+#   ploidy can work it out once.
+#
+# Returns an nInd by nTraits matrix, nInd being the number of candidates.
 .expectedProgeny = function(popRead, mateRead, isMother, simParam, nThreads,
                             terms=NULL){
   if(popRead$pop@ploidy%%2L!=0L || mateRead$pop@ploidy%%2L!=0L){
@@ -1030,6 +1102,41 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
                              mateRead$maps[[t]], mateRead$pop,
                              rec[[1]], rec[[2]], quad[[1]]$Dr, quad[[2]]$Dr,
                              quad[[1]]$Dq, quad[[2]]$Dq, isMother, nThreads)
+  }
+  return(output)
+}
+
+# Expected genetic values of the progeny of chosen crosses, the same values
+# .expectedProgeny gives a mother with the father as her only mate. Only the
+# crosses asked for are calculated.
+#
+# femaleRead, maleRead: what .decodedPop returns for the mothers and for the
+#   fathers, as for .expectedProgeny. They can be the same population, and
+#   a cross of an individual with itself is selfing.
+# female, male: for each cross, the index of the mother in femaleRead and of
+#   the father in maleRead, both already checked
+# simParam, nThreads: as for gca
+# terms: what .meiosisTerms returns for femaleRead and maleRead with
+#   isMother TRUE, or NULL to work it out here
+#
+# Returns a matrix with a row for each cross and a column for each trait.
+.crossValues = function(femaleRead, maleRead, female, male, simParam,
+                        nThreads, terms=NULL){
+  if(is.null(terms)){
+    terms = .meiosisTerms(femaleRead, maleRead, TRUE, simParam)
+  }
+  output = matrix(NA_real_, nrow=length(female), ncol=simParam$nTraits)
+  if(length(female)==0L){
+    return(output)
+  }
+  for(t in seq_len(simParam$nTraits)){
+    rec = terms[[t]]$rec
+    quad = terms[[t]]$quad
+    output[,t] = crossMean(femaleRead$maps[[t]], femaleRead$pop,
+                           maleRead$maps[[t]], maleRead$pop,
+                           as.integer(female)-1L, as.integer(male)-1L,
+                           rec[[1]], rec[[2]], quad[[1]]$Dr, quad[[2]]$Dr,
+                           quad[[1]]$Dq, quad[[2]]$Dq, nThreads)
   }
   return(output)
 }
@@ -1136,8 +1243,9 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
 #' @description
 #' Returns the specific combining ability (SCA) of crosses between females and
 #' males, calculated from the trait's effects rather than estimated from
-#' crosses. It is what the progeny of a cross are expected to deviate from the
-#' sum of the overall mean and the two parents' general combining abilities.
+#' crosses as in \code{\link{calcGCA}}. It is what the progeny of a cross are
+#' expected to deviate from the sum of the overall mean and the two parents'
+#' general combining abilities.
 #'
 #' @param females an object of \code{\link{Pop-class}}, the mothers
 #' @param males an object of \code{\link{Pop-class}}, the fathers
@@ -1159,10 +1267,15 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
 #' where \eqn{\mu} is the mean of all crosses between \code{females} and
 #' \code{males}, \eqn{GCA_j} is the GCA of the female with all the males as
 #' mates, as \code{\link{gca}} returns it, and \eqn{GCA_k} that of the male
-#' with all the females. The SCAs of a female, or of a male, therefore have a
-#' mean of zero over all its crosses \insertCite{sprague1942General}{AlphaSimR}.
+#' with all the females. The SCA is a property of a cross, and the SCAs of
+#' the crosses of any one female, or of any one male, have a mean of zero
+#' \insertCite{sprague1942General}{AlphaSimR}.
 #' This holds for every cross whatever \code{crossPlan} is: the GCAs and the
 #' mean always refer to all combinations of \code{females} and \code{males}.
+#' SCAs therefore need the expected values of every combination, even when
+#' \code{crossPlan} asks for few crosses, and the time they take grows with
+#' the number of females times the number of males. With
+#' \code{center=FALSE} only the crosses in \code{crossPlan} are calculated.
 #'
 #' Expected values are calculated exactly, in the same way as by
 #' \code{\link{gca}}, over meiosis in both parents, and include dominance,
@@ -1231,10 +1344,21 @@ sca = function(females, males, crossPlan="testcross", center=TRUE,
     stop("Invalid crossPlan")
   }
 
-  # The expected value of every cross, one male at a time, as the females'
-  # expected progeny with that male as their only mate
   femaleRead = .decodedPop(females, simParam$traits, simParam, nThreads)
   maleRead = .decodedPop(males, simParam$traits, simParam, nThreads)
+  output = matrix(NA_real_, nrow=nrow(crossPlan), ncol=simParam$nTraits)
+  colnames(output) = simParam$traitNames
+  rownames(output) = paste(females@id[crossPlan[,1]],
+                           males@id[crossPlan[,2]], sep="_")
+  if(!center){
+    # Only the crosses asked for
+    output[] = .crossValues(femaleRead, maleRead, crossPlan[,1],
+                            crossPlan[,2], simParam, nThreads)
+    return(output)
+  }
+
+  # SCAs need the expected value of every cross, worked out one male at a
+  # time as the females' expected progeny with that male as their only mate
   cross = array(NA_real_, dim=c(nF, nM, simParam$nTraits))
   # The same for every male, because all have the males' ploidy
   terms = .meiosisTerms(femaleRead, maleRead, TRUE, simParam)
@@ -1243,18 +1367,11 @@ sca = function(females, males, crossPlan="testcross", center=TRUE,
     cross[,k,] = .expectedProgeny(femaleRead, oneMale, TRUE, simParam,
                                   nThreads, terms)
   }
-
-  output = matrix(NA_real_, nrow=nrow(crossPlan), ncol=simParam$nTraits)
-  colnames(output) = simParam$traitNames
-  rownames(output) = paste(females@id[crossPlan[,1]],
-                           males@id[crossPlan[,2]], sep="_")
   for(t in seq_len(simParam$nTraits)){
     m = matrix(cross[,,t], nrow=nF, ncol=nM)
-    if(center){
-      # Removing the row and column means leaves what the two GCAs and the
-      # overall mean do not explain
-      m = m-outer(rowMeans(m), colMeans(m), "+")+mean(m)
-    }
+    # Removing the row and column means leaves what the two GCAs and the
+    # overall mean do not explain
+    m = m-outer(rowMeans(m), colMeans(m), "+")+mean(m)
     output[,t] = m[crossPlan]
   }
   return(output)
