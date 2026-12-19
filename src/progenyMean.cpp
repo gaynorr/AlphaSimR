@@ -22,25 +22,43 @@
 // linear in s and x1*x2, and holds for loci on different chromosomes with
 // r=1/2. Linkage disequilibrium, phase and linkage enter through s and r.
 //
-// The formulas are an approximation for quadrivalents, which can pass on two
-// copies of the same haplotype segment. That raises E(g^2) and changes
-// E(g1*g2), but not E(g), so values without dominance and epistasis are exact.
+// Quadrivalents can pass on two copies of the same haplotype segment, which
+// raises E(g^2) and changes E(g1*g2), though not E(g). Both moments are set
+// by Q, the expected number of ordered pairs of the gamete's haplotypes, one
+// read at each locus, that come from the same parental haplotype:
+//   E(g1*g2) = Q*s/P + (h^2-Q)*c
+// which with only bivalents is Q = h*(1-r), giving the formula above, and
+// for one locus is Q = h + 2*D, D the expected number of pairs of the
+// gamete's haplotypes that double reduction makes copies of the same one.
+// The caller passes D for each locus and, for each epistatic pair, the
+// amount by which quadrivalents change Q, both worked out in quadrivalent.cpp.
+// Empty vectors mean only bivalents, and then the arithmetic is unchanged.
 
 namespace {
 
-// Mean of the square of the dosage of a gamete
-double meanGameteSq(double x, double dP){
+// Mean of the square of the dosage of a gamete, with D expected pairs of its
+// haplotypes from double reduction
+double meanGameteSq(double x, double dP, double D=0.0){
   double h = dP/2.0;
-  return x/2.0+x*(x-1.0)*h*(h-1.0)/(dP*(dP-1.0));
+  double out = x/2.0+x*(x-1.0)*h*(h-1.0)/(dP*(dP-1.0));
+  if(D!=0.0){
+    out += 2.0*D*(x/dP-x*(x-1.0)/(dP*(dP-1.0)));
+  }
+  return out;
 }
 
-// Coefficients of s and x1*x2 in E(g1*g2)
+// Coefficients of s and x1*x2 in E(g1*g2), dQ the change in Q from
+// quadrivalents, or empty for none
 struct PairCoef{
   arma::vec joint, prod;
-  PairCoef(const arma::vec& r, double dP){
+  PairCoef(const arma::vec& r, double dP, const arma::vec& dQ){
     double h = dP/2.0;
     prod = (h*r+h*(h-1.0))/(dP*(dP-1.0));
     joint = h*(1.0-r)/dP-prod;
+    if(dQ.n_elem>0){
+      prod -= dQ/(dP*(dP-1.0));
+      joint += dQ/dP+dQ/(dP*(dP-1.0));
+    }
   }
 };
 
@@ -82,11 +100,18 @@ void forPairs(const PackedGeno& g, const LociPos& pos, const arma::uvec& loc1,
 //   stored by founder haplotype are numbered when they are decoded
 // parentRec and mateRec, for each epistatic pair of loci, the probability
 //   that they recombine in the parents and in the mates
+// parentDr and mateDr, for each locus, the expected number of pairs of a
+//   gamete's haplotypes that double reduction makes copies of the same one,
+//   or empty for only bivalents
+// parentDq and mateDq, for each epistatic pair, the change in Q from
+//   quadrivalents, or empty for only bivalents
 // isMother, are the parents the mothers of the progeny
 // [[Rcpp::export]]
 arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
                       const Rcpp::S4& mateTrait, const Rcpp::S4& mates,
                       const arma::vec& parentRec, const arma::vec& mateRec,
+                      const arma::vec& parentDr, const arma::vec& mateDr,
+                      const arma::vec& parentDq, const arma::vec& mateDq,
                       bool isMother, int nThreads){
   PackedGeno gP(parents), gM(mates);
   LociPos posP = findLoci(gP, Rcpp::as<arma::Col<int> >(trait.slot("lociPerChr")),
@@ -117,6 +142,10 @@ arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
   if(d.n_elem!=nLoci || im.n_elem!=nLoci){
     Rcpp::stop("number of loci does not match the number of effects");
   }
+  if((parentDr.n_elem!=0 && parentDr.n_elem!=nLoci) ||
+     (mateDr.n_elem!=0 && mateDr.n_elem!=nLoci)){
+    Rcpp::stop("double reduction does not match the number of loci");
+  }
   bool hasE = trait.hasSlot("epiEff");
   arma::uvec loc1, loc2;
   arma::vec e;
@@ -137,6 +166,10 @@ arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
     }
     e = E.col(2);
   }
+  if((parentDq.n_elem!=0 && parentDq.n_elem!=e.n_elem) ||
+     (mateDq.n_elem!=0 && mateDq.n_elem!=e.n_elem)){
+    Rcpp::stop("quadrivalent pair terms do not match the epistatic pairs");
+  }
   double pP = double(gP.ploidy), pM = double(gM.ploidy);
   double dP = (pP+pM)/2.0; // Ploidy of the progeny
   double sc = 2.0/dP;
@@ -148,7 +181,8 @@ arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
     for(arma::uword x=0; x<counts.n_rows; ++x){
       double f = double(counts(x,l))/double(gM.nInd);
       m(l) += f*double(x)/2.0;
-      mSq(l) += f*meanGameteSq(double(x), pM);
+      mSq(l) += f*meanGameteSq(double(x), pM,
+                               mateDr.n_elem ? mateDr(l) : 0.0);
     }
   }
 
@@ -160,7 +194,8 @@ arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
   for(arma::uword l=0; l<nLoci; ++l){
     for(arma::uword k=0; k<nGeno; ++k){
       double x = double(k), g = x/2.0;
-      double ySq = meanGameteSq(x, pP)+2.0*g*m(l)+mSq(l);
+      double ySq = meanGameteSq(x, pP, parentDr.n_elem ? parentDr(l) : 0.0)+
+        2.0*g*m(l)+mSq(l);
       tab(k,l) = a(l)*(sc*(g+m(l))-1.0)+
         d(l)*sc*sc*(dP*(g+m(l))-ySq)+
         imSign*im(l)*sc*(m(l)-g);
@@ -189,7 +224,7 @@ arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents,
                  sp[i] += x1*x2;
                });
     }
-    PairCoef coefM(mateRec, pM), coefP(parentRec, pP);
+    PairCoef coefM(mateRec, pM, mateDq), coefP(parentRec, pP, parentDq);
     for(arma::uword i=0; i<nPair; ++i){
       arma::uword l1 = loc1(i), l2 = loc2(i);
       double mm = (coefM.joint(i)*double(arma::accu(sumJoint.row(i)))+

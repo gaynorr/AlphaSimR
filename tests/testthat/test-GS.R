@@ -942,6 +942,33 @@ test_that("setEBV with a targetPop matches bv and gca at any ploidy", {
   }
 })
 
+test_that("setEBV with a targetPop matches gca with quadrivalents", {
+  centered = function(x) c(x) - mean(x)
+  set.seed(5151)
+  founderPop = quickHaplo(nInd=30, nChr=2, segSites=40, ploidy=4L)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$setRecombRatio(2) # Different maps for the two roles
+  SP$addTraitAD(nQtlPerChr=15, meanDD=0.5, varDD=0.5)
+  pop = randCross(newPop(founderPop, simParam=SP), 60, simParam=SP)
+  ans = new("RRsol", gv=list(SP$traits[[1L]]), bv=list(), female=list(),
+            male=list(), Vu=diag(1), Ve=diag(1), model="RRBLUP_D")
+  cand = pop[1:30]
+  mates = pop[31:60]
+  for(role in c("female", "male")){
+    bivalent = setEBV(cand, ans, value=role, targetPop=mates,
+                      onlyValues=TRUE, simParam=SP)
+    SP$quadProb = 0.5
+    est = setEBV(cand, ans, value=role, targetPop=mates, onlyValues=TRUE,
+                 simParam=SP)
+    expect_equal(centered(est),
+                 centered(gca(cand, mates, role=role, simParam=SP)),
+                 tolerance=1e-10)
+    expect_gt(max(abs(centered(est) - centered(bivalent))), 1e-4)
+    SP$quadProb = 0
+  }
+})
+
 # Two pools of inbreds, and every cross between them when nCross is NULL or a
 # random set of crosses otherwise. Trait 2 is a trait with separate effects for
 # each parent, as the hybrid models predict with.

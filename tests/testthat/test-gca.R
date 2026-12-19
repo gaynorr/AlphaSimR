@@ -304,39 +304,137 @@ test_that("GCA roles by sex, threads and refused input", {
   expect_error(gca(newPop(SP$founderPop, simParam = SP), simParam = SP),
                "separate effects")
 
-  # Quadrivalents are approximated by bivalents
+  # Quadrivalents change the values of traits with dominance or epistasis,
+  # but not of additive traits, and diploids form none
   founders = quickHaplo(10, 1, 10, ploidy = 4L)
+  SP = newSP(founders)
+  SP$addTraitADEI(10, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  SP$addTraitAI(10, meanID = 0.5)
+  pop = newPop(founders, simParam = SP)
+  bivalent = gca(pop, simParam = SP)
+  SP$quadProb = 0.5
+  quad = gca(pop, simParam = SP)
+  expect_gt(max(abs(quad[, 1] - bivalent[, 1])), 1e-3)
+  expect_identical(quad[, 2], bivalent[, 2])
+  founders = quickHaplo(10, 1, 10)
   SP = newSP(founders)
   SP$addTraitADEI(10, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
   pop = newPop(founders, simParam = SP)
   bivalent = gca(pop, simParam = SP)
-  SP$quadProb = 0.5
-  expect_equal(gca(pop, simParam = SP), bivalent)
+  SP$quadProb = 1
+  expect_identical(gca(pop, simParam = SP), bivalent)
 })
 
-test_that("GCA approximates simulated progeny with quadrivalents", {
+test_that("GCA matches simulated progeny with quadrivalents", {
   skip_on_cran()
   set.seed(5506)
-  founders = quickHaplo(12, 4, 50, ploidy = 4L)
+  for (ploidy in c(4L, 6L)) {
+    founders = quickHaplo(12, 2, 40, ploidy = ploidy)
+    SP = newSP(founders)
+    SP$setRecombRatio(2) # Different maps for the two parents
+    SP$quadProb = if (ploidy == 4L) 1 else 0.5
+    SP$addTraitADE(40, meanDD = 1, varDD = 0.2, relAA = 1)
+    # Pairs of neighboring loci, whose joint inheritance quadrivalents change
+    tr = SP$traits[[1]]
+    tr@epiEff[, 1:2] = matrix(1:80, ncol = 2, byrow = TRUE)
+    SP$switchTrait(1, tr)
+    pop = newPop(founders, simParam = SP)
+    cand = pop[1:6]
+    mates = pop[7:12]
+    prog = makeCross2(cand, mates, as.matrix(expand.grid(1:6, 1:6)),
+                      nProgeny = 1000, simParam = SP)
+    Y = matrix(rowMeans(matrix(gv(prog)[, 1], 36, byrow = TRUE)), 6)
+    s = sd(gv(prog))
+    expect_lt(max(abs(gca(cand, mates, center = FALSE, simParam = SP)[, 1] -
+                        rowMeans(Y))), 5 * s / sqrt(6000))
+    expect_lt(max(abs(gca(mates, cand, "male", center = FALSE,
+                          simParam = SP)[, 1] - colMeans(Y))),
+              5 * s / sqrt(6000))
+    # Taking every meiosis to be bivalents leaves out double reduction, which
+    # lowers the mean with positive dominance
+    SP$quadProb = 0
+    expect_gt(mean(gca(cand, mates, center = FALSE, simParam = SP)[, 1]),
+              mean(Y) + 5 * s / sqrt(36000))
+  }
+})
+
+test_that("QUADRIVALENT gametes match the calculated linkage", {
+  skip_on_cran()
+  set.seed(5507)
+  founders = quickHaplo(1, 1, 12, genLen = 1.5, ploidy = 4L)
+  founders@centromere = 0.45
   SP = newSP(founders)
   SP$quadProb = 1
-  SP$addTraitADE(50, meanDD = 1, varDD = 0.2, relAA = 0.5)
-  # An additive trait, for which the values are exact
-  SP$addTraitAI(50, meanID = 0.5)
+  SP$setTrackRec(TRUE)
   pop = newPop(founders, simParam = SP)
-  cand = pop[1:6]
-  mates = pop[7:12]
-  prog = makeCross2(cand, mates, as.matrix(expand.grid(1:6, 1:6)),
-                    nProgeny = 1000, simParam = SP)
-  expected = gca(cand, mates, center = FALSE, simParam = SP)
-  seen = sapply(1:2, function(t) {
-    rowMeans(matrix(rowMeans(matrix(gv(prog)[, t], 36, byrow = TRUE)), 6))
-  })
-  se = apply(gv(prog), 2, sd) / sqrt(6000)
-  expect_gt(cor(expected[, 1], seen[, 1]), 0.99)
-  # Double reduction lowers the mean with positive dominance
-  expect_gt(mean(expected[, 1]), mean(seen[, 1]) + 5 * se[1])
-  expect_lt(max(abs(expected[, 2] - seen[, 2])), 5 * se[2])
+  pos = as.vector(SP$genMap[[1]])
+  # Loci at the ends, near the centromere and between, alone and in pairs
+  s1 = c(1, 4, 7, 12, 2, 3, 9)
+  s2 = c(1, 4, 7, 12, 10, 8, 11)
+  n = 20000
+  for (vp in list(c(2.6, 0), c(1, 0.4))) {
+    SP$v = vp[1]
+    SP$p = vp[2]
+    # The founder haplotype of each of a gamete's two copies
+    H = pullIbdHaplo(reduceGenome(pop, nProgeny = n, simParam = SP),
+                     simParam = SP)
+    A = H[c(TRUE, FALSE), ]
+    B = H[c(FALSE, TRUE), ]
+    # Ordered pairs of copies, one read at each locus, from the same homolog
+    same = sapply(seq_along(s1), function(k) {
+      (A[, s1[k]] == A[, s2[k]]) + (B[, s1[k]] == B[, s2[k]]) +
+        (A[, s1[k]] == B[, s2[k]]) + (B[, s1[k]] == A[, s2[k]])
+    })
+    expected = AlphaSimR:::quadSameHomolog(pos[s1], pos[s2], 1.5, 0.45,
+                                           vp[1], vp[2])
+    z = (colMeans(same) - expected) / (apply(same, 2, sd) / sqrt(n))
+    expect_lt(max(abs(z)), 4)
+    # Bivalents alone would give 2 at a single locus
+    expect_gt(min(expected[1:4]), 2.01)
+  }
+})
+
+test_that("QUADRIVALENT expectations meet exact values and refuse bad input", {
+  QS = AlphaSimR:::quadSameHomolog
+  QG = AlphaSimR:::quadGameteTerms
+  L = 1.4
+  cc = 0.5
+  t = c(0, 0.1, 0.3, 0.5, 0.77, 1.2, 1.4)
+  # Without interference double reduction has a closed form
+  D = abs(t - cc)
+  E = exp(-3 * D)
+  alpha = ((L - D) * (1 - E) / 9 +
+             ((4 / 3) * D - (2 / 9) * (1 - E) - (2 / 3) * D * E) / 9) / L
+  expect_lt(max(abs((QS(t, t, L, cc, 1, 0) - 2) / 2 - alpha)), 2e-4)
+  # Without interference, crossovers of the second pathway are no different
+  expect_lt(max(abs(QS(t, rev(t), L, cc, 1, 0.5) -
+                      QS(t, rev(t), L, cc, 1, 0))), 1e-4)
+  # Meiosis switches to one pathway with p this close to one
+  expect_identical(QS(t, rev(t), L, cc, 3, 1 - 1e-7),
+                   QS(t, rev(t), L, cc, 1, 0))
+  expect_identical(QS(t, rev(t), L, cc, 2.6, 0.1),
+                   QS(rev(t), t, L, cc, 2.6, 0.1))
+  # No double reduction at the centromere
+  expect_equal(c(QS(cc, cc, L, cc, 2.6, 0.1)), 2)
+
+  # Interpolated double reduction equals the direct value at a node, the
+  # centromere and 0.3 here, and does not depend on the other loci
+  out = QG(c(1L, 1L, 2L), c(0.3, cc, 0.2), c(1L, 2L), c(0.1, 0.3), c(1.2, 0.5),
+           c(L, 0.9), c(cc, 0.45), 2.6, 0.1)
+  expect_equal(c(out$alpha[1:2]),
+               (c(QS(c(0.3, cc), c(0.3, cc), L, cc, 2.6, 0.1)) - 2) / 2)
+  expect_equal(c(out$Q), c(QS(0.1, 1.2, L, cc, 2.6, 0.1),
+                           QS(0.3, 0.5, 0.9, 0.45, 2.6, 0.1)))
+  alone = QG(1L, 0.3, integer(), numeric(), numeric(), c(L, 0.9), c(cc, 0.45),
+             2.6, 0.1)
+  expect_identical(c(alone$alpha), c(out$alpha[1]))
+
+  expect_error(QG(0L, 0.3, integer(), numeric(), numeric(), L, cc, 2.6, 0),
+               "chromosome")
+  expect_error(QG(1L, 1.5, integer(), numeric(), numeric(), L, cc, 2.6, 0),
+               "positions")
+  expect_error(QS(0.1, 0.2, L, 1.5, 2.6, 0), "centromere")
+  expect_error(QS(0.1, 0.2, L, cc, 0, 0), "v must")
 })
 
 test_that("SCA a factorial of inbreds gives the same values", {
@@ -387,6 +485,16 @@ test_that("SCA adds up with GCA to the expected cross means", {
   expect_equal(means, mean(means) + outer(gcaM, gcaF, "+") + out)
   expect_equal(rowMeans(out), rep(0, 13))
   expect_equal(colMeans(out), rep(0, 7))
+  # And with quadrivalents, which change the cross means
+  bivalent = means
+  SP$quadProb = 0.5
+  means = matrix(sca(f, m, center = FALSE, simParam = SP)[, 1], 13)
+  out = matrix(sca(f, m, simParam = SP)[, 1], 13)
+  gcaF = gca(f, m, simParam = SP)[, 1]
+  gcaM = gca(m, f, "male", simParam = SP)[, 1]
+  expect_equal(means, mean(means) + outer(gcaM, gcaF, "+") + out)
+  expect_gt(max(abs(means - bivalent)), 1e-3)
+  SP$quadProb = 0
   # A population crossed with itself includes selfs
   self = sca(pop[1:4], pop[1:4], cbind(1:4, 1:4), center = FALSE, simParam = SP)
   expect_equal(unname(self[, 1]),

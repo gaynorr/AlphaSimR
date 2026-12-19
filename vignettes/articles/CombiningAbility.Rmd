@@ -357,7 +357,11 @@ same candidates can be evaluated with other testers, or with the whole
 population a tester set is meant to represent, to see how well the
 testers do. Likewise, `sca()` with `center=FALSE` gives the expected
 value of any cross, including crosses not yet made, which can be used to
-choose which crosses to make.
+choose which crosses to make. For polyploids simulated with
+quadrivalents (`SP$quadProb` above zero), both include double reduction
+and the way quadrivalents change the joint inheritance of linked loci,
+under the model of meiosis described in the [Genetic
+Recombination](GeneticRecombination.html) article.
 
 ## Selection and prediction {#selection}
 

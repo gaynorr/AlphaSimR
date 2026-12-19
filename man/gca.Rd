@@ -54,9 +54,9 @@ father when there is imprinting.
 \details{
 Each value is the exact expectation of the genetic value of progeny over
 meiosis in both parents and over the mates, each of which is used equally
-often. No crosses are made, and no random numbers are used. The exception
-is polyploids with quadrivalents, for which the values are an
-approximation; see the section below.
+often. No crosses are made, and no random numbers are used. For polyploids
+with quadrivalents part of the expectation is calculated numerically; see
+the section below.
 
 For a diploid locus with additive effect \eqn{a}, dominance effect \eqn{d}
 and imprinting effect \eqn{i}, the GCA of an individual with dosage
@@ -123,22 +123,23 @@ mating.
 
 \section{Quadrivalents}{
 
-The haplotypes of a polyploid are always taken to pair as bivalents, even
-when \code{simParam$quadProb} is above zero and crosses are simulated with
-quadrivalents. The values are then an approximation for traits with
-dominance or epistasis, and are still exact for other traits. No warning is
-given.
+When \code{simParam$quadProb} is above zero, polyploids form quadrivalents
+in meiosis. A gamete can then receive two copies of the same part of one
+haplotype, which is double reduction, and two linked loci are inherited
+together differently than in a bivalent. Both change the expected progeny
+of traits with dominance or epistasis, and the values include them, under
+the model of meiosis that crosses are simulated with: its crossover
+interference, set by \code{simParam$v} and \code{simParam$p}, and the
+position of each chromosome's centromere, where there is no double
+reduction. Quadrivalents do not change the values of other traits.
 
-The approximation leaves out double reduction, in which a gamete receives
-two copies of the same part of a haplotype, and the different recombination
-between loci in a quadrivalent. Double reduction makes progeny less
-heterozygous, so with positive dominance the expected progeny means given by
-\code{center=FALSE} are too high. This is nearly the same for every
-candidate, so GCAs are affected much less. In simulated crosses of
-non-inbred autotetraploids with only quadrivalents and a mean dominance
-degree of one, expected means were too high by about a quarter of the
-standard deviation of progeny genetic values, while the correlation of the
-GCAs with those of the simulated crosses was above 0.999.
+Double reduction and the joint inheritance of two loci in a quadrivalent
+have no closed form and are calculated numerically, which typically takes
+a fraction of a second for each chromosome. The probabilities involved are
+accurate to about 0.001 or better, which is far below the sampling error of
+crosses of practical size. Leaving them out would overstate the expected
+progeny means of traits with positive dominance, because double reduction
+makes progeny less heterozygous.
 }
 
 \section{Estimating combining ability}{

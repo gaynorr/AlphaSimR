@@ -1163,8 +1163,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // progenyMean
-arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents, const Rcpp::S4& mateTrait, const Rcpp::S4& mates, const arma::vec& parentRec, const arma::vec& mateRec, bool isMother, int nThreads);
-RcppExport SEXP _AlphaSimR_progenyMean(SEXP traitSEXP, SEXP parentsSEXP, SEXP mateTraitSEXP, SEXP matesSEXP, SEXP parentRecSEXP, SEXP mateRecSEXP, SEXP isMotherSEXP, SEXP nThreadsSEXP) {
+arma::vec progenyMean(const Rcpp::S4& trait, const Rcpp::S4& parents, const Rcpp::S4& mateTrait, const Rcpp::S4& mates, const arma::vec& parentRec, const arma::vec& mateRec, const arma::vec& parentDr, const arma::vec& mateDr, const arma::vec& parentDq, const arma::vec& mateDq, bool isMother, int nThreads);
+RcppExport SEXP _AlphaSimR_progenyMean(SEXP traitSEXP, SEXP parentsSEXP, SEXP mateTraitSEXP, SEXP matesSEXP, SEXP parentRecSEXP, SEXP mateRecSEXP, SEXP parentDrSEXP, SEXP mateDrSEXP, SEXP parentDqSEXP, SEXP mateDqSEXP, SEXP isMotherSEXP, SEXP nThreadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1174,9 +1174,51 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::S4& >::type mates(matesSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type parentRec(parentRecSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type mateRec(mateRecSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type parentDr(parentDrSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type mateDr(mateDrSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type parentDq(parentDqSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type mateDq(mateDqSEXP);
     Rcpp::traits::input_parameter< bool >::type isMother(isMotherSEXP);
     Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(progenyMean(trait, parents, mateTrait, mates, parentRec, mateRec, isMother, nThreads));
+    rcpp_result_gen = Rcpp::wrap(progenyMean(trait, parents, mateTrait, mates, parentRec, mateRec, parentDr, mateDr, parentDq, mateDq, isMother, nThreads));
+    return rcpp_result_gen;
+END_RCPP
+}
+// quadSameHomolog
+arma::vec quadSameHomolog(const arma::vec& t1, const arma::vec& t2, double genLen, double centromere, double v, double p, double binsPerGap);
+RcppExport SEXP _AlphaSimR_quadSameHomolog(SEXP t1SEXP, SEXP t2SEXP, SEXP genLenSEXP, SEXP centromereSEXP, SEXP vSEXP, SEXP pSEXP, SEXP binsPerGapSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::vec& >::type t1(t1SEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type t2(t2SEXP);
+    Rcpp::traits::input_parameter< double >::type genLen(genLenSEXP);
+    Rcpp::traits::input_parameter< double >::type centromere(centromereSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type p(pSEXP);
+    Rcpp::traits::input_parameter< double >::type binsPerGap(binsPerGapSEXP);
+    rcpp_result_gen = Rcpp::wrap(quadSameHomolog(t1, t2, genLen, centromere, v, p, binsPerGap));
+    return rcpp_result_gen;
+END_RCPP
+}
+// quadGameteTerms
+Rcpp::List quadGameteTerms(const arma::uvec& lociChr, const arma::vec& lociPos, const arma::uvec& pairChr, const arma::vec& pos1, const arma::vec& pos2, const arma::vec& genLen, const arma::vec& centromere, double v, double p, double gridStep, double binsPerGap);
+RcppExport SEXP _AlphaSimR_quadGameteTerms(SEXP lociChrSEXP, SEXP lociPosSEXP, SEXP pairChrSEXP, SEXP pos1SEXP, SEXP pos2SEXP, SEXP genLenSEXP, SEXP centromereSEXP, SEXP vSEXP, SEXP pSEXP, SEXP gridStepSEXP, SEXP binsPerGapSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::uvec& >::type lociChr(lociChrSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type lociPos(lociPosSEXP);
+    Rcpp::traits::input_parameter< const arma::uvec& >::type pairChr(pairChrSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type pos1(pos1SEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type pos2(pos2SEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type genLen(genLenSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type centromere(centromereSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type p(pSEXP);
+    Rcpp::traits::input_parameter< double >::type gridStep(gridStepSEXP);
+    Rcpp::traits::input_parameter< double >::type binsPerGap(binsPerGapSEXP);
+    rcpp_result_gen = Rcpp::wrap(quadGameteTerms(lociChr, lociPos, pairChr, pos1, pos2, genLen, centromere, v, p, gridStep, binsPerGap));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1323,7 +1365,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_calcPedA", (DL_FUNC) &_AlphaSimR_calcPedA, 4},
     {"_AlphaSimR_calcPedASub", (DL_FUNC) &_AlphaSimR_calcPedASub, 6},
     {"_AlphaSimR_calcPedMME", (DL_FUNC) &_AlphaSimR_calcPedMME, 8},
-    {"_AlphaSimR_progenyMean", (DL_FUNC) &_AlphaSimR_progenyMean, 8},
+    {"_AlphaSimR_progenyMean", (DL_FUNC) &_AlphaSimR_progenyMean, 12},
+    {"_AlphaSimR_quadSameHomolog", (DL_FUNC) &_AlphaSimR_quadSameHomolog, 7},
+    {"_AlphaSimR_quadGameteTerms", (DL_FUNC) &_AlphaSimR_quadGameteTerms, 11},
     {"_AlphaSimR_rngDiagnosticsSampleInt", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleInt, 4},
     {"_AlphaSimR_rngDiagnosticsSamplePoisson", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSamplePoisson, 3},
     {"_AlphaSimR_rngDiagnosticsSampleGamma", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleGamma, 4},

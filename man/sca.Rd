@@ -58,9 +58,9 @@ mean always refer to all combinations of \code{females} and \code{males}.
 
 Expected values are calculated exactly, in the same way as by
 \code{\link{gca}}, over meiosis in both parents, and include dominance,
-imprinting, and epistasis with linkage. The quadrivalent approximation and
-the other conditions described there apply here too. Without dominance and
-epistasis every SCA is zero.
+imprinting, and epistasis with linkage, and for polyploids with
+quadrivalents also double reduction. The conditions described there apply
+here too. Without dominance and epistasis every SCA is zero.
 
 An individual can be in both \code{females} and \code{males}, in which
 case its cross with itself is a self.

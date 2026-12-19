@@ -693,8 +693,16 @@ calcPedMME <- function(mother, father, isDH, rec, fix, y, knownF = as.numeric( c
     .Call(`_AlphaSimR_calcPedMME`, mother, father, isDH, rec, fix, y, knownF, ploidy)
 }
 
-progenyMean <- function(trait, parents, mateTrait, mates, parentRec, mateRec, isMother, nThreads) {
-    .Call(`_AlphaSimR_progenyMean`, trait, parents, mateTrait, mates, parentRec, mateRec, isMother, nThreads)
+progenyMean <- function(trait, parents, mateTrait, mates, parentRec, mateRec, parentDr, mateDr, parentDq, mateDq, isMother, nThreads) {
+    .Call(`_AlphaSimR_progenyMean`, trait, parents, mateTrait, mates, parentRec, mateRec, parentDr, mateDr, parentDq, mateDq, isMother, nThreads)
+}
+
+quadSameHomolog <- function(t1, t2, genLen, centromere, v, p, binsPerGap = 16.0) {
+    .Call(`_AlphaSimR_quadSameHomolog`, t1, t2, genLen, centromere, v, p, binsPerGap)
+}
+
+quadGameteTerms <- function(lociChr, lociPos, pairChr, pos1, pos2, genLen, centromere, v, p, gridStep = 0.025, binsPerGap = 16.0) {
+    .Call(`_AlphaSimR_quadGameteTerms`, lociChr, lociPos, pairChr, pos1, pos2, genLen, centromere, v, p, gridStep, binsPerGap)
 }
 
 rngDiagnosticsSampleInt <- function(n, N, reps, seed) {

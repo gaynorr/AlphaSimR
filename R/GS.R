@@ -3059,10 +3059,14 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 # the progeny of a cross with a random individual of targetPop, as gca
 # gives it. A parent of ploidy P and dosage x passes on a gamete of dosage g
 # with E(g)=x/2 and E(g^2)=x/2+x(x-1)h(h-1)/(P(P-1)), h=P/2, when meiosis
-# forms only bivalents. The progeny's dominance code is (g+m)(Q-g-m)(2/Q)^2
-# for progeny ploidy Q and a mate's gamete of dosage m, so the value of a
-# locus is c1*x+c2*x^2. Dominance makes it quadratic in x unless P is 2,
-# and the additive and dominance codes of pop's ploidy express it exactly.
+# forms only bivalents. Quadrivalents add 2D(x/P-x(x-1)/(P(P-1))) to E(g^2),
+# where D is the expected number of pairs of the gamete's copies that double
+# reduction makes copies of the same homolog, as .quadTerms gives it for
+# gca. The progeny's dominance code is (g+m)(Q-g-m)(2/Q)^2 for progeny
+# ploidy Q and a mate's gamete of dosage m, so the value of a locus is
+# c1*x+c2*x^2, plus terms of the mates alone, which centering removes.
+# Dominance makes it quadratic in x unless P is 2, and the additive and
+# dominance codes of pop's ploidy express it exactly.
 .targetValueTrait = function(trait, value, pop, targetPop, simParam,
                              nThreads){
   read = .decodedGeno(targetPop, trait@lociPerChr, trait@lociLoc,
@@ -3112,9 +3116,20 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
     }
     h = P/2
     k = h*(h-1)/(P*(P-1))
+    # Double reduction in pop's meiosis, on the map of the sex whose role
+    # pop takes, or zero without quadrivalents
+    female = value=="female"
+    D = .quadTerms(if(female) simParam$femaleMap else simParam$maleMap,
+                   .simGenLen(simParam, female=female),
+                   if(female) simParam$femaleCentromere else
+                     simParam$maleCentromere,
+                   trait, P, numeric(), simParam)$Dr
+    if(length(D)==0L){
+      D = 0
+    }
     mBar = m1/2 # Mean dosage of a gamete of targetPop
-    c1 = addPart + d*(4/Q^2)*(Q/2-1/2+k-mBar)
-    c2 = -d*(4/Q^2)*k
+    c1 = addPart + d*(4/Q^2)*(Q/2-1/2+k-2*D/P-2*D/(P*(P-1))-mBar)
+    c2 = -d*(4/Q^2)*(k-2*D/(P*(P-1)))
   }
   # The value of targetPop's individuals as if they were in pop's place,
   # which the values are centered on

@@ -822,9 +822,9 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' @details
 #' Each value is the exact expectation of the genetic value of progeny over
 #' meiosis in both parents and over the mates, each of which is used equally
-#' often. No crosses are made, and no random numbers are used. The exception
-#' is polyploids with quadrivalents, for which the values are an
-#' approximation; see the section below.
+#' often. No crosses are made, and no random numbers are used. For polyploids
+#' with quadrivalents part of the expectation is calculated numerically; see
+#' the section below.
 #'
 #' For a diploid locus with additive effect \eqn{a}, dominance effect \eqn{d}
 #' and imprinting effect \eqn{i}, the GCA of an individual with dosage
@@ -888,22 +888,23 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' mating.
 #'
 #' @section Quadrivalents:
-#' The haplotypes of a polyploid are always taken to pair as bivalents, even
-#' when \code{simParam$quadProb} is above zero and crosses are simulated with
-#' quadrivalents. The values are then an approximation for traits with
-#' dominance or epistasis, and are still exact for other traits. No warning is
-#' given.
+#' When \code{simParam$quadProb} is above zero, polyploids form quadrivalents
+#' in meiosis. A gamete can then receive two copies of the same part of one
+#' haplotype, which is double reduction, and two linked loci are inherited
+#' together differently than in a bivalent. Both change the expected progeny
+#' of traits with dominance or epistasis, and the values include them, under
+#' the model of meiosis that crosses are simulated with: its crossover
+#' interference, set by \code{simParam$v} and \code{simParam$p}, and the
+#' position of each chromosome's centromere, where there is no double
+#' reduction. Quadrivalents do not change the values of other traits.
 #'
-#' The approximation leaves out double reduction, in which a gamete receives
-#' two copies of the same part of a haplotype, and the different recombination
-#' between loci in a quadrivalent. Double reduction makes progeny less
-#' heterozygous, so with positive dominance the expected progeny means given by
-#' \code{center=FALSE} are too high. This is nearly the same for every
-#' candidate, so GCAs are affected much less. In simulated crosses of
-#' non-inbred autotetraploids with only quadrivalents and a mean dominance
-#' degree of one, expected means were too high by about a quarter of the
-#' standard deviation of progeny genetic values, while the correlation of the
-#' GCAs with those of the simulated crosses was above 0.999.
+#' Double reduction and the joint inheritance of two loci in a quadrivalent
+#' have no closed form and are calculated numerically, which typically takes
+#' a fraction of a second for each chromosome. The probabilities involved are
+#' accurate to about 0.001 or better, which is far below the sampling error of
+#' crosses of practical size. Leaving them out would overstate the expected
+#' progeny means of traits with positive dominance, because double reduction
+#' makes progeny less heterozygous.
 #'
 #' @section Estimating combining ability:
 #' \code{\link{calcGCA}} estimates general and specific combining abilities
@@ -1010,33 +1011,124 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
 # Expected genetic values of the progeny of each individual of a population
 # crossed to every individual of mates, an nInd by nTraits matrix. popRead and
 # mateRead are what .decodedPop returns for the two populations and the
-# traits. isMother says whether the population gives the mothers.
-.expectedProgeny = function(popRead, mateRead, isMother, simParam, nThreads){
+# traits. isMother says whether the population gives the mothers. terms is
+# what .meiosisTerms returns for the same populations and isMother, which a
+# caller with several sets of mates of one ploidy can work out once.
+.expectedProgeny = function(popRead, mateRead, isMother, simParam, nThreads,
+                            terms=NULL){
+  if(popRead$pop@ploidy%%2L!=0L || mateRead$pop@ploidy%%2L!=0L){
+    stop("You can not cross individuals with odd ploidy levels")
+  }
+  if(is.null(terms)){
+    terms = .meiosisTerms(popRead, mateRead, isMother, simParam)
+  }
+  output = matrix(NA_real_, nrow=popRead$pop@nInd, ncol=simParam$nTraits)
+  for(t in seq_len(simParam$nTraits)){
+    rec = terms[[t]]$rec
+    quad = terms[[t]]$quad
+    output[,t] = progenyMean(popRead$maps[[t]], popRead$pop,
+                             mateRead$maps[[t]], mateRead$pop,
+                             rec[[1]], rec[[2]], quad[[1]]$Dr, quad[[2]]$Dr,
+                             quad[[1]]$Dq, quad[[2]]$Dq, isMother, nThreads)
+  }
+  return(output)
+}
+
+# What progenyMean needs to know about the meiosis of the parents and of the
+# mates for each trait: the recombination probability of each epistatic pair
+# in a bivalent, and what .quadTerms gives for quadrivalents. The first of
+# each pair of values is for the population and the second for the mates.
+.meiosisTerms = function(popRead, mateRead, isMother, simParam){
   if(popRead$pop@ploidy%%2L!=0L || mateRead$pop@ploidy%%2L!=0L){
     stop("You can not cross individuals with odd ploidy levels")
   }
   .checkRecombSettings(simParam)
-  output = matrix(NA_real_, nrow=popRead$pop@nInd, ncol=simParam$nTraits)
-  # The recombination probability of each epistatic pair in each parent. Every
-  # meiosis is treated as having only bivalents, whatever quadProb is, which
-  # the help describes as an approximation.
+  # The genetic map, chromosome lengths and centromeres of each parent's
+  # meiosis, the population's first and the mates' second
   maps = list(simParam$femaleMap, simParam$maleMap)
-  if(!isMother) maps = rev(maps)
+  genLen = list(.simGenLen(simParam, female=TRUE),
+                .simGenLen(simParam, female=FALSE))
+  centromere = list(simParam$femaleCentromere, simParam$maleCentromere)
+  if(!isMother){
+    maps = rev(maps)
+    genLen = rev(genLen)
+    centromere = rev(centromere)
+  }
+  ploidy = c(popRead$pop@ploidy, mateRead$pop@ploidy)
+  terms = vector("list", simParam$nTraits)
   for(t in seq_len(simParam$nTraits)){
     trait = simParam$traits[[t]]
     if(.hasSlot(trait,"addEffMale")){
       stop("gca and sca do not work for traits with separate effects for each parent, which genomic selection models estimate")
     }
+    # The recombination probability of each epistatic pair in a bivalent
     rec = list(numeric(), numeric())
     if(.hasSlot(trait,"epiEff")){
       rec = lapply(maps, .pairRecomb, trait=trait, v=simParam$v,
                    p=simParam$p)
     }
-    output[,t] = progenyMean(popRead$maps[[t]], popRead$pop,
-                             mateRead$maps[[t]], mateRead$pop,
-                             rec[[1]], rec[[2]], isMother, nThreads)
+    quad = lapply(1:2, function(k){
+      .quadTerms(maps[[k]], genLen[[k]], centromere[[k]], trait, ploidy[k],
+                 rec[[k]], simParam)
+    })
+    terms[[t]] = list(rec=rec, quad=quad)
   }
-  return(output)
+  return(terms)
+}
+
+# What quadrivalents change in the gametes of parents of one ploidy, as the
+# two inputs of progenyMean that describe them. In a quadrivalent a gamete
+# receives two of four homologs, and on either side of an exchange point it
+# can receive two copies of one homolog's segment, which is double
+# reduction. Dr gives, for each locus, the expected number of pairs of a
+# gamete's copies that double reduction makes copies of the same homolog,
+# which is q times its probability in one quadrivalent, where q is the
+# expected number of quadrivalents. Dq gives, for each epistatic pair, how
+# much quadrivalents change Q, the expected number of ordered pairs of a
+# gamete's copies that carry both loci from the same homolog, over a
+# bivalent's 2(1-r). Each set of four homologs forms a quadrivalent with
+# probability quadProb, and meiosis forms a set only where at least three
+# homologs remain, so q is quadProb times ploidy%/%4.
+# quadGameteTerms in src/quadrivalent.cpp calculates the probability of
+# double reduction and Q for one quadrivalent. Dr is only needed for loci
+# with dominance and Dq only for pairs on one chromosome, and both are empty
+# when there are no quadrivalents.
+.quadTerms = function(genMap, genLen, centromere, trait, ploidy, rec,
+                      simParam){
+  q = simParam$quadProb*(ploidy%/%4L)
+  hasD = .hasSlot(trait,"domEff")
+  hasE = .hasSlot(trait,"epiEff")
+  if(q==0 || !(hasD || hasE)){
+    return(list(Dr=numeric(), Dq=numeric()))
+  }
+  chr = rep(seq_along(trait@lociPerChr), trait@lociPerChr)
+  pos = numeric(length(chr))
+  for(i in unique(chr)){
+    pos[chr==i] = genMap[[i]][trait@lociLoc[chr==i]]
+  }
+  Dr = numeric()
+  single = integer()
+  if(hasD){
+    Dr = numeric(length(chr))
+    single = which(trait@domEff!=0)
+  }
+  Dq = numeric()
+  l1 = l2 = pair = integer()
+  if(hasE){
+    l1 = trait@epiEff[,1]
+    l2 = trait@epiEff[,2]
+    Dq = numeric(length(l1))
+    pair = which(chr[l1]==chr[l2])
+  }
+  if(length(single)==0L && length(pair)==0L){
+    return(list(Dr=Dr, Dq=Dq))
+  }
+  quad = quadGameteTerms(chr[single], pos[single], chr[l1[pair]],
+                         pos[l1[pair]], pos[l2[pair]], genLen, centromere,
+                         simParam$v, simParam$p)
+  Dr[single] = q*quad$alpha
+  Dq[pair] = q*(quad$Q-2*(1-rec[pair]))
+  return(list(Dr=Dr, Dq=Dq))
 }
 
 #' @title Specific combining ability of crosses
@@ -1074,9 +1166,9 @@ gca = function(pop, mates=NULL, role=c("female","male","sex","average"),
 #'
 #' Expected values are calculated exactly, in the same way as by
 #' \code{\link{gca}}, over meiosis in both parents, and include dominance,
-#' imprinting, and epistasis with linkage. The quadrivalent approximation and
-#' the other conditions described there apply here too. Without dominance and
-#' epistasis every SCA is zero.
+#' imprinting, and epistasis with linkage, and for polyploids with
+#' quadrivalents also double reduction. The conditions described there apply
+#' here too. Without dominance and epistasis every SCA is zero.
 #'
 #' An individual can be in both \code{females} and \code{males}, in which
 #' case its cross with itself is a self.
@@ -1144,10 +1236,12 @@ sca = function(females, males, crossPlan="testcross", center=TRUE,
   femaleRead = .decodedPop(females, simParam$traits, simParam, nThreads)
   maleRead = .decodedPop(males, simParam$traits, simParam, nThreads)
   cross = array(NA_real_, dim=c(nF, nM, simParam$nTraits))
+  # The same for every male, because all have the males' ploidy
+  terms = .meiosisTerms(femaleRead, maleRead, TRUE, simParam)
   for(k in seq_len(nM)){
     oneMale = list(pop=maleRead$pop[k], maps=maleRead$maps)
     cross[,k,] = .expectedProgeny(femaleRead, oneMale, TRUE, simParam,
-                                  nThreads)
+                                  nThreads, terms)
   }
 
   output = matrix(NA_real_, nrow=nrow(crossPlan), ncol=simParam$nTraits)

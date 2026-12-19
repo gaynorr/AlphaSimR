@@ -317,6 +317,11 @@ double appendGammaSums(std::vector<double>& pos, double start, arma::uword n,
 // rng, the explicit dqrng stream used for all random draws in this call
 // output, receives the positions on each arm, in increasing order
 // n2, the number of gamma deviates sampled at a time for all other arms
+//
+// quadrivalent.cpp calculates the expected gametes of this model exactly for
+// gca and sca, including how the first chiasma of each arm depends on the
+// arms sampled before it. A change here to the arms' order or to how they are
+// coupled needs a matching change there.
 void sampleQuadChiasmata(double exchange, double end, double v, double p,
                          alphasimrRng::rngEngine& rng, QuadArms& output,
                          arma::uword n2=8){
