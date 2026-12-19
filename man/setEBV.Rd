@@ -75,6 +75,12 @@ population as targetPop gives the same values. Values
 progeny with a random individual of targetPop, which plays the role of
 the mates, as \code{\link{gca}} defines it.
 
+The values are centered on what an individual of targetPop would have in
+place of an individual of pop. When pop and targetPop differ in ploidy,
+an individual of targetPop cannot take that place, and the values are
+instead centered on an individual of pop's ploidy with Hardy-Weinberg
+genotype frequencies at targetPop's allele frequencies.
+
 For output from \code{\link{pedBLUP}}, value "gv" gives the estimated
 breeding value plus the estimate for the first level of the fixed
 effects, and value "bv" gives the estimated breeding value centered on

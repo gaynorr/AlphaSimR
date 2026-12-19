@@ -2875,6 +2875,12 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
 #' progeny with a random individual of targetPop, which plays the role of
 #' the mates, as \code{\link{gca}} defines it.
 #'
+#' The values are centered on what an individual of targetPop would have in
+#' place of an individual of pop. When pop and targetPop differ in ploidy,
+#' an individual of targetPop cannot take that place, and the values are
+#' instead centered on an individual of pop's ploidy with Hardy-Weinberg
+#' genotype frequencies at targetPop's allele frequencies.
+#'
 #' For output from \code{\link{pedBLUP}}, value "gv" gives the estimated
 #' breeding value plus the estimate for the first level of the fixed
 #' effects, and value "bv" gives the estimated breeding value centered on
@@ -3067,7 +3073,22 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 
 # A trait whose genetic values in pop are the values setEBV gives for one
 # trait of a solution when a targetPop is supplied, centered on the mean of
-# those values over the individuals of targetPop.
+# those values over the individuals of targetPop. When pop and targetPop
+# differ in ploidy they are centered instead on an individual of pop's
+# ploidy with Hardy-Weinberg genotype frequencies at targetPop's allele
+# frequencies.
+#
+# trait: one trait of the solution, whose effects are the estimated marker
+#   effects and whose loci are the markers
+# value: "bv", "female" or "male", as for setEBV
+# pop: the population the values are for, which sets the ploidy of the
+#   returned trait
+# targetPop: the population whose genotype frequencies define breeding
+#   values for "bv", and the mates for "female" and "male"
+# simParam, nThreads: as for setEBV
+#
+# Returns a TraitAD with the loci of trait, so that getGv of it in pop gives
+# the values.
 #
 # For value "bv", the average effect of each locus is the regression of its
 # genetic value on dosage over the genotype frequencies of targetPop, with
@@ -3091,12 +3112,24 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
                              nThreads){
   read = .decodedGeno(targetPop, trait@lociPerChr, trait@lociLoc,
                       simParam, nThreads)
-  X = getGeno(read$geno, read$lociPerChr, read$lociLoc, nThreads)
-  storage.mode(X) = "double"
-  # Moments of dosage in targetPop
-  m1 = colMeans(X)
-  m2 = colMeans(X^2)
-  m3 = colMeans(X^3)
+  # Moments of dosage in targetPop. The dosages are read a block of loci at
+  # a time, so that a large targetPop with many markers is never held as one
+  # matrix of doubles. Each locus's moments come from its own column, so the
+  # block size does not change them.
+  nLoci = length(read$lociLoc)
+  m1 = m2 = m3 = numeric(nLoci)
+  chr = rep(seq_along(read$lociPerChr), read$lociPerChr)
+  blockSize = max(1L, as.integer(1e7%/%max(1L, targetPop@nInd)))
+  for(start in seq(1L, nLoci, by=blockSize)){
+    take = start:min(nLoci, start+blockSize-1L)
+    X = getGeno(read$geno,
+                tabulate(chr[take], nbins=length(read$lociPerChr)),
+                read$lociLoc[take], nThreads)
+    storage.mode(X) = "double"
+    m1[take] = colMeans(X)
+    m2[take] = colMeans(X^2)
+    m3[take] = colMeans(X^3)
+  }
   rm(X)
   P = pop@ploidy
   Pt = targetPop@ploidy
@@ -3151,9 +3184,18 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
     c1 = addPart + d*(4/Q^2)*(Q/2-1/2+k-2*D/P-2*D/(P*(P-1))-mBar)
     c2 = -d*(4/Q^2)*(k-2*D/(P*(P-1)))
   }
-  # The value of targetPop's individuals as if they were in pop's place,
-  # which the values are centered on
-  center = sum(c1*m1+c2*m2)
+  if(P==Pt){
+    # The value of targetPop's individuals as if they were in pop's place,
+    # which the values are centered on
+    center = sum(c1*m1+c2*m2)
+  }else{
+    # An individual of targetPop cannot take the place of one of another
+    # ploidy, so the reference is an individual of pop's ploidy with
+    # Hardy-Weinberg genotype frequencies at targetPop's allele frequencies.
+    # Its dosage is binomial, with mean P*q and variance P*q*(1-q).
+    q = m1/Pt
+    center = sum(c1*P*q+c2*(P*q*(1-q)+(P*q)^2))
+  }
   # c1*x+c2*x^2 in the codes of ploidy P, (x-P/2)*(2/P) and x*(P-x)*(2/P)^2
   dNew = -c2*P^2/4
   aNew = (c1+c2*P)*P/2

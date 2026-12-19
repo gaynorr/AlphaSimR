@@ -1007,6 +1007,37 @@ test_that("setEBV with a targetPop matches gca with quadrivalents", {
   }
 })
 
+test_that("setEBV with a targetPop of another ploidy centers on a reference of the candidates' ploidy", {
+  # One locus, with diploid candidates of every dosage
+  haplo = matrix(c(0, 0, 0, 1, 1, 1, 1, 1), ncol=1)
+  founderPop = newMapPop(list(0), list(haplo))
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  trait = new("TraitAD", nLoci=1L, lociPerChr=1L, lociLoc=1L, addEff=1,
+              domEff=0.8, intercept=0, name="x")
+  SP$manAddTrait(trait)
+  pop = newPop(founderPop, simParam=SP)
+  ans = new("RRsol", gv=list(trait), bv=list(), female=list(), male=list(),
+            Vu=diag(1), Ve=diag(1), model="RRBLUP_D")
+  # Tetraploid mates with dosages 2, 4 and 4, an allele frequency of 5/6
+  target = doubleGenome(pop[2:4], simParam=SP)
+  q = 5/6
+  for(role in c("female", "male")){
+    est = c(setEBV(pop, ans, value=role, targetPop=target, onlyValues=TRUE,
+                   simParam=SP))
+    progeny = gca(pop, target, role=role, center=FALSE, simParam=SP)[, 1]
+    # The expected progeny of a diploid with binomial dosage, which they are
+    # linear in
+    reference = sum(dbinom(0:2, 2, q)*progeny[1:3])
+    expect_equal(est, unname(progeny - reference))
+  }
+  # Candidates and mates fixed for the same allele
+  est = setEBV(pop[3:4], ans, value="female",
+               targetPop=doubleGenome(pop[3:4], simParam=SP),
+               onlyValues=TRUE, simParam=SP)
+  expect_equal(c(est), c(0, 0))
+})
+
 # Two pools of inbreds, and every cross between them when nCross is NULL or a
 # random set of crosses otherwise. Trait 2 is a trait with separate effects for
 # each parent, as the hybrid models predict with.
