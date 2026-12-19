@@ -50,12 +50,16 @@
 #'     \code{\link[=SimParam-addTraitADG]{addTraitADG()}},
 #'     \code{\link[=SimParam-addTraitAEG]{addTraitAEG()}},
 #'     \code{\link[=SimParam-addTraitADEG]{addTraitADEG()}},
+#'     \code{\link[=SimParam-addTraitAI]{addTraitAI()}},
+#'     \code{\link[=SimParam-addTraitADI]{addTraitADI()}},
+#'     \code{\link[=SimParam-addTraitAEI]{addTraitAEI()}},
+#'     \code{\link[=SimParam-addTraitADEI]{addTraitADEI()}},
 #'     \code{\link[=SimParam-altAddTraitAD]{altAddTraitAD()}},
 #'     \code{\link[=SimParam-manAddTrait]{manAddTrait()}},
 #'     \code{\link[=SimParam-importTrait]{importTrait()}}.
 #'     Each \code{addTrait} method models additive effects plus the
-#'     effects named in its suffix: D for dominance, E for epistasis and
-#'     G for genotype-by-environment interaction.}
+#'     effects named in its suffix: D for dominance, E for epistasis,
+#'     G for genotype-by-environment interaction and I for imprinting.}
 #'   \item{Phenotypes}{
 #'     \code{\link[=SimParam-setVarE]{setVarE()}},
 #'     \code{\link[=SimParam-setCorE]{setCorE()}} (deprecated)}
@@ -113,9 +117,13 @@
 #' SP$addTraitADG(10, meanDD=0.5, varGxE=2)
 #' SP$addTraitAEG(10, varGxE=2)
 #' SP$addTraitADEG(10, meanDD=0.5, varGxE=2)
+#' SP$addTraitAI(10, meanID=0.5)
+#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#' SP$addTraitAEI(10, meanID=0.5, relAA=0.1)
+#' SP$addTraitADEI(10, meanID=0.5)
 #'
 #' #Set default error variances from heritabilities, used by setPheno
-#' SP$setVarE(h2=rep(0.5, SP$nTraits))
+#' SP$setVarE(h2=rep(0.1, SP$nTraits))
 #'
 #' #Create a population
 #' pop = newPop(founderPop, simParam=SP)
@@ -1220,6 +1228,51 @@ SimParam = R6Class(
       invisible(self)
     },
 
+    addTraitAI = function(nQtlPerChr,mean=0,var=1,meanID=0,varID=0,
+                          corA=NULL,corID=NULL,useVarA=TRUE,
+                          gamma=FALSE,shape=1,force=FALSE,name=NULL,
+                          nThreads=NULL){
+      private$.addImprinted(nQtlPerChr=nQtlPerChr,mean=mean,var=var,
+                            meanID=meanID,varID=varID,corA=corA,corID=corID,
+                            useVarA=useVarA,gamma=gamma,shape=shape,
+                            force=force,name=name,nThreads=nThreads)
+    },
+
+    addTraitADI = function(nQtlPerChr,mean=0,var=1,meanDD=0,varDD=0,
+                           meanID=0,varID=0,corA=NULL,corDD=NULL,
+                           corID=NULL,useVarA=TRUE,gamma=FALSE,shape=1,
+                           force=FALSE,name=NULL,nThreads=NULL){
+      private$.addImprinted(nQtlPerChr=nQtlPerChr,mean=mean,var=var,
+                            meanID=meanID,varID=varID,corA=corA,corID=corID,
+                            useVarA=useVarA,gamma=gamma,shape=shape,
+                            force=force,name=name,nThreads=nThreads,
+                            hasD=TRUE,meanDD=meanDD,varDD=varDD,corDD=corDD)
+    },
+
+    addTraitAEI = function(nQtlPerChr,mean=0,var=1,meanID=0,varID=0,
+                           relAA=0,corA=NULL,corID=NULL,corAA=NULL,
+                           useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
+                           name=NULL,nThreads=NULL){
+      private$.addImprinted(nQtlPerChr=nQtlPerChr,mean=mean,var=var,
+                            meanID=meanID,varID=varID,corA=corA,corID=corID,
+                            useVarA=useVarA,gamma=gamma,shape=shape,
+                            force=force,name=name,nThreads=nThreads,
+                            hasE=TRUE,relAA=relAA,corAA=corAA)
+    },
+
+    addTraitADEI = function(nQtlPerChr,mean=0,var=1,meanDD=0,varDD=0,
+                            meanID=0,varID=0,relAA=0,corA=NULL,corDD=NULL,
+                            corID=NULL,corAA=NULL,useVarA=TRUE,
+                            gamma=FALSE,shape=1,force=FALSE,name=NULL,
+                            nThreads=NULL){
+      private$.addImprinted(nQtlPerChr=nQtlPerChr,mean=mean,var=var,
+                            meanID=meanID,varID=varID,corA=corA,corID=corID,
+                            useVarA=useVarA,gamma=gamma,shape=shape,
+                            force=force,name=name,nThreads=nThreads,
+                            hasD=TRUE,meanDD=meanDD,varDD=varDD,corDD=corDD,
+                            hasE=TRUE,relAA=relAA,corAA=corAA)
+    },
+
     manAddTrait = function(lociMap,varE=NA_real_,force=FALSE,nThreads=NULL){
       if(!force){
         private$.isRunning()
@@ -1243,7 +1296,8 @@ SimParam = R6Class(
                            force=FALSE,
                            nThreads=NULL,
                            epiPairs=NULL,
-                           epiEff=NULL){
+                           epiEff=NULL,
+                           impEff=NULL){
       if(!force){
         private$.isRunning()
       }
@@ -1271,6 +1325,18 @@ SimParam = R6Class(
                     nrow(addEff)==nrow(domEff),
                   "domEff must have the same number of traits as addEff"=
                     ncol(addEff)==ncol(domEff))
+      }
+
+      # Check impEff input
+      useImp = !is.null(impEff)
+      if(useImp){
+        impEff = as.matrix(impEff)
+        stopifnot("impEff must have the same number of rows as addEff"=
+                    nrow(addEff)==nrow(impEff),
+                  "impEff must have the same number of traits as addEff"=
+                    ncol(addEff)==ncol(impEff),
+                  "traits with imprinting need founders with an even ploidy level"=
+                    self$founderPop@ploidy%%2L==0L)
       }
 
       # Check epiPairs and epiEff inputs
@@ -1386,11 +1452,11 @@ SimParam = R6Class(
 
       lociLoc = unlist(lociLoc)
       nLoci = sum(lociPerChr)
+      lociNames = unlist(lociNames)
 
       # Pair members index the trait's loci, which are now in map order
       # rather than the order of markerNames, so match them by name.
       if(useEpi){
-        lociNames = unlist(lociNames)
         epiLoci = cbind(match(epiPairs[,1], lociNames),
                         match(epiPairs[,2], lociNames))
       }
@@ -1440,6 +1506,12 @@ SimParam = R6Class(
                       lociPerChr=lociPerChr,
                       lociLoc=lociLoc,
                       name=name[i])
+        }
+
+        # Each class with imprinting extends the one without it
+        if(useImp){
+          trait = new(paste0(class(trait),"I"), trait,
+                      impEff=unname(impEff[match(lociNames,markerNames),i]))
         }
 
         # Add trait to simParam
@@ -1645,6 +1717,9 @@ SimParam = R6Class(
         }
         if(.hasSlot(trait,"epiEff")){
           trait@epiEff[,3] = trait@epiEff[,3]*scale
+        }
+        if(.hasSlot(trait,"impEff")){
+          trait@impEff = trait@impEff*scale
         }
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
@@ -2248,6 +2323,108 @@ SimParam = R6Class(
           gxeEff = gxeEff*scaleG,
           gxeInt = gxeInt,
           envVar = envVar)
+    },
+
+    # Adds traits with imprinting, with or without dominance and epistasis.
+    # The imprinting effects are sampled last, so that a trait has the same
+    # QTL and relative additive, dominance and epistatic effects from a seed
+    # as one made by the method without imprinting.
+    .addImprinted = function(nQtlPerChr,mean,var,meanID,varID,corA,corID,
+                             useVarA,gamma,shape,force,name,nThreads,
+                             hasD=FALSE,meanDD=0,varDD=0,corDD=NULL,
+                             hasE=FALSE,relAA=0,corAA=NULL){
+      .checkVariances(var=var, varDD=varDD, varID=varID, relAA=relAA)
+      if(!force){
+        private$.isRunning()
+      }
+      nThreads = .getNThreads(nThreads, self)
+      if(self$founderPop@ploidy%%2L!=0L){
+        stop("traits with imprinting need founders with an even ploidy level",
+             call.=FALSE)
+      }
+      if(length(nQtlPerChr)==1){
+        nQtlPerChr = rep(nQtlPerChr,self$nChr)
+      }
+      nTraits = length(mean)
+      relAA = relAA*4
+      if(length(meanDD)==1) meanDD = rep(meanDD,nTraits)
+      if(length(varDD)==1) varDD = rep(varDD,nTraits)
+      if(length(meanID)==1) meanID = rep(meanID,nTraits)
+      if(length(varID)==1) varID = rep(varID,nTraits)
+      if(length(gamma)==1) gamma = rep(gamma,nTraits)
+      if(length(shape)==1) shape = rep(shape,nTraits)
+      if(length(relAA)==1) relAA = rep(relAA,nTraits)
+      if(is.null(corA)) corA=diag(nTraits)
+      if(is.null(corDD)) corDD=diag(nTraits)
+      if(is.null(corID)) corID=diag(nTraits)
+      if(is.null(corAA)) corAA=diag(nTraits)
+      if(is.null(name)){
+        name = paste0("Trait",1:nTraits+self$nTraits)
+      }
+      stopifnot("mean and var must have the same length"=
+                  length(mean)==length(var),
+                "meanDD must have one value per trait"=
+                  length(meanDD)==nTraits,
+                "varDD must have one value per trait"=
+                  length(varDD)==nTraits,
+                "meanID must have one value per trait"=
+                  length(meanID)==nTraits,
+                "varID must have one value per trait"=
+                  length(varID)==nTraits,
+                "relAA must have one value per trait"=
+                  length(relAA)==nTraits,
+                "the total number of QTL must be even, because epistatic QTL are paired"=
+                  !hasE || (sum(nQtlPerChr)%%2L)==0L,
+                "name must have one value per trait"=
+                  length(mean)==length(name))
+      checkCorMat(corA, nTraits)
+      checkCorMat(corDD, nTraits)
+      checkCorMat(corID, nTraits)
+      checkCorMat(corAA, nTraits)
+      qtlLoci = private$.pickLoci(nQtlPerChr)
+      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
+                          corr=corA,gamma=gamma,shape=shape)
+      if(hasD){
+        domEff = sampDomEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
+                            corDD=corDD,meanDD=meanDD,varDD=varDD)
+      }
+      if(hasE){
+        epiEff = sampEpiEff(qtlLoci=qtlLoci,nTraits=nTraits,
+                            corr=corAA,gamma=gamma,shape=shape,
+                            relVar=relAA)
+        E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
+      }
+      impEff = sampImpEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
+                          corID=corID,meanID=meanID,varID=varID)
+      for(i in seq_len(nTraits)){
+        effects = list(addEff=addEff[,i], impEff=impEff[,i])
+        if(hasD) effects$domEff = domEff[,i]
+        if(hasE) effects$epiEff = cbind(E,epiEff[,i])
+        trait = do.call(new, c(list(paste0("TraitA",
+                                           if(hasD) "D",
+                                           if(hasE) "E",
+                                           "I"),
+                                    qtlLoci),
+                               effects,
+                               list(intercept=0, name=name[i])))
+        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
+        if(useVarA){
+          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
+        }else{
+          scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
+        }
+        trait@addEff = trait@addEff*scale
+        trait@impEff = trait@impEff*scale
+        if(hasD) trait@domEff = trait@domEff*scale
+        if(hasE) trait@epiEff[,3] = trait@epiEff[,3]*scale
+        trait@intercept = mean[i]-mean(tmp$gv*scale)
+        if(useVarA){
+          private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
+        }else{
+          private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
+        }
+      }
+      invisible(self)
     },
 
     # Adds a trait to simulation and ensures all fields are propagated
@@ -3137,6 +3314,38 @@ sampDomEff = function(qtlLoci,nTraits,addEff,corDD,
   domEff = sweep(domEff,2,meanDD,"+")
   domEff = abs(addEff)*domEff
   return(domEff)
+}
+
+#' @title Sample imprinting genotypic effects
+#'
+#' @description Samples imprinting degrees from a normal distribution
+#' and multiplies previously sampled additive genotypic effects by them to
+#' form imprinting effects
+#'
+#' @param qtlLoci total number of loci
+#' @param nTraits number of traits
+#' @param addEff previously sampled additive genotypic effects
+#' @param corID correlation between imprinting degrees
+#' @param meanID mean value of imprinting degrees
+#' @param varID variance of imprinting degrees
+#'
+#' @details The degree multiplies the additive effect itself, not its
+#' absolute value as for a dominance degree. Which allele of a locus is
+#' called 1 is arbitrary, and exchanging the two changes the sign of both the
+#' additive and the imprinting effect, so only their ratio says which parent's
+#' allele is expressed.
+#'
+#' @returns a matrix with dimensions qtlLoci by nTraits
+#'
+#' @keywords internal
+sampImpEff = function(qtlLoci,nTraits,addEff,corID,
+                      meanID,varID){
+  impEff = matrix(rnorm(qtlLoci@nLoci*nTraits),
+                  ncol=nTraits)%*%transMat(corID)
+  impEff = sweep(impEff,2,sqrt(varID),"*")
+  impEff = sweep(impEff,2,meanID,"+")
+  impEff = addEff*impEff
+  return(impEff)
 }
 
 #' @title Sample epistatic effects

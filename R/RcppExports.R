@@ -107,8 +107,8 @@ calcGenParam <- function(trait, pop, nThreads) {
     .Call(`_AlphaSimR_calcGenParam`, trait, pop, nThreads)
 }
 
-calcGenParamMulti <- function(traitList, pop, nThreads, locusTables = FALSE) {
-    .Call(`_AlphaSimR_calcGenParamMulti`, traitList, pop, nThreads, locusTables)
+calcGenParamMulti <- function(traitList, pop, nThreads, locusTables = FALSE, splitImp = FALSE) {
+    .Call(`_AlphaSimR_calcGenParamMulti`, traitList, pop, nThreads, locusTables, splitImp)
 }
 
 newGenomeTag <- function() {
@@ -691,6 +691,18 @@ calcPedASub <- function(mother, father, isDH, target, knownF = as.numeric( c()),
 
 calcPedMME <- function(mother, father, isDH, rec, fix, y, knownF = as.numeric( c()), ploidy = 2L) {
     .Call(`_AlphaSimR_calcPedMME`, mother, father, isDH, rec, fix, y, knownF, ploidy)
+}
+
+progenyMean <- function(trait, parents, mateTrait, mates, parentRec, mateRec, parentDr, mateDr, parentDq, mateDq, isMother, nThreads) {
+    .Call(`_AlphaSimR_progenyMean`, trait, parents, mateTrait, mates, parentRec, mateRec, parentDr, mateDr, parentDq, mateDq, isMother, nThreads)
+}
+
+quadSameHomolog <- function(t1, t2, genLen, centromere, v, p, binsPerGap = 16.0) {
+    .Call(`_AlphaSimR_quadSameHomolog`, t1, t2, genLen, centromere, v, p, binsPerGap)
+}
+
+quadGameteTerms <- function(lociChr, lociPos, pairChr, pos1, pos2, genLen, centromere, v, p, gridStep = 0.025, binsPerGap = 16.0) {
+    .Call(`_AlphaSimR_quadGameteTerms`, lociChr, lociPos, pairChr, pos1, pos2, genLen, centromere, v, p, gridStep, binsPerGap)
 }
 
 rngDiagnosticsSampleInt <- function(n, N, reps, seed) {

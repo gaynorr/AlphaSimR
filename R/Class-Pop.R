@@ -942,6 +942,14 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
     stop("Number of loci in rawPop does not match the genetic map in simParam")
   }
 
+  # Imprinting takes the first half of an individual's haplotypes to be
+  # maternal, which does not hold when one parent gives more than the other
+  if(!is.null(femaleParentPop) && !is.null(maleParentPop) &&
+     femaleParentPop@ploidy!=maleParentPop@ploidy &&
+     any(vapply(simParam$traits, .hasSlot, logical(1), name="impEff"))){
+    stop("traits with imprinting need parents with the same ploidy level")
+  }
+
   lastId = simParam$lastId
   iid = seq_len(rawPop@nInd) + lastId
   # Advance by the number of individuals rather than taking max(iid), which

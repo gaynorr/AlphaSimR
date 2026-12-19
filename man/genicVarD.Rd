@@ -4,7 +4,7 @@
 \alias{genicVarD}
 \title{Dominance genic variance}
 \usage{
-genicVarD(pop, simParam = NULL, nThreads = NULL)
+genicVarD(pop, simParam = NULL, nThreads = NULL, splitImp = FALSE)
 }
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
@@ -15,6 +15,9 @@ global environment.}
 
 \item{nThreads}{number of threads to use if OpenMP is available.
 If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{splitImp}{should imprinting deviations be separated from dominance
+deviations? See \code{\link{genParam}}.}
 }
 \value{
 A vector of length nTraits.
@@ -30,6 +33,9 @@ They are theoretical expectations under this reference distribution,
 rather than variances of values evaluated in the observed population.
 See \code{\link{genParam}} for the corresponding genetic variances
 and contributions from departures from equilibrium.
+
+With imprinting, the dominance deviations include the imprinting
+deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 
 See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 background theory and its demonstration.

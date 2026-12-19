@@ -4,7 +4,7 @@
 \alias{genParam}
 \title{Calculate quantitative genetic quantities}
 \usage{
-genParam(pop, simParam = NULL, nThreads = NULL)
+genParam(pop, simParam = NULL, nThreads = NULL, splitImp = FALSE)
 }
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
@@ -15,6 +15,10 @@ global environment.}
 
 \item{nThreads}{number of threads to use if OpenMP is available.
 If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{splitImp}{should imprinting deviations be separated from dominance
+deviations? If \code{FALSE}, the default, imprinting is part of the
+dominance deviations. See the section on imprinting.}
 }
 \value{
 \describe{
@@ -98,6 +102,8 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
   contributions to genetic values (genotypic parameterization)}
 \item{gv_aa}{an nInd by nTraits matrix of additive-by-additive epistatic genotypic effect
   contributions to genetic values (genotypic parameterization)}
+\item{gv_i}{an nInd by nTraits matrix of imprinting genotypic effect
+  contributions to genetic values (genotypic parameterization)}
 \item{gv_n}{an nInd by nTraits matrix of non-additive genotypic effects
   contributions to genetic values (genotypic parameterization)}
 \item{alpha}{a list of average effects of allele substitution
@@ -107,6 +113,13 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
   calculated using Hardy-Weinberg genotype frequencies at the observed
   allele frequencies, with length nTraits}
 }
+With \code{splitImp=TRUE} the list also has \code{impDev}, an nInd by
+nTraits matrix of imprinting deviations, and the variances and covariances
+of the imprinting component, named as those of the others: \code{varI},
+\code{genicVarI}, \code{covI_HW}, \code{covI_L}, \code{genicCovI},
+\code{covI_HWMat}, \code{covI_LMat}, and its within-trait covariances
+with breeding values, dominance deviations and epistatic deviations,
+\code{covAI_L}, \code{covDI_L} and \code{covIAA_L}.
 }
 \description{
 Calculates quantitative genetic quantities and their variances
@@ -127,12 +140,13 @@ the terms within each parameterization can have different meanings.
 To generate trait genetic values, AlphaSimR uses a trait model with
 the genotypic parameterization of genetic values into
 the trait intercept (\code{gv_mu}; fixed for a given trait definition) and
-contributions from additive (\code{gv_a}), dominance (\code{gv_d}), and
+contributions from additive (\code{gv_a}), dominance (\code{gv_d}),
+imprinting (\code{gv_i}), and
 additive-by-additive epistatic (\code{gv_aa}) genotypic effects.
 For trait \code{t},
-\code{gv[, t] = gv_mu[t] + gv_a[, t] + gv_d[, t] + gv_aa[, t] =
-gv_mu[t] + gv_a[, t] + gv_n[, t]}.
-Here, \code{gv_n = gv_d + gv_aa}. These contributions need not have
+\code{gv[, t] = gv_mu[t] + gv_a[, t] + gv_d[, t] + gv_i[, t] +
+gv_aa[, t] = gv_mu[t] + gv_a[, t] + gv_n[, t]}.
+Here, \code{gv_n = gv_d + gv_i + gv_aa}. These contributions need not have
 the population mean of zero. The intercept is calibrated to achieve the
 requested founder mean and need not equal the population mean genetic value.
 This genotypic parameterization is also called the "functional" or "biological" model,
@@ -146,7 +160,8 @@ additive-by-additive epistatic deviation (\code{aa}).
 For trait \code{t},
 \code{gv[, t] = mu[t] + bv[, t] + dd[, t] + aa[, t] =
 mu[t] + bv[, t] + nd[, t]}.
-Here, \code{nd = dd + aa}.
+Here, \code{nd = dd + aa}. With \code{splitImp = TRUE}, \code{dd} excludes
+the imprinting deviations and \code{nd = impDev + dd + aa}.
 The breeding values and all deviations have mean zero in \code{pop}.
 The reference quantities are calculated from \code{pop}, so the same
 individual can have different breeding values and deviations when
@@ -197,7 +212,7 @@ Note, the output \code{gv_mu} is the trait intercept \eqn{\mu_0},
 whereas \code{mu} is the population mean of genetic value \eqn{\bar{G}}.
 Despite its name, \code{gv_mu} is not the mean of \code{gv}.
 For the returned quantities, the following identity holds
-\code{mu = gv_mu + colMeans(gv_a + gv_d + gv_aa)}.
+\code{mu = gv_mu + colMeans(gv_a + gv_d + gv_i + gv_aa)}.
 After scaling the genotypic effects,
 the trait intercept is chosen as
 the requested founder mean minus
@@ -211,7 +226,8 @@ the observed allele frequencies, \code{mu_LE} is the mean with the
 observed genotype frequencies at each locus but no linkage
 disequilibrium, and \code{mu} is the observed mean. So
 \code{mu_LE - mu_HW} is the change in the mean from departures from
-Hardy-Weinberg genotype frequencies, which comes from dominance effects,
+Hardy-Weinberg genotype frequencies, which comes from dominance effects
+and, when reciprocal heterozygotes differ in frequency, from imprinting,
 and \code{mu - mu_LE} is the change from linkage disequilibrium, which
 comes from epistatic effects: for a diploid it is the sum over epistatic
 pairs of each pair's epistatic effect times the covariance of its two
@@ -249,6 +265,60 @@ These matrices are covariances between traits within one component; the
 within-trait covariances between components, such as \code{covAD_L},
 are only given as vectors.
 }
+\section{Imprinting}{
+
+With imprinting, as in traits added with
+\code{\link[=SimParam-addTraitAI]{addTraitAI}}, the two heterozygotes of a
+diploid have different genetic values. The reference population then has
+the observed frequency of each heterozygote, told apart by the parent each
+allele came from. The idealized population has Hardy-Weinberg genotype
+frequencies at the allele frequency of both parents together, so its
+heterozygotes are equally frequent.
+
+The average effect of a locus is still the regression of its genetic value
+on dosage, and what dosage does not explain at the locus is still the
+dominance deviation. Imprinting is therefore part of the dominance
+deviations and their variance, even for a trait without dominance effects.
+A trait whose imprinting effects are all zero gives the same results as one
+without imprinting.
+
+\insertCite{spencer2002Correlation;textual}{AlphaSimR} partitions genetic
+values differently. He gives each sex its own breeding values, from the
+expected values of its progeny as \code{\link{gca}} gives them with
+\code{pop} as its own mates, and takes the dominance deviations as what
+those leave, so the two are correlated. In a population with Hardy-Weinberg
+genotype frequencies and the same allele frequency in mothers and fathers,
+as he assumes, the breeding values here are the means of his two, and
+\code{varA + varI} with \code{splitImp=TRUE} is the mean of his two
+additive variances.
+
+With \code{splitImp=TRUE}, the imprinting deviations (\code{impDev}) are
+fitted after the breeding values and before the dominance deviations, by
+regression on the paternal less the maternal dosage. Breeding values and
+imprinting deviations together are the additive genetic values of
+\insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}. The breeding values do
+not change, and the dominance deviations are those without
+\code{splitImp} less the imprinting deviations, so
+\code{gv[, t] = mu[t] + bv[, t] + impDev[, t] + dd[, t] + aa[, t]}.
+In the reference population all of these are uncorrelated.
+
+Imprinting deviations are a property of the population as well as of the
+trait. With dominance, a maternal and a paternal allele have different
+average effects whenever the two heterozygotes differ in frequency, as in a
+cross between two populations, so the imprinting deviations and
+\code{varI} can then differ from zero without any imprinting effects.
+Conversely, they are zero where dosage already tells which parent an allele
+came from, as in a testcross to one inbred male, because the breeding values
+have then taken all of it. In founders the order of the haplotypes is
+arbitrary, and so are the imprinting deviations and the part of the
+imprinting that the breeding values take.
+
+The breeding values describe the individuals in \code{pop}. With
+imprinting, an individual's expected progeny also depend on whether it is
+used as a mother or as a father, which they do not take into account. See
+\code{\link{gca}} for values that do.
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)

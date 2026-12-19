@@ -79,7 +79,7 @@ necessarily mean that the cross has the highest genetic value.
 This is a decomposition across crosses, whereas `genParam()` decomposes
 the genetic values of individuals into breeding values and dominance
 deviations. The two are closely related. In a factorial between two sets
-of parents, $\mu + g_{F_i} + g_{M_j}$ corresponds to the hybrid's
+of parents, $g_{F_i} + g_{M_j}$ corresponds to the hybrid's
 breeding value and $s_{ij}$ to its dominance deviation, and in large
 designs `bv()` and `dd()` of the hybrids are close to them. They need
 not agree exactly, because they are calculated differently. `genParam()`
@@ -317,6 +317,51 @@ The GCA sum and SCA deviation are highly correlated with `bv()` and
 `dd()` of the hybrids, and their variances are similar to `varA` and
 `varD`, but with six parents on each side they are not equal. The
 agreement improves as more parents are crossed.
+
+## True GCA and SCA without making crosses {#true-gca}
+
+`calcGCA()` estimates GCA and SCA from the crosses it is given. In a
+simulation the true values can also be calculated directly from the
+trait's effects. `gca()` does this for crosses to a given population of
+mates, each used equally often, and `sca()` for each cross between two
+sets of parents. For the complete factorial above, they agree with the
+values calculated from the crosses.
+
+```{r true-gca}
+stopifnot(isTRUE(all.equal(
+  gca(females, mates=males, role="female", simParam=SPgca)[, 1],
+  gcaFemale, check.attributes=FALSE)))
+stopifnot(isTRUE(all.equal(
+  gca(males, mates=females, role="male", simParam=SPgca)[, 1],
+  gcaMale, check.attributes=FALSE)))
+
+# Expected means of progeny rather than deviations from their mean,
+# which are what calcGCA returns
+gca(females, mates=males, center=FALSE, simParam=SPgca)[, 1]
+```
+
+`sca()` returns one row for each cross, named as in `calcGCA()`, with
+the males varying fastest.
+
+```{r true-sca}
+trueSCA = sca(females, males, simParam=SPgca)
+stopifnot(isTRUE(all.equal(
+  trueSCA[, 1], c(t(sca)), check.attributes=FALSE)))
+head(trueSCA)
+```
+
+The parents do not have to be inbred. `gca()` returns expectations over
+the gametes they can make, which for epistasis depend on the parents'
+haplotypes and on recombination. Because the mates are an argument, the
+same candidates can be evaluated with other testers, or with the whole
+population a tester set is meant to represent, to see how well the
+testers do. Likewise, `sca()` with `center=FALSE` gives the expected
+value of any cross, including crosses not yet made, which can be used to
+choose which crosses to make. For polyploids simulated with
+quadrivalents (`SP$quadProb` above zero), both include double reduction
+and the way quadrivalents change the joint inheritance of linked loci,
+under the model of meiosis described in the [Genetic
+Recombination](GeneticRecombination.html) article.
 
 ## Selection and prediction {#selection}
 

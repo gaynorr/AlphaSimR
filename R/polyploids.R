@@ -7,6 +7,13 @@
 #' the ploidy level of the originals. The reduction can occur with 
 #' or without genetic recombination.
 #' 
+#' @details
+#' All haplotypes of a created individual come from the same parent. For
+#' traits with imprinting, the first half of them are still treated as
+#' maternal and the second half as paternal, which is arbitrary, so the
+#' genetic values of created individuals with a ploidy level of two or more
+#' include arbitrary imprinting. Imprinting has no effect in haploids.
+#' 
 #' @param pop an object of 'Pop' superclass
 #' @param nProgeny total number of progeny per individual. May be a
 #' single value for all individuals or a vector with values for each

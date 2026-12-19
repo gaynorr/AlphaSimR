@@ -29,9 +29,33 @@ which supplies the reference quantities used by \code{\link{genParam}}.
 Evaluating the same individual in a different population can therefore
 change its returned values.
 
+These are additive genetic values: the part of individuals' own genetic
+values that allele dosages explain in the reference population that
+\code{pop} defines (see \code{\link{genParam}}). They predict the values of
+progeny only for purely additive traits, or for diploid traits without
+imprinting or epistasis when \code{pop} has Hardy-Weinberg genotype
+frequencies and mates at random within itself. \code{\link{gca}} gives the expected values of
+progeny for a given population of mates in general.
+
 See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 background theory and its demonstration.
 }
+\section{Imprinting}{
+
+For traits with imprinting, a breeding value from \code{bv} is neither an
+individual's value as a mother nor its value as a father. It is a regression
+on dosage alone, so it does not know which parent each allele came from. It
+takes up imprinting only to the extent that the maternal and paternal
+allele frequencies of \code{pop} differ, which in founders depends on the
+arbitrary order of their haplotypes. For diploid traits without epistasis,
+the breeding value of an individual as a parent of a given role is
+\code{2*gca(pop, mates, role)}, as defined by
+\insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}, and
+\code{role="average"} gives the mean of the two roles, in which imprinting
+cancels. See \code{\link{gca}} and the
+\href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}.
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -45,4 +69,10 @@ SP$addTraitAD(10, meanDD=0.5)
 pop = newPop(founderPop, simParam=SP)
 bv(pop, simParam=SP)
 
+}
+\references{
+\insertAllCited{}
+}
+\seealso{
+\code{\link{gca}}, \code{\link{genParam}}
 }

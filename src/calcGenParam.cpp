@@ -1,6 +1,118 @@
 #include "alphasimr.h"
 #include "packedGv.h"
 
+namespace {
+
+// The genotypes a locus can have, and the codings of each. Without parental
+// origin there is one for each dosage. With it there is one for each pair of
+// maternal and paternal dosages, xm and xp, numbered xm+xp*(P/2+1), so that
+// the reciprocal heterozygotes are told apart.
+struct GenoClasses{
+  arma::uword nGeno;
+  double dP;
+  arma::vec x;    // Dosage
+  arma::vec xa;   // Additive coding
+  arma::vec xd;   // Dominance coding
+  arma::vec xi;   // Imprinting coding, (xp-xm)*(2/P), or zero without origin
+  arma::vec coef; // Ways to arrange the alleles of each genotype
+
+  GenoClasses(arma::uword ploidy, bool ordered){
+    dP = double(ploidy);
+    if(ordered){
+      arma::uword h = ploidy/2;
+      double dH = double(h);
+      nGeno = (h+1)*(h+1);
+      x.set_size(nGeno);
+      xi.set_size(nGeno);
+      coef.set_size(nGeno);
+      for(arma::uword p=0; p<=h; ++p){
+        for(arma::uword m=0; m<=h; ++m){
+          arma::uword k = m+p*(h+1);
+          x(k) = double(m+p);
+          xi(k) = (double(p)-double(m))*(2.0/dP);
+          coef(k) = choose(dH,double(m))*choose(dH,double(p));
+        }
+      }
+    }else{
+      nGeno = ploidy+1;
+      x.set_size(nGeno);
+      xi.zeros(nGeno);
+      coef.set_size(nGeno);
+      for(arma::uword k=0; k<nGeno; ++k){
+        x(k) = double(k);
+        coef(k) = choose(dP,double(k));
+      }
+    }
+    xa = (x-dP/2.0)*(2.0/dP);
+    xd = x%(dP-x)*(2.0/dP)*(2.0/dP);
+  }
+
+  // Frequencies under Hardy-Weinberg equilibrium at allele frequency p. They
+  // use one allele frequency for both parents, so reciprocal heterozygotes
+  // are equally frequent.
+  arma::vec hwe(double p) const{
+    double q = 1-p;
+    arma::vec freqE(nGeno);
+    for(arma::uword k=0; k<nGeno; ++k){
+      freqE(k) = coef(k)*std::pow(p,x(k))*std::pow(q,dP-x(k));
+    }
+    return freqE;
+  }
+};
+
+// A variance of a coding at or below this is rounding. The codings lie between
+// -1 and 1, or between 0 and the ploidy level for dosages, so one individual
+// that differs from the rest gives a variance of about 1/nInd.
+const double kNoVariance = 1e-14;
+
+// A locus's average effect, the regression of genetic value on dosage, or
+// zero when every individual has the same dosage. The frequencies of several
+// genotypes may then not add up to exactly one, which leaves the variance of
+// dosage just above zero and would make the slope a ratio of rounding errors.
+double averageEffect(const arma::vec& freq, const arma::vec& gv, double gvMu,
+                     const arma::vec& x, double genoMu){
+  double varX = accu(freq%(x-genoMu)%(x-genoMu));
+  if(!(varX>kNoVariance)){
+    return 0.0;
+  }
+  return accu(freq%(gv-gvMu)%(x-genoMu))/varX;
+}
+
+// A locus's imprinting deviations. Genetic values are regressed on dosage
+// first, which gives the breeding values, and then on what dosage leaves
+// unexplained of the imprinting coding. What remains after both is the
+// dominance deviation. An individual's deviation is
+// gamma*(xi-xiMu-slope*(x-genoMu)).
+struct ImpDeviation{
+  double gamma, slope, xiMu;
+  arma::vec id;
+
+  ImpDeviation() : gamma(0.0), slope(0.0), xiMu(0.0) {}
+
+  ImpDeviation(const GenoClasses& gc, const arma::vec& freq,
+               const arma::vec& gv, double gvMu, double genoMu){
+    arma::vec xc = gc.x-genoMu;
+    xiMu = accu(freq%gc.xi);
+    arma::vec s = gc.xi-xiMu;
+    double varX = accu(freq%xc%xc);
+    slope = varX>kNoVariance ? accu(freq%s%xc)/varX : 0.0;
+    s -= slope*xc;
+    // Zero when dosage already says all there is to know about origin, as in
+    // a testcross to one inbred male, or when no individual is heterozygous
+    double varS = accu(freq%s%s);
+    gamma = varS>kNoVariance ? accu(freq%(gv-gvMu)%s)/varS : 0.0;
+    id = gamma*s;
+  }
+
+  // The constant left when the deviation is written as effects on the
+  // additive and imprinting codings
+  double constant(double genoMu, double dP) const{
+    return gamma*(slope*(genoMu-dP/2.0)-xiMu);
+  }
+};
+
+} // namespace
+
 // Calculates genetic parameters for traits with epistasis
 //
 // Genotypes are not decoded into a matrix. One pass over tiles of
@@ -28,17 +140,23 @@
 // With locusTables, the genotype frequencies and statistical values at each
 // locus, and the epistatic deviations of each pair, are also returned, so
 // that genParam can form genic covariances between traits.
+//
+// See calcGenParamGroup for ordered and splitImp.
 Rcpp::List calcGenParamE(const Rcpp::S4& trait,
                          const Rcpp::S4& pop,
                          int nThreads,
-                         bool locusTables=false){
+                         bool locusTables=false,
+                         bool ordered=false,
+                         bool splitImp=false){
   //Information from pop
   bool hasD = trait.hasSlot("domEff");
   PackedGeno g(pop);
   arma::uword nInd = g.nInd;
   arma::uword ploidy = g.ploidy;
   double dP = double(ploidy);
-  arma::uword nGeno = ploidy+1;
+  bool hasI = usesImprinting(trait, ploidy);
+  GenoClasses gc(ploidy, ordered);
+  arma::uword nGeno = gc.nGeno;
   //Information from trait
   const arma::Col<int>& lociPerChr = trait.slot("lociPerChr");
   arma::uvec lociLoc = trait.slot("lociLoc");
@@ -47,10 +165,17 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
   E = Rcpp::as<arma::mat>(trait.slot("epiEff"));
   E.col(0) -= 1; //R to C++
   E.col(1) -= 1; //R to C++
-  arma::vec d;
+  arma::vec d, im;
   if(hasD){
     d = Rcpp::as<arma::vec>(trait.slot("domEff"));
   }
+  if(hasI){
+    im = Rcpp::as<arma::vec>(trait.slot("impEff"));
+  }
+  // Without dominance or imprinting a locus has nothing left over after its
+  // regression on dosage
+  bool hasDev = hasD || hasI;
+  splitImp = splitImp && hasDev;
   double intercept = trait.slot("intercept");
   arma::uword nLoci = a.n_elem;
   arma::uword nPair = E.n_rows;
@@ -66,11 +191,10 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
     loc1(i) = arma::uword(E(i,0));
     loc2(i) = arma::uword(E(i,1));
   }
-  arma::vec x(ploidy+1); // Genotype dosage
-  for(arma::uword i=0; i<x.n_elem; ++i)
-    x(i) = double(i);
-  arma::vec xa = (x-dP/2.0)*(2.0/dP);
-  arma::vec xd = x%(dP-x)*(2.0/dP)*(2.0/dP);
+  const arma::vec& x = gc.x; // Genotype dosage
+  const arma::vec& xa = gc.xa;
+  const arma::vec& xd = gc.xd;
+  const arma::vec& xi = gc.xi;
 
   // Each pair's epistatic genetic value over its two dosages
   arma::mat aaTab(nGeno*nGeno, nPair);
@@ -95,7 +219,7 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
   arma::uword nCell = nGeno*nGeno;
   std::vector<std::vector<uint32_t> > threadCounts(nThreadsInd,
                                                    std::vector<uint32_t>(nCell*nPair, 0));
-  DosageTiles tiles(g, pos);
+  DosageTiles tiles(g, pos, ordered);
   const arma::uword kTile = 32;
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(nThreadsInd)
@@ -147,6 +271,8 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
   arma::vec genicA2(nBlocks,arma::fill::zeros); // No LD and HWE
   arma::vec genicD(nBlocks,arma::fill::zeros); // No LD
   arma::vec genicD2(nBlocks,arma::fill::zeros); // No LD and HWE
+  arma::vec genicI(nBlocks,arma::fill::zeros); // No LD
+  arma::vec genicI2(nBlocks,arma::fill::zeros); // No LD and HWE
   arma::vec genicAA(nBlocks,arma::fill::zeros); // No LD
   arma::vec genicAA2(nBlocks,arma::fill::zeros); // No LD and HWE
   arma::vec mu(nBlocks,arma::fill::zeros); // Observed mean
@@ -160,19 +286,32 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
   // For each pair: its mean genetic value.
   arma::vec locGenoMu(nLoci), locGvMu(nLoci), locPartnerXa(nLoci),
     locPartnerVal(nLoci), locEpi(nLoci), pairGvMu(nPair);
+  // For each locus, its imprinting deviation as effects on the imprinting
+  // and additive codings and a constant
+  arma::vec idImp, idAdd, idConst;
+  if(splitImp){
+    idImp.set_size(nLoci);
+    idAdd.set_size(nLoci);
+    idConst.set_size(nLoci);
+  }
   // Tables for genic covariances between traits: one column per locus, or
   // per pair for the epistatic deviations. Each column is written by the
   // one pair that owns it, so the writes need no synchronization, and none
   // of these values feeds the sums above.
-  arma::mat tabFreq, tabFreqE, tabBv, tabBvE, tabDd, tabDdE, tabAA, tabAAE;
+  arma::mat tabFreq, tabFreqE, tabBv, tabBvE, tabDd, tabDdE, tabId, tabIdE,
+    tabAA, tabAAE;
   if(locusTables){
     tabFreq.set_size(nGeno, nLoci);
     tabFreqE.set_size(nGeno, nLoci);
     tabBv.set_size(nGeno, nLoci);
     tabBvE.set_size(nGeno, nLoci);
-    if(hasD){
+    if(hasDev){
       tabDd.set_size(nGeno, nLoci);
       tabDdE.set_size(nGeno, nLoci);
+    }
+    if(splitImp){
+      tabId.set_size(nGeno, nLoci);
+      tabIdE.set_size(nGeno, nLoci);
     }
     tabAA.set_size(nCell, nPair);
     tabAAE.set_size(nCell, nPair);
@@ -186,15 +325,15 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
     arma::uword itemEnd = blockStart(E.n_rows, nBlocks, tid+1);
     for(arma::uword i=itemStart; i<itemEnd; ++i){
       double gvMu1, gvMu2, gvEMu1, gvEMu2, 
-      genoMu1, genoMu2, p1, p2, q1, q2, dK, 
+      genoMu1, genoMu2, p1, p2,
       gvMu, gvEMu, gvNoLDMu;
     
     
       //Observed frequencies
-      arma::mat freq(ploidy+1,ploidy+1);
-      for(arma::uword v=0; v<(ploidy+1); ++v){
-        for(arma::uword u=0; u<(ploidy+1); ++u){
-          freq(u,v) = double(pairCounts(u+v*(ploidy+1),i));
+      arma::mat freq(nGeno,nGeno);
+      for(arma::uword v=0; v<nGeno; ++v){
+        for(arma::uword u=0; u<nGeno; ++u){
+          freq(u,v) = double(pairCounts(u+v*nGeno,i));
         }
       }
       freq = freq/accu(freq);
@@ -203,25 +342,19 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
     
       genoMu1 = accu(freq1%x);
       p1 = genoMu1/dP;
-      q1 = 1-p1;
     
       genoMu2 = accu(freq2%x);
       p2 = genoMu2/dP;
-      q2 = 1-p2;
     
       // Expected frequencies
-      arma::vec freqE1(ploidy+1), freqE2(ploidy+1);
-      for(arma::uword k=0; k<(ploidy+1); ++k){
-        dK = double(k);
-        freqE1(k) = choose(dP,dK)*std::pow(p1,dK)*std::pow(q1,dP-dK);
-        freqE2(k) = choose(dP,dK)*std::pow(p2,dK)*std::pow(q2,dP-dK);
-      }
+      arma::vec freqE1 = gc.hwe(p1);
+      arma::vec freqE2 = gc.hwe(p2);
     
       // Frequencies with no LD
-      arma::mat freqNoLD(ploidy+1,ploidy+1);
-      arma::mat freqNoLDE(ploidy+1,ploidy+1);
-      for(arma::uword j=0; j<(ploidy+1); ++j){
-        for(arma::uword k=0; k<(ploidy+1); ++k){
+      arma::mat freqNoLD(nGeno,nGeno);
+      arma::mat freqNoLDE(nGeno,nGeno);
+      for(arma::uword j=0; j<nGeno; ++j){
+        for(arma::uword k=0; k<nGeno; ++k){
           freqNoLDE(j,k) = freqE1(j)*freqE2(k);
           freqNoLD(j,k) = freq1(j)*freq2(k);
         }
@@ -233,6 +366,8 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
       arma::vec aEff2 = xa*a(E(i,1));
       //Additive-by-additive effects
       arma::mat aaEff = xa*xa.t()*E(i,2);
+      //Imprinting effects
+      arma::vec iEff1, iEff2;
       //Dominance effects
       arma::vec dEff1, dEff2;
       //Genetic value
@@ -244,7 +379,7 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
         gv2 = aEff2+dEff2;
         gvE1 = gv1;
         gvE2 = gv2;
-        for(arma::uword j=0; j<(ploidy+1); ++j){
+        for(arma::uword j=0; j<nGeno; ++j){
           gv1(j) += accu(freq2%(aEff2+dEff2+E(i,2)*xa(j)*xa));
           gv2(j) += accu(freq1%(aEff1+dEff1+E(i,2)*xa(j)*xa));
           gvE1(j) += accu(freqE2%(aEff2+dEff2+E(i,2)*xa(j)*xa));
@@ -255,7 +390,7 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
         gv2 = aEff2;
         gvE1 = gv1;
         gvE2 = gv2;
-        for(arma::uword j=0; j<(ploidy+1); ++j){
+        for(arma::uword j=0; j<nGeno; ++j){
           gv1(j) += accu(freq2%(aEff2+E(i,2)*xa(j)*xa));
           gv2(j) += accu(freq1%(aEff1+E(i,2)*xa(j)*xa));
           gvE1(j) += accu(freqE2%(aEff2+E(i,2)*xa(j)*xa));
@@ -263,25 +398,26 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
         }
       }
     
+      if(hasI){
+        // Each locus's marginal value gains its own imprinting and the mean
+        // of its partner's, which is zero under Hardy-Weinberg equilibrium
+        iEff1 = xi*im(E(i,0));
+        iEff2 = xi*im(E(i,1));
+        gv1 += iEff1+accu(freq2%iEff2);
+        gv2 += iEff2+accu(freq1%iEff1);
+        gvE1 += iEff1;
+        gvE2 += iEff2;
+      }
+    
       gvMu1 = accu(freq1%gv1);
       gvMu2 = accu(freq2%gv2);
       gvEMu1 = accu(freqE1%gvE1);
       gvEMu2 = accu(freqE2%gvE2);
     
-      alpha(E(i,0)) = accu(freq1%(gv1-gvMu1)%(x-genoMu1))/
-        accu(freq1%(x-genoMu1)%(x-genoMu1));
-      alphaHW(E(i,0)) = accu(freqE1%(gvE1-gvEMu1)%(x-genoMu1))/
-        accu(freqE1%(x-genoMu1)%(x-genoMu1));
-      alpha(E(i,1)) = accu(freq2%(gv2-gvMu2)%(x-genoMu2))/
-        accu(freq2%(x-genoMu2)%(x-genoMu2));
-      alphaHW(E(i,1)) = accu(freqE2%(gvE2-gvEMu2)%(x-genoMu2))/
-        accu(freqE2%(x-genoMu2)%(x-genoMu2));
-    
-      //Check for divide by zero
-      if(!std::isfinite(alpha(E(i,0)))) alpha(E(i,0))=0;
-      if(!std::isfinite(alphaHW(E(i,0)))) alphaHW(E(i,0))=0;
-      if(!std::isfinite(alpha(E(i,1)))) alpha(E(i,1))=0;
-      if(!std::isfinite(alphaHW(E(i,1)))) alphaHW(E(i,1))=0;
+      alpha(E(i,0)) = averageEffect(freq1, gv1, gvMu1, x, genoMu1);
+      alphaHW(E(i,0)) = averageEffect(freqE1, gvE1, gvEMu1, x, genoMu1);
+      alpha(E(i,1)) = averageEffect(freq2, gv2, gvMu2, x, genoMu2);
+      alphaHW(E(i,1)) = averageEffect(freqE2, gvE2, gvEMu2, x, genoMu2);
     
       //Breeding values
       arma::vec bv1, bv2, bvE1, bvE2;
@@ -295,11 +431,36 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
       genicA2(tid) += accu(freqE2%bvE2%bvE2);
       //Dominance deviation
       arma::vec dd1, dd2, ddE1, ddE2;
-      if(hasD){
+      arma::vec id1, id2, idE1, idE2;
+      if(hasDev){
         dd1 = gv1-bv1-gvMu1; //Dominance deviations (lack of fit)
         ddE1 = gvE1-bvE1-gvEMu1; //Random mating dominance deviation
         dd2 = gv2-bv2-gvMu2; //Dominance deviations (lack of fit)
         ddE2 = gvE2-bvE2-gvEMu2; //Random mating dominance deviation
+        if(splitImp){
+          //Imprinting deviations come out of the lack of fit
+          ImpDeviation i1(gc, freq1, gv1, gvMu1, genoMu1);
+          ImpDeviation i2(gc, freq2, gv2, gvMu2, genoMu2);
+          id1 = i1.id;
+          id2 = i2.id;
+          idE1 = ImpDeviation(gc, freqE1, gvE1, gvEMu1, genoMu1).id;
+          idE2 = ImpDeviation(gc, freqE2, gvE2, gvEMu2, genoMu2).id;
+          dd1 -= id1;
+          dd2 -= id2;
+          ddE1 -= idE1;
+          ddE2 -= idE2;
+          genicI(tid) += accu(freq1%id1%id1);
+          genicI2(tid) += accu(freqE1%idE1%idE1);
+          genicI(tid) += accu(freq2%id2%id2);
+          genicI2(tid) += accu(freqE2%idE2%idE2);
+          arma::uword l1 = loc1(i), l2 = loc2(i);
+          idImp(l1) = i1.gamma;
+          idImp(l2) = i2.gamma;
+          idAdd(l1) = -i1.gamma*i1.slope*(dP/2.0);
+          idAdd(l2) = -i2.gamma*i2.slope*(dP/2.0);
+          idConst(l1) = i1.constant(genoMu1, dP);
+          idConst(l2) = i2.constant(genoMu2, dP);
+        }
         genicD(tid) += accu(freq1%dd1%dd1);
         genicD2(tid) += accu(freqE1%ddE1%ddE1);
         genicD(tid) += accu(freq2%dd2%dd2);
@@ -308,30 +469,39 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
     
       //Joint values (both loci)
       //Genetic value matrix
-      arma::mat GV(ploidy+1,ploidy+1);
+      arma::mat GV(nGeno,nGeno);
       //Breeding value matrix
-      arma::mat BV(ploidy+1,ploidy+1);
-      arma::mat BVE(ploidy+1,ploidy+1);
-      //Dominance deviation matrix
-      arma::mat DD(ploidy+1,ploidy+1);
-      arma::mat DDE(ploidy+1,ploidy+1);
+      arma::mat BV(nGeno,nGeno);
+      arma::mat BVE(nGeno,nGeno);
+      //Dominance deviation matrix, including any imprinting deviations
+      arma::mat DD(nGeno,nGeno);
+      arma::mat DDE(nGeno,nGeno);
       //Epistasis matrix (lack of fit)
-      arma::mat AA(ploidy+1,ploidy+1);
-      arma::mat AANoLD(ploidy+1,ploidy+1);
-      arma::mat AAE(ploidy+1,ploidy+1);
-      for(arma::uword j=0; j<(ploidy+1); ++j){
-        for(arma::uword k=0; k<(ploidy+1); ++k){
+      arma::mat AA(nGeno,nGeno);
+      arma::mat AANoLD(nGeno,nGeno);
+      arma::mat AAE(nGeno,nGeno);
+      for(arma::uword j=0; j<nGeno; ++j){
+        for(arma::uword k=0; k<nGeno; ++k){
           BV(j,k) = bv1(j)+bv2(k);
           BVE(j,k) = bvE1(j)+bvE2(k);
           if(hasD){
             GV(j,k) = xa(j)*a(E(i,0)) + xa(k)*a(E(i,1)) +
               xd(j)*d(E(i,0)) + xd(k)*d(E(i,1)) + 
               xa(j)*xa(k)*E(i,2);
-            DD(j,k) = dd1(j)+dd2(k);
-            DDE(j,k) = ddE1(j)+ddE2(k);
           }else{
             GV(j,k) = xa(j)*a(E(i,0)) + xa(k)*a(E(i,1)) +
               xa(j)*xa(k)*E(i,2);
+          }
+          if(hasI){
+            GV(j,k) += iEff1(j)+iEff2(k);
+          }
+          if(hasDev){
+            DD(j,k) = dd1(j)+dd2(k);
+            DDE(j,k) = ddE1(j)+ddE2(k);
+          }
+          if(splitImp){
+            DD(j,k) += id1(j)+id2(k);
+            DDE(j,k) += idE1(j)+idE2(k);
           }
         }
       }
@@ -341,7 +511,7 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
       mu(tid) += gvMu;
       eMu(tid) += gvEMu;
       leMu(tid) += gvNoLDMu;
-      if(hasD){
+      if(hasDev){
         AA = GV-BV-DD-gvMu;
         AANoLD = GV-BV-DD-gvNoLDMu;
         AAE = GV-BVE-DDE-gvEMu;
@@ -363,11 +533,17 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
         tabBv.col(t2) = bv2;
         tabBvE.col(t1) = bvE1;
         tabBvE.col(t2) = bvE2;
-        if(hasD){
+        if(hasDev){
           tabDd.col(t1) = dd1;
           tabDd.col(t2) = dd2;
           tabDdE.col(t1) = ddE1;
           tabDdE.col(t2) = ddE2;
+        }
+        if(splitImp){
+          tabId.col(t1) = id1;
+          tabId.col(t2) = id2;
+          tabIdE.col(t1) = idE1;
+          tabIdE.col(t2) = idE2;
         }
         // Column major, so the dosage at the pair's first locus varies
         // fastest
@@ -390,6 +566,10 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
         locPartnerVal(l1) = accu(freq2%aEff2);
         locPartnerVal(l2) = accu(freq1%aEff1);
       }
+      if(hasI){
+        locPartnerVal(l1) += accu(freq2%iEff2);
+        locPartnerVal(l2) += accu(freq1%iEff1);
+      }
       locEpi(l1) = E(i,2);
       locEpi(l2) = E(i,2);
       pairGvMu(i) = gvMu;
@@ -401,15 +581,14 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
   // are its partner's mean additive coding and mean value. Its breeding
   // value is alpha*(x-genoMu), an effect of alpha*P/2 on the additive coding
   // plus the constant alpha*(P/2-genoMu), and its dominance deviation is the
-  // marginal genetic value less the breeding value and its mean.
+  // marginal genetic value less the breeding value and its mean. Imprinting
+  // adds xi*im to the marginal genetic value, and its deviation, when it is
+  // asked for, is taken out of the dominance deviation.
   std::vector<GvEffects> effs;
-  GvEffects eGvA, eBv, eGvD, eDd;
+  GvEffects eGvA, eBv, eGvD, eDd, eGvI, eId;
+  arma::uword gvDIdx = 0, ddIdx = 0, gvIIdx = 0, idIdx = 0;
   eGvA.add = a;
   eGvA.hasA = true;
-  eGvA.hasD = false;
-  eGvA.hasGxe = false;
-  eGvA.intercept = 0.0;
-  eGvA.gxeInt = 0.0;
   eBv = eGvA;
   eBv.add = alpha*(dP/2.0);
   double bvConst = 0.0, ddConst = 0.0, pairMuSum = 0.0;
@@ -425,102 +604,131 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
   effs.push_back(eGvA);
   effs.push_back(eBv);
   if(hasD){
-    eGvD = eGvA;
-    eGvD.add.reset();
-    eGvD.hasA = false;
     eGvD.dom = d;
     eGvD.hasD = true;
+    gvDIdx = effs.size();
+    effs.push_back(eGvD);
+  }
+  if(hasDev){
     eDd = eGvD;
     eDd.hasA = true;
     eDd.add = a+locEpi%locPartnerXa-alpha*(dP/2.0);
+    if(hasI){
+      eDd.hasI = true;
+      eDd.imp = im;
+    }
     eDd.intercept = ddConst;
-    effs.push_back(eGvD);
+    ddIdx = effs.size();
     effs.push_back(eDd);
+  }
+  if(hasI){
+    eGvI.hasI = true;
+    eGvI.imp = im;
+    gvIIdx = effs.size();
+    effs.push_back(eGvI);
+  }
+  if(splitImp){
+    eId.hasA = true;
+    eId.add = idAdd;
+    eId.hasI = true;
+    eId.imp = idImp;
+    eId.intercept = accu(idConst);
+    idIdx = effs.size();
+    effs.push_back(eId);
   }
   std::vector<arma::field<arma::vec> > ind = gvGroupEffects(effs, g, pos,
                                                             nThreads);
   const arma::vec& gvA = ind[0](0);
   const arma::vec& bvInd = ind[1](0);
 
+  // Everything left at each locus after its regression on dosage
+  arma::vec devInd;
+  arma::vec gvAll = gvA;
+  if(hasD){
+    gvAll += ind[gvDIdx](0);
+  }
+  if(hasI){
+    gvAll += ind[gvIIdx](0);
+  }
+  gvAll += gvAA;
+  arma::vec aaInd = gvAll-bvInd;
+  if(hasDev){
+    devInd = ind[ddIdx](0);
+    aaInd -= devInd;
+  }
+  aaInd -= pairMuSum;
+
   // Left empty unless requested
   Rcpp::List tables;
   if(locusTables){
     arma::uvec pair1 = loc1+1, pair2 = loc2+1; // C++ to R
-    if(hasD){
-      tables = Rcpp::List::create(Rcpp::Named("freq")=tabFreq,
-                                  Rcpp::Named("freqE")=tabFreqE,
-                                  Rcpp::Named("bv")=tabBv,
-                                  Rcpp::Named("bvE")=tabBvE,
-                                  Rcpp::Named("dd")=tabDd,
-                                  Rcpp::Named("ddE")=tabDdE,
-                                  Rcpp::Named("aa")=tabAA,
-                                  Rcpp::Named("aaE")=tabAAE,
-                                  Rcpp::Named("pair1")=pair1,
-                                  Rcpp::Named("pair2")=pair2);
-    }else{
-      tables = Rcpp::List::create(Rcpp::Named("freq")=tabFreq,
-                                  Rcpp::Named("freqE")=tabFreqE,
-                                  Rcpp::Named("bv")=tabBv,
-                                  Rcpp::Named("bvE")=tabBvE,
-                                  Rcpp::Named("aa")=tabAA,
-                                  Rcpp::Named("aaE")=tabAAE,
-                                  Rcpp::Named("pair1")=pair1,
-                                  Rcpp::Named("pair2")=pair2);
+    tables = Rcpp::List::create(Rcpp::Named("freq")=tabFreq,
+                                Rcpp::Named("freqE")=tabFreqE,
+                                Rcpp::Named("bv")=tabBv,
+                                Rcpp::Named("bvE")=tabBvE);
+    if(hasDev){
+      tables["dd"] = tabDd;
+      tables["ddE"] = tabDdE;
     }
+    if(splitImp){
+      tables["id"] = tabId;
+      tables["idE"] = tabIdE;
+    }
+    tables["aa"] = tabAA;
+    tables["aaE"] = tabAAE;
+    tables["pair1"] = pair1;
+    tables["pair2"] = pair2;
   }
 
+  Rcpp::List output =
+    Rcpp::List::create(Rcpp::Named("gv")=gvAll+intercept,
+                       Rcpp::Named("bv")=bvInd,
+                       Rcpp::Named("aa")=aaInd,
+                       Rcpp::Named("genicVarA")=accu(genicA),
+                       Rcpp::Named("genicVarAA")=accu(genicAA),
+                       Rcpp::Named("genicVarA2")=accu(genicA2),
+                       Rcpp::Named("genicVarAA2")=accu(genicAA2),
+                       Rcpp::Named("mu")=accu(mu)+intercept,
+                       Rcpp::Named("mu_HWE")=accu(eMu)+intercept,
+                       Rcpp::Named("mu_LE")=accu(leMu)+intercept,
+                       Rcpp::Named("gv_a")=gvA,
+                       Rcpp::Named("gv_aa")=gvAA,
+                       Rcpp::Named("gv_mu")=intercept,
+                       Rcpp::Named("alpha")=alpha,
+                       Rcpp::Named("alpha_HW")=alphaHW,
+                       Rcpp::Named("tables")=tables);
   if(hasD){
-    const arma::vec& gvD = ind[2](0);
-    const arma::vec& ddInd = ind[3](0);
-    return Rcpp::List::create(Rcpp::Named("gv")=gvA+gvD+gvAA+intercept,
-                              Rcpp::Named("bv")=bvInd,
-                              Rcpp::Named("dd")=ddInd,
-                              Rcpp::Named("aa")=gvA+gvD+gvAA-bvInd-ddInd-pairMuSum,
-                              Rcpp::Named("genicVarA")=accu(genicA),
-                              Rcpp::Named("genicVarD")=accu(genicD),
-                              Rcpp::Named("genicVarAA")=accu(genicAA),
-                              Rcpp::Named("genicVarA2")=accu(genicA2),
-                              Rcpp::Named("genicVarD2")=accu(genicD2),
-                              Rcpp::Named("genicVarAA2")=accu(genicAA2),
-                              Rcpp::Named("mu")=accu(mu)+intercept,
-                              Rcpp::Named("mu_HWE")=accu(eMu)+intercept,
-                              Rcpp::Named("mu_LE")=accu(leMu)+intercept,
-                              Rcpp::Named("gv_a")=gvA,
-                              Rcpp::Named("gv_d")=gvD,
-                              Rcpp::Named("gv_aa")=gvAA,
-                              Rcpp::Named("gv_mu")=intercept,
-                              Rcpp::Named("alpha")=alpha,
-                              Rcpp::Named("alpha_HW")=alphaHW,
-                              Rcpp::Named("tables")=tables);
-  }else{
-    return Rcpp::List::create(Rcpp::Named("gv")=gvA+gvAA+intercept,
-                              Rcpp::Named("bv")=bvInd,
-                              Rcpp::Named("aa")=gvA+gvAA-bvInd-pairMuSum,
-                              Rcpp::Named("genicVarA")=accu(genicA),
-                              Rcpp::Named("genicVarAA")=accu(genicAA),
-                              Rcpp::Named("genicVarA2")=accu(genicA2),
-                              Rcpp::Named("genicVarAA2")=accu(genicAA2),
-                              Rcpp::Named("mu")=accu(mu)+intercept,
-                              Rcpp::Named("mu_HWE")=accu(eMu)+intercept,
-                              Rcpp::Named("mu_LE")=accu(leMu)+intercept,
-                              Rcpp::Named("gv_a")=gvA,
-                              Rcpp::Named("gv_aa")=gvAA,
-                              Rcpp::Named("gv_mu")=intercept,
-                              Rcpp::Named("alpha")=alpha,
-                              Rcpp::Named("alpha_HW")=alphaHW,
-                              Rcpp::Named("tables")=tables);
+    output["gv_d"] = ind[gvDIdx](0);
   }
+  if(hasI){
+    output["gv_i"] = ind[gvIIdx](0);
+  }
+  if(splitImp){
+    const arma::vec& idInd = ind[idIdx](0);
+    devInd -= idInd;
+    output["id"] = idInd;
+    output["genicVarI"] = accu(genicI);
+    output["genicVarI2"] = accu(genicI2);
+  }
+  if(hasDev){
+    output["dd"] = devInd;
+    output["genicVarD"] = accu(genicD);
+    output["genicVarD2"] = accu(genicD2);
+  }
+  return output;
 }
 
 // Counts the genotypes at each locus: counts(x,i) is the number of
-// individuals with dosage x at locus i. Loci sharing a byte are counted
+// individuals with dosage x at locus i or, with ordered, with genotype x as
+// GenoClasses numbers them by parental origin. Loci sharing a byte are counted
 // together, so each byte of each haplotype is read once per individual.
 // Counts are integers, so they are exact whichever thread adds them.
 arma::Mat<arma::uword> countGenotypes(const PackedGeno& g, const LociPos& pos,
-                                      int nThreads){
+                                      int nThreads, bool ordered){
   arma::uword nInd = g.nInd;
   arma::uword ploidy = g.ploidy;
-  arma::uword nGeno = ploidy+1;
+  arma::uword half = ploidy/2;
+  arma::uword nGeno = ordered ? (half+1)*(half+1) : ploidy+1;
   arma::uword nLoci = pos.base.size();
   arma::Mat<arma::uword> counts(nGeno, nLoci, arma::fill::zeros);
   if(nLoci==0 || nInd==0){
@@ -581,29 +789,55 @@ arma::Mat<arma::uword> countGenotypes(const PackedGeno& g, const LociPos& pos,
           const unsigned char* base = pos.base[first];
           arma::uword hs = pos.hapStride(first);
           arma::uword is = pos.indStride(first);
-          uint64_t het = 0, hom = 0;
+          uint64_t het = 0, hom = 0, mat = 0;
           for(arma::uword j=t0; j<t1; ++j){
             const unsigned char* p = base+is*j;
             unsigned char b0 = p[0], b1 = p[hs];
             het += spread[b0 ^ b1];
             hom += spread[b0 & b1];
           }
+          if(ordered){
+            // Heterozygotes carrying the allele on the maternal haplotype
+            for(arma::uword j=t0; j<t1; ++j){
+              const unsigned char* p = base+is*j;
+              mat += spread[p[0] & (p[0] ^ p[hs])];
+            }
+          }
           for(arma::uword m=keyStart[k]; m<keyStart[k+1]; ++m){
             arma::uword i = order[m].second;
             arma::uword shift = 8*pos.bit(i);
-            cnt[i*nGeno+1] += arma::uword((het>>shift) & 0xFFu);
-            cnt[i*nGeno+2] += arma::uword((hom>>shift) & 0xFFu);
+            arma::uword nHet = arma::uword((het>>shift) & 0xFFu);
+            arma::uword nHom = arma::uword((hom>>shift) & 0xFFu);
+            if(ordered){
+              arma::uword nMat = arma::uword((mat>>shift) & 0xFFu);
+              cnt[i*nGeno+1] += nMat;
+              cnt[i*nGeno+2] += nHet-nMat;
+              cnt[i*nGeno+3] += nHom;
+            }else{
+              cnt[i*nGeno+1] += nHet;
+              cnt[i*nGeno+2] += nHom;
+            }
           }
         }
       }
     }
     for(arma::uword i=0; i<nLoci; ++i){
-      cnt[i*nGeno] = nInd-cnt[i*nGeno+1]-cnt[i*nGeno+2];
+      cnt[i*nGeno] = nInd;
+      for(arma::uword x=1; x<nGeno; ++x){
+        cnt[i*nGeno] -= cnt[i*nGeno+x];
+      }
     }
     return counts;
   }
 
-  // Any other ploidy counts each locus's dosage directly
+  // Any other ploidy counts each locus's dosage directly. An allele on a
+  // paternal haplotype counts half+1 times toward an ordered genotype.
+  std::vector<unsigned int> weight(ploidy, 1);
+  if(ordered){
+    for(arma::uword h=half; h<ploidy; ++h){
+      weight[h] = (unsigned int) (half+1);
+    }
+  }
   const arma::uword kTile = 256;
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(nThreads)
@@ -629,7 +863,7 @@ arma::Mat<arma::uword> countGenotypes(const PackedGeno& g, const LociPos& pos,
             arma::uword bit = pos.bit(i);
             unsigned int dose = 0;
             for(arma::uword h=0; h<ploidy; ++h){
-              dose += (unsigned int) ((hapByte[h]>>bit) & 1u);
+              dose += weight[h]*(unsigned int) ((hapByte[h]>>bit) & 1u);
             }
             ++cnt[i*nGeno+dose];
           }
@@ -679,22 +913,35 @@ arma::Mat<arma::uword> countGenotypes(const PackedGeno& g, const LociPos& pos,
 // With locusTables, the genotype frequencies and statistical values at each
 // locus are also returned, so that genParam can form genic covariances
 // between traits.
+//
+// With ordered, genotypes are told apart by the parent each allele came from,
+// which traits with imprinting need. The reference population then has the
+// observed frequencies of these ordered genotypes. Average effects are still
+// regressions on dosage, so when imprinting effects are zero everything is
+// the same as without ordered. Imprinting is otherwise part of the lack of
+// fit, and so of the dominance deviations. With splitImp, which needs
+// ordered, the imprinting deviations are separated from that lack of fit by
+// regression on the imprinting coding, before dominance, and returned on
+// their own. They can then differ from zero without any imprinting effects,
+// when there is dominance and reciprocal heterozygotes differ in frequency.
 std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
                                           const PackedGeno& g,
                                           const LociPos& pos,
                                           int nThreads,
-                                          bool locusTables=false){
+                                          bool locusTables=false,
+                                          bool ordered=false,
+                                          bool splitImp=false){
   arma::uword nTrait = traits.size();
   arma::uword ploidy = g.ploidy;
   double dP = double(ploidy);
   arma::uword nLoci = pos.base.size();
-  arma::vec x(ploidy+1); // Genotype dossage
-  for(arma::uword i=0; i<x.n_elem; ++i)
-    x(i) = double(i);
-  arma::vec xa = (x-dP/2.0)*(2.0/dP);
-  arma::vec xd = x%(dP-x)*(2.0/dP)*(2.0/dP);
+  GenoClasses gc(ploidy, ordered);
+  const arma::vec& x = gc.x; // Genotype dosage
+  const arma::vec& xa = gc.xa;
+  const arma::vec& xd = gc.xd;
+  const arma::vec& xi = gc.xi;
 
-  arma::Mat<arma::uword> counts = countGenotypes(g, pos, nThreads);
+  arma::Mat<arma::uword> counts = countGenotypes(g, pos, nThreads, ordered);
 
   // Sums over loci are accumulated by block of loci, so that their order
   // does not depend on the thread count
@@ -705,21 +952,23 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
   }
 
   // Per trait results that do not depend on individuals
-  std::vector<bool> hasD(nTrait);
+  std::vector<bool> hasD(nTrait), hasI(nTrait), split(nTrait);
   std::vector<double> intercept(nTrait), gvMuSum(nTrait);
   std::vector<arma::vec> genicA(nTrait), genicA2(nTrait), genicD(nTrait),
-    genicD2(nTrait), mu(nTrait), eMu(nTrait), alpha(nTrait), alphaHW(nTrait);
+    genicD2(nTrait), genicI(nTrait), genicI2(nTrait), mu(nTrait), eMu(nTrait),
+    alpha(nTrait), alphaHW(nTrait);
   std::vector<GvEffects> effs;
-  std::vector<arma::uword> gvAIdx(nTrait), bvIdx(nTrait), gvDIdx(nTrait);
+  std::vector<arma::uword> gvAIdx(nTrait), bvIdx(nTrait), gvDIdx(nTrait),
+    gvIIdx(nTrait), idIdx(nTrait);
   // Tables for genic covariances between traits, one column per locus.
   // Genotype frequencies belong to the loci, not the traits, so they are
   // written while the first trait is worked out and shared by the rest.
   // Each column is written by the one work item that owns the locus, and
   // none of these values feeds the sums.
-  arma::uword nGeno = ploidy+1;
+  arma::uword nGeno = gc.nGeno;
   arma::mat tabFreq, tabFreqE;
   std::vector<arma::mat> tabBv(nTrait), tabBvE(nTrait), tabDd(nTrait),
-    tabDdE(nTrait);
+    tabDdE(nTrait), tabId(nTrait), tabIdE(nTrait);
   if(locusTables){
     tabFreq.set_size(nGeno, nLoci);
     tabFreqE.set_size(nGeno, nLoci);
@@ -733,7 +982,12 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
     if(hasD[t]){
       d = Rcpp::as<arma::vec>(trait.slot("domEff"));
     }
-    if(a.n_elem!=nLoci){
+    hasI[t] = usesImprinting(trait, ploidy);
+    arma::vec im;
+    if(hasI[t]){
+      im = Rcpp::as<arma::vec>(trait.slot("impEff"));
+    }
+    if(a.n_elem!=nLoci || (hasI[t] && im.n_elem!=nLoci)){
       Rcpp::stop("number of loci does not match the number of effects");
     }
     intercept[t] = trait.slot("intercept");
@@ -741,12 +995,28 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
     genicA2[t].zeros(nBlocks); // No LD and HWE
     genicD[t].zeros(nBlocks); // No LD
     genicD2[t].zeros(nBlocks); // No LD and HWE
+    genicI[t].zeros(nBlocks); // No LD
+    genicI2[t].zeros(nBlocks); // No LD and HWE
     mu[t].zeros(nBlocks); // Observed mean
     eMu[t].zeros(nBlocks); // Expected mean with HWE
     alpha[t].set_size(nLoci);
     alphaHW[t].set_size(nLoci);
     arma::vec locusGenoMu(nLoci), locusGvMu(nLoci);
     bool hasDt = hasD[t];
+    bool hasIt = hasI[t];
+    // Without dominance or imprinting a locus has nothing left over after
+    // its regression on dosage
+    bool hasDevt = hasDt || hasIt;
+    split[t] = splitImp && hasDevt;
+    bool splitt = split[t];
+    arma::vec idImp, idAdd, idConst;
+    if(splitt){
+      idImp.set_size(nLoci);
+      idAdd.set_size(nLoci);
+      idConst.set_size(nLoci);
+    }
+    arma::vec& genicIt = genicI[t];
+    arma::vec& genicI2t = genicI2[t];
     arma::vec& genicAt = genicA[t];
     arma::vec& genicA2t = genicA2[t];
     arma::vec& genicDt = genicD[t];
@@ -758,15 +1028,21 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
     if(locusTables){
       tabBv[t].set_size(nGeno, nLoci);
       tabBvE[t].set_size(nGeno, nLoci);
-      if(hasDt){
+      if(hasDevt){
         tabDd[t].set_size(nGeno, nLoci);
         tabDdE[t].set_size(nGeno, nLoci);
+      }
+      if(splitt){
+        tabId[t].set_size(nGeno, nLoci);
+        tabIdE[t].set_size(nGeno, nLoci);
       }
     }
     arma::mat& tabBvt = tabBv[t];
     arma::mat& tabBvEt = tabBvE[t];
     arma::mat& tabDdt = tabDd[t];
     arma::mat& tabDdEt = tabDdE[t];
+    arma::mat& tabIdt = tabId[t];
+    arma::mat& tabIdEt = tabIdE[t];
     bool writeFreq = locusTables && t==0;
 
 #ifdef _OPENMP
@@ -775,28 +1051,22 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
     for(arma::uword tid=0; tid<nBlocks; ++tid){
       arma::uword itemStart = blockStart(nLoci, nBlocks, tid);
       arma::uword itemEnd = blockStart(nLoci, nBlocks, tid+1);
-      arma::vec freq(ploidy+1), freqE(ploidy+1); // Genotype frequencies, observed and HWE
-      arma::vec aEff(ploidy+1), dEff(ploidy+1), gv(ploidy+1); // Genetic values, additive and dominance
-      arma::vec bv(ploidy+1), dd(ploidy+1); // Statistical values, additive and dominance
-      arma::vec bvE(ploidy+1), ddE(ploidy+1); //Expected for random mating
+      arma::vec freq(nGeno), freqE(nGeno); // Genotype frequencies, observed and HWE
+      arma::vec aEff(nGeno), dEff(nGeno), gv(nGeno); // Genetic values, additive and dominance
+      arma::vec bv(nGeno), dd(nGeno); // Statistical values, additive and dominance
+      arma::vec bvE(nGeno), ddE(nGeno); //Expected for random mating
       for(arma::uword i=itemStart; i<itemEnd; ++i){
-        double gvMu, gvEMu, genoMu, p, q, dK;
+        double gvMu, gvEMu, genoMu;
 
         // Genotype frequencies
-        for(arma::uword k=0; k<(ploidy+1); ++k){
+        for(arma::uword k=0; k<nGeno; ++k){
           freq(k) = double(counts(k,i));
         }
         freq = freq/accu(freq);
         genoMu = accu(freq%x);
-        p = genoMu/dP;
-        q = 1-p;
 
         // Expected genotype frequencies
-        freqE.zeros();
-        for(arma::uword k=0; k<(ploidy+1); ++k){
-          dK = double(k);
-          freqE(k) = choose(dP,dK)*std::pow(p,dK)*std::pow(q,dP-dK);
-        }
+        freqE = gc.hwe(genoMu/dP);
 
         // Set genetic values. The two parts are worked out separately, as
         // before, so that the compiler cannot fuse them into one rounding.
@@ -807,6 +1077,9 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
         }else{
           gv = aEff;
         }
+        if(hasIt){
+          gv += xi*im(i);
+        }
 
         // Mean genetic values
         gvMu = accu(freq%gv);
@@ -815,14 +1088,8 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
         eMut(tid) += gvEMu;
 
         // Average effect
-        alphat(i) = accu(freq%(gv-gvMu)%(x-genoMu))/
-          accu(freq%(x-genoMu)%(x-genoMu));
-        alphaHWt(i) = accu(freqE%(gv-gvEMu)%(x-genoMu))/
-          accu(freqE%(x-genoMu)%(x-genoMu));
-
-        // Check for divide by zero
-        if(!std::isfinite(alphat(i))) alphat(i)=0;
-        if(!std::isfinite(alphaHWt(i))) alphaHWt(i)=0;
+        alphat(i) = averageEffect(freq, gv, gvMu, x, genoMu);
+        alphaHWt(i) = averageEffect(freqE, gv, gvEMu, x, genoMu);
 
         // Set additive genic variances
         bv = (x-genoMu)*alphat(i); //Breeding values
@@ -831,9 +1098,22 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
         genicA2t(tid) += accu(freqE%bvE%bvE);
 
         // Set dominance genic variances
-        if(hasDt){
+        ImpDeviation idObs, idHW;
+        if(hasDevt){
           dd = gv-bv-gvMu; //Dominance deviations (lack of fit)
           ddE = gv-bvE-gvEMu; //Random mating dominance deviation
+          if(splitt){
+            // Imprinting deviations come out of the lack of fit
+            idObs = ImpDeviation(gc, freq, gv, gvMu, genoMu);
+            idHW = ImpDeviation(gc, freqE, gv, gvEMu, genoMu);
+            dd -= idObs.id;
+            ddE -= idHW.id;
+            genicIt(tid) += accu(freq%idObs.id%idObs.id);
+            genicI2t(tid) += accu(freqE%idHW.id%idHW.id);
+            idImp(i) = idObs.gamma;
+            idAdd(i) = -idObs.gamma*idObs.slope*(dP/2.0);
+            idConst(i) = idObs.constant(genoMu, dP);
+          }
           genicDt(tid) += accu(freq%dd%dd);
           genicD2t(tid) += accu(freqE%ddE%ddE);
         }
@@ -844,9 +1124,13 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
         if(locusTables){
           tabBvt.col(i) = bv;
           tabBvEt.col(i) = bvE;
-          if(hasDt){
+          if(hasDevt){
             tabDdt.col(i) = dd;
             tabDdEt.col(i) = ddE;
+          }
+          if(splitt){
+            tabIdt.col(i) = idObs.id;
+            tabIdEt.col(i) = idHW.id;
           }
           if(writeFreq){
             tabFreq.col(i) = freq;
@@ -862,13 +1146,10 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
     // summed over loci into the intercept. The dominance deviation at a
     // locus is gv-bv-gvMu, so an individual's dominance deviation is
     // gv_a+gv_d-bv less the sum of gvMu, and does not need a pass of its own.
-    GvEffects eGvA, eBv, eGvD;
+    // With imprinting, gv_i is part of the sum as well.
+    GvEffects eGvA, eBv, eGvD, eGvI, eId;
     eGvA.add = a;
     eGvA.hasA = true;
-    eGvA.hasD = false;
-    eGvA.hasGxe = false;
-    eGvA.intercept = 0.0;
-    eGvA.gxeInt = 0.0;
     eBv = eGvA;
     eBv.add = alphat*(dP/2.0);
     double bvConst = 0.0;
@@ -883,13 +1164,25 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
     bvIdx[t] = effs.size();
     effs.push_back(eBv);
     if(hasDt){
-      eGvD = eGvA;
-      eGvD.add.reset();
-      eGvD.hasA = false;
       eGvD.dom = d;
       eGvD.hasD = true;
       gvDIdx[t] = effs.size();
       effs.push_back(eGvD);
+    }
+    if(hasIt){
+      eGvI.imp = im;
+      eGvI.hasI = true;
+      gvIIdx[t] = effs.size();
+      effs.push_back(eGvI);
+    }
+    if(splitt){
+      eId.add = idAdd;
+      eId.hasA = true;
+      eId.imp = idImp;
+      eId.hasI = true;
+      eId.intercept = accu(idConst);
+      idIdx[t] = effs.size();
+      effs.push_back(eId);
     }
   }
 
@@ -900,58 +1193,67 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
   for(arma::uword t=0; t<nTrait; ++t){
     const arma::vec& gvA = ind[gvAIdx[t]](0);
     const arma::vec& bvInd = ind[bvIdx[t]](0);
+    bool hasDev = hasD[t] || hasI[t];
     // Left empty unless requested
     Rcpp::List tables;
     if(locusTables){
-      if(hasD[t]){
-        tables = Rcpp::List::create(Rcpp::Named("freq")=tabFreq,
-                                    Rcpp::Named("freqE")=tabFreqE,
-                                    Rcpp::Named("bv")=tabBv[t],
-                                    Rcpp::Named("bvE")=tabBvE[t],
-                                    Rcpp::Named("dd")=tabDd[t],
-                                    Rcpp::Named("ddE")=tabDdE[t]);
-      }else{
-        tables = Rcpp::List::create(Rcpp::Named("freq")=tabFreq,
-                                    Rcpp::Named("freqE")=tabFreqE,
-                                    Rcpp::Named("bv")=tabBv[t],
-                                    Rcpp::Named("bvE")=tabBvE[t]);
+      tables = Rcpp::List::create(Rcpp::Named("freq")=tabFreq,
+                                  Rcpp::Named("freqE")=tabFreqE,
+                                  Rcpp::Named("bv")=tabBv[t],
+                                  Rcpp::Named("bvE")=tabBvE[t]);
+      if(hasDev){
+        tables["dd"] = tabDd[t];
+        tables["ddE"] = tabDdE[t];
       }
+      if(split[t]){
+        tables["id"] = tabId[t];
+        tables["idE"] = tabIdE[t];
+      }
+    }
+    arma::vec gvAll = gvA;
+    if(hasD[t]){
+      gvAll += ind[gvDIdx[t]](0);
+    }
+    if(hasI[t]){
+      gvAll += ind[gvIIdx[t]](0);
     }
     // Without epistasis the genetic value is a sum of functions of single
     // loci, so its mean does not depend on linkage disequilibrium and the
     // mean with no LD, mu_LE, is the observed mean
+    Rcpp::List res =
+      Rcpp::List::create(Rcpp::Named("gv")=gvAll+intercept[t],
+                         Rcpp::Named("bv")=bvInd,
+                         Rcpp::Named("genicVarA")=accu(genicA[t]),
+                         Rcpp::Named("genicVarA2")=accu(genicA2[t]),
+                         Rcpp::Named("mu")=accu(mu[t])+intercept[t],
+                         Rcpp::Named("mu_HWE")=accu(eMu[t])+intercept[t],
+                         Rcpp::Named("mu_LE")=accu(mu[t])+intercept[t],
+                         Rcpp::Named("gv_a")=gvA,
+                         Rcpp::Named("gv_mu")=intercept[t],
+                         Rcpp::Named("alpha")=alpha[t],
+                         Rcpp::Named("alpha_HW")=alphaHW[t],
+                         Rcpp::Named("tables")=tables);
     if(hasD[t]){
-      const arma::vec& gvD = ind[gvDIdx[t]](0);
-      output[t] = Rcpp::List::create(Rcpp::Named("gv")=gvA+gvD+intercept[t],
-                                     Rcpp::Named("bv")=bvInd,
-                                     Rcpp::Named("dd")=gvA+gvD-bvInd-gvMuSum[t],
-                                     Rcpp::Named("genicVarA")=accu(genicA[t]),
-                                     Rcpp::Named("genicVarD")=accu(genicD[t]),
-                                     Rcpp::Named("genicVarA2")=accu(genicA2[t]),
-                                     Rcpp::Named("genicVarD2")=accu(genicD2[t]),
-                                     Rcpp::Named("mu")=accu(mu[t])+intercept[t],
-                                     Rcpp::Named("mu_HWE")=accu(eMu[t])+intercept[t],
-                                     Rcpp::Named("mu_LE")=accu(mu[t])+intercept[t],
-                                     Rcpp::Named("gv_a")=gvA,
-                                     Rcpp::Named("gv_d")=gvD,
-                                     Rcpp::Named("gv_mu")=intercept[t],
-                                     Rcpp::Named("alpha")=alpha[t],
-                                     Rcpp::Named("alpha_HW")=alphaHW[t],
-                                     Rcpp::Named("tables")=tables);
-    }else{
-      output[t] = Rcpp::List::create(Rcpp::Named("gv")=gvA+intercept[t],
-                                     Rcpp::Named("bv")=bvInd,
-                                     Rcpp::Named("genicVarA")=accu(genicA[t]),
-                                     Rcpp::Named("genicVarA2")=accu(genicA2[t]),
-                                     Rcpp::Named("mu")=accu(mu[t])+intercept[t],
-                                     Rcpp::Named("mu_HWE")=accu(eMu[t])+intercept[t],
-                                     Rcpp::Named("mu_LE")=accu(mu[t])+intercept[t],
-                                     Rcpp::Named("gv_a")=gvA,
-                                     Rcpp::Named("gv_mu")=intercept[t],
-                                     Rcpp::Named("alpha")=alpha[t],
-                                     Rcpp::Named("alpha_HW")=alphaHW[t],
-                                     Rcpp::Named("tables")=tables);
+      res["gv_d"] = ind[gvDIdx[t]](0);
     }
+    if(hasI[t]){
+      res["gv_i"] = ind[gvIIdx[t]](0);
+    }
+    if(hasDev){
+      // Everything left at each locus after its regression on dosage
+      arma::vec devInd = gvAll-bvInd-gvMuSum[t];
+      if(split[t]){
+        const arma::vec& idInd = ind[idIdx[t]](0);
+        devInd -= idInd;
+        res["id"] = idInd;
+        res["genicVarI"] = accu(genicI[t]);
+        res["genicVarI2"] = accu(genicI2[t]);
+      }
+      res["dd"] = devInd;
+      res["genicVarD"] = accu(genicD[t]);
+      res["genicVarD2"] = accu(genicD2[t]);
+    }
+    output[t] = res;
   }
   return output;
 }
@@ -963,14 +1265,15 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
 Rcpp::List calcGenParam(const Rcpp::S4& trait,
                         const Rcpp::S4& pop,
                         int nThreads){
-  if(trait.hasSlot("epiEff")){
-    return calcGenParamE(trait, pop, nThreads);
-  }
   PackedGeno g(pop);
+  bool ordered = usesImprinting(trait, g.ploidy);
+  if(trait.hasSlot("epiEff")){
+    return calcGenParamE(trait, pop, nThreads, false, ordered);
+  }
   LociPos pos = findLoci(g, Rcpp::as<arma::Col<int> >(trait.slot("lociPerChr")),
                          Rcpp::as<arma::uvec>(trait.slot("lociLoc")));
   return calcGenParamGroup(std::vector<Rcpp::S4>(1, trait), g, pos,
-                           nThreads)[0];
+                           nThreads, false, ordered)[0];
 }
 
 // calcGenParam for every trait in traitList, returned in a list in the same
@@ -978,22 +1281,38 @@ Rcpp::List calcGenParam(const Rcpp::S4& trait,
 // correlated traits added together do, are worked out together, so their
 // genotypes are counted and read once for all of them. With locusTables,
 // each trait's result also holds the tables genParam uses to form genic
-// covariances between traits.
+// covariances between traits. When any trait has imprinting or splitImp asks
+// for imprinting deviations, every trait is worked out with genotypes told
+// apart by parental origin, so that the tables of all traits match.
 // [[Rcpp::export]]
 Rcpp::List calcGenParamMulti(const Rcpp::List& traitList,
                              const Rcpp::S4& pop,
                              int nThreads,
-                             bool locusTables=false){
+                             bool locusTables=false,
+                             bool splitImp=false){
   R_xlen_t nTraits = traitList.size();
   Rcpp::List output(nTraits);
   PackedGeno g(pop);
+  // A haploid has no heterozygotes, so there is nothing to split
+  splitImp = splitImp && g.ploidy!=1;
+  if(splitImp && g.ploidy%2!=0){
+    Rcpp::stop("splitImp=TRUE needs an even ploidy level");
+  }
+  bool ordered = splitImp;
+  for(R_xlen_t i=0; i<nTraits; ++i){
+    Rcpp::S4 trait = traitList[i];
+    if(usesImprinting(trait, g.ploidy)){
+      ordered = true;
+    }
+  }
   std::vector<std::vector<R_xlen_t> > groups;
   std::vector<arma::Col<int> > groupPerChr;
   std::vector<arma::uvec> groupLoc;
   for(R_xlen_t i=0; i<nTraits; ++i){
     Rcpp::S4 trait = traitList[i];
     if(trait.hasSlot("epiEff")){
-      output[i] = calcGenParamE(trait, pop, nThreads, locusTables);
+      output[i] = calcGenParamE(trait, pop, nThreads, locusTables, ordered,
+                                splitImp);
       continue;
     }
     arma::Col<int> perChr = Rcpp::as<arma::Col<int> >(trait.slot("lociPerChr"));
@@ -1021,7 +1340,8 @@ Rcpp::List calcGenParamMulti(const Rcpp::List& traitList,
     }
     LociPos pos = findLoci(g, groupPerChr[k], groupLoc[k]);
     std::vector<Rcpp::List> res = calcGenParamGroup(members, g, pos, nThreads,
-                                                    locusTables);
+                                                    locusTables, ordered,
+                                                    splitImp);
     for(arma::uword t=0; t<groups[k].size(); ++t){
       output[groups[k][t]] = res[t];
     }

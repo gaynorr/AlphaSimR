@@ -21,7 +21,7 @@ This vignette describes how AlphaSimR generates trait values. This trait value g
 
 Once you are familiar with this vignette, you are encouraged to get familiar also with the [Quantitative Genetics in AlphaSimR](https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html) article on the AlphaSimR website, which describes technical details and demonstrates how AlphaSimR implements the trait model and then in detail describes and demonstrates implemented quantitative genetics theory based on the trait definitions.
 
-Traits in AlphaSimR are classified according to the assumed genotypic effects using the **ADEG** framework. Under this framework, each trait is assigned a name consisting of one or more letters. The letters come from the name **ADEG**, whose letters correspond to genotypic effects. The genotypic effects are: **A**dditive, **D**ominance, **E**pistatic, and **G**enotype-by-environment. For example, a trait with only additive effects is called an **A** trait and a trait with both additive and dominance effects is called an **AD** trait. The following traits are modeled in AlphaSimR: **A**, **AD**, **AE**, **AG**, **ADE**, **ADG**, **AEG**, and **ADEG**.
+Traits in AlphaSimR are classified according to the assumed genotypic effects using the **ADEG** framework. Under this framework, each trait is assigned a name consisting of one or more letters. The letters come from the name **ADEG**, whose letters correspond to genotypic effects. The genotypic effects are: **A**dditive, **D**ominance, **E**pistatic, and **G**enotype-by-environment. For example, a trait with only additive effects is called an **A** trait and a trait with both additive and dominance effects is called an **AD** trait. The following traits are modeled in AlphaSimR: **A**, **AD**, **AE**, **AG**, **ADE**, **ADG**, **AEG**, and **ADEG**. Traits without genotype-by-environment effects can additionally have **I**mprinting effects, which are described [at the end](#imprinting-effects) because they depend on more than genotype dosage. These are the **AI**, **ADI**, **AEI**, and **ADEI** traits.
 
 The most complex trait in AlphaSimR is an **ADEG** trait, because it includes all genotypic effects. This trait is represented using the equation below.
 
@@ -183,6 +183,28 @@ Initially, the similarity between these two models was not intentional. The mode
 AlphaSimR users do not directly observe nor set the value of the environmental covariate. Instead, they indirectly set its value by providing a randomly sampled p-value for each environment. AlphaSimR then uses this p-value to calculate the appropriate value of $w$ for any level of environmental variance. Users should note that p-values follow a uniform distribution over the range of zero to one, so it is recommended that users randomly generate p-values using R's built-in `runif` function. A p-value of 0.5 corresponds to $w$ equaling zero and is equivalent to the target environment. If the user does not supply a p-value, AlphaSimR will sample one at random.
 
 Genetic values and genetic variances reported by AlphaSimR are always for the target environment. Since the target environment corresponds to $w$ equaling zero, equation (8) is effectively ignored in these calculations. Only the values for phenotypes and phenotypic variance ever reflect a contribution from genotype-by-environment interaction.
+
+# Imprinting Effects
+
+With genomic imprinting, the effect of an allele depends on whether it was inherited from the mother or the father. Genotype dosage cannot describe this, because it does not say which parent an allele came from. An individual's raw genotype dosage is therefore split into the number of copies of the "1" allele inherited from its mother ($x_m$) and from its father ($x_p$), where $x = x_m + x_p$. The function for imprinting effects below is added to the right-hand side of equation (1).
+
+\begin{equation}
+I(x_m, x_p) = \sum i \big( x_p - x_m \big) \big( \tfrac{2}{ploidy} \big) \tag{11}
+\end{equation}
+
+In a diploid organism the two homozygotes have a value of zero in equation (11), the heterozygote whose "1" allele came from its father has a value of $i$, and the reciprocal heterozygote has a value of $-i$. Together with the additive and dominance effects, the two heterozygotes have values $d + i$ and $d - i$. Equivalently, a paternal allele has an additive effect of $a + i$ and a maternal allele an additive effect of $a - i$.
+
+Imprinting effects are calculated using imprinting degrees ($\gamma$), which are sampled from a normal distribution with a user specified mean and variance.
+
+\begin{equation}
+i = \gamma a \tag{12}
+\end{equation}
+
+An imprinting degree of 0 represents no imprinting. A degree of 1 means that only the paternal allele has an additive effect, so the maternal allele is silenced, and a degree of -1 means that only the maternal allele does. Unlike the dominance degree in equation (6), the imprinting degree multiplies the additive effect itself and not its absolute value. This is because the choice of which allele is called "1" is arbitrary. Exchanging the two alleles changes the sign of both $a$ and $i$ but not of $d$, so only the ratio of $i$ to $a$ has a meaning that does not depend on that choice. The mean imprinting degree therefore sets the direction of imprinting: with a positive mean the paternal allele has the larger effect on average, with a negative mean the maternal allele, and with a mean of 0 neither, while the variance sets how large the imprinting effects are.
+
+The first half of an individual's haplotypes are the maternal ones and the second half the paternal ones. Crossing functions maintain this order. Founders have no parents, so the order of their haplotypes is arbitrary but is used in the same way. It is also arbitrary in individuals made from a single gamete by `reduceGenome`, unless they are haploid. Individuals that are fully inbred have no heterozygous loci, so imprinting does not affect their genetic values, only those of their crosses. Because the haplotypes have to divide evenly between the parents, traits with imprinting need an even ploidy level and parents with the same ploidy level. Haploids are an exception: they have no heterozygous loci and are treated like the inbred lines made by doubling them.
+
+Scaling works as for the other effects. The additive genetic variance used for scaling is that of breeding values, which include imprinting only to the extent that maternal and paternal allele frequencies differ. In founders that depends on the arbitrary order of their haplotypes, so it is a small and arbitrary part of the imprinting. The [Imprinting](https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html) article on the AlphaSimR website explains how imprinting enters breeding values and variances.
 
 # References
 
