@@ -783,13 +783,12 @@ varPPop = function(x, level = 1L) {
 #' @details
 #' A genic covariance is a sum over loci of the product of two traits'
 #' statistical values at each genotype, weighted by the genotype
-#' frequencies, which belong to the locus rather than to either trait. A
+#' frequencies at the locus. A
 #' trait contributes nothing at a locus where it has no QTL, so traits on
 #' disjoint QTL have no genic covariance. Additive-by-additive deviations
 #' are defined for pairs of loci, and two traits' deviations only covary
 #' where both traits pair the same two loci, because a deviation averages
-#' to zero over either locus of its pair. The sums are taken in R, in a
-#' fixed order, so that they do not depend on BLAS threading.
+#' to zero over either locus of its pair.
 #'
 #' The tables of every trait use the same genotypes: one for each dosage or,
 #' when parental origin matters, one for each pair of maternal and paternal
@@ -832,7 +831,9 @@ varPPop = function(x, level = 1L) {
     c(out)
   }
 
-  # Weighted sums of products for every pair of traits
+  # Weighted sums of products for every pair of traits. They are taken in R,
+  # in a fixed order, rather than as a matrix product, so that they do not
+  # depend on BLAS threading.
   crossAll = function(cols, w){
     out = matrix(0, nTraits, nTraits)
     for(t in seq_len(nTraits)){
@@ -960,8 +961,10 @@ varPPop = function(x, level = 1L) {
 #' For trait \code{t},
 #' \code{gv[, t] = mu[t] + bv[, t] + dd[, t] + aa[, t] =
 #' mu[t] + bv[, t] + nd[, t]}.
-#' Here, \code{nd = dd + aa}. With \code{splitImp = TRUE}, \code{dd} excludes
-#' the imprinting deviations and \code{nd = id + dd + aa}.
+#' Here, \code{nd = dd + aa}.
+#' With \code{splitImp = TRUE},
+#' \code{gv[, t] = mu[t] + bv[, t] + id[, t] + dd[, t] + aa[, t] =
+#' mu[t] + bv[, t] + nd[, t]} and \code{nd = id + dd + aa}.
 #' The breeding values and all deviations have mean zero in \code{pop}.
 #' The reference quantities are calculated from \code{pop}, so the same
 #' individual can have different breeding values and deviations when
@@ -1075,16 +1078,17 @@ varPPop = function(x, level = 1L) {
 #' heterozygotes are equally frequent.
 #'
 #' The average effect of a locus is still the regression of its genetic value
-#' on dosage, and what dosage does not explain at the locus is still the
-#' dominance deviation. Imprinting is therefore part of the dominance
-#' deviations and their variance, even for a trait without dominance effects.
+#' on dosage, and what dosage does not explain at the locus
+#' is by default defined as the dominance deviation.
+#' Imprinting is therefore part of the dominance deviations and their variance,
+#' even for a trait without dominance effects.
 #' A trait whose imprinting effects are all zero gives the same results as one
 #' without imprinting.
 #'
 #' \insertCite{spencer2002Correlation;textual}{AlphaSimR} partitions genetic
 #' values differently. He gives each sex its own breeding values, from the
 #' expected values of its progeny as \code{\link{gca}} gives them with
-#' \code{pop} as its own mates, and takes the dominance deviations as what
+#' \code{pop} as its own mates, and defines the dominance deviations as what
 #' those leave, so the two are correlated. In a population with Hardy-Weinberg
 #' genotype frequencies and the same allele frequency in mothers and fathers,
 #' as he assumes, the breeding values here are the means of his two, and
@@ -1116,6 +1120,22 @@ varPPop = function(x, level = 1L) {
 #' imprinting, an individual's expected progeny also depend on whether it is
 #' used as a mother or as a father, which they do not take into account. See
 #' \code{\link{gca}} for values that do.
+#'
+#' @section Adding up components:
+#' By default the dominance deviations (\code{\link{dd}}) and their variances
+#' (\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+#' \code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+#' imprinting part on its own. Adding the imprinting components to the
+#' default dominance components therefore counts imprinting twice. To add
+#' components up, use \code{splitImp=TRUE} for the dominance components as
+#' well. The genetic variance also includes the covariances between
+#' components that \code{\link{genParam}} returns, so with
+#' \code{splitImp=TRUE},
+#' \code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+#' covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+#' directly. The
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+#' shows an example.
 #'
 #' @return
 #' \describe{
@@ -1551,8 +1571,25 @@ varA = function(pop,simParam=NULL,nThreads=NULL){
 #' With imprinting, the dominance deviations include the imprinting
 #' deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 #'
-#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} and
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article} for
 #' background theory and its demonstration.
+#'
+#' @section Adding up components:
+#' By default the dominance deviations (\code{\link{dd}}) and their variances
+#' (\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+#' \code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+#' imprinting part on its own. Adding the imprinting components to the
+#' default dominance components therefore counts imprinting twice. To add
+#' components up, use \code{splitImp=TRUE} for the dominance components as
+#' well. The genetic variance also includes the covariances between
+#' components that \code{\link{genParam}} returns, so with
+#' \code{splitImp=TRUE},
+#' \code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+#' covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+#' directly. The
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+#' shows an example.
 #'
 #' @return An nTraits by nTraits matrix of variances and covariances between traits.
 #'
@@ -1595,8 +1632,25 @@ varD = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #' part of the dominance deviations, so do not add these to the dominance
 #' deviations or variances given by default.
 #'
-#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} and
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article} for
 #' background theory and its demonstration.
+#'
+#' @section Adding up components:
+#' By default the dominance deviations (\code{\link{dd}}) and their variances
+#' (\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+#' \code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+#' imprinting part on its own. Adding the imprinting components to the
+#' default dominance components therefore counts imprinting twice. To add
+#' components up, use \code{splitImp=TRUE} for the dominance components as
+#' well. The genetic variance also includes the covariances between
+#' components that \code{\link{genParam}} returns, so with
+#' \code{splitImp=TRUE},
+#' \code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+#' covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+#' directly. The
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+#' shows an example.
 #'
 #' @return An nTraits by nTraits matrix of variances and covariances between traits.
 #'
@@ -1745,11 +1799,14 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' @section Imprinting:
 #' For traits with imprinting, a breeding value from \code{bv} is neither an
-#' individual's value as a mother nor its value as a father. It is a regression
-#' on dosage alone, so it does not know which parent each allele came from. It
-#' takes up imprinting only to the extent that the maternal and paternal
-#' allele frequencies of \code{pop} differ, which in founders depends on the
-#' arbitrary order of their haplotypes. For diploid traits without epistasis,
+#' individual's value as a mother nor its value as a father.
+#' It uses total allele dosage as its predictor,
+#' without a separate parent-of-origin term.
+#' Imprinting effects can nevertheless contribute to the fitted
+#' dosage effects when the imprinting contribution correlates with dosage,
+#' as can occur when maternal and paternal allele frequencies differ.
+#' In founders, this contribution can depend on the arbitrary ordering of
+#' their haplotypes. For diploid traits without epistasis,
 #' the breeding value of an individual as a parent of a given role is
 #' \code{2*gca(pop, mates, role)}, as defined by
 #' \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}, and
@@ -1805,8 +1862,25 @@ bv = function(pop,simParam=NULL,nThreads=NULL){
 #' With imprinting, the dominance deviations include the imprinting
 #' deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 #'
-#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} and
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article} for
 #' background theory and its demonstration.
+#'
+#' @section Adding up components:
+#' By default the dominance deviations (\code{\link{dd}}) and their variances
+#' (\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+#' \code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+#' imprinting part on its own. Adding the imprinting components to the
+#' default dominance components therefore counts imprinting twice. To add
+#' components up, use \code{splitImp=TRUE} for the dominance components as
+#' well. The genetic variance also includes the covariances between
+#' components that \code{\link{genParam}} returns, so with
+#' \code{splitImp=TRUE},
+#' \code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+#' covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+#' directly. The
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+#' shows an example.
 #'
 #' @return An nInd by nTraits matrix.
 #'
@@ -1855,8 +1929,25 @@ dd = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #' related to the \code{id} slot of a population, which holds the
 #' individuals' identifiers.
 #'
-#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} and
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article} for
 #' background theory and its demonstration.
+#'
+#' @section Adding up components:
+#' By default the dominance deviations (\code{\link{dd}}) and their variances
+#' (\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+#' \code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+#' imprinting part on its own. Adding the imprinting components to the
+#' default dominance components therefore counts imprinting twice. To add
+#' components up, use \code{splitImp=TRUE} for the dominance components as
+#' well. The genetic variance also includes the covariances between
+#' components that \code{\link{genParam}} returns, so with
+#' \code{splitImp=TRUE},
+#' \code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+#' covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+#' directly. The
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+#' shows an example.
 #'
 #' @return An nInd by nTraits matrix.
 #'
@@ -2076,8 +2167,25 @@ genicVarA = function(pop,simParam=NULL,nThreads=NULL){
 #' With imprinting, the dominance deviations include the imprinting
 #' deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
 #'
-#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} and
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article} for
 #' background theory and its demonstration.
+#'
+#' @section Adding up components:
+#' By default the dominance deviations (\code{\link{dd}}) and their variances
+#' (\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+#' \code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+#' imprinting part on its own. Adding the imprinting components to the
+#' default dominance components therefore counts imprinting twice. To add
+#' components up, use \code{splitImp=TRUE} for the dominance components as
+#' well. The genetic variance also includes the covariances between
+#' components that \code{\link{genParam}} returns, so with
+#' \code{splitImp=TRUE},
+#' \code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+#' covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+#' directly. The
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+#' shows an example.
 #'
 #' @return A vector of length nTraits.
 #'
@@ -2124,8 +2232,25 @@ genicVarD = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #' part of the dominance deviations, so do not add these to the dominance
 #' deviations or variances given by default.
 #'
-#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+#' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} and
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article} for
 #' background theory and its demonstration.
+#'
+#' @section Adding up components:
+#' By default the dominance deviations (\code{\link{dd}}) and their variances
+#' (\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+#' \code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+#' imprinting part on its own. Adding the imprinting components to the
+#' default dominance components therefore counts imprinting twice. To add
+#' components up, use \code{splitImp=TRUE} for the dominance components as
+#' well. The genetic variance also includes the covariances between
+#' components that \code{\link{genParam}} returns, so with
+#' \code{splitImp=TRUE},
+#' \code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+#' covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+#' directly. The
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+#' shows an example.
 #'
 #' @return A vector of length nTraits.
 #'

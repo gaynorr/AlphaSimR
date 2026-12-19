@@ -44,8 +44,9 @@ The object is then changed through its methods, such as
     \code{\link[=SimParam-manAddTrait]{manAddTrait()}},
     \code{\link[=SimParam-importTrait]{importTrait()}}.
     Each \code{addTrait} method models additive effects plus the
-    effects named in its suffix: D for dominance, E for epistasis,
-    G for genotype-by-environment interaction and I for imprinting.}
+    effects named in its suffix, whose letters follow the order of
+    ADEGI: D for dominance, E for epistasis, G for
+    genotype-by-environment interaction and I for imprinting.}
   \item{Phenotypes}{
     \code{\link[=SimParam-setVarE]{setVarE()}},
     \code{\link[=SimParam-setCorE]{setCorE()}} (deprecated)}

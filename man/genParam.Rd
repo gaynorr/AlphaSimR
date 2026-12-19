@@ -160,8 +160,10 @@ additive-by-additive epistatic deviation (\code{aa}).
 For trait \code{t},
 \code{gv[, t] = mu[t] + bv[, t] + dd[, t] + aa[, t] =
 mu[t] + bv[, t] + nd[, t]}.
-Here, \code{nd = dd + aa}. With \code{splitImp = TRUE}, \code{dd} excludes
-the imprinting deviations and \code{nd = id + dd + aa}.
+Here, \code{nd = dd + aa}.
+With \code{splitImp = TRUE},
+\code{gv[, t] = mu[t] + bv[, t] + id[, t] + dd[, t] + aa[, t] =
+mu[t] + bv[, t] + nd[, t]} and \code{nd = id + dd + aa}.
 The breeding values and all deviations have mean zero in \code{pop}.
 The reference quantities are calculated from \code{pop}, so the same
 individual can have different breeding values and deviations when
@@ -276,16 +278,17 @@ frequencies at the allele frequency of both parents together, so its
 heterozygotes are equally frequent.
 
 The average effect of a locus is still the regression of its genetic value
-on dosage, and what dosage does not explain at the locus is still the
-dominance deviation. Imprinting is therefore part of the dominance
-deviations and their variance, even for a trait without dominance effects.
+on dosage, and what dosage does not explain at the locus
+is by default defined as the dominance deviation.
+Imprinting is therefore part of the dominance deviations and their variance,
+even for a trait without dominance effects.
 A trait whose imprinting effects are all zero gives the same results as one
 without imprinting.
 
 \insertCite{spencer2002Correlation;textual}{AlphaSimR} partitions genetic
 values differently. He gives each sex its own breeding values, from the
 expected values of its progeny as \code{\link{gca}} gives them with
-\code{pop} as its own mates, and takes the dominance deviations as what
+\code{pop} as its own mates, and defines the dominance deviations as what
 those leave, so the two are correlated. In a population with Hardy-Weinberg
 genotype frequencies and the same allele frequency in mothers and fathers,
 as he assumes, the breeding values here are the means of his two, and
@@ -317,6 +320,24 @@ The breeding values describe the individuals in \code{pop}. With
 imprinting, an individual's expected progeny also depend on whether it is
 used as a mother or as a father, which they do not take into account. See
 \code{\link{gca}} for values that do.
+}
+
+\section{Adding up components}{
+
+By default the dominance deviations (\code{\link{dd}}) and their variances
+(\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+\code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+imprinting part on its own. Adding the imprinting components to the
+default dominance components therefore counts imprinting twice. To add
+components up, use \code{splitImp=TRUE} for the dominance components as
+well. The genetic variance also includes the covariances between
+components that \code{\link{genParam}} returns, so with
+\code{splitImp=TRUE},
+\code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+directly. The
+\href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+shows an example.
 }
 
 \examples{

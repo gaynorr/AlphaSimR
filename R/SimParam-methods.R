@@ -665,7 +665,7 @@ NULL
 #'     the larger effect on average, and with a negative mean the maternal
 #'     allele.}
 #'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-#'     of 0 it sets how large the imprinting effects are, and with both 0
+#'     it sets how large the imprinting effects are, and with both 0
 #'     there is no imprinting.}
 #'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
 #'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
@@ -690,7 +690,7 @@ NULL
 #' @details
 #' With imprinting, the two heterozygotes of a diploid differ. For an
 #' additive effect \eqn{a}, a dominance effect \eqn{d} and an imprinting effect
-#' \eqn{i}, an individual whose allele 1 came from its father has value
+#' \eqn{i}, a heterozygote whose allele 1 came from its father has value
 #' \eqn{d+i} and one whose allele 1 came from its mother has value \eqn{d-i}.
 #' So a paternal allele has effect \eqn{a+i} and a maternal allele effect
 #' \eqn{a-i}. For other ploidy levels the imprinting effect multiplies the
@@ -750,7 +750,7 @@ NULL
 #'     the larger effect on average, and with a negative mean the maternal
 #'     allele.}
 #'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-#'     of 0 it sets how large the imprinting effects are, and with both 0
+#'     it sets how large the imprinting effects are, and with both 0
 #'     there is no imprinting.}
 #'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
 #'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
@@ -817,7 +817,7 @@ NULL
 #'     the larger effect on average, and with a negative mean the maternal
 #'     allele.}
 #'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-#'     of 0 it sets how large the imprinting effects are, and with both 0
+#'     it sets how large the imprinting effects are, and with both 0
 #'     there is no imprinting.}
 #'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
 #'     to additive genetic variance used to sample epistatic genotypic effects,
@@ -891,7 +891,7 @@ NULL
 #'     the larger effect on average, and with a negative mean the maternal
 #'     allele.}
 #'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-#'     of 0 it sets how large the imprinting effects are, and with both 0
+#'     it sets how large the imprinting effects are, and with both 0
 #'     there is no imprinting.}
 #'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
 #'     to additive genetic variance used to sample epistatic genotypic effects,

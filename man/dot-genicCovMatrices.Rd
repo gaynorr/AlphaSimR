@@ -30,13 +30,12 @@ tables returned by \code{calcGenParamMulti} with
 \details{
 A genic covariance is a sum over loci of the product of two traits'
 statistical values at each genotype, weighted by the genotype
-frequencies, which belong to the locus rather than to either trait. A
+frequencies at the locus. A
 trait contributes nothing at a locus where it has no QTL, so traits on
 disjoint QTL have no genic covariance. Additive-by-additive deviations
 are defined for pairs of loci, and two traits' deviations only covary
 where both traits pair the same two loci, because a deviation averages
-to zero over either locus of its pair. The sums are taken in R, in a
-fixed order, so that they do not depend on BLAS threading.
+to zero over either locus of its pair.
 
 The tables of every trait use the same genotypes: one for each dosage or,
 when parental origin matters, one for each pair of maternal and paternal

@@ -43,11 +43,14 @@ background theory and its demonstration.
 \section{Imprinting}{
 
 For traits with imprinting, a breeding value from \code{bv} is neither an
-individual's value as a mother nor its value as a father. It is a regression
-on dosage alone, so it does not know which parent each allele came from. It
-takes up imprinting only to the extent that the maternal and paternal
-allele frequencies of \code{pop} differ, which in founders depends on the
-arbitrary order of their haplotypes. For diploid traits without epistasis,
+individual's value as a mother nor its value as a father.
+It uses total allele dosage as its predictor,
+without a separate parent-of-origin term.
+Imprinting effects can nevertheless contribute to the fitted
+dosage effects when the imprinting contribution correlates with dosage,
+as can occur when maternal and paternal allele frequencies differ.
+In founders, this contribution can depend on the arbitrary ordering of
+their haplotypes. For diploid traits without epistasis,
 the breeding value of an individual as a parent of a given role is
 \code{2*gca(pop, mates, role)}, as defined by
 \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}, and

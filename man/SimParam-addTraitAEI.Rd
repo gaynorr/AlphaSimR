@@ -51,7 +51,7 @@ modeled.
     the larger effect on average, and with a negative mean the maternal
     allele.}
   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-    of 0 it sets how large the imprinting effects are, and with both 0
+    it sets how large the imprinting effects are, and with both 0
     there is no imprinting.}
   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
     to additive genetic variance used to sample epistatic genotypic effects,
