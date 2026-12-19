@@ -3120,7 +3120,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
   m1 = m2 = m3 = numeric(nLoci)
   chr = rep(seq_along(read$lociPerChr), read$lociPerChr)
   blockSize = max(1L, as.integer(1e7%/%max(1L, targetPop@nInd)))
-  for(start in seq(1L, nLoci, by=blockSize)){
+  for(start in seq.int(1L, by=blockSize, length.out=ceiling(nLoci/blockSize))){
     take = start:min(nLoci, start+blockSize-1L)
     X = getGeno(read$geno,
                 tabulate(chr[take], nbins=length(read$lociPerChr)),
@@ -3129,8 +3129,8 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
     m1[take] = colMeans(X)
     m2[take] = colMeans(X^2)
     m3[take] = colMeans(X^3)
+    rm(X)
   }
-  rm(X)
   P = pop@ploidy
   Pt = targetPop@ploidy
   a = trait@addEff

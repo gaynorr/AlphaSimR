@@ -23,7 +23,7 @@ the mates.
 
 With \code{role="female"}, \code{"male"} or \code{"average"}, every
 individual in \code{mates} is used equally, whatever its recorded sex. An
-individual present in both populations, recognized by its \code{id}, is
+individual present in both populations, recognized by its identifier (the \code{id} slot), is
 also crossed to itself unless \code{selfing=FALSE}.
 
 With \code{role="sex"}, only mates of the opposite sex are used, as
