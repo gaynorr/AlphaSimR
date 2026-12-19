@@ -138,6 +138,24 @@ bool cholLowerInPlace(arma::mat& A){
 
 enum class Side { record, coefficient };
 
+// Stops a fit whose likelihood cannot be evaluated at a point the iterations
+// cannot move away from: the starting values, or variance components held
+// fixed. Trial points that fail are only rejected, but at these there is
+// nothing to fall back on. failure says which step of the evaluation failed,
+// and veMin, the smallest eigenvalue of Ve, separates a residual variance at
+// or near zero from a failure elsewhere. With a healthy Ve, V and C are
+// positive definite in exact arithmetic, so a failure to factor either one
+// points to a wrong result from the BLAS or LAPACK rather than to the data.
+// at names the point, and veScale the scale Ve is reported on.
+[[noreturn]] void evaluationFailed(const char* name, const char* at,
+                                   const char* failure, double veMin,
+                                   const char* veScale){
+  Rcpp::stop("%s: the REML likelihood cannot be evaluated at the %s, "
+               "because %s; the smallest eigenvalue of Ve%s is %g", name, at,
+             (failure!=nullptr) ? failure : "of an unknown failure", veScale,
+             veMin);
+}
+
 // A contiguous block of columns of T that is in the equations, and where its
 // coefficients start in the solution
 struct Segment {
@@ -151,6 +169,7 @@ struct RemlPoint {
   arma::vec theta; // Vu_1..Vu_k, then Ve
   double LL = 0.0;
   bool ok = false;
+  const char* failure = nullptr; // why the last evaluation failed
   // Record side
   arma::mat Lv;    // lower Cholesky factor of V
   arma::vec Py;
@@ -484,8 +503,7 @@ public:
                  name);
     }
     if(!evaluate(pt)){
-      Rcpp::stop("%s: the variance matrix is not positive definite at the "
-                   "starting values", name);
+      evaluationFailed(name, "starting values", pt.failure, pt.theta(k), "");
     }
     int iter = 0;
     bool converged = false;
@@ -674,6 +692,7 @@ private:
     // factor reads one triangle, and averaging the two would cost another
     // pass over V and a copy for what is only rounding.
     if(!cholLowerInPlace(V)){
+      pt.failure = "V is not positive definite on the record side";
       return false;
     }
     pt.Lv = std::move(V);
@@ -687,6 +706,7 @@ private:
     A = 0.5*(A+A.t()); // rounding only
     double logDetA;
     if(!invAndLogDet(pt.Ainv, logDetA, A)){
+      pt.failure = "X'*V^-1*X is not positive definite on the record side";
       return false;
     }
     arma::vec r = z - Q*(pt.Ainv*(Q.t()*z));
@@ -696,6 +716,9 @@ private:
     pt.LL = -0.5*(double(n-p)*std::log(2.0*arma::datum::pi) + logDetV +
       logDetA + yPy);
     pt.ok = std::isfinite(pt.LL);
+    if(!pt.ok){
+      pt.failure = "the log-likelihood is not finite on the record side";
+    }
     return pt.ok;
   }
 
@@ -781,6 +804,7 @@ private:
       }
     }
     if(!cholLowerInPlace(C)){
+      pt.failure = "C is not positive definite on the coefficient side";
       return false;
     }
     pt.Lc = std::move(C);
@@ -794,6 +818,9 @@ private:
     pt.LL = -0.5*(double(n-p)*std::log(2.0*arma::datum::pi) +
       double(n)*std::log(ve) + logDetG + logDetC + yPy);
     pt.ok = std::isfinite(pt.LL);
+    if(!pt.ok){
+      pt.failure = "the log-likelihood is not finite on the coefficient side";
+    }
     return pt.ok;
   }
 
@@ -1034,8 +1061,8 @@ Rcpp::List fitMultiKernel(const arma::mat& y, const arma::mat& X,
   if(fixedTheta!=nullptr){
     pt.theta = *fixedTheta;
     if(!reml.evaluate(pt)){
-      Rcpp::stop("%s: the variance matrix is not positive definite at the "
-                   "supplied variance components", name);
+      evaluationFailed(name, "supplied variance components", pt.failure,
+                       pt.theta(reml.k), "");
     }
   }else{
     iter = reml.fit(pt, maxIter, tol, name, startTheta);
@@ -1157,6 +1184,7 @@ struct MvMkPoint {
   std::vector<arma::mat> V;  // Lf*Lf'
   double LL = 0.0;
   bool ok = false;
+  const char* failure = nullptr; // why the last evaluation failed
   arma::mat A;     // P*y as an n by t matrix
   // Record side
   arma::mat Lv;    // lower Cholesky factor of V
@@ -1431,6 +1459,7 @@ public:
   bool evaluate(MvMkPoint& pt) const{
     if(!aboveFloor(pt.V[k])){
       pt.ok = false;
+      pt.failure = "Ve has an eigenvalue below its floor";
       return false;
     }
     if(side==Side::record){
@@ -1510,8 +1539,11 @@ public:
     }
     setCompleteVe(pt);
     if(!evaluate(pt)){
-      Rcpp::stop("%s: the variance matrix is not positive definite at the "
-                   "starting values", name);
+      arma::vec veVal;
+      double veMin = arma::eig_sym(veVal, 0.5*(pt.V[k]+pt.V[k].t())) ?
+        veVal.min() : arma::datum::nan;
+      evaluationFailed(name, "starting values", pt.failure, veMin,
+                       ", with each trait scaled to unit variance,");
     }
     int iter = 0;
     bool converged = false;
@@ -1874,6 +1906,8 @@ private:
       double ld;
       if(!invAndLogDet(inv, ld, pt.V[k].submat(patTraits[q],
                                                patTraits[q]))){
+        pt.failure = "Ve over the traits recorded together on some records "
+          "is not positive definite";
         return false;
       }
       pt.Rq[q].submat(patTraits[q], patTraits[q]) = inv;
@@ -1909,6 +1943,8 @@ private:
       C(j,j) += 1.0;
     }
     if(!cholLowerInPlace(C)){
+      pt.failure = "C is not positive definite on the coefficient side, "
+        "with missing records";
       return false;
     }
     pt.Lc = std::move(C);
@@ -1926,6 +1962,10 @@ private:
     pt.LL = -0.5*(double(N-nFixed())*std::log(2.0*arma::datum::pi) +
       logDetR + logDetC + yPy);
     pt.ok = std::isfinite(pt.LL);
+    if(!pt.ok){
+      pt.failure = "the log-likelihood is not finite on the coefficient "
+        "side, with missing records";
+    }
     return pt.ok;
   }
 
@@ -2237,6 +2277,7 @@ private:
       }
     }
     if(!cholLowerInPlace(V)){
+      pt.failure = "V is not positive definite on the record side";
       return false;
     }
     pt.Lv = std::move(V);
@@ -2248,6 +2289,7 @@ private:
     AA = 0.5*(AA+AA.t()); // rounding only
     double logDetA;
     if(!invAndLogDet(pt.Ainv, logDetA, AA)){
+      pt.failure = "X'*V^-1*X is not positive definite on the record side";
       return false;
     }
     arma::vec r = z - Q*(pt.Ainv*(Q.t()*z));
@@ -2263,6 +2305,9 @@ private:
     pt.LL = -0.5*(double(N-nFixed())*std::log(2.0*arma::datum::pi) + logDetV +
       logDetA + yPy);
     pt.ok = std::isfinite(pt.LL);
+    if(!pt.ok){
+      pt.failure = "the log-likelihood is not finite on the record side";
+    }
     return pt.ok;
   }
 
@@ -2321,10 +2366,12 @@ private:
     pt.ok = false;
     arma::mat Le;
     if(!arma::chol(Le, pt.V[k], "lower")){
+      pt.failure = "Ve is not positive definite on the coefficient side";
       return false;
     }
     arma::mat LeInv;
     if(!arma::inv(LeInv, arma::trimatl(Le))){
+      pt.failure = "Ve cannot be inverted on the coefficient side";
       return false;
     }
     pt.VeInv = LeInv.t()*LeInv;
@@ -2362,6 +2409,7 @@ private:
       C(j,j) += 1.0;
     }
     if(!cholLowerInPlace(C)){
+      pt.failure = "C is not positive definite on the coefficient side";
       return false;
     }
     pt.Lc = std::move(C);
@@ -2390,6 +2438,9 @@ private:
     pt.LL = -0.5*(double(N-p*nT)*std::log(2.0*arma::datum::pi) +
       double(n)*logDetVe + logDetC + yPy);
     pt.ok = std::isfinite(pt.LL);
+    if(!pt.ok){
+      pt.failure = "the log-likelihood is not finite on the coefficient side";
+    }
     return pt.ok;
   }
 
