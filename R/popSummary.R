@@ -961,7 +961,7 @@ varPPop = function(x, level = 1L) {
 #' \code{gv[, t] = mu[t] + bv[, t] + dd[, t] + aa[, t] =
 #' mu[t] + bv[, t] + nd[, t]}.
 #' Here, \code{nd = dd + aa}. With \code{splitImp = TRUE}, \code{dd} excludes
-#' the imprinting deviations and \code{nd = impDev + dd + aa}.
+#' the imprinting deviations and \code{nd = id + dd + aa}.
 #' The breeding values and all deviations have mean zero in \code{pop}.
 #' The reference quantities are calculated from \code{pop}, so the same
 #' individual can have different breeding values and deviations when
@@ -1091,14 +1091,14 @@ varPPop = function(x, level = 1L) {
 #' \code{varA + varI} with \code{splitImp=TRUE} is the mean of his two
 #' additive variances.
 #'
-#' With \code{splitImp=TRUE}, the imprinting deviations (\code{impDev}) are
+#' With \code{splitImp=TRUE}, the imprinting deviations (\code{id}) are
 #' fitted after the breeding values and before the dominance deviations, by
 #' regression on the paternal less the maternal dosage. Breeding values and
 #' imprinting deviations together are the additive genetic values of
 #' \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}. The breeding values do
 #' not change, and the dominance deviations are those without
 #' \code{splitImp} less the imprinting deviations, so
-#' \code{gv[, t] = mu[t] + bv[, t] + impDev[, t] + dd[, t] + aa[, t]}.
+#' \code{gv[, t] = mu[t] + bv[, t] + id[, t] + dd[, t] + aa[, t]}.
 #' In the reference population all of these are uncorrelated.
 #'
 #' Imprinting deviations are a property of the population as well as of the
@@ -1210,7 +1210,7 @@ varPPop = function(x, level = 1L) {
 #'   calculated using Hardy-Weinberg genotype frequencies at the observed
 #'   allele frequencies, with length nTraits}
 #' }
-#' With \code{splitImp=TRUE} the list also has \code{impDev}, an nInd by
+#' With \code{splitImp=TRUE} the list also has \code{id}, an nInd by
 #' nTraits matrix of imprinting deviations, and the variances and covariances
 #' of the imprinting component, named as those of the others: \code{varI},
 #' \code{genicVarI}, \code{covI_HW}, \code{covI_L}, \code{genicCovI},
@@ -1248,7 +1248,7 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
   # Blank nInd x nTrait matrices
   gv = matrix(NA_real_, nrow=nInd, ncol=nTraits)
   colnames(gv) = traitNames
-  bv = dd = aa = nd = impDev = gv_a = gv_d = gv_i = gv_aa = gv_n = gv
+  bv = dd = aa = nd = idev = gv_a = gv_d = gv_i = gv_aa = gv_n = gv
 
   # Blank nTrait vectors
   genicVarA = rep(NA_real_, nTraits)
@@ -1315,12 +1315,12 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
       genicVarN[i] = genicVarN[i] + genicVarI[i]
       covI_HW[i] = tmp$genicVarI-tmp$genicVarI2
       covN_HW[i] = covN_HW[i] + covI_HW[i]
-      impDev[,i] = tmp$id
-      nd[,i] = nd[,i] + impDev[,i]
+      idev[,i] = tmp$id
+      nd[,i] = nd[,i] + idev[,i]
     }else{
       genicVarI[i] = 0
       covI_HW[i] = 0
-      impDev[,i] = rep(0,pop@nInd)
+      idev[,i] = rep(0,pop@nInd)
     }
     if(!is.null(tmp$gv_i)){
       gv_i[,i] = tmp$gv_i
@@ -1356,9 +1356,9 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
       covAAA_L[i] = popVar(cbind(bv[,i],aa[,i]))[1,2]
       covDAA_L[i] = popVar(cbind(dd[,i],aa[,i]))[1,2]
       covAN_L[i] = popVar(cbind(bv[,i],nd[,i]))[1,2]
-      covAI_L[i] = popVar(cbind(bv[,i],impDev[,i]))[1,2]
-      covDI_L[i] = popVar(cbind(dd[,i],impDev[,i]))[1,2]
-      covIAA_L[i] = popVar(cbind(impDev[,i],aa[,i]))[1,2]
+      covAI_L[i] = popVar(cbind(bv[,i],idev[,i]))[1,2]
+      covDI_L[i] = popVar(cbind(dd[,i],idev[,i]))[1,2]
+      covIAA_L[i] = popVar(cbind(idev[,i],aa[,i]))[1,2]
     }
     alpha[[i]] = tmp$alpha
     alpha_HW[[i]] = tmp$alpha_HW
@@ -1373,7 +1373,7 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
   varD = popVar(dd)
   rownames(varD) = colnames(varD) = traitNames
 
-  varI = popVar(impDev)
+  varI = popVar(idev)
   rownames(varI) = colnames(varI) = traitNames
 
   varAA = popVar(aa)
@@ -1486,7 +1486,7 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
                     genicCovI=genicCovI,
                     covI_HWMat=covI_HWMat,
                     covI_LMat=varI-genicCovI-covI_HWMat,
-                    impDev=impDev))
+                    id=idev))
   }
   return(output)
 }
@@ -1851,6 +1851,10 @@ dd = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #' part of the dominance deviations, so do not add these to the dominance
 #' deviations or variances given by default.
 #'
+#' The name follows \code{\link{dd}} for dominance deviations. It is not
+#' related to the \code{id} slot of a population, which holds the
+#' individuals' identifiers.
+#'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
 #'
@@ -1867,11 +1871,11 @@ dd = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
-#' impDev(pop, simParam=SP)
+#' id(pop, simParam=SP)
 #'
 #' @export
-impDev = function(pop,simParam=NULL,nThreads=NULL){
-  genParam(pop,simParam=simParam,nThreads=nThreads,splitImp=TRUE)$impDev
+id = function(pop,simParam=NULL,nThreads=NULL){
+  genParam(pop,simParam=simParam,nThreads=nThreads,splitImp=TRUE)$id
 }
 
 #' @title Additive-by-additive epistatic deviations

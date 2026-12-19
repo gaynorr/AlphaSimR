@@ -91,13 +91,13 @@ round(rbind(default = c(varA = default$varA[1], varI = NA,
                          split$varD[1], split$varG[1])), 3)
 
 # The components add up to the genetic values
-all.equal(split$gv, split$mu + split$bv + split$impDev + split$dd,
+all.equal(split$gv, split$mu + split$bv + split$id + split$dd,
           check.attributes = FALSE)
 # Splitting only divides the dominance deviations
-all.equal(default$dd, split$dd + split$impDev)
+all.equal(default$dd, split$dd + split$id)
 ```
 
-The functions `impDev()`, `varI()` and `genicVarI()` always return the imprinting component of the second partitioning. Because `dd()` and `varD()` include imprinting by default, use `splitImp = TRUE` for them as well when adding the components together.
+The functions `id()`, `varI()` and `genicVarI()` always return the imprinting component of the second partitioning. Because `dd()` and `varD()` include imprinting by default, use `splitImp = TRUE` for them as well when adding the components together.
 
 ### Consistency with traits without imprinting
 

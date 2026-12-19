@@ -18,7 +18,7 @@
 ## Imprinting
 
 * New `SP$addTraitAI`, `SP$addTraitADI`, `SP$addTraitAEI` and `SP$addTraitADEI` add traits with imprinting, in which an allele's effect depends on the parent it came from, alone or with dominance and epistasis. `SP$importTrait` takes imprinting effects in its new `impEff` argument. Based on work by David López-Carbonell.
-* New `splitImp` argument of `genParam`, `dd`, `varD` and `genicVarD` separates imprinting deviations from dominance deviations, which include them by default. New `impDev`, `varI` and `genicVarI` return the imprinting deviations and their genetic and genic variances. `genParam` also returns `gv_i`, what imprinting effects contribute to genetic values.
+* New `splitImp` argument of `genParam`, `dd`, `varD` and `genicVarD` separates imprinting deviations from dominance deviations, which include them by default. New `id`, `varI` and `genicVarI` return the imprinting deviations and their genetic and genic variances. `genParam` also returns `gv_i`, what imprinting effects contribute to genetic values.
 * Added an article to the package website on [imprinting](https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html), and a section on imprinting effects to the traits vignette.
 
 ## Genomic selection

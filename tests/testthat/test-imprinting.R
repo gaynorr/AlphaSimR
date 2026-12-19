@@ -276,7 +276,7 @@ test_that("PARTITION one locus matches theory", {
   gp = genParam(pop, simParam = SP, splitImp = TRUE)
   expect_equal(unname(gv(pop)[take, 1]), c(-1, 1.25, 0.25, 1))
   expect_equal(unname(gp$bv[take, 1]), c(-1.02, -0.17, -0.17, 0.68))
-  expect_equal(unname((gp$bv + gp$impDev)[take, 1]), c(-1.02, 0.33, -0.67, 0.68))
+  expect_equal(unname((gp$bv + gp$id)[take, 1]), c(-1.02, 0.33, -0.67, 0.68))
   expect_equal(c(gp$alpha[[1]]), 0.85)
   expect_equal(unname(c(gp$varA, gp$varI, gp$varD)),
                c(2 * 0.24 * 0.85^2, 2 * 0.24 * 0.25, (2 * 0.24 * 0.75)^2))
@@ -324,18 +324,18 @@ test_that("PARTITION splitting imprinting only divides the dominance part", {
                                    "covD_HW", "covD_L", "covD_HWMat",
                                    "covD_LMat", "covAD_L", "covDAA_L"))
         expect_equal(a[same], b[same])
-        expect_false(any(c("varI", "impDev") %in% names(a)))
-        expect_equal(a$dd, b$dd + b$impDev)
+        expect_false(any(c("varI", "id") %in% names(a)))
+        expect_equal(a$dd, b$dd + b$id)
         # Components are uncorrelated in the reference population, so their
         # genic variances add up
         expect_equal(a$genicVarD, b$genicVarD + b$genicVarI)
         expect_equal(a$covD_HW, b$covD_HW + b$covI_HW)
         expect_equal(unname(b$gv[, 1]),
-                     unname(b$mu + b$bv[, 1] + b$impDev[, 1] + b$dd[, 1] + b$aa[, 1]))
+                     unname(b$mu + b$bv[, 1] + b$id[, 1] + b$dd[, 1] + b$aa[, 1]))
         expect_equal(unname(b$gv[, 1]),
                      unname(b$gv_mu + b$gv_a[, 1] + b$gv_d[, 1] + b$gv_i[, 1] +
                               b$gv_aa[, 1]))
-        expect_equal(unname(colMeans(cbind(b$bv, b$impDev, b$dd, b$aa))), rep(0, 4))
+        expect_equal(unname(colMeans(cbind(b$bv, b$id, b$dd, b$aa))), rep(0, 4))
         expect_equal(unname(b$varG[1]),
                      unname(b$varA[1] + b$varI[1] + b$varD[1] + b$varAA[1] +
                               2 * (b$covAI_L + b$covAD_L + b$covAAA_L +
@@ -375,7 +375,7 @@ test_that("PARTITION each locus is a sequence of least squares fits", {
     }
     gp = genParam(pop, simParam = SP, splitImp = TRUE)
     expect_equal(unname(gp$bv[, 1]), unname(bv))
-    expect_equal(unname(gp$impDev[, 1]), unname(id))
+    expect_equal(unname(gp$id[, 1]), unname(id))
     expect_equal(unname(gp$dd[, 1]), unname(dd))
     expect_equal(unname(gp$genicVarI + gp$covI_HW), vI)
     expect_equal(unname(gp$genicVarD + gp$covD_HW), vD)
@@ -411,7 +411,7 @@ test_that("PARTITION epistasis with imprinting is linear in the effects", {
   f2 = fitted(lm(g ~ X + S))
   f3 = fitted(lm(g ~ X + S + Het))
   expect_equal(unname(gp$bv[, 1]), unname(f1 - mean(g)))
-  expect_equal(unname(gp$impDev[, 1]), unname(f2 - f1))
+  expect_equal(unname(gp$id[, 1]), unname(f2 - f1))
   expect_equal(unname(gp$dd[, 1]), unname(f3 - f2))
   expect_equal(unname(gp$aa[, 1]), unname(g - f3))
   expect_equal(unname(gp$covAI_L), 0)
@@ -447,7 +447,7 @@ test_that("PARTITION genic covariances between traits", {
     SP1 = newSP(founders)
     SP1$manAddTrait(SP$traits[[4]])
     gp1 = genParam(resetPop(pop, simParam = SP1), simParam = SP1, splitImp = split)
-    for (n in c("bv", "dd", if (split) "impDev")) {
+    for (n in c("bv", "dd", if (split) "id")) {
       expect_equal(unname(gp[[n]][, 4]), unname(gp1[[n]][, 1]))
     }
     expect_equal(unname(gp$genicVarD[4]), unname(gp1$genicVarD))
@@ -496,13 +496,13 @@ test_that("PARTITION accessors and single individuals", {
   b = genParam(pop, simParam = SP, splitImp = TRUE)
   expect_equal(varI(pop, simParam = SP), b$varI)
   expect_equal(genicVarI(pop, simParam = SP), b$genicVarI)
-  expect_equal(impDev(pop, simParam = SP), b$impDev)
+  expect_equal(id(pop, simParam = SP), b$id)
   expect_equal(dd(pop, simParam = SP), a$dd)
   expect_equal(dd(pop, simParam = SP, splitImp = TRUE), b$dd)
   expect_equal(varD(pop, simParam = SP, splitImp = TRUE), b$varD)
   expect_equal(genicVarD(pop, simParam = SP, splitImp = TRUE), b$genicVarD)
   one = genParam(pop[1], simParam = SP, splitImp = TRUE)
-  expect_equal(unname(c(one$bv, one$impDev, one$dd)), c(0, 0, 0))
+  expect_equal(unname(c(one$bv, one$id, one$dd)), c(0, 0, 0))
 })
 
 test_that("THREADS results do not depend on nThreads", {
