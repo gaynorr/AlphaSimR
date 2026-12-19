@@ -1035,3 +1035,31 @@ test_that("randCross and randCross2 refuse a negative nCrosses", {
   expect_error(randCross2(pop, pop, -1, simParam=SP), "nCrosses")
   expect_identical(nInd(randCross(pop, 0, simParam=SP)), 0L)
 })
+
+test_that("recombFrac matches the crossover model", {
+  d = c(0, 0.01, 0.1, 0.5, 2)
+  haldane = (1 - exp(-2 * d)) / 2
+  expect_equal(AlphaSimR:::recombFrac(d, v = 1, p = 0), haldane)
+  expect_equal(AlphaSimR:::recombFrac(d, v = 1, p = 0.4), haldane)
+  expect_equal(AlphaSimR:::recombFrac(d, v = 2.6, p = 1), haldane)
+  expect_equal(AlphaSimR:::recombFrac(d, v = 2.6, p = 0), tanh(2 * d) / 2,
+               tolerance = 0.005)
+  expect_equal(AlphaSimR:::recombFrac(50, v = 2.6, p = 0), 0.5)
+
+  # Recombinants counted among gametes
+  skip_on_cran()
+  set.seed(5502)
+  pos = c(0.1, 0.15, 0.35, 0.9)
+  founders = newMapPop(list(pos), list(rbind(rep(0, 4), rep(1, 4))))
+  SP = SimParam$new(founders)
+  SP$nThreads = 1L
+  pop = newPop(founders, simParam = SP)
+  for (vp in list(c(2.6, 0), c(8, 0.2), c(0.5, 0))) {
+    SP$v = vp[1]
+    SP$p = vp[2]
+    H = pullSegSiteGeno(makeDH(pop, nDH = 40000, simParam = SP), simParam = SP) / 2
+    seen = colMeans(H[, -1] != H[, 1])
+    expect_lt(max(abs(seen - AlphaSimR:::recombFrac(pos[-1] - pos[1], vp[1], vp[2]))),
+              5 * 0.5 / sqrt(40000))
+  }
+})

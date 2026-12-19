@@ -58,8 +58,9 @@
 #'     \code{\link[=SimParam-manAddTrait]{manAddTrait()}},
 #'     \code{\link[=SimParam-importTrait]{importTrait()}}.
 #'     Each \code{addTrait} method models additive effects plus the
-#'     effects named in its suffix: D for dominance, E for epistasis,
-#'     G for genotype-by-environment interaction and I for imprinting.}
+#'     effects named in its suffix, whose letters follow the order of
+#'     ADEGI: D for dominance, E for epistasis, G for
+#'     genotype-by-environment interaction and I for imprinting.}
 #'   \item{Phenotypes}{
 #'     \code{\link[=SimParam-setVarE]{setVarE()}},
 #'     \code{\link[=SimParam-setCorE]{setCorE()}} (deprecated)}
@@ -3308,12 +3309,12 @@ sampAddEff = function(qtlLoci,nTraits,corr,gamma,shape){
 #' @keywords internal
 sampDomEff = function(qtlLoci,nTraits,addEff,corDD,
                       meanDD,varDD){
-  domEff = matrix(rnorm(qtlLoci@nLoci*nTraits),
-                  ncol=nTraits)%*%transMat(corDD)
-  domEff = sweep(domEff,2,sqrt(varDD),"*")
-  domEff = sweep(domEff,2,meanDD,"+")
-  domEff = abs(addEff)*domEff
-  return(domEff)
+  # Dominance degrees, which are what is sampled
+  domDegree = matrix(rnorm(qtlLoci@nLoci*nTraits),
+                     ncol=nTraits)%*%transMat(corDD)
+  domDegree = sweep(domDegree,2,sqrt(varDD),"*")
+  domDegree = sweep(domDegree,2,meanDD,"+")
+  return(abs(addEff)*domDegree)
 }
 
 #' @title Sample imprinting genotypic effects
@@ -3340,12 +3341,12 @@ sampDomEff = function(qtlLoci,nTraits,addEff,corDD,
 #' @keywords internal
 sampImpEff = function(qtlLoci,nTraits,addEff,corID,
                       meanID,varID){
-  impEff = matrix(rnorm(qtlLoci@nLoci*nTraits),
-                  ncol=nTraits)%*%transMat(corID)
-  impEff = sweep(impEff,2,sqrt(varID),"*")
-  impEff = sweep(impEff,2,meanID,"+")
-  impEff = addEff*impEff
-  return(impEff)
+  # Imprinting degrees, which are what is sampled
+  impDegree = matrix(rnorm(qtlLoci@nLoci*nTraits),
+                     ncol=nTraits)%*%transMat(corID)
+  impDegree = sweep(impDegree,2,sqrt(varID),"*")
+  impDegree = sweep(impDegree,2,meanID,"+")
+  return(addEff*impDegree)
 }
 
 #' @title Sample epistatic effects

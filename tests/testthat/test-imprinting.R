@@ -34,7 +34,7 @@ newSP = function(founderPop) {
 }
 
 # Genetic values written out from haplotypes, at any even ploidy
-rGv = function(pop, trait, SP) {
+gvFromPopHaps = function(pop, trait, SP) {
   P = pop@ploidy
   n = nInd(pop)
   H = pullQtlHaplo(pop, trait = 1, simParam = SP)
@@ -91,7 +91,7 @@ test_that("SETUP traits have the requested class, mean and variance", {
   }
 })
 
-test_that("SETUP a degree of 1 silences the maternal allele at every locus", {
+test_that("SETUP a degree of 1 or -1 silences the maternal or paternal allele at every locus", {
   set.seed(5102)
   SP = newSP(quickHaplo(30, 2, 20))
   SP$addTraitAI(10, meanID = 1)
@@ -150,7 +150,7 @@ test_that("SETUP correlated traits, rescaling and importing", {
 test_that("GV values follow the parental origin of alleles", {
   set.seed(5201)
   for (ploidy in c(2L, 4L)) {
-    # Dense and sparse QTL use different methods
+    # Dense and sparse QTL use different methods for epistatic pairs
     for (segSites in c(10, 200)) {
       founders = quickHaplo(20, 2, segSites, ploidy = ploidy)
       for (type in names(impTraitClass)) {
@@ -159,7 +159,7 @@ test_that("GV values follow the parental origin of alleles", {
         pop = newPop(founders, simParam = SP)
         pop = randCross(pop, 30, simParam = SP)
         trait = SP$traits[[1]]
-        expect_equal(unname(gv(pop)[, 1]), rGv(pop, trait, SP))
+        expect_equal(unname(gv(pop)[, 1]), gvFromPopHaps(pop, trait, SP))
         expect_equal(unname(genParam(pop, simParam = SP)$gv[, 1]),
                      unname(gv(pop)[, 1]))
       }

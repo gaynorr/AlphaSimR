@@ -96,41 +96,17 @@ test_that("GCA a factorial of inbreds gives the same values", {
     meanM = gca(m, mates = f, role = "male", center = FALSE, simParam = SP)
     for (t in 1:4) {
       Y = matrix(gv(F1)[, t], 20, 25)
-      expect_equal(unname(meanF[, t]), rowMeans(Y))
-      expect_equal(unname(meanM[, t]), colMeans(Y))
-      expect_equal(unname(gcaF[, t]), rowMeans(Y) - mean(Y))
-      expect_equal(unname(gcaM[, t]), colMeans(Y) - mean(Y))
+      femaleMean = rowMeans(Y)
+      maleMean = colMeans(Y)
+      overallMean = mean(Y)
+      expect_equal(unname(meanF[, t]), femaleMean)
+      expect_equal(unname(meanM[, t]), maleMean)
+      expect_equal(unname(gcaF[, t]), femaleMean - overallMean)
+      expect_equal(unname(gcaM[, t]), maleMean - overallMean)
     }
     # The expected mean of the next generation
     expect_equal(colMeans(meanF), meanG(F1))
     expect_equal(colnames(gcaF), SP$traitNames)
-  }
-})
-
-test_that("GCA recombination fractions match the crossover model", {
-  d = c(0, 0.01, 0.1, 0.5, 2)
-  haldane = (1 - exp(-2 * d)) / 2
-  expect_equal(AlphaSimR:::recombFrac(d, v = 1, p = 0), haldane)
-  expect_equal(AlphaSimR:::recombFrac(d, v = 1, p = 0.4), haldane)
-  expect_equal(AlphaSimR:::recombFrac(d, v = 2.6, p = 1), haldane)
-  expect_equal(AlphaSimR:::recombFrac(d, v = 2.6, p = 0), tanh(2 * d) / 2,
-               tolerance = 0.005)
-  expect_equal(AlphaSimR:::recombFrac(50, v = 2.6, p = 0), 0.5)
-
-  # Recombinants counted among gametes
-  skip_on_cran()
-  set.seed(5502)
-  pos = c(0.1, 0.15, 0.35, 0.9)
-  founders = newMapPop(list(pos), list(rbind(rep(0, 4), rep(1, 4))))
-  SP = newSP(founders)
-  pop = newPop(founders, simParam = SP)
-  for (vp in list(c(2.6, 0), c(8, 0.2), c(0.5, 0))) {
-    SP$v = vp[1]
-    SP$p = vp[2]
-    H = pullSegSiteGeno(makeDH(pop, nDH = 40000, simParam = SP), simParam = SP) / 2
-    seen = colMeans(H[, -1] != H[, 1])
-    expect_lt(max(abs(seen - AlphaSimR:::recombFrac(pos[-1] - pos[1], vp[1], vp[2]))),
-              5 * 0.5 / sqrt(40000))
   }
 })
 
@@ -265,9 +241,13 @@ test_that("GCA AVERAGE over roles is that of the trait without imprinting", {
     mates = pop[1:20]
     average = gca(pop, mates, "average", center = FALSE, simParam = SP)
     female = gca(pop, mates, "female", center = FALSE, simParam = SP)
+    male = gca(pop, mates, "male", center = FALSE, simParam = SP)
     expect_false(isTRUE(all.equal(female[, 1], female[, 2])))
+    expect_false(isTRUE(all.equal(male[, 1], male[, 2])))
     expect_equal(average[, 1], average[, 2])
     expect_equal(average[, 2], female[, 2])
+    expect_equal(average[, 2], male[, 2])
+    expect_equal(average[, 1], (female[, 1] + male[, 1]) / 2)
   }
 })
 
@@ -407,17 +387,23 @@ test_that("GCA matches simulated progeny with quadrivalents", {
     prog = makeCross2(cand, mates, as.matrix(expand.grid(1:6, 1:6)),
                       nProgeny = 1000, simParam = SP)
     Y = matrix(rowMeans(matrix(gv(prog)[, 1], 36, byrow = TRUE)), 6)
+    # Standard errors of a parent's mean, over its six crosses, and of the
+    # overall mean
     s = sd(gv(prog))
+    seParent = s / sqrt(nInd(prog) / 6)
+    seAll = s / sqrt(nInd(prog))
     expect_lt(max(abs(gca(cand, mates, "female", center = FALSE, simParam = SP)[, 1] -
-                        rowMeans(Y))), 5 * s / sqrt(6000))
+                        rowMeans(Y))), 5 * seParent)
     expect_lt(max(abs(gca(mates, cand, "male", center = FALSE,
                           simParam = SP)[, 1] - colMeans(Y))),
-              5 * s / sqrt(6000))
+              5 * seParent)
     # Taking every meiosis to be bivalents leaves out double reduction, which
-    # lowers the mean with positive dominance
+    # lowers the mean with positive dominance. The bivalent value must be
+    # above the simulated mean by more than its sampling error could explain,
+    # so that the test shows that quadrivalents matter here.
     SP$quadProb = 0
     expect_gt(mean(gca(cand, mates, "female", center = FALSE, simParam = SP)[, 1]),
-              mean(Y) + 5 * s / sqrt(36000))
+              mean(Y) + 5 * seAll)
   }
 })
 
