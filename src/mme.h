@@ -315,9 +315,27 @@ inline bool choleskySucceeds(const arma::mat& Ks){
 // describe a slightly different model from the one fitted, and a small
 // residual variance would amplify the difference. A positive definite K,
 // recognized by its Cholesky factorization, has no such eigenvalue and is
-// returned without any decomposition. Otherwise the eigenvalues are
-// computed, and the full decomposition only when such an eigenvalue is
-// present.
+// returned without any decomposition.
+//
+// A singular K fails that factorization, and is common: a genomic
+// relationship matrix is singular with more individuals than markers, and
+// whenever it is centered on the individuals in it. A ridge at rounding level
+// is then added to its diagonal and the factorization tried again. If it
+// succeeds, no eigenvalue was further below zero than the ridge, and K with
+// the ridge is returned, which is positive definite and differs from K by no
+// more than the ridge. That replaces one or two eigendecompositions with a
+// second Cholesky factorization. The ridge is half of sqrt(n)*eps times the
+// largest absolute row sum. The row sum is between one and sqrt(n) times the
+// largest eigenvalue in size, so the ridge is above the rounding error of the
+// factorization, but with one record per level it is at most half of
+// rankCutoff, so directions in which K is zero are still treated as zero.
+//
+// Small matrices skip the ridge, because their decomposition costs nothing
+// worth saving and they include covariance matrices among traits, in which a
+// variance of exactly zero should stay zero.
+//
+// Otherwise the eigenvalues are computed, and the full decomposition only
+// when a negative eigenvalue is present.
 inline arma::mat psdKernel(const arma::mat& K, const std::string& msg){
   arma::mat Ks = 0.5*(K+K.t());
   if(Ks.n_rows==0){
@@ -325,6 +343,15 @@ inline arma::mat psdKernel(const arma::mat& K, const std::string& msg){
   }
   if(choleskySucceeds(Ks)){
     return Ks;
+  }
+  if(Ks.n_rows>=100){
+    const arma::vec d = Ks.diag();
+    Ks.diag() += 0.5*std::sqrt(double(Ks.n_rows))*arma::datum::eps*
+      arma::norm(Ks, "inf");
+    if(choleskySucceeds(Ks)){
+      return Ks;
+    }
+    Ks.diag() = d;
   }
   arma::vec lambda;
   if(!arma::eig_sym(lambda, Ks)){
