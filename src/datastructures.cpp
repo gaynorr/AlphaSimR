@@ -347,6 +347,12 @@ GraphBuilder::~GraphBuilder(){
   }
   delete this->pMutationPtrVector;
   delete this->pEventList;
+  // Tracts still open at the end of the chromosome are left in the set,
+  // which holds plain pointers and so does not free them
+  GeneConversionPtrSet::iterator itGC;
+  for(itGC=pGeneConversionPtrSet->begin();itGC!=pGeneConversionPtrSet->end();++itGC){
+    delete(*itGC);
+  }
   delete this->pGeneConversionPtrSet;
   delete [] sites;
   delete pChrPositionQueue;

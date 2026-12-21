@@ -27,6 +27,13 @@ limitations under the License.
 #include <string>
 #include <sstream>
 //#include<stack>
+// A chromosome's graph is built and released by the one thread simulating
+// it, so the counts of the smart pointers to its edges need no protection
+// from other threads. Without this, boost makes every change of a count
+// atomic, which took about 15 percent of the time of runMacs. It must be
+// defined before any of boost's smart pointers are included, and a
+// shared_ptr must not be shared between chromosomes.
+#define BOOST_SP_DISABLE_THREADS
 #include <boost/weak_ptr.hpp>
 #include <boost/shared_ptr.hpp>
 #include <boost/intrusive_ptr.hpp>
