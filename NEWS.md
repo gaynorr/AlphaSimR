@@ -42,6 +42,7 @@
 * Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
 * `writePlink` is about a hundred times faster.
 * Meiosis with quadrivalents is about five times faster.
+* `runMacs` and `runMacs2` take about 15 percent less time, with the same results.
 * Making a few individuals, as code that loops over families does, takes about 40 percent less time, and combining small populations about half as long.
 * Taking individuals from a population, as in `pop[1:10]`, is much faster with many loci, and so is selection.
 * Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.
