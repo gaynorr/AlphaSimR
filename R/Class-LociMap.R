@@ -34,6 +34,14 @@ setValidity("LociMap",function(object){
   }
 })
 
+# Whether a trait has effects of the type held in the slot name, such as
+# "domEff". The slots of effects a trait does not have are empty. The slot is
+# looked for before it is read, so that a trait saved by a version of the
+# package in which it had no such slot can still be used.
+.hasEffect = function(trait, name){
+  .hasSlot(trait, name) && length(slot(trait, name))>0L
+}
+
 #TraitA----
 #' @title Additive trait
 #'

@@ -2969,7 +2969,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
       
       for(i in seq_len(nTraits)){
         trait = solution@gv[[i]]
-        if(.hasSlot(trait,"addEffMale")){
+        if(.hasEffect(trait, "addEffMale")){
           stop("This genomic selection model does not produce breeding value estimates. Try value='male' or value='female' instead.")
         }
 
@@ -3134,7 +3134,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
   P = pop@ploidy
   Pt = targetPop@ploidy
   a = trait@addEff
-  if(.hasSlot(trait,"domEff")){
+  if(.hasEffect(trait, "domEff")){
     d = trait@domEff
   }else{
     d = rep(0, length(a))
@@ -3151,7 +3151,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
     if(P%%2!=0 || Pt%%2!=0){
       stop("You can not cross individuals with odd ploidy levels")
     }
-    if(.hasSlot(trait,"addEffMale")){
+    if(.hasEffect(trait, "addEffMale")){
       # A trait with separate effects for each parent codes each parent's
       # half of the progeny's haplotypes separately, (y-Q/4)*(4/Q) for a
       # gamete with dosage y, and the whole genotype for dominance

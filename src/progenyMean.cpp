@@ -120,10 +120,10 @@ struct ProgenyEffects{
     }
     d.zeros(nLoci);
     im.zeros(nLoci);
-    if(trait.hasSlot("domEff")){
+    if(hasEffect(trait, "domEff")){
       d = Rcpp::as<arma::vec>(trait.slot("domEff"));
     }
-    if(trait.hasSlot("impEff")){
+    if(hasEffect(trait, "impEff")){
       if(g1.ploidy!=g2.ploidy){
         Rcpp::stop("traits with imprinting need parents with the same ploidy level");
       }
@@ -136,7 +136,7 @@ struct ProgenyEffects{
        (dr2.n_elem!=0 && dr2.n_elem!=nLoci)){
       Rcpp::stop("double reduction does not match the number of loci");
     }
-    hasE = trait.hasSlot("epiEff");
+    hasE = hasEffect(trait, "epiEff");
     if(hasE){
       arma::mat E = Rcpp::as<arma::mat>(trait.slot("epiEff"));
       if(E.n_cols!=3 || E.n_rows!=rec1.n_elem || E.n_rows!=rec2.n_elem){

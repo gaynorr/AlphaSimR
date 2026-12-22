@@ -82,7 +82,7 @@ calcPheno = function(pop, varE, reps, p, traits, simParam=NULL){
 
   gv = pop@gv
   for(i in seq_len(nTraits)){
-    if(.hasSlot(simParam$traits[[traits[i]]], "envVar")){
+    if(.hasEffect(simParam$traits[[traits[i]]], "gxeEff")){
       stdDev = sqrt(simParam$traits[[traits[i]]]@envVar)
       gv[,traits[i]] = gv[,traits[i]] +
         pop@gxe[[traits[i]]]*qnorm(p[i], sd=stdDev)

@@ -38,6 +38,9 @@ void transferGeno(const unsigned char* inChr,
                   int stop);
 arma::uword mapCol(const arma::uword& row, const arma::uword& k, const arma::uword& n);
 double choose(double n, double k);
+// Whether a trait has effects of the type held in the slot name. The slots of
+// effects a trait does not have are empty.
+bool hasEffect(const Rcpp::S4& trait, const char* name);
 // Defined here rather than in misc.cpp so that they can be inlined. They are
 // called once per locus by the genotype accessors and once per byte by
 // meiosis, and a call into another translation unit for each of those is a

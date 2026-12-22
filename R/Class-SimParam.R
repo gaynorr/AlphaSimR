@@ -1707,24 +1707,24 @@ SimParam = R6Class(
           scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
         }
         trait@addEff = trait@addEff*scale
-        if(.hasSlot(trait,"addEffMale")){
+        if(.hasEffect(trait, "addEffMale")){
           # Parent of origin traits carry a second set of additive
           # effects. Leaving them unscaled puts the two sets on
           # different scales and breaks the requested variance.
           trait@addEffMale = trait@addEffMale*scale
         }
-        if(.hasSlot(trait,"domEff")){
+        if(.hasEffect(trait, "domEff")){
           trait@domEff = trait@domEff*scale
         }
-        if(.hasSlot(trait,"epiEff")){
+        if(.hasEffect(trait, "epiEff")){
           trait@epiEff[,3] = trait@epiEff[,3]*scale
         }
-        if(.hasSlot(trait,"impEff")){
+        if(.hasEffect(trait, "impEff")){
           trait@impEff = trait@impEff*scale
         }
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
-        if(.hasSlot(trait,"gxeEff") && !keepGxE){
+        if(.hasEffect(trait, "gxeEff") && !keepGxE){
           traitG = new("TraitA",
                        nLoci = trait@nLoci,
                        lociPerChr = trait@lociPerChr,

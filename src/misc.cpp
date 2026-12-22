@@ -333,3 +333,13 @@ int getNumThreads(){
 #endif
   return 1;
 }
+
+// The slot is looked for before it is read, so that a trait saved by a version
+// of the package in which it had no such slot can still be used
+bool hasEffect(const Rcpp::S4& trait, const char* name){
+  if(!trait.hasSlot(name)){
+    return false;
+  }
+  SEXP effects = trait.slot(name);
+  return Rf_xlength(effects)>0;
+}

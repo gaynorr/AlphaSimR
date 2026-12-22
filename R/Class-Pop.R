@@ -946,7 +946,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
   # maternal, which does not hold when one parent gives more than the other
   if(!is.null(femaleParentPop) && !is.null(maleParentPop) &&
      femaleParentPop@ploidy!=maleParentPop@ploidy &&
-     any(vapply(simParam$traits, .hasSlot, logical(1), name="impEff"))){
+     any(vapply(simParam$traits, .hasEffect, logical(1), name="impEff"))){
     stop("traits with imprinting need parents with the same ploidy level")
   }
 
@@ -1038,7 +1038,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
 
     # Move over gxeTmp for traits with GxE
     for(i in seq_len(simParam$nTraits)){
-      if(.hasSlot(simParam$traits[[i]], "gxeEff")){
+      if(.hasEffect(simParam$traits[[i]], "gxeEff")){
         gxe[[i]] = gxeTmp[[i]]
       }
     }
@@ -1167,7 +1167,7 @@ resetPop = function(pop,simParam=NULL,nThreads=NULL){
     gxeTmp = tmp[[2]]
     dim(gxeTmp) = NULL # Account for matrix bug in RcppArmadillo
     for(i in seq_len(simParam$nTraits)){
-      if(.hasSlot(simParam$traits[[i]], "gxeEff")){
+      if(.hasEffect(simParam$traits[[i]], "gxeEff")){
         pop@gxe[[i]] = gxeTmp[[i]]
       }
     }

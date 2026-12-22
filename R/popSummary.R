@@ -1353,7 +1353,7 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
     }else{
       gv_i[,i] = rep(0,pop@nInd)
     }
-    if(.hasSlot(trait,"epiEff")){
+    if(.hasEffect(trait, "epiEff")){
       genicVarAA[i] = tmp$genicVarAA2
       genicVarN[i] = genicVarN[i] + genicVarAA[i]
       covAA_HW[i] = tmp$genicVarAA-tmp$genicVarAA2
