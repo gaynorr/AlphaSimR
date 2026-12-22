@@ -1097,9 +1097,12 @@ varPPop = function(x, level = 1L) {
 #'
 #' With \code{splitImp=TRUE}, the imprinting deviations (\code{id}) are
 #' fitted after the breeding values and before the dominance deviations, by
-#' regression on the paternal less the maternal dosage. Breeding values and
-#' imprinting deviations together are the additive genetic values of
-#' \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}. The breeding values do
+#' regression on the paternal less the maternal dosage. The breeding values
+#' alone are the additive genetic values, because the average effect of a
+#' locus is defined by total dosage. Breeding values and imprinting deviations
+#' together are the origin-specific additive values of
+#' \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}, who fit maternal
+#' and paternal dosages separately. The breeding values do
 #' not change, and the dominance deviations are those without
 #' \code{splitImp} less the imprinting deviations, so
 #' \code{gv[, t] = mu[t] + bv[, t] + id[, t] + dd[, t] + aa[, t]}.
