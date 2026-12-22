@@ -266,7 +266,7 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
   bv = gv = vector("list",nTraits)
 
   for(i in seq_len(nTraits)){
-    bv[[i]] = new("TraitA",
+    bv[[i]] = new("Trait",
                   nLoci=nLoci,
                   lociPerChr=lociPerChr,
                   lociLoc=lociLoc,
@@ -274,7 +274,7 @@ fitFastRRBLUP = function(pop, y, traits, snpChip, useQtl, maxIter,
                   intercept=c(ans$beta)[i],
                   name=paste0("est_BV_",traits[i]))
 
-    gv[[i]] = new("TraitA",
+    gv[[i]] = new("Trait",
                   nLoci=nLoci,
                   lociPerChr=lociPerChr,
                   lociLoc=lociLoc,
@@ -980,7 +980,7 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
   bv = gv = vector("list",ncol(y))
   
   for(i in seq_len(ncol(y))){
-    bv[[i]] = new("TraitA",
+    bv[[i]] = new("Trait",
                   nLoci=nLoci,
                   lociPerChr=lociPerChr,
                   lociLoc=lociLoc,
@@ -988,7 +988,7 @@ RRBLUP = function(pop, traits=1, use="pheno", snpChip=1,
                   intercept=ans$beta[i],
                   name=paste0("est_BV_",traits[i]))
 
-    gv[[i]] = new("TraitA",
+    gv[[i]] = new("Trait",
                   nLoci=nLoci,
                   lociPerChr=lociPerChr,
                   lociLoc=lociLoc,
@@ -1186,7 +1186,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
                     fitRead$lociLoc, Vu, Ve, tol, maxIter, useEM,
                     nThreads)
 
-  bv = new("TraitA",
+  bv = new("Trait",
            nLoci=nLoci,
            lociPerChr=lociPerChr,
            lociLoc=lociLoc,
@@ -1194,7 +1194,7 @@ RRBLUP2 = function(pop, traits=1, use="pheno", snpChip=1,
            intercept=c(ans$beta),
            name=paste0("est_BV_",traits))
 
-  gv = new("TraitA",
+  gv = new("Trait",
            nLoci=nLoci,
            lociPerChr=lociPerChr,
            lociLoc=lociLoc,
@@ -1496,7 +1496,7 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
   bv = gv = vector("list",nTraits)
 
   for(i in seq_len(nTraits)){
-    bv[[i]] = new("TraitA",
+    bv[[i]] = new("Trait",
                   nLoci=nLoci,
                   lociPerChr=lociPerChr,
                   lociLoc=lociLoc,
@@ -1504,7 +1504,7 @@ RRBLUP_D = function(pop, traits=1, use="pheno", snpChip=1,
                   intercept=c(ans$beta)[i],
                   name=paste0("est_BV_",traits[i]))
 
-    gv[[i]] = new("TraitAD",
+    gv[[i]] = new("Trait",
                   nLoci=nLoci,
                   lociPerChr=lociPerChr,
                   lociLoc=lociLoc,
@@ -1696,7 +1696,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
                       fitRead$lociLoc, maxIter, Va, Vd, Ve, tol, useEM,
                       nThreads)
 
-  bv = new("TraitA",
+  bv = new("Trait",
            nLoci=nLoci,
            lociPerChr=lociPerChr,
            lociLoc=lociLoc,
@@ -1704,7 +1704,7 @@ RRBLUP_D2 = function(pop, traits=1, use="pheno", snpChip=1,
            intercept=c(ans$beta),
            name=paste0("est_BV_",traits))
 
-  gv = new("TraitAD",
+  gv = new("Trait",
            nLoci=nLoci,
            lociPerChr=lociPerChr,
            lociLoc=lociLoc,
@@ -2007,7 +2007,7 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
   gv = female = male = vector("list",nTraits)
 
   for(i in seq_len(nTraits)){
-    gv[[i]] = new("TraitA2",
+    gv[[i]] = new("Trait",
                   nLoci=nLoci,
                   lociPerChr=lociPerChr,
                   lociLoc=lociLoc,
@@ -2016,7 +2016,7 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                   intercept=c(ans$mu)[i],
                   name=paste0("est_GV_",traits[i]))
 
-    female[[i]] = new("TraitA",
+    female[[i]] = new("Trait",
                       nLoci=nLoci,
                       lociPerChr=lociPerChr,
                       lociLoc=lociLoc,
@@ -2024,7 +2024,7 @@ RRBLUP_GCA = function(pop, traits=1, use="pheno", snpChip=1,
                       intercept=c(ans$beta1)[i],
                       name=paste0("est_female_",traits[i]))
 
-    male[[i]] = new("TraitA",
+    male[[i]] = new("Trait",
                     nLoci=nLoci,
                     lociPerChr=lociPerChr,
                     lociLoc=lociLoc,
@@ -2223,7 +2223,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
                         VuF, VuM, Ve, tol, useEM,
                         nThreads)
 
-  gv = new("TraitA2",
+  gv = new("Trait",
            nLoci=nLoci,
            lociPerChr=lociPerChr,
            lociLoc=lociLoc,
@@ -2232,7 +2232,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
            intercept=c(ans$mu),
            name=paste0("est_GV_",traits))
 
-  female = new("TraitA",
+  female = new("Trait",
                nLoci=nLoci,
                lociPerChr=lociPerChr,
                lociLoc=lociLoc,
@@ -2240,7 +2240,7 @@ RRBLUP_GCA2 = function(pop, traits=1, use="pheno", snpChip=1,
                intercept=c(ans$beta1),
                name=paste0("est_female_",traits))
 
-  male = new("TraitA",
+  male = new("Trait",
                nLoci=nLoci,
                lociPerChr=lociPerChr,
                lociLoc=lociLoc,
@@ -2552,7 +2552,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
   gv = female = male = vector("list",nTraits)
 
   for(i in seq_len(nTraits)){
-    gv[[i]] = new("TraitA2D",
+    gv[[i]] = new("Trait",
                   nLoci=nLoci,
                   lociPerChr=lociPerChr,
                   lociLoc=lociLoc,
@@ -2562,7 +2562,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                   intercept=c(ans$mu)[i],
                   name=paste0("est_GV_",traits[i]))
 
-    female[[i]] = new("TraitA",
+    female[[i]] = new("Trait",
                       nLoci=nLoci,
                       lociPerChr=lociPerChr,
                       lociLoc=lociLoc,
@@ -2570,7 +2570,7 @@ RRBLUP_SCA = function(pop, traits=1, use="pheno", snpChip=1,
                       intercept=c(ans$beta1)[i],
                       name=paste0("est_female_",traits[i]))
 
-    male[[i]] = new("TraitA",
+    male[[i]] = new("Trait",
                     nLoci=nLoci,
                     lociPerChr=lociPerChr,
                     lociLoc=lociLoc,
@@ -2787,7 +2787,7 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
                         VuF, VuM, VuD, Ve, tol, useEM,
                         nThreads)
 
-  gv = new("TraitA2D",
+  gv = new("Trait",
            nLoci=nLoci,
            lociPerChr=lociPerChr,
            lociLoc=lociLoc,
@@ -2797,7 +2797,7 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
            intercept=c(ans$mu),
            name=paste0("est_GV_",traits))
 
-  female = new("TraitA",
+  female = new("Trait",
                nLoci=nLoci,
                lociPerChr=lociPerChr,
                lociLoc=lociLoc,
@@ -2805,7 +2805,7 @@ RRBLUP_SCA2 = function(pop, traits=1, use="pheno", snpChip=1,
                intercept=c(ans$beta1),
                name=paste0("est_female_",traits))
 
-  male = new("TraitA",
+  male = new("Trait",
              nLoci=nLoci,
              lociPerChr=lociPerChr,
              lociLoc=lociLoc,
@@ -3087,8 +3087,8 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
 #   values for "bv", and the mates for "female" and "male"
 # simParam, nThreads: as for setEBV
 #
-# Returns a TraitAD with the loci of trait, so that getGv of it in pop gives
-# the values.
+# Returns a trait with dominance and the loci of trait, so that getGv of it in
+# pop gives the values.
 #
 # For value "bv", the average effect of each locus is the regression of its
 # genetic value on dosage over the genotype frequencies of targetPop, with
@@ -3199,7 +3199,7 @@ setEBV = function(pop, solution, value="gv", targetPop=NULL,
   # c1*x+c2*x^2 in the codes of ploidy P, (x-P/2)*(2/P) and x*(P-x)*(2/P)^2
   dNew = -c2*P^2/4
   aNew = (c1+c2*P)*P/2
-  return(new("TraitAD",
+  return(new("Trait",
              nLoci=trait@nLoci,
              lociPerChr=trait@lociPerChr,
              lociLoc=trait@lociLoc,

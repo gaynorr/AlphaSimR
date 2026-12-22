@@ -50,15 +50,13 @@ SP$nThreads = 1L
 
 ## Inspecting a trait
 
-Every trait is stored in `SP$traits` as an object whose class names its
-type, holding the positions of its QTL, their effects and the trait's
-intercept:
+Every trait is stored in `SP$traits` as an object of class `Trait`, holding
+the positions of its QTL, their effects and the trait's intercept:
 
 ```{r}
 SP$addTraitA(nQtlPerChr = 100, name = "Normal")
 
 trait = SP$traits[[1]]
-class(trait)[1]
 trait@intercept
 head(trait@addEff)
 head(getQtlMap(trait = 1, simParam = SP))
@@ -66,6 +64,14 @@ head(getQtlMap(trait = 1, simParam = SP))
 
 The effects are on the scale of the scaled additive dosage, so for a
 diploid each copy of the "1" allele adds `addEff` to the genetic value.
+
+The object has a slot for every type of effect, described in
+`?"Trait-class"`, and the slots of effects the trait does not have are
+empty. This trait has no dominance:
+
+```{r}
+length(trait@domEff) > 0
+```
 
 ## The distribution of effects
 
@@ -281,8 +287,8 @@ SPedit$traitNames
 The edited trait is not rescaled, so its mean and variance in the
 founders are whatever the new effects imply. `manAddTrait` accepts any
 object descended from `LociMap`, so a trait can also be built from
-scratch with `new()`, but that requires knowing the slots of the trait
-classes, and `importTrait` is usually easier.
+scratch with `new("Trait", ...)`, but that requires knowing the slots of
+the `Trait` class, and `importTrait` is usually easier.
 
 ## Dominance by variance
 

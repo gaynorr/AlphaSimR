@@ -246,20 +246,7 @@ reference:
 - title: Trait classes
   contents:
   - LociMap-class
-  - TraitA-class
-  - TraitAD-class
-  - TraitAE-class
-  - TraitADE-class
-  - TraitAG-class
-  - TraitADG-class
-  - TraitAEG-class
-  - TraitADEG-class
-  - TraitAI-class
-  - TraitADI-class
-  - TraitAEI-class
-  - TraitADEI-class
-  - TraitA2-class
-  - TraitA2D-class
+  - Trait-class
 
 - title: Deprecated
   contents:

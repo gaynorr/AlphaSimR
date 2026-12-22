@@ -1,14 +1,13 @@
 context("imprinting")
 
 # The genetic values and the decomposition are checked against calculations
-# written out in R from haplotypes, and against a TraitA2D, whose separate
-# effects for each parent can express the same trait and are worked out by
+# written out in R from haplotypes, and against a trait with separate effects
+# for each parent, which can express the same trait and is worked out by
 # different code.
 
 # 1. Helpers ----
 
-impTraitClass = c(AI = "TraitAI", ADI = "TraitADI",
-                  AEI = "TraitAEI", ADEI = "TraitADEI")
+impTypes = c("AI", "ADI", "AEI", "ADEI")
 
 # Adds a trait with imprinting of the type named
 addImpTrait = function(SP, type, nQtl = 10, ...) {
@@ -19,7 +18,10 @@ addImpTrait = function(SP, type, nQtl = 10, ...) {
 }
 
 # The same trait without imprinting
-dropImp = function(trait) as(trait, sub("I$", "", class(trait)))
+dropImp = function(trait) {
+  trait@impEff = numeric()
+  trait
+}
 
 # The same trait with imprinting effects of zero
 zeroImp = function(trait) {
@@ -46,10 +48,10 @@ gvFromPopHaps = function(pop, trait, SP) {
   xa = (x - P / 2) * (2 / P)
   out = trait@intercept + xa %*% trait@addEff +
     (pat - mat) %*% trait@impEff * (2 / P)
-  if (.hasSlot(trait, "domEff")) {
+  if (AlphaSimR:::.hasEffect(trait, "domEff")) {
     out = out + (x * (P - x) * (2 / P)^2) %*% trait@domEff
   }
-  if (.hasSlot(trait, "epiEff")) {
+  if (AlphaSimR:::.hasEffect(trait, "epiEff")) {
     E = trait@epiEff
     out = out + (xa[, E[, 1], drop = FALSE] * xa[, E[, 2], drop = FALSE]) %*% E[, 3]
   }
@@ -73,13 +75,13 @@ impPops = function(SP, founders) {
 
 # 2. Adding traits ----
 
-test_that("SETUP traits have the requested class, mean and variance", {
+test_that("SETUP traits have the requested effects, mean and variance", {
   set.seed(5101)
   founders = quickHaplo(30, 2, 20)
-  for (type in names(impTraitClass)) {
+  for (type in impTypes) {
     SP = newSP(founders)
     addImpTrait(SP, type, mean = 5, var = 2)
-    expect_equal(as.character(class(SP$traits[[1]])), impTraitClass[[type]])
+    expect_equal(traitType(SP$traits[[1]]), type)
     pop = newPop(founders, simParam = SP)
     expect_equal(unname(meanG(pop)), 5)
     expect_equal(unname(varA(pop, simParam = SP)[1]), 2)
@@ -139,8 +141,8 @@ test_that("SETUP correlated traits, rescaling and importing", {
   SP$importTrait(markers, addEff = rep(1, 4), domEff = rep(1, 4),
                  epiPairs = rbind(c("2_7", "1_3"), c("2_1", "1_9")),
                  epiEff = c(1, 2), impEff = imp)
-  expect_equal(as.character(class(SP$traits[[1]])), "TraitAI")
-  expect_equal(as.character(class(SP$traits[[2]])), "TraitADEI")
+  expect_equal(traitType(SP$traits[[1]]), "AI")
+  expect_equal(traitType(SP$traits[[2]]), "ADEI")
   expect_equal(SP$traits[[1]]@impEff, c(13, 19, 21, 27))
   expect_equal(SP$traits[[2]]@impEff, c(13, 19, 21, 27))
 })
@@ -153,7 +155,7 @@ test_that("GV values follow the parental origin of alleles", {
     # Dense and sparse QTL use different methods for epistatic pairs
     for (segSites in c(10, 200)) {
       founders = quickHaplo(20, 2, segSites, ploidy = ploidy)
-      for (type in names(impTraitClass)) {
+      for (type in impTypes) {
         SP = newSP(founders)
         addImpTrait(SP, type)
         pop = newPop(founders, simParam = SP)
@@ -183,13 +185,13 @@ test_that("GV traits sharing loci match traits on their own", {
   }
 })
 
-test_that("GV an equivalent TraitA2D gives the same values", {
+test_that("GV an equivalent trait with effects for each parent gives the same values", {
   set.seed(5203)
   founders = quickHaplo(20, 2, 20)
   SP = newSP(founders)
   SP$addTraitADI(10, meanDD = 0.5, meanID = 0.4, varID = 0.2)
   tr = SP$traits[[1]]
-  SP$manAddTrait(new("TraitA2D", nLoci = tr@nLoci, lociPerChr = tr@lociPerChr,
+  SP$manAddTrait(new("Trait", nLoci = tr@nLoci, lociPerChr = tr@lociPerChr,
                      lociLoc = tr@lociLoc, addEff = (tr@addEff - tr@impEff) / 2,
                      addEffMale = (tr@addEff + tr@impEff) / 2,
                      domEff = tr@domEff, intercept = tr@intercept, name = "x"))
@@ -213,7 +215,7 @@ test_that("GV founder storage gives the same values and decomposition", {
 test_that("GV HybridPop tells the mother from the father", {
   set.seed(5205)
   founders = quickHaplo(12, 2, 20, inbred = TRUE)
-  for (type in names(impTraitClass)) {
+  for (type in impTypes) {
     SP = newSP(founders)
     addImpTrait(SP, type)
     pop = newPop(founders, simParam = SP)
@@ -252,7 +254,7 @@ test_that("PLOIDY cases where parental origin is unknown", {
   SP$addTraitAD(5, meanDD = 0.5)
   expect_error(genParam(newPop(founders, simParam = SP), simParam = SP,
                         splitImp = TRUE), "even ploidy")
-  expect_error(new("TraitAI", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
+  expect_error(new("Trait", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
                    addEff = c(1, 1), impEff = 1, intercept = 0, name = "x"),
                "impEff")
 })
@@ -268,7 +270,7 @@ test_that("PARTITION one locus matches theory", {
   pat = rep(c(0, 0, 1, 1), times = c(16, 24, 24, 36))
   founders = newMapPop(list(0), list(matrix(c(rbind(mat, pat)), ncol = 1)))
   SP = newSP(founders)
-  SP$manAddTrait(new("TraitADI", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L,
+  SP$manAddTrait(new("Trait", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L,
                      addEff = 1, domEff = 0.75, impEff = 0.5, intercept = 0,
                      name = "x"))
   pop = newPop(founders, simParam = SP)
@@ -286,7 +288,7 @@ test_that("PARTITION one locus matches theory", {
 test_that("PARTITION imprinting effects of zero change nothing", {
   set.seed(5302)
   founders = quickHaplo(40, 2, 20)
-  for (type in names(impTraitClass)) {
+  for (type in impTypes) {
     SP = newSP(founders)
     addImpTrait(SP, type)
     for (pop in impPops(SP, founders)) {
@@ -307,7 +309,7 @@ test_that("PARTITION splitting imprinting only divides the dominance part", {
   set.seed(5303)
   for (ploidy in c(2L, 4L)) {
     founders = quickHaplo(40, 2, 20, ploidy = ploidy)
-    for (type in names(impTraitClass)) {
+    for (type in impTypes) {
       SP = newSP(founders)
       addImpTrait(SP, type)
       pops = if (ploidy == 2L) {
@@ -397,7 +399,7 @@ test_that("PARTITION epistasis with imprinting is linear in the effects", {
   H[seq(2, 50, 2), ] = P
   founders = newMapPop(list(c(0, 1)), list(H))
   SP = newSP(founders)
-  SP$manAddTrait(new("TraitADEI", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
+  SP$manAddTrait(new("Trait", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
                      addEff = c(1, -0.6), domEff = c(0.5, 0.2),
                      epiEff = matrix(c(1, 2, 0.8), 1), impEff = c(0.4, 0.7),
                      intercept = 0, name = "x"))
@@ -471,7 +473,7 @@ test_that("PARTITION average effects are zero where dosage is constant", {
       for (type in c("AD", "ADI", "ADE", "ADEI")) {
         use = c("addEff", "domEff", if (grepl("E", type)) "epiEff",
                 if (grepl("I", type)) "impEff")
-        SP$manAddTrait(do.call(new, c(paste0("Trait", type), effects[use],
+        SP$manAddTrait(do.call(new, c("Trait", effects[use],
                                       list(nLoci = 2L, lociPerChr = 2L,
                                            lociLoc = 1:2, intercept = 0,
                                            name = type))))

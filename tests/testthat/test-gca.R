@@ -53,7 +53,7 @@ rProgenyMean = function(pop, mates, trait, r, SP, role = "female") {
   P = (pop@ploidy + mates@ploidy) / 2
   mateG = do.call(rbind, gametes(mates))
   mateG$p = mateG$p / nInd(mates)
-  eff = function(s, l) if (.hasSlot(trait, s)) slot(trait, s)[l] else 0
+  eff = function(s, l) if (AlphaSimR:::.hasEffect(trait, s)) slot(trait, s)[l] else 0
   sgn = if (role == "female") 1 else -1
   sapply(gametes(pop), function(g) {
     a = merge(g, setNames(mateG, c("m1", "m2", "pm")), by = NULL)
@@ -68,7 +68,7 @@ rProgenyMean = function(pop, mates, trait, r, SP, role = "female") {
         sgn * (m - x) * 2 / P * eff("impEff", l)
       if (l == 1) xa1 = xa
     }
-    if (.hasSlot(trait, "epiEff")) val = val + xa1 * xa * trait@epiEff[1, 3]
+    if (AlphaSimR:::.hasEffect(trait, "epiEff")) val = val + xa1 * xa * trait@epiEff[1, 3]
     sum(val * a$p * a$pm)
   })
 }
@@ -112,7 +112,7 @@ test_that("GCA a factorial of inbreds gives the same values", {
 
 test_that("GCA values are exact expectations over gametes", {
   set.seed(5503)
-  trait = new("TraitADEI", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
+  trait = new("Trait", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
               addEff = c(1, -0.6), domEff = c(0.5, 0.2),
               epiEff = matrix(c(2, 1, 0.8), 1), impEff = c(0.4, 0.7),
               intercept = 3, name = "x")
@@ -152,7 +152,7 @@ test_that("GCA values are exact expectations over gametes", {
 
   # Parents of different ploidy levels, for a trait without imprinting
   SP2 = newSP(founders)
-  trait = as(trait, "TraitADE")
+  trait@impEff = numeric()
   SP2$manAddTrait(trait)
   tetra = newPop(founders, simParam = SP2)
   dip = reduceGenome(tetra, simParam = SP2)
@@ -199,7 +199,7 @@ test_that("GCA is half the breeding value", {
   # Lopez-Carbonell et al. for candidates with an allele frequency of 0.6 and
   # mates with 0.6, and equation 9 for mates with 0.9
   SP = newSP(founders)
-  SP$manAddTrait(new("TraitADI", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L,
+  SP$manAddTrait(new("Trait", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L,
                      addEff = 1, domEff = 0.75, impEff = 0.5, intercept = 0,
                      name = "x"))
   pop = newPop(founders, simParam = SP)
@@ -282,7 +282,7 @@ test_that("GCA roles by sex, threads and refused input", {
 
   # A trait with effects estimated separately for each parent
   SP = newSP(quickHaplo(5, 1, 2))
-  SP$manAddTrait(new("TraitA2", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
+  SP$manAddTrait(new("Trait", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
                      addEff = c(1, 1), addEffMale = c(1, 2), intercept = 0,
                      name = "x"))
   expect_error(gca(newPop(SP$founderPop, simParam = SP), simParam = SP),

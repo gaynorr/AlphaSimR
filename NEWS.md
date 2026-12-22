@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9025
+# AlphaSimR 3.0.2.9026
 
 ## Changes to results from a seed
 
@@ -64,6 +64,7 @@
 ## Other changes
 
 * Removed `SP$allowEmptyPop`, which had no effect.
+* All traits are now of one class, `Trait`, which replaces `TraitA`, `TraitAD`, `TraitADG` and the other classes named after a trait's effects. The slots of effects a trait does not have are empty, so `length(trait@domEff) > 0` tells whether a trait has dominance. Code that builds a trait with `new("TraitAD", ...)` needs `new("Trait", ...)` instead, with the same slots, and code that looks at the class of a trait needs to look at its slots. `SP$addTraitA` and the other functions that add traits have not changed.
 * `getPed` returns each individual's internal ID and its parents' internal IDs, as columns `iid`, `motherIid` and `fatherIid`, after the names in `id`, `mother` and `father`. With `nGen` greater than 1, the individuals in `pop` are named as they are in `pop`, and their ancestors, whose names are not known, have `NA` names and are identified by internal ID. Before, every individual was given the name it was created with, which differs from its name in `pop` after `pedigreeCross` or after renaming.
 * Functions that work on the individuals of one population, such as `genParam`, `randCross`, `RRBLUP` and the `pull*` functions, stop with an error saying that a `MultiPop` or a `HybridPop` is not accepted, rather than an error about a missing slot.
 * Changing a setting of `SP` that must be set before individuals are made, such as `SP$setSexes`, now explains that `force=TRUE` makes the change anyway.
