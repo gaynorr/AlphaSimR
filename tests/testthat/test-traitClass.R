@@ -74,3 +74,45 @@ test_that("PLOIDY traits without imprinting allow parents of any ploidy", {
   expect_true(all(is.finite(gv(triploid))))
   expect_true(all(is.finite(genParam(triploid, simParam = SP)$gv)))
 })
+
+test_that("SAVED solutions from before the Trait class still predict", {
+  # Gives a trait the class and slots it had in earlier versions
+  makeOld = function(trait, class, slots) {
+    kept = c("nLoci", "lociPerChr", "lociLoc", "name", "addEff", "intercept",
+             slots)
+    for (name in setdiff(slotNames("Trait"), kept)) attr(trait, name) = NULL
+    attr(trait, "class") = structure(class, package = "AlphaSimR")
+    trait
+  }
+  for (storage in c("dense", "founder")) {
+    set.seed(8102)
+    founders = quickHaplo(20, 2, 30)
+    SP = SimParam$new(founders, genoStorage = storage)
+    SP$nThreads = 1L
+    SP$addTraitAD(5, meanDD = 0.5)
+    SP$setVarE(H2 = 0.5)
+    pop = newPop(founders, simParam = SP)
+    loci = list("Trait", nLoci = 4L, lociPerChr = c(2L, 2L),
+                lociLoc = c(9L, 28L, 3L, 17L), intercept = 1, name = "est_GV_T")
+    effects = list(addEff = c(1, -0.5, 0.3, 2), addEffMale = c(0.2, 1, -1, 0.4),
+                   domEff = c(0.5, 0, 1, -0.2))
+    both = do.call(new, c(loci, effects))
+    female = do.call(new, c(loci, effects["addEff"]))
+    sol = new("RRsol", gv = list(both), female = list(female),
+              Vu = diag(1), Ve = diag(1))
+    old = sol
+    old@gv[[1]] = makeOld(both, "TraitA2D", c("addEffMale", "domEff"))
+    old@female[[1]] = makeOld(female, "TraitA", character())
+    expect_false(.hasSlot(old@female[[1]], "domEff"))
+    for (value in c("gv", "female")) {
+      for (targetPop in list(NULL, pop)) {
+        ebvs = lapply(list(sol, old), function(x) {
+          setEBV(pop, x, value = value, targetPop = targetPop,
+                 simParam = SP)@ebv
+        })
+        expect_identical(ebvs[[2]], ebvs[[1]])
+        expect_gt(var(ebvs[[1]][, 1]), 0)
+      }
+    }
+  }
+})

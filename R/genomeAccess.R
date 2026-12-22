@@ -76,7 +76,9 @@
     newLoc[take] = 8L*(match(loc%/%8L+1L, bytes[[chr]])-1L) + loc%%8L + 1L
   }
   if(isS4(map)){
-    map@lociLoc = newLoc
+    # Without the check, so that a trait whose class was defined only by an
+    # earlier version of the package can still be used
+    slot(map, "lociLoc", check=FALSE) = newLoc
   }else{
     map$lociLoc = newLoc
   }
