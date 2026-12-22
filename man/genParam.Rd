@@ -187,12 +187,14 @@ variances and covariances rather than in the effects
 
 The breeding values are therefore not always the least squares fit of
 genetic values to all dosages in \code{pop} itself. For a diploid trait
-without epistasis they are, even with linkage disequilibrium, when
-genotypes arise from random union of gametes, and when only two
-genotypes segregate at each locus, as in a backcross. They are not when
-dominance, linkage disequilibrium and departures from Hardy-Weinberg
-proportions occur together, as after selfing a segregating population:
-breeding values and dominance deviations are then correlated in
+without epistasis or imprinting they are, even with linkage
+disequilibrium, when genotypes arise from random union of gametes with
+the same allele frequencies in eggs and sperm, and when only two
+genotypes segregate at each locus, as in a backcross. They need not be
+when dominance, linkage disequilibrium and departures from Hardy-Weinberg
+proportions occur together, as after selfing a segregating population or
+in a cross between populations that differ in allele frequency:
+breeding values and dominance deviations can then be correlated in
 \code{pop}, which \code{covAD_L} reports, and \code{varA} can be above or
 below the additive variance of a joint fit. The difference is usually
 small, and the Quantitative Genetics article demonstrates it.
@@ -309,8 +311,8 @@ not change, and the dominance deviations are those without
 In the reference population all of these are uncorrelated.
 
 Imprinting deviations are a property of the population as well as of the
-trait. With dominance, a maternal and a paternal allele have different
-average effects whenever the two heterozygotes differ in frequency, as in a
+trait. With dominance, a maternal and a paternal allele generally have
+different average effects when the two heterozygotes differ in frequency, as in a
 cross between two populations, so the imprinting deviations and
 \code{varI} can then differ from zero without any imprinting effects.
 Conversely, they are zero where dosage already tells which parent an allele

@@ -988,12 +988,14 @@ varPPop = function(x, level = 1L) {
 #'
 #' The breeding values are therefore not always the least squares fit of
 #' genetic values to all dosages in \code{pop} itself. For a diploid trait
-#' without epistasis they are, even with linkage disequilibrium, when
-#' genotypes arise from random union of gametes, and when only two
-#' genotypes segregate at each locus, as in a backcross. They are not when
-#' dominance, linkage disequilibrium and departures from Hardy-Weinberg
-#' proportions occur together, as after selfing a segregating population:
-#' breeding values and dominance deviations are then correlated in
+#' without epistasis or imprinting they are, even with linkage
+#' disequilibrium, when genotypes arise from random union of gametes with
+#' the same allele frequencies in eggs and sperm, and when only two
+#' genotypes segregate at each locus, as in a backcross. They need not be
+#' when dominance, linkage disequilibrium and departures from Hardy-Weinberg
+#' proportions occur together, as after selfing a segregating population or
+#' in a cross between populations that differ in allele frequency:
+#' breeding values and dominance deviations can then be correlated in
 #' \code{pop}, which \code{covAD_L} reports, and \code{varA} can be above or
 #' below the additive variance of a joint fit. The difference is usually
 #' small, and the Quantitative Genetics article demonstrates it.
@@ -1109,8 +1111,8 @@ varPPop = function(x, level = 1L) {
 #' In the reference population all of these are uncorrelated.
 #'
 #' Imprinting deviations are a property of the population as well as of the
-#' trait. With dominance, a maternal and a paternal allele have different
-#' average effects whenever the two heterozygotes differ in frequency, as in a
+#' trait. With dominance, a maternal and a paternal allele generally have
+#' different average effects when the two heterozygotes differ in frequency, as in a
 #' cross between two populations, so the imprinting deviations and
 #' \code{varI} can then differ from zero without any imprinting effects.
 #' Conversely, they are zero where dosage already tells which parent an allele
@@ -1718,7 +1720,7 @@ varAA = function(pop,simParam=NULL,nThreads=NULL){
 #' @title Non-additive genetic variance
 #'
 #' @description Returns non-additive genetic variance for all traits
-#'   (includes dominance and epistatic genetic variance)
+#'   (includes dominance, imprinting and epistatic genetic variance)
 #'
 #' @param pop an object of \code{\link{Pop-class}}
 #' @param simParam an object of class \code{\link{SimParam}}. If
@@ -2017,7 +2019,7 @@ aa = function(pop,simParam=NULL,nThreads=NULL){
 #' @title Non-additive deviations
 #'
 #' @description Returns non-additive deviations for all traits
-#'   (includes dominance and epistatic deviations)
+#'   (includes dominance, imprinting and epistatic deviations)
 #'
 #' @param pop an object of \code{\link{Pop-class}}
 #' @param simParam an object of class \code{\link{SimParam}}. If
@@ -2322,7 +2324,7 @@ genicVarAA = function(pop,simParam=NULL,nThreads=NULL){
 #' @title Non-additive genic variance
 #'
 #' @description Returns non-additive genic variance for all traits
-#'   (includes dominance and epistatic genic variance)
+#'   (includes dominance, imprinting and epistatic genic variance)
 #' @param pop an object of \code{\link{Pop-class}}
 #' @param simParam an object of class \code{\link{SimParam}}. If
 #' \code{NULL}, the function uses the object named \code{SP} from the

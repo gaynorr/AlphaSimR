@@ -904,7 +904,7 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' in polyploids, expected progeny values are not linear in dosage, and the GCA
 #' includes what such a regression leaves out.
 #'
-#' Without epistasis, imprinting effects cancel in the mean of the values as a
+#' Imprinting effects cancel in the mean of the values as a
 #' female and as a male, which \code{role="average"} gives. This suits
 #' breeding programs that do not select the sexes separately but need to allow
 #' for differences in allele frequency between groups of parents.

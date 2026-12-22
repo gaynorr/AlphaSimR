@@ -327,7 +327,7 @@ $$D(x) = G(x) - A(x) - \bar{G},$$
 
 so that $G(x) = \bar{G} + A(x) + D(x)$ exactly. Because $A(x)$ is a least-squares projection, the dominance deviations are uncorrelated with the breeding values within a locus, and they have mean zero over the population.
 
-These dominance deviations are often referred to as dominance values. Critically, these deviations $D(x)$ are not the dominance genotypic effects $d$ or their contributions to genetic values $x_D d$! The same holds for breeding values $A(x)$ - they are not additive genotypic effects $a$ or their contributions to genetic values $x_A a$! This is a constant source of confusion [@hill2008Data; @hivert2021Gene]. Breeding values $A(x)$ are a linear projection of genetic values $G(x)$ onto dosages $x$ (capturing additive and partly also non-additive genotypic effects), while dominance deviations $D(x)$ are residuals of this projection (capturing the remainder of genetic values when only additive and dominance effects exist). These residuals are non-zero when there are non-zero non-additive genotypic effects as these effects make $G(x)$ non-linear in $x$.
+These dominance deviations are often referred to as dominance values. Critically, these deviations $D(x)$ are not the dominance genotypic effects $d$ or their contributions to genetic values $x_D d$! The same holds for breeding values $A(x)$ - they are not additive genotypic effects $a$ or their contributions to genetic values $x_A a$! This is a constant source of confusion [@hill2008Data; @hivert2021Gene]. Breeding values $A(x)$ are a linear projection of genetic values $G(x)$ onto dosages $x$ (capturing additive and partly also non-additive genotypic effects), while dominance deviations $D(x)$ are residuals of this projection (capturing the remainder of genetic values when only additive and dominance effects exist). These residuals can be non-zero when there are non-zero non-additive genotypic effects as these effects make $G(x)$ non-linear in $x$.
 
 ### Epistatic deviations {#epistasis}
 
@@ -736,7 +736,7 @@ After selfing, all three genotypes can occur at a locus, so the single-locus reg
 
 ### When do the calculations agree?
 
-For a purely additive trait, the genetic value is already a linear function of dosages, so the two calculations give the same additive values regardless of LD. For diploid traits with dominance but without epistasis, we can express agreement in terms of the dominance deviations. Let $D_i$ denote the dominance deviation at locus $i$ calculated by `AlphaSimR`, and $D = \sum_i D_i$ the total dominance deviation. The two calculations give the same additive values exactly when $D$ is uncorrelated with the dosage $x_j$ at every locus $j$ in the observed population:
+For a purely additive trait, the genetic value is already a linear function of dosages, so the two calculations give the same additive values regardless of LD. For diploid traits with dominance but without epistasis or imprinting, we can express agreement in terms of the dominance deviations. Let $D_i$ denote the dominance deviation at locus $i$ calculated by `AlphaSimR`, and $D = \sum_i D_i$ the total dominance deviation. The two calculations give the same additive values exactly when $D$ is uncorrelated with the dosage $x_j$ at every locus $j$ in the observed population:
 
 $$\mathrm{Cov}(x_j, D)
 = \sum_i \mathrm{Cov}(x_j, D_i)
@@ -749,7 +749,7 @@ The following cases satisfy the condition for agreement:
 | Population | Why the single-locus calculation gives the joint additive values |
 |:-----------------------------------|:-----------------------------------|
 | Independent genotypes across loci, with any single-locus genotype frequencies | A dominance deviation at one locus is independent of the dosage at another locus. |
-| Random union of gametes, even with gametic LD | The single-locus regression removes the association of dominance with dosage at its own locus and with dosages at other loci. |
+| Random union of gametes with the same allele frequencies in eggs and sperm, even with gametic LD | The single-locus regression removes the association of dominance with dosage at its own locus and with dosages at other loci. |
 | At most two genotypes at each locus, including a backcross or a fully inbred population | The single-locus genetic values can be fitted exactly by a straight line on the genotypes present. |
 
 The first case is the reference population used by `AlphaSimR`: departures from Hardy-Weinberg proportions do not prevent an orthogonal decomposition when loci are independent [@vitezica2017Orthogonal]. Using observed genotype frequencies does not, however, guarantee orthogonality under LD.
@@ -762,7 +762,7 @@ The selfed generations in our example combine partial inbreeding with LD. In thi
 
 Independence in the reference population concerns the genotypes across loci. Inbreeding can also create associations between identity by descent at different loci, including unlinked loci. These associations are called *identity disequilibrium* and can affect genetic variances [@tachida1989Effects]. They are absent from the independent-locus reference population, although their consequences can appear in the variances and covariances calculated from the observed individuals.
 
-Note that the first two cases describe genotype distributions, from which a finite population can depart. Also, even if the population is in HWE at each locus, this does not guarantee that the joint genotype distribution follows random union of gametes. The third case holds for the genotypes actually present, as illustrated by the backcross example above.
+Note that the first two cases describe genotype distributions, from which a finite population can depart. The second case does not cover a cross between two populations that differ in allele frequency, even when their gametes unite at random. Also, even if the population is in HWE at each locus, this does not guarantee that the joint genotype distribution follows random union of gametes. The third case holds for the genotypes actually present, as illustrated by the backcross example above.
 
 These cases concern additive and dominance effects in diploids. Epistasis can cause further differences under LD, including in fully inbred populations, as discussed [above](#epistatic-ld).
 
@@ -788,7 +788,7 @@ This restriction concerns the assumed genotypic model, not the completeness of i
 
 ### Hardy-Weinberg reference and double reduction
 
-There is a second polyploid-specific caveat. This one concerns the Hardy-Weinberg reference. The binomial genotype frequencies used to compute the genic variances are the correct polysomic equilibrium only under random chromosome segregation without double reduction. Quadrivalent pairing, described in the [Genetic Recombination](GeneticRecombination.html) article, produces double reduction and therefore an excess of homozygotes relative to the binomial expectation. `AlphaSimR` does not model this in its Hardy-Weinberg reference, so in a simulation with `SP$quadProb > 0` the resulting excess homozygosity appears in the `covD_HW` and `covA_HW` terms as though it were non-random mating. This is arguably the right place for it, since the effect on the variance is the same, but it means those terms should not be read as a pure measure of the mating system in an autopolyploid simulation.
+There is a second polyploid-specific caveat. This one concerns the Hardy-Weinberg reference. The binomial genotype frequencies used to compute the genic variances are the correct polysomic equilibrium only under random chromosome segregation without double reduction. Quadrivalent pairing, described in the [Genetic Recombination](GeneticRecombination.html) article, produces double reduction and therefore an excess of homozygotes relative to the binomial expectation. `AlphaSimR` does not model this in its Hardy-Weinberg reference, so in a simulation with `SP$quadProb > 0` the resulting excess homozygosity appears in the `covA_HW`, `covD_HW` and `covAA_HW` terms as though it were non-random mating. This is arguably the right place for it, since the effect on the variance is similar, but it means those terms should not be read as a pure measure of the mating system in an autopolyploid simulation.
 
 ## Relationship to classical theory {#classical-theory}
 

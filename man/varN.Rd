@@ -21,7 +21,7 @@ An nTraits by nTraits matrix of variances and covariances between traits.
 }
 \description{
 Returns non-additive genetic variance for all traits
-  (includes dominance and epistatic genetic variance)
+  (includes dominance, imprinting and epistatic genetic variance)
 }
 \details{
 This is the variance of total non-additive deviations in \code{pop}.

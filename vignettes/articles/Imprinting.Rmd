@@ -112,7 +112,7 @@ The components are uncorrelated at each locus, but linkage disequilibrium betwee
 
 ### Adding up variance components {#adding-up}
 
-The functions `id()`, `varI()` and `genicVarI()` always return the imprinting component of the second partitioning, while `dd()`, `varD()` and `genicVarD()` include imprinting by default. Adding `varI()` to the default `varD()` therefore counts imprinting twice. When adding components together, use `splitImp = TRUE` for the dominance components as well and include the covariances, or use `varG()` for the total genetic variance. A single locus with equally frequent genotypes, and so no covariances, shows the difference:
+The functions `id()`, `varI()` and `genicVarI()` always return the imprinting component of the second partitioning, while `dd()`, `varD()` and `genicVarD()` include imprinting by default. Adding `varI()` to the default `varD()` therefore counts imprinting twice. When adding components together, use `splitImp = TRUE` for the dominance components as well and include the covariances, or use `varG()` for the total genetic variance. A single locus, which has no covariances between components, shows the difference:
 
 ```{r addingUp}
 maternal = c(0, 0, 1, 1)
@@ -240,7 +240,7 @@ This genetic merit of an individual as a parent is its general combining ability
 
 $$\left(\frac{x}{2} - p\right)\big(a + d(1 - 2p_{mates}) - i\big)$$
 
-when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value for such a locus, to distinguish it from the additive genetic value that `bv()` returns. With a population as its own mates in Hardy-Weinberg proportions, these are also the breeding values for each sex of @spencer2002Correlation.
+when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value for such a locus, to distinguish it from the additive genetic value, which describes the individual's own genetic value. Their additive genetic value fits maternal and paternal dosages separately, so with imprinting it corresponds to `bv() + id()`, whereas `bv()` alone uses total dosage. With a population as its own mates in Hardy-Weinberg proportions, these are also the breeding values for each sex of @spencer2002Correlation.
 
 We check this with a complete factorial of inbred lines.
 
@@ -258,7 +258,7 @@ all.equal(gcaFemale, observed, check.attributes = FALSE)
 cor(bv(females)[, 1], observed)
 ```
 
-With `role = "average"`, `gca()` returns the mean of an individual's values as a mother and as a father. Without epistasis, imprinting effects cancel in it. This suits breeding programs that do not select the sexes separately but still need to allow for differences in allele frequency between groups of parents. For a diploid trait without epistasis, and a population that is its own mates, the values are related as follows:
+With `role = "average"`, `gca()` returns the mean of an individual's values as a mother and as a father. Imprinting effects cancel in it. This suits breeding programs that do not select the sexes separately but still need to allow for differences in allele frequency between groups of parents. For a diploid trait without epistasis, and a population that is its own mates, the values are related as follows:
 
 | Relationship | When it holds |
 |:-----------------------|:-----------------------|
@@ -333,7 +333,7 @@ Imprinting lets the two sexes be selected for different alleles: an allele with 
 -   Traits with imprinting cannot yet have genotype-by-environment effects, so no trait has both **G** and **I**.
 -   Imprinting effects are not part of the additive-by-additive epistasis. An epistatic pair uses allele dosage alone, whichever parent the alleles came from.
 -   Parents of a cross need the same, even ploidy level. Imprinting has no effect in haploids.
--   The additive variance used to scale a trait and to calculate narrow-sense heritability in `SP$setVarE` is that of breeding values. It includes imprinting only to the extent that maternal and paternal allele frequencies differ, which in founders depends on the arbitrary order of their haplotypes.
+-   The additive variance used to scale a trait and to calculate narrow-sense heritability in `SP$setVarE` is that of breeding values. It includes imprinting only to the extent that maternal and paternal allele frequencies differ or, in polyploids, that maternal and paternal dosages differ in variance, which in founders depends on the arbitrary order of their haplotypes.
 -   The genomic selection models do not have an imprinting term. `RRBLUP_GCA` and `RRBLUP_SCA` fit separate effects for maternal and paternal alleles and are the closest to one.
 -   `gca()` and `sca()` are exact expectations. In polyploids simulated with quadrivalents, double reduction and the joint inheritance of linked loci are calculated numerically, to an accuracy of about 0.001; their help pages describe this.
 

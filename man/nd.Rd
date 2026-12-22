@@ -21,7 +21,7 @@ An nInd by nTraits matrix.
 }
 \description{
 Returns non-additive deviations for all traits
-  (includes dominance and epistatic deviations)
+  (includes dominance, imprinting and epistatic deviations)
 }
 \details{
 Non-additive deviations derive from the breeding value parameterization of genetic values.

@@ -673,8 +673,9 @@ NULL
 #'     the requested additive genetic variance (variance of breeding values)
 #'     in the founder population. Breeding values include imprinting
 #'     only to the extent that maternal and paternal allele frequencies
-#'     differ, which in founders depends on the arbitrary order of their
-#'     haplotypes.
+#'     differ or, in polyploids, that maternal and paternal dosages differ
+#'     in variance, which in founders depends on the arbitrary order of
+#'     their haplotypes.
 #'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
 #'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
 #'   \item{\code{shape}}{the shape parameter for the gamma distribution
@@ -759,8 +760,9 @@ NULL
 #'     the requested additive genetic variance (variance of breeding values)
 #'     in the founder population. Breeding values include imprinting
 #'     only to the extent that maternal and paternal allele frequencies
-#'     differ, which in founders depends on the arbitrary order of their
-#'     haplotypes.
+#'     differ or, in polyploids, that maternal and paternal dosages differ
+#'     in variance, which in founders depends on the arbitrary order of
+#'     their haplotypes.
 #'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
 #'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
 #'   \item{\code{shape}}{the shape parameter for the gamma distribution
@@ -831,8 +833,9 @@ NULL
 #'     the requested additive genetic variance (variance of breeding values)
 #'     in the founder population. Breeding values include imprinting
 #'     only to the extent that maternal and paternal allele frequencies
-#'     differ, which in founders depends on the arbitrary order of their
-#'     haplotypes.
+#'     differ or, in polyploids, that maternal and paternal dosages differ
+#'     in variance, which in founders depends on the arbitrary order of
+#'     their haplotypes.
 #'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
 #'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
 #'   \item{\code{shape}}{the shape parameter for the gamma distribution
@@ -906,8 +909,9 @@ NULL
 #'     the requested additive genetic variance (variance of breeding values)
 #'     in the founder population. Breeding values include imprinting
 #'     only to the extent that maternal and paternal allele frequencies
-#'     differ, which in founders depends on the arbitrary order of their
-#'     haplotypes.
+#'     differ or, in polyploids, that maternal and paternal dosages differ
+#'     in variance, which in founders depends on the arbitrary order of
+#'     their haplotypes.
 #'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
 #'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
 #'   \item{\code{shape}}{the shape parameter for the gamma distribution
