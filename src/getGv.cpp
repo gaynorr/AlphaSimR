@@ -125,11 +125,22 @@ LociPos findLoci(const PackedGeno& g,
   return pos;
 }
 
-DosageTiles::DosageTiles(const PackedGeno& g, const LociPos& pos){
+DosageTiles::DosageTiles(const PackedGeno& g, const LociPos& pos,
+                         bool ordered){
   ploidy_ = g.ploidy;
   nLoci_ = pos.base.size();
   if(ploidy_>255){
     Rcpp::stop("ploidy above 255 is not supported");
+  }
+  hapWeight_.assign(ploidy_, 1);
+  if(ordered){
+    // The largest code has to fit in a byte
+    if(ploidy_>30){
+      Rcpp::stop("ploidy above 30 is not supported with imprinting");
+    }
+    for(arma::uword h=ploidy_/2; h<ploidy_; ++h){
+      hapWeight_[h] = ploidy_/2+1;
+    }
   }
   spread_.resize(256);
   for(arma::uword b=0; b<256; ++b){
@@ -175,7 +186,7 @@ void DosageTiles::decode(arma::uword indStart, arma::uword nTileInd,
       const unsigned char* p = base+is*(indStart+j);
       uint64_t dose = 0;
       for(arma::uword h=0; h<ploidy_; ++h){
-        dose += spread_[p[hs*h]];
+        dose += spread_[p[hs*h]]*hapWeight_[h];
       }
       for(arma::uword m=mStart; m<mEnd; ++m){
         buf[keyLocus_[m]*tile+j] = (unsigned char) ((dose>>keyShift_[m]) & 0xFFu);
@@ -206,8 +217,18 @@ LociPos subsetLoci(const LociPos& all, arma::Col<int> index){
   return pos;
 }
 
-// The effects of a trait without epistasis or parent of origin effects
-GvEffects traitEffects(const Rcpp::S4& trait){
+bool usesImprinting(const Rcpp::S4& trait, arma::uword ploidy){
+  if(!trait.hasSlot("impEff") || ploidy==1){
+    return false;
+  }
+  if(ploidy%2!=0){
+    Rcpp::stop("traits with imprinting need an even ploidy level");
+  }
+  return true;
+}
+
+// The effects of a trait without epistasis or separate effects for each parent
+GvEffects traitEffects(const Rcpp::S4& trait, arma::uword ploidy){
   GvEffects e;
   e.add = Rcpp::as<arma::vec>(trait.slot("addEff"));
   e.hasA = true;
@@ -215,6 +236,10 @@ GvEffects traitEffects(const Rcpp::S4& trait){
   e.hasGxe = trait.hasSlot("gxeEff");
   if(e.hasD){
     e.dom = Rcpp::as<arma::vec>(trait.slot("domEff"));
+  }
+  e.hasI = usesImprinting(trait, ploidy);
+  if(e.hasI){
+    e.imp = Rcpp::as<arma::vec>(trait.slot("impEff"));
   }
   e.intercept = double(trait.slot("intercept"));
   e.gxeInt = 0.0;
@@ -248,16 +273,18 @@ arma::field<arma::vec> startOutput(double intercept, double gxeInt,
 
 // Adds one key's values to n individuals, reading the packed genotypes. p is
 // the key's byte on the first haplotype of the first individual, and hs and
-// is are the distances between haplotypes and between individuals.
+// is are the distances between haplotypes and between individuals. aTab is
+// the table for the first haplotype, which is the maternal one, and pTab that
+// for the second. They are the same table unless there is imprinting.
 template<bool hasD, bool hasGxe>
 void addKeyDiploid(const unsigned char* p, arma::uword hs, arma::uword is,
-                   unsigned int sh, const double* aTab, const double* dTab,
-                   const double* gTab, double* gv, double* gxe,
-                   arma::uword n){
+                   unsigned int sh, const double* aTab, const double* pTab,
+                   const double* dTab, const double* gTab, double* gv,
+                   double* gxe, arma::uword n){
   for(arma::uword j=0; j<n; ++j, p+=is){
     unsigned int x = p[0], y = p[hs];
     unsigned int px = (x>>sh) & kTabMask, py = (y>>sh) & kTabMask;
-    double s = aTab[px]+aTab[py];
+    double s = aTab[px]+pTab[py];
     if(hasD){
       s += dTab[px^py];
     }
@@ -273,10 +300,11 @@ void addKeyDiploid(const unsigned char* p, arma::uword hs, arma::uword is,
 template<bool hasD, bool hasGxe>
 void addPatternsDiploid(const unsigned char* px, const unsigned char* py,
                         const unsigned char* pxy, const double* aTab,
-                        const double* dTab, const double* gTab, double* gv,
-                        double* gxe, arma::uword n){
+                        const double* pTab, const double* dTab,
+                        const double* gTab, double* gv, double* gxe,
+                        arma::uword n){
   for(arma::uword j=0; j<n; ++j){
-    double s = aTab[px[j]]+aTab[py[j]];
+    double s = aTab[px[j]]+pTab[py[j]];
     if(hasD){
       s += dTab[pxy[j]];
     }
@@ -300,6 +328,10 @@ void addPatternsDiploid(const unsigned char* px, const unsigned char* py,
 // haplotypes differ, so the dominance table is read with their exclusive or.
 // Above diploid the dominance coding is not a sum over haplotypes, and those
 // traits go through gvByDosage instead.
+//
+// Imprinting subtracts its effect from what an allele adds on a maternal
+// haplotype and adds it on a paternal one, so a trait with imprinting has one
+// table for each.
 //
 // Every trait passed in must have exactly the loci in pos, as correlated
 // traits added together do. They are worked out in one sweep, so the packed
@@ -360,13 +392,14 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
   // trait's tables start within a column, and are -1 for a table a trait
   // does not have.
   std::vector<bool> hasA(nTrait), hasD(nTrait), hasGxe(nTrait);
-  arma::ivec addOff(nTrait), domOff(nTrait), gxeOff(nTrait);
+  arma::ivec addOff(nTrait), patOff(nTrait), domOff(nTrait), gxeOff(nTrait);
   arma::uword nTab = 0;
   for(arma::uword t=0; t<nTrait; ++t){
-    hasA[t] = effs[t].hasA;
+    hasA[t] = effs[t].hasA || effs[t].hasI;
     hasD[t] = effs[t].hasD;
     hasGxe[t] = effs[t].hasGxe;
     addOff(t) = hasA[t] ? arma::sword(nTab++) : -1;
+    patOff(t) = effs[t].hasI ? arma::sword(nTab++) : addOff(t);
     domOff(t) = hasD[t] ? arma::sword(nTab++) : -1;
     gxeOff(t) = hasGxe[t] ? arma::sword(nTab++) : -1;
   }
@@ -387,16 +420,28 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
     // Per bit values first, so that two loci sharing a bit still both count
     double gvShift = 0.0, gxeShift = 0.0;
     if(hasA[t]){
-      const arma::vec& a = effs[t].add;
-      if(a.n_elem!=nLoci){
+      arma::vec a = effs[t].add;
+      if(!effs[t].hasA){
+        a.zeros(nLoci);
+      }
+      const arma::vec& im = effs[t].imp;
+      if(a.n_elem!=nLoci || (effs[t].hasI && im.n_elem!=nLoci)){
         Rcpp::stop("number of loci does not match the number of effects");
       }
       bitVal.zeros();
       for(arma::uword i=0; i<nLoci; ++i){
-        bitVal(pos.bit(i)%kTabBits,keyOf(i)) += a(i)*alleleScale;
+        double aMat = effs[t].hasI ? a(i)-im(i) : a(i);
+        bitVal(pos.bit(i)%kTabBits,keyOf(i)) += aMat*alleleScale;
         gvShift -= a(i);
       }
       buildTables(addOff(t));
+      if(effs[t].hasI){
+        bitVal.zeros();
+        for(arma::uword i=0; i<nLoci; ++i){
+          bitVal(pos.bit(i)%kTabBits,keyOf(i)) += (a(i)+im(i))*alleleScale;
+        }
+        buildTables(patOff(t));
+      }
     }
     if(hasD[t]){
       const arma::vec& d = effs[t].dom;
@@ -443,6 +488,7 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
     double* gxeOut = gxePtr[0];
     bool a0 = hasA[0], d0 = hasD[0], g0 = hasGxe[0];
     arma::uword aO = a0 ? kTabSize*arma::uword(addOff(0)) : 0;
+    arma::uword pO = a0 ? kTabSize*arma::uword(patOff(0)) : 0;
     arma::uword dO = d0 ? kTabSize*arma::uword(domOff(0)) : 0;
     arma::uword gO = g0 ? kTabSize*arma::uword(gxeOff(0)) : 0;
     const bool useDiploid = (ploidy==2) && a0;
@@ -463,10 +509,11 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
           arma::uword is = keyIndStride(k);
           unsigned int sh = keyShift(k);
           const double* aTab = tabs.colptr(k)+aO;
+          const double* pTab = tabs.colptr(k)+pO;
           const double* dTab = tabs.colptr(k)+dO;
           const double* gTab = tabs.colptr(k)+gO;
           if(useDiploid){
-            addKey(base+is*t0, hs, is, sh, aTab, dTab, gTab, gvOut+t0,
+            addKey(base+is*t0, hs, is, sh, aTab, pTab, dTab, gTab, gvOut+t0,
                    g0 ? gxeOut+t0 : NULL, t1-t0);
             continue;
           }
@@ -475,7 +522,8 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
             double s = 0.0;
             if(a0){
               for(arma::uword h=0; h<ploidy; ++h){
-                s += aTab[(p[hs*h]>>sh) & kTabMask];
+                const double* tab = h<ploidy/2 ? aTab : pTab;
+                s += tab[(p[hs*h]>>sh) & kTabMask];
               }
             }
             if(d0){
@@ -546,6 +594,7 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
           double* gxeOut = hasGxe[t] ? gxePtr[t]+t0 : NULL;
           bool aT = hasA[t], dT = hasD[t], gT = hasGxe[t];
           arma::uword aO = aT ? kTabSize*arma::uword(addOff(t)) : 0;
+          arma::uword pO = aT ? kTabSize*arma::uword(patOff(t)) : 0;
           arma::uword dO = dT ? kTabSize*arma::uword(domOff(t)) : 0;
           arma::uword gO = gT ? kTabSize*arma::uword(gxeOff(t)) : 0;
           const bool useDiploid = (ploidy==2) && aT;
@@ -556,19 +605,21 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
                   addPatternsDiploid<false,false>);
           for(arma::uword k=k0; k<k1; ++k){
             const double* aTab = tabs.colptr(k)+aO;
+            const double* pTab = tabs.colptr(k)+pO;
             const double* dTab = tabs.colptr(k)+dO;
             const double* gTab = tabs.colptr(k)+gO;
             const unsigned char* b = &buf[(k-k0)*nRow*kGroupTile];
             if(useDiploid){
-              addPatterns(b, b+kGroupTile, b+2*kGroupTile, aTab, dTab, gTab,
-                          gvOut, gxeOut, nj);
+              addPatterns(b, b+kGroupTile, b+2*kGroupTile, aTab, pTab, dTab,
+                          gTab, gvOut, gxeOut, nj);
               continue;
             }
             for(arma::uword j=0; j<nj; ++j){
               double s = 0.0;
               if(aT){
                 for(arma::uword h=0; h<ploidy; ++h){
-                  s += aTab[b[h*kGroupTile+j]];
+                  const double* tab = h<ploidy/2 ? aTab : pTab;
+                  s += tab[b[h*kGroupTile+j]];
                 }
               }
               if(dT){
@@ -600,6 +651,8 @@ std::vector<arma::field<arma::vec> > gvByTable(const std::vector<GvEffects>& eff
 // then sweeps that buffer contiguously with a table over dosages for each
 // locus. Each individual sums its loci in trait order, which is the order
 // the dosage matrix version this replaces used, so results match it exactly.
+// Imprinting effects are not a function of dosage and are ignored here:
+// gvGroupEffects adds them.
 std::vector<arma::field<arma::vec> > gvByDosage(const std::vector<GvEffects>& effs,
                                                 const PackedGeno& g,
                                                 const LociPos& pos,
@@ -707,6 +760,15 @@ std::vector<arma::field<arma::vec> > gvByDosage(const std::vector<GvEffects>& ef
   return output;
 }
 
+// Adds what imprinting effects contribute to genetic values to gv
+void addImprinting(const arma::vec& imp, const PackedGeno& g,
+                   const LociPos& pos, int nThreads, arma::vec& gv){
+  GvEffects e;
+  e.hasI = true;
+  e.imp = imp;
+  gv += gvByTable(std::vector<GvEffects>(1, e), g, pos, nThreads)[0](0);
+}
+
 // Genetic values for a trait with additive-by-additive epistasis. Every
 // locus belongs to exactly one pair, and a pair's additive, dominance and
 // epistatic terms depend only on its two dosages, so each pair has a table
@@ -784,6 +846,12 @@ arma::field<arma::vec> gvEpistasis(const Rcpp::S4& trait, const PackedGeno& g,
   arma::field<arma::vec> output = startOutput(double(trait.slot("intercept")),
                                               hasGxe ? double(trait.slot("gxeInt")) : 0.0,
                                               nInd, hasGxe, 0.0, 0.0);
+  // Imprinting does not interact with another locus, so it is added
+  // separately rather than made part of the tables over pairs of dosages
+  if(usesImprinting(trait, ploidy)){
+    addImprinting(Rcpp::as<arma::vec>(trait.slot("impEff")), g, pos, nThreads,
+                  output(0));
+  }
   double* gvPtr = output(0).memptr();
   double* gxePtr = hasGxe ? output(1).memptr() : NULL;
 
@@ -864,8 +932,8 @@ arma::field<arma::vec> gvEpistasis(const Rcpp::S4& trait, const PackedGeno& g,
 }
 
 // Works out genetic values for traits that share exactly the same loci and
-// have no epistasis or parent of origin effects, choosing between the two
-// methods above.
+// have no epistasis or separate effects for each parent, choosing between the
+// two methods above.
 //
 // gvByTable does one lookup per haplotype per table for each trait, plus one
 // for dominance and one per haplotype for GxE, and a table covers kTabBits
@@ -876,8 +944,10 @@ arma::field<arma::vec> gvEpistasis(const Rcpp::S4& trait, const PackedGeno& g,
 // lookup 0.5c, and the choice below compares the two totals. Tables win for
 // a single trait whatever the density, because the dosages are read for that
 // one trait alone, while for many traits sharing sparse loci the cheaper
-// dosage lookups win. Polyploid dominance can only use dosages. The choice
-// depends only on the traits and their loci, never on the thread count.
+// dosage lookups win. Polyploid dominance can only use dosages. Imprinting
+// can only use tables, so when the group uses dosages its contribution is
+// worked out with tables and added. The choice depends only on the traits and
+// their loci, never on the thread count.
 std::vector<arma::field<arma::vec> > gvGroupEffects(const std::vector<GvEffects>& effs,
                                                     const PackedGeno& g,
                                                     const LociPos& pos,
@@ -908,7 +978,14 @@ std::vector<arma::field<arma::vec> > gvGroupEffects(const std::vector<GvEffects>
       return gvByTable(effs, g, pos, nThreads);
     }
   }
-  return gvByDosage(effs, g, pos, nThreads);
+  std::vector<arma::field<arma::vec> > output = gvByDosage(effs, g, pos,
+                                                           nThreads);
+  for(arma::uword t=0; t<effs.size(); ++t){
+    if(effs[t].hasI){
+      addImprinting(effs[t].imp, g, pos, nThreads, output[t](0));
+    }
+  }
+  return output;
 }
 
 // gvGroupEffects for traits
@@ -918,13 +995,14 @@ std::vector<arma::field<arma::vec> > gvGroup(const std::vector<Rcpp::S4>& traits
                                              int nThreads){
   std::vector<GvEffects> effs;
   for(arma::uword t=0; t<traits.size(); ++t){
-    effs.push_back(traitEffects(traits[t]));
+    effs.push_back(traitEffects(traits[t], g.ploidy));
   }
   return gvGroupEffects(effs, g, pos, nThreads);
 }
 
 // Chooses how to work out a trait's genetic values once its loci are found.
-// Traits with parent of origin effects are handled by the callers.
+// Traits with separate effects for each parent, as estimated by genomic
+// selection models, are handled by the callers.
 arma::field<arma::vec> gvFromPacked(const Rcpp::S4& trait, const PackedGeno& g,
                                     const LociPos& pos, int nThreads){
   if(trait.hasSlot("epiEff")){

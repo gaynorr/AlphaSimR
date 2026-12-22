@@ -4,7 +4,7 @@
 \alias{varD}
 \title{Dominance genetic variance}
 \usage{
-varD(pop, simParam = NULL, nThreads = NULL)
+varD(pop, simParam = NULL, nThreads = NULL, splitImp = FALSE)
 }
 \arguments{
 \item{pop}{an object of \code{\link{Pop-class}}}
@@ -15,6 +15,9 @@ global environment.}
 
 \item{nThreads}{number of threads to use if OpenMP is available.
 If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
+
+\item{splitImp}{should imprinting deviations be separated from dominance
+deviations? See \code{\link{genParam}}.}
 }
 \value{
 An nTraits by nTraits matrix of variances and covariances between traits.
@@ -27,9 +30,31 @@ This is the variance of dominance deviations in \code{pop}.
 Variances and covariances use the population divisor \code{nInd},
 rather than the sample divisor \code{nInd - 1} (see \code{\link{popVar}}).
 
-See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
+With imprinting, the dominance deviations include the imprinting
+deviations unless \code{splitImp=TRUE}. See \code{\link{genParam}}.
+
+See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} and
+\href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article} for
 background theory and its demonstration.
 }
+\section{Adding up components}{
+
+By default the dominance deviations (\code{\link{dd}}) and their variances
+(\code{\link{varD}}, \code{\link{genicVarD}}) include imprinting, while
+\code{\link{id}}, \code{\link{varI}} and \code{\link{genicVarI}} give the
+imprinting part on its own. Adding the imprinting components to the
+default dominance components therefore counts imprinting twice. To add
+components up, use \code{splitImp=TRUE} for the dominance components as
+well. The genetic variance also includes the covariances between
+components that \code{\link{genParam}} returns, so with
+\code{splitImp=TRUE},
+\code{varG = varA + varI + varD + varAA + 2*(covAI_L + covAD_L + covAAA_L +
+covDI_L + covIAA_L + covDAA_L)}. \code{\link{varG}} gives the total
+directly. The
+\href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
+shows an example.
+}
+
 \examples{
 #Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)

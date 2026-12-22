@@ -105,30 +105,43 @@ inline unsigned int dosageAt(const unsigned char* p, arma::uword hapStride,
 // The effects of one set of genetic values on a set of loci, coded as the
 // trait classes code them: additive effects on (x-P/2)*(2/P), dominance
 // effects on x*(P-x)*(2/P)^2 and GxE effects on the additive coding, for a
-// dosage x at ploidy P. A trait without epistasis or parent of origin effects
-// is one of these, and so is any other function of dosage that has this form.
-// hasA is false when there are no additive effects at all, so that their
-// lookups can be skipped. Traits always have them.
+// dosage x at ploidy P. Imprinting effects are on (xp-xm)*(2/P), where xm and
+// xp are the dosages an individual got from its mother and father. A trait
+// without epistasis or separate effects for each parent is one of these, and
+// so is any other function of the two dosages that has this form. hasA is
+// false when there are no additive effects at all, so that their lookups can
+// be skipped. Traits always have them.
 struct GvEffects{
   arma::vec add;
   arma::vec dom;
   arma::vec gxe;
-  bool hasA;
-  bool hasD;
-  bool hasGxe;
-  double intercept;
-  double gxeInt;
+  arma::vec imp;
+  bool hasA = false;
+  bool hasD = false;
+  bool hasGxe = false;
+  bool hasI = false;
+  double intercept = 0.0;
+  double gxeInt = 0.0;
 };
+
+// Whether a trait's imprinting effects apply at a ploidy level. The first
+// half of an individual's haplotypes come from its mother and the rest from
+// its father. A haploid has only one haplotype, so it has no heterozygotes
+// for imprinting to act on. Stops for other odd ploidy levels, because there
+// the haplotypes do not say which parent they came from.
+bool usesImprinting(const Rcpp::S4& trait, arma::uword ploidy);
 
 // Reads the dosages of a set of loci for a tile of individuals at a time.
 // decode writes the dosage of locus i for the j-th individual of the tile
 // to buf[i*tile+j], so that the dosages of one locus across the tile are
 // contiguous. Loci sharing a byte are read together: spread[b] puts bit k of
 // b into byte k of a 64 bit word, so summing it over the haplotypes gives
-// the dosages of all eight loci of the byte at once.
+// the dosages of all eight loci of the byte at once. With ordered, the code
+// xm+xp*(P/2+1) of a genotype's maternal and paternal dosages is written in
+// place of its dosage.
 class DosageTiles{
 public:
-  DosageTiles(const PackedGeno& g, const LociPos& pos);
+  DosageTiles(const PackedGeno& g, const LociPos& pos, bool ordered=false);
   void decode(arma::uword indStart, arma::uword nTileInd, arma::uword tile,
               unsigned char* buf) const;
   arma::uword nLoci() const { return nLoci_; }
@@ -138,6 +151,7 @@ private:
   arma::uword ploidy_;
   arma::uword nLoci_;
   std::vector<uint64_t> spread_;
+  std::vector<uint64_t> hapWeight_;
   std::vector<const unsigned char*> keyBase_;
   std::vector<arma::uword> keyHapStride_, keyIndStride_, keyStart_;
   std::vector<arma::uword> keyLocus_, keyShift_;
@@ -146,6 +160,10 @@ private:
 LociPos findLoci(const PackedGeno& g,
                  const arma::Col<int>& lociPerChr,
                  const arma::uvec& lociLoc);
+
+// Counts the genotypes at each locus, defined in calcGenParam.cpp
+arma::Mat<arma::uword> countGenotypes(const PackedGeno& g, const LociPos& pos,
+                                      int nThreads, bool ordered=false);
 
 // Genetic values for sets of effects that all have exactly the loci in pos.
 // Each result holds the genetic values and, when there are GxE effects, the

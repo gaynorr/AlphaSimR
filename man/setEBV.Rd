@@ -26,8 +26,9 @@ either "gv", "bv", "female", or "male".}
 
 \item{targetPop}{an optional target population that can
 be used when value is "bv", "female", or "male". When
-supplied, the allele frequency in the targetPop is used
-to set these values.}
+supplied, the values are calculated for targetPop rather
+than the training population and centered on the mean of
+its individuals; see Details.}
 
 \item{append}{should estimated values be appended to
 existing data in the EBV slot. If TRUE, a new column is
@@ -58,6 +59,28 @@ breeding values, estimated genetic values, or
 estimated general combining values.
 }
 \details{
+For a genomic selection model, value "bv" gives estimated breeding values
+and values "female" and "male" estimated general combining abilities
+(GCA). A GCA is on the scale of a single gamete, so it is half of a
+breeding value when the two agree.
+
+With a targetPop, the estimated marker effects are used as if they were a
+trait's effects, at any even ploidy. Value "bv" then uses the average
+effects of the markers over targetPop's genotype frequencies, with loci
+treated as independent, which is how \code{\link{genParam}} defines
+breeding values. Without a targetPop, \code{\link{RRBLUP_D}} uses the
+same definition for its training population, so supplying the training
+population as targetPop gives the same values. Values
+"female" and "male" give the expected genetic value of an individual's
+progeny with a random individual of targetPop, which plays the role of
+the mates, as \code{\link{gca}} defines it.
+
+The values are centered on what an individual of targetPop would have in
+place of an individual of pop. When pop and targetPop differ in ploidy,
+an individual of targetPop cannot take that place, and the values are
+instead centered on an individual of pop's ploidy with Hardy-Weinberg
+genotype frequencies at targetPop's allele frequencies.
+
 For output from \code{\link{pedBLUP}}, value "gv" gives the estimated
 breeding value plus the estimate for the first level of the fixed
 effects, and value "bv" gives the estimated breeding value centered on

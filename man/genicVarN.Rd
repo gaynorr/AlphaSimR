@@ -21,7 +21,7 @@ A vector of length nTraits.
 }
 \description{
 Returns non-additive genic variance for all traits
-  (includes dominance and epistatic genic variance)
+  (includes dominance, imprinting and epistatic genic variance)
 }
 \details{
 Genic variances refer to an idealized population with the same allele

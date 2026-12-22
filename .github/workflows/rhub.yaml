@@ -6,12 +6,15 @@
 #
 # It is unlikely that you need to modify this file manually.
 #
-# AlphaSimR change: the default platforms are the memory checks CRAN runs on
-# packages with compiled code (address and undefined behavior sanitizers,
-# and valgrind), because the C++ in src/ is extensive and multithreaded.
-# Run it by hand before a CRAN release, or after changing src/:
+# AlphaSimR change: the default platforms are the address and undefined
+# behavior sanitizers CRAN runs on packages with compiled code, because the
+# C++ in src/ is extensive and multithreaded. Run it by hand before a CRAN
+# release, or after changing src/:
 #   gh workflow run rhub.yaml --ref <branch>
-# Any other R-hub platform can be given as config.
+# Any other R-hub platform can be given as config. valgrind is left out of
+# the default because its job reaches GitHub's six-hour limit before the
+# tests finish. Run valgrind locally in Docker instead, as AGENTS.md
+# describes under "Finishing a change".
 #
 # AlphaSimR change: the package is built and checked without its vignettes,
 # in a step before run-check, because the R-hub machines have no LaTeX.
@@ -29,7 +32,7 @@ on:
           Comma-separated list of R-hub platforms to use.
           Full list: summary(rhub::rhub_platforms())
         type: string
-        default: 'gcc-asan,clang-asan,clang-ubsan,valgrind'
+        default: 'gcc-asan,clang-asan,clang-ubsan'
       name:
         description: 'Run name. You can leave this empty.'
         type: string

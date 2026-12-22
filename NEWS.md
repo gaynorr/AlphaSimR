@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9024
+# AlphaSimR 3.0.2.9025
 
 ## Changes to results from a seed
 
@@ -15,6 +15,12 @@
 * New `SP$pruneGenomes()` frees the stored genotypes of every population except those given to it, and new `densifyPop()` gives a population its own genotypes, so that it can be saved or used on its own.
 * Added an article to the package website on [genotype storage](https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html), which explains when to use each setting and how to free memory.
 
+## Imprinting
+
+* New `SP$addTraitAI`, `SP$addTraitADI`, `SP$addTraitAEI` and `SP$addTraitADEI` add traits with imprinting, in which an allele's effect depends on the parent it came from, alone or with dominance and epistasis. `SP$importTrait` takes imprinting effects in its new `impEff` argument. Based on work by David López-Carbonell.
+* New `splitImp` argument of `genParam`, `dd`, `varD` and `genicVarD` separates imprinting deviations from dominance deviations, which include them by default. New `id`, `varI` and `genicVarI` return the imprinting deviations and their genetic and genic variances. `genParam` also returns `gv_i`, what imprinting effects contribute to genetic values.
+* Added an article to the package website on [imprinting](https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html), and a section on imprinting effects to the traits vignette.
+
 ## Genomic selection
 
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` can fit several traits when some are missing on some individuals, such as a trait measured only at a later stage of testing, with either solver. They use every recorded value when `onMissing` is `"warning"` or `"none"`.
@@ -28,6 +34,7 @@
 
 ## Selection and crossing
 
+* New `gca` calculates the true general combining ability of individuals for crosses to a given population of mates, from the trait's effects and without making crosses. By default each individual is a parent of its own sex, and hermaphrodites are used equally as mothers and fathers; other roles evaluate every individual as a mother, as a father or as the average of the two. Selfing can be included or left out. It accounts for dominance, imprinting, and epistasis with linkage, and can return the expected means of progeny instead. In polyploids simulated with quadrivalents it also accounts for double reduction and for how quadrivalents change the inheritance of linked loci. New `sca` calculates the true specific combining ability of each cross between a set of females and a set of males, using the same approach as `gca`. With `center = FALSE` it instead returns the expected genetic value of the progeny of each cross, including crosses not yet made. `calcGCA` still estimates combining ability from crosses that were made.
 * `selectInd`, `selectFam`, `selectWithinFam`, and so `selectCross` and `selectOP`, check for missing values only among the individuals left after the `sex` and `candidates` filters, so an individual those filters exclude, such as a male on a trait recorded only on females, no longer needs a value.
 * New `onMissing` argument of `selectInd`, `selectFam`, `selectWithinFam`, `selectOP`, `selectCross`, `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA`, `RRBLUP_SCA`, `pedBLUP` and `writePlink` says what to do with individuals that have no value for the trait. The default, `"error"`, stops as before, because a missing value usually means phenotypes were never set. `"warning"` and `"none"` leave those individuals out, with or without a warning, for simulations with a sex-limited trait or a cohort that has not been phenotyped yet. Selection then ranks only individuals with a value and counts the rest toward `onShortfall`, the models fit only the individuals with a record and `setEBV` still predicts the others, and `writePlink` writes the missing phenotype code -9.
 * New `SP$onShortfall` and `SP$onMissing` set the defaults of the `onShortfall` and `onMissing` arguments for a whole simulation, as `SP$nThreads` does for `nThreads`. A value given in a call still takes precedence.
@@ -67,8 +74,10 @@
 
 ## Bug fixes
 
+* `genParam` returns zero in `alpha` and `alpha_HW` at loci where every individual has the same genotype. For traits with epistasis it sometimes gave an arbitrary value there. Breeding values, deviations and variances are not affected.
 * `setEBV` with `value="female"` or `value="male"` and a `targetPop` gives the correct values for solutions of `RRBLUP_GCA` and `RRBLUP_SCA`. The additive effects were halved, so `RRBLUP_GCA` values had half the spread they should have, without a change in ranking, and the dominance in `RRBLUP_SCA` values had twice the weight it should have, which could change the ranking.
 * `RRBLUP_SCA` gives each parent its own additive effects in the predictions `setEBV` returns for `value="female"` and `value="male"`. The additive effects of the two parents were averaged, which could change the ranking of parents considerably. Predicted genetic values and variance components are not affected.
+* `setEBV` with a `targetPop` gives the correct values for polyploids, which used the formula for diploids. With `value="bv"` it uses the target's observed genotype frequencies, as `genParam` and `RRBLUP_D` do, rather than Hardy-Weinberg frequencies, so supplying the training population as `targetPop` gives the same breeding values as leaving it out. With `value="female"` or `value="male"` it gives the general combining abilities that `gca` gives with `targetPop` as the mates. When `pop` and `targetPop` differ in ploidy, the values are centered on an individual of `pop`'s ploidy with Hardy-Weinberg genotype frequencies at the target's allele frequencies.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` warn more reliably that rounding limits the accuracy of a fit. The warning could be missed when the error variance was many orders of magnitude below the genetic variance.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` fitted to several traits with `solver="cg"` no longer stop short of the REML estimates when the error covariance is estimated as close to singular, as it can be for a trait with few records.
 * `selectWithinFam` with `returnPop=FALSE` always returns a plain vector of indices. It returned a matrix when every family gave the same number of individuals, if more than one, and otherwise a vector named by family.

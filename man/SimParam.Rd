@@ -36,12 +36,17 @@ The object is then changed through its methods, such as
     \code{\link[=SimParam-addTraitADG]{addTraitADG()}},
     \code{\link[=SimParam-addTraitAEG]{addTraitAEG()}},
     \code{\link[=SimParam-addTraitADEG]{addTraitADEG()}},
+    \code{\link[=SimParam-addTraitAI]{addTraitAI()}},
+    \code{\link[=SimParam-addTraitADI]{addTraitADI()}},
+    \code{\link[=SimParam-addTraitAEI]{addTraitAEI()}},
+    \code{\link[=SimParam-addTraitADEI]{addTraitADEI()}},
     \code{\link[=SimParam-altAddTraitAD]{altAddTraitAD()}},
     \code{\link[=SimParam-manAddTrait]{manAddTrait()}},
     \code{\link[=SimParam-importTrait]{importTrait()}}.
     Each \code{addTrait} method models additive effects plus the
-    effects named in its suffix: D for dominance, E for epistasis and
-    G for genotype-by-environment interaction.}
+    effects named in its suffix, whose letters follow the order of
+    ADEGI: D for dominance, E for epistasis, G for
+    genotype-by-environment interaction and I for imprinting.}
   \item{Phenotypes}{
     \code{\link[=SimParam-setVarE]{setVarE()}},
     \code{\link[=SimParam-setCorE]{setCorE()}} (deprecated)}
@@ -306,9 +311,13 @@ SP$addTraitAG(10, varGxE=2)
 SP$addTraitADG(10, meanDD=0.5, varGxE=2)
 SP$addTraitAEG(10, varGxE=2)
 SP$addTraitADEG(10, meanDD=0.5, varGxE=2)
+SP$addTraitAI(10, meanID=0.5)
+SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+SP$addTraitAEI(10, meanID=0.5, relAA=0.1)
+SP$addTraitADEI(10, meanID=0.5)
 
 #Set default error variances from heritabilities, used by setPheno
-SP$setVarE(h2=rep(0.5, SP$nTraits))
+SP$setVarE(h2=rep(0.1, SP$nTraits))
 
 #Create a population
 pop = newPop(founderPop, simParam=SP)

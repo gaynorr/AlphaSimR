@@ -76,8 +76,10 @@ and `HybridPop`, in `R/Class-HybridPop.R`, is separate from all of them.
   deploys it to `gh-pages` only from `master` and releases. `R-CMD-check.yaml`
   includes a job on the oldest R allowed by `Depends` in `DESCRIPTION`, so a
   change to one needs the other. `rhub.yaml` runs only by hand and by
-  default runs the sanitizer and valgrind checks CRAN applies to compiled
-  code.
+  default runs the address and undefined behavior sanitizer checks CRAN
+  applies to compiled code. It does not run valgrind, whose R-hub job
+  reaches GitHub's six-hour limit before the tests finish; valgrind is run
+  locally instead, as described under Finishing a change.
 - `vignettes/articles/` is built by pkgdown but not woven by `R CMD build`,
   because vignette subdirectories are not searched. Its code still has to
   run when the site is built.
@@ -180,6 +182,18 @@ invariant is about summation order alone; that is true of `MME.cpp`,
 `src/altAddTraitAD.cpp` is the exception: it draws `2 * nLoci` normal
 deviates outside its block loop, so editing it can move seeded results even
 though its loop is a plain reduction.
+
+**Quadrivalent meiosis has an exact counterpart.** `src/quadrivalent.cpp`
+calculates the expected gametes of a quadrivalent for `gca`, `sca` and
+`setEBV` with a `targetPop`. It reproduces how `sampleQuadChiasmata` in
+`src/meiosis.cpp` orders the four arms and couples each arm's first
+chiasma to those already sampled, not only the gamma model. A change
+there, or to how a quadrivalent's gamete takes its centromeres, needs the
+same change in `quadrivalent.cpp`. Nothing fails without it: the tests
+that always run check only the case without interference, where the
+order does not matter. The two quadrivalent simulation tests in
+`tests/testthat/test-gca.R` catch a mismatch, but they use
+`skip_on_cran()`, so run them with `NOT_CRAN=true`.
 
 **`SimParam` is an R6 class, so it has reference semantics.** Assigning to
 a field of a `simParam` inside a function changes the caller's simulation
@@ -376,6 +390,28 @@ behavior. This supplements the existing tests and R CMD check.
 
 Add an entry to `NEWS.md` under its top heading for anything a user would
 notice.
+
+**After changing `src/`, check the compiled code with the sanitizers and
+valgrind.** Run the sanitizers on R-hub with
+`gh workflow run rhub.yaml --ref <branch>`. Run valgrind locally in
+Docker, because R-hub's valgrind job does not finish in time:
+
+1. Use the image `ghcr.io/r-hub/containers/valgrind:latest`, which has an
+   R-devel built for valgrind. Keep its package library in a named volume,
+   mounted at its user library (`/root/R/x86_64-pc-linux-gnu-library/<R
+   version>`), so dependencies are installed once. Install them from CRAN
+   source if R-hub's binary repository fails.
+2. Build from a `git archive` tarball of the commit, never from the working
+   tree, which can hold object files compiled on Windows.
+3. Install it in the container and run a script that exercises the changed
+   code, with `R -d "valgrind --track-origins=yes" --vanilla -f script.R`.
+   A focused script takes minutes; the whole test suite under valgrind
+   takes hours.
+4. Expect one benign report, a "possibly lost" block from a libgomp
+   thread, which `master` shows too. Anything else needs looking at.
+
+From Git Bash, set `MSYS_NO_PATHCONV=1` so that docker receives the
+container's paths unchanged.
 
 **Bump the development version once per branch.** A development version
 is the last release with a fourth component counting up from 9001: after

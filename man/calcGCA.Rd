@@ -50,3 +50,7 @@ pop2 = hybridCross(pop, pop, simParam=SP)
 GCA = calcGCA(pop2, use="gv")
 
 }
+\seealso{
+\code{\link{gca}} and \code{\link{sca}}, which calculate the true
+GCA and SCA from the trait's effects, without making crosses
+}

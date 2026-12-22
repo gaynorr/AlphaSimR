@@ -161,5 +161,23 @@ seededScenarios = list(
     list(varComp = c(unlist(fit@Vu), fit@Ve),
          addEff = sum(fit@gv[[1]]@addEff),
          domEff = sum(fit@gv[[1]]@domEff))
+  },
+
+  # Traits with imprinting, whose imprinting effects are sampled after the
+  # other effects, and genetic values that depend on parental origin
+  imprinting = function() {
+    set.seed(9107)
+    founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 50)
+    SP = SimParam$new(founderPop)
+    SP$nThreads = 1L
+    SP$addTraitAI(10, meanID = 0.5, varID = 0.2)
+    SP$addTraitADEI(10, meanDD = 0.2, varDD = 0.1, meanID = 0.5, varID = 0.2,
+                    relAA = 0.5)
+    pop = newPop(founderPop, simParam = SP)
+    cross = randCross(pop, nCrosses = 10, simParam = SP)
+    list(qtl = vapply(1:2, function(t)
+           seededChecksum(pullQtlGeno(pop, trait = t, simParam = SP)), numeric(1)),
+         impEff = vapply(SP$traits, function(tr) sum(tr@impEff), numeric(1)),
+         gv = as.vector(gv(cross)[1:3, ]))
   }
 )

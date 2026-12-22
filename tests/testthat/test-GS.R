@@ -932,6 +932,112 @@ test_that("setEBV with a targetPop uses the target's allele frequencies", {
   expect_equal(c(ebv(out)), c(expected), tolerance=1e-10)
 })
 
+test_that("setEBV with a targetPop matches bv and gca at any ploidy", {
+  centered = function(x) c(x) - mean(x)
+  for(ploidy in c(2L, 4L)){
+    set.seed(5150)
+    founderPop = quickHaplo(nInd=30, nChr=2, segSites=40, ploidy=ploidy)
+    SP = SimParam$new(founderPop)
+    SP$nThreads = 1L
+    SP$addTraitAD(nQtlPerChr=15, meanDD=0.5, varDD=0.5)
+    SP$addSnpChip(nSnpPerChr=20)
+    SP$setVarE(varE=1)
+    pop = randCross(newPop(founderPop, simParam=SP), 120, simParam=SP)
+    selfed = self(pop[1:40], simParam=SP)
+    # The trait's own effects, as a model would estimate them
+    ans = new("RRsol", gv=list(SP$traits[[1L]]), bv=list(), female=list(),
+              male=list(), Vu=diag(1), Ve=diag(1), model="RRBLUP_D")
+    # Breeding values use the target's genotype frequencies, which are not
+    # those of Hardy-Weinberg equilibrium after selfing
+    for(target in list(pop, selfed)){
+      expect_equal(c(setEBV(target, ans, value="bv", targetPop=target,
+                            onlyValues=TRUE, simParam=SP)),
+                   c(bv(target, simParam=SP)), tolerance=1e-10)
+    }
+    # The target plays the role of the mates
+    mates = pop[61:120]
+    for(role in c("female", "male")){
+      est = setEBV(selfed, ans, value=role, targetPop=mates,
+                   onlyValues=TRUE, simParam=SP)
+      expect_equal(centered(est),
+                   centered(gca(selfed, mates, role=role, simParam=SP)),
+                   tolerance=1e-10)
+      # Centered on the target's own individuals
+      expect_equal(mean(setEBV(mates, ans, value=role, targetPop=mates,
+                               onlyValues=TRUE, simParam=SP)), 0,
+                   tolerance=1e-10)
+    }
+    # The training population as targetPop gives the values the models
+    # give without one
+    pop = setPheno(pop, simParam=SP)
+    for(fit in list(RRBLUP(pop, solver="direct", simParam=SP),
+                    RRBLUP_D(pop, solver="direct", simParam=SP))){
+      expect_equal(setEBV(pop, fit, value="bv", targetPop=pop,
+                          onlyValues=TRUE, simParam=SP),
+                   setEBV(pop, fit, value="bv", onlyValues=TRUE,
+                          simParam=SP), tolerance=1e-10)
+    }
+  }
+})
+
+test_that("setEBV with a targetPop matches gca with quadrivalents", {
+  centered = function(x) c(x) - mean(x)
+  set.seed(5151)
+  founderPop = quickHaplo(nInd=30, nChr=2, segSites=40, ploidy=4L)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$setRecombRatio(2) # Different maps for the two roles
+  SP$addTraitAD(nQtlPerChr=15, meanDD=0.5, varDD=0.5)
+  pop = randCross(newPop(founderPop, simParam=SP), 60, simParam=SP)
+  ans = new("RRsol", gv=list(SP$traits[[1L]]), bv=list(), female=list(),
+            male=list(), Vu=diag(1), Ve=diag(1), model="RRBLUP_D")
+  cand = pop[1:30]
+  mates = pop[31:60]
+  for(role in c("female", "male")){
+    bivalent = setEBV(cand, ans, value=role, targetPop=mates,
+                      onlyValues=TRUE, simParam=SP)
+    SP$quadProb = 0.5
+    est = setEBV(cand, ans, value=role, targetPop=mates, onlyValues=TRUE,
+                 simParam=SP)
+    expect_equal(centered(est),
+                 centered(gca(cand, mates, role=role, simParam=SP)),
+                 tolerance=1e-10)
+    expect_gt(max(abs(centered(est) - centered(bivalent))), 1e-4)
+    SP$quadProb = 0
+  }
+})
+
+test_that("setEBV with a targetPop of another ploidy centers on a reference of the candidates' ploidy", {
+  # One locus, with diploid candidates of every dosage
+  haplo = matrix(c(0, 0, 0, 1, 1, 1, 1, 1), ncol=1)
+  founderPop = newMapPop(list(0), list(haplo))
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  trait = new("TraitAD", nLoci=1L, lociPerChr=1L, lociLoc=1L, addEff=1,
+              domEff=0.8, intercept=0, name="x")
+  SP$manAddTrait(trait)
+  pop = newPop(founderPop, simParam=SP)
+  ans = new("RRsol", gv=list(trait), bv=list(), female=list(), male=list(),
+            Vu=diag(1), Ve=diag(1), model="RRBLUP_D")
+  # Tetraploid mates with dosages 2, 4 and 4, an allele frequency of 5/6
+  target = doubleGenome(pop[2:4], simParam=SP)
+  q = 5/6
+  for(role in c("female", "male")){
+    est = c(setEBV(pop, ans, value=role, targetPop=target, onlyValues=TRUE,
+                   simParam=SP))
+    progeny = gca(pop, target, role=role, center=FALSE, simParam=SP)[, 1]
+    # The expected progeny of a diploid with binomial dosage, which they are
+    # linear in
+    reference = sum(dbinom(0:2, 2, q)*progeny[1:3])
+    expect_equal(est, unname(progeny - reference))
+  }
+  # Candidates and mates fixed for the same allele
+  est = setEBV(pop[3:4], ans, value="female",
+               targetPop=doubleGenome(pop[3:4], simParam=SP),
+               onlyValues=TRUE, simParam=SP)
+  expect_equal(c(est), c(0, 0))
+})
+
 # Two pools of inbreds, and every cross between them when nCross is NULL or a
 # random set of crosses otherwise. Trait 2 is a trait with separate effects for
 # each parent, as the hybrid models predict with.

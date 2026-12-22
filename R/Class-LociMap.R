@@ -237,6 +237,104 @@ setValidity("TraitADE",function(object){
   }
 })
 
+#Traits with imprinting----
+
+# Validity check of the imprinting effects shared by the trait classes below
+.checkImpEff = function(object){
+  if(object@nLoci!=length(object@impEff)){
+    return("nLoci!=length(impEff)")
+  }
+  return(TRUE)
+}
+
+#' @title Additive and imprinting trait
+#'
+#' @description Extends \code{\link{TraitA-class}}
+#' to add imprinting
+#'
+#' @details
+#' Trait effects and intercept are parameters of the trait model described in
+#' \code{vignette("traits", package = "AlphaSimR")}.
+#' Multiplying effects by the corresponding scaled genotype dosages from a population
+#' gives corresponding contributions to genetic values.
+#' Imprinting effects multiply the paternal less the maternal dosage, scaled
+#' by two over the ploidy level.
+#'
+#' @slot impEff imprinting genotypic effects
+#'
+#' @export
+setClass("TraitAI",
+         slots=c(impEff="numeric"),
+         contains="TraitA")
+
+setValidity("TraitAI",.checkImpEff)
+
+#' @title Additive, dominance, and imprinting trait
+#'
+#' @description Extends \code{\link{TraitAD-class}}
+#' to add imprinting
+#'
+#' @details
+#' Trait effects and intercept are parameters of the trait model described in
+#' \code{vignette("traits", package = "AlphaSimR")}.
+#' Multiplying effects by the corresponding scaled genotype dosages from a population
+#' gives corresponding contributions to genetic values.
+#' Imprinting effects multiply the paternal less the maternal dosage, scaled
+#' by two over the ploidy level.
+#'
+#' @slot impEff imprinting genotypic effects
+#'
+#' @export
+setClass("TraitADI",
+         slots=c(impEff="numeric"),
+         contains="TraitAD")
+
+setValidity("TraitADI",.checkImpEff)
+
+#' @title Additive, epistatic, and imprinting trait
+#'
+#' @description Extends \code{\link{TraitAE-class}}
+#' to add imprinting
+#'
+#' @details
+#' Trait effects and intercept are parameters of the trait model described in
+#' \code{vignette("traits", package = "AlphaSimR")}.
+#' Multiplying effects by the corresponding scaled genotype dosages from a population
+#' gives corresponding contributions to genetic values.
+#' Imprinting effects multiply the paternal less the maternal dosage, scaled
+#' by two over the ploidy level.
+#'
+#' @slot impEff imprinting genotypic effects
+#'
+#' @export
+setClass("TraitAEI",
+         slots=c(impEff="numeric"),
+         contains="TraitAE")
+
+setValidity("TraitAEI",.checkImpEff)
+
+#' @title Additive, dominance, epistatic, and imprinting trait
+#'
+#' @description Extends \code{\link{TraitADE-class}}
+#' to add imprinting
+#'
+#' @details
+#' Trait effects and intercept are parameters of the trait model described in
+#' \code{vignette("traits", package = "AlphaSimR")}.
+#' Multiplying effects by the corresponding scaled genotype dosages from a population
+#' gives corresponding contributions to genetic values.
+#' Imprinting effects multiply the paternal less the maternal dosage, scaled
+#' by two over the ploidy level.
+#'
+#' @slot impEff imprinting genotypic effects
+#'
+#' @export
+setClass("TraitADEI",
+         slots=c(impEff="numeric"),
+         contains="TraitADE")
+
+setValidity("TraitADEI",.checkImpEff)
+
 #TraitAG----
 #' @title Additive and GxE trait
 #'

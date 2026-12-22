@@ -384,7 +384,9 @@ chromatids at the centromere itself. Distal to a crossover, however,
 they may both trace back to the same parental chromosome, and this is
 double reduction. Its frequency is zero at the centromere and increases
 with genetic distance from it, which is the pattern expected from theory
-and observed in practice.
+and observed in practice. `gca()` and `sca()` calculate the expected
+progeny of given parents under this model, double reduction included,
+without simulating crosses.
 
 ## Recombination tracking in `AlphaSimR`
 
