@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9023
+# AlphaSimR 3.0.2.9025
 
 ## Changes to results from a seed
 
@@ -49,6 +49,7 @@
 * Meiosis is much faster, and so is making progeny. The gain is greatest with few loci per chromosome.
 * `writePlink` is about a hundred times faster.
 * Meiosis with quadrivalents is about five times faster.
+* `runMacs` and `runMacs2` take about 15 percent less time, with the same results.
 * Making a few individuals, as code that loops over families does, takes about 40 percent less time, and combining small populations about half as long.
 * Taking individuals from a population, as in `pop[1:10]`, is much faster with many loci, and so is selection.
 * Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.
@@ -58,6 +59,7 @@
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` are faster and use less memory when individuals in the training population share a genotype, as when a line is recorded in several trials or environments: most of their work grows with the number of distinct genotypes rather than of records. With every genotype recorded four times they take about half as long. They also start faster on large training populations.
 * `RRBLUP_GCA` with `solver="cg"` is faster when many hybrids share inbred parents, as in a testcross. With 5,000 lines from each of two pools crossed to 3 testers it takes about 40 percent less time.
 * `RRBLUP` with `solver="cg"` takes 3 to 5 percent less time on training populations of 20,000 or more records, with the same results.
+* `solveUVM`, `solveMVM` and `solveMKM` are up to about 2.5 times faster with a singular `K`, such as a genomic relationship matrix with more individuals than markers.
 
 ## Other changes
 

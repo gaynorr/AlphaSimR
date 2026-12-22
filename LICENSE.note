@@ -64,7 +64,12 @@ summary, the modifications are:
     ancestral recombination graph no longer rescans edges it has already
     deleted. A segregating site is no longer copied through a temporary
     object on its way into the result, and the results of a simulation
-    are moved rather than copied when they are returned to R.
+    are moved rather than copied when they are returned to R. The
+    reference counts of the smart pointers in the graph are no longer
+    atomic, because each graph is used by only one thread.
+
+  * Gene conversion tracts that are still open at the end of a
+    chromosome are now freed. They were leaked before.
 
   * When AlphaSimR asks for a limited number of segregating sites, MaCS
     now draws that sample while it simulates the chromosome, using
