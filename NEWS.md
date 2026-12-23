@@ -5,6 +5,12 @@
 * `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates.
 * Simulations that make progeny give different results when `SP$p` is greater than zero or `SP$v` is one or less, because exponential deviates are affected in the same way. Results with the default recombination settings do not change.
+* A simulation with GxE traits that calls `SP$rescaleTraits` without `varEnv` or `varGxE` gives different results, because the GxE effects are now kept rather than rescaled to a GxE variance of 1e-6 (see Bug fixes).
+
+## Bug fixes
+
+* `SP$rescaleTraits` leaves GxE effects as they are unless `varEnv` or `varGxE` is given. Before, a call such as `SP$rescaleTraits(mean = 1)` reduced the GxE variance of the trait to 1e-6.
+* `SP$addStructuredSnpChip` reads a `structure` matrix of 0 and 1 correctly. Before, each 1 selected the first SNP, so the chips held duplicates.
 
 ## Other changes
 

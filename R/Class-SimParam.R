@@ -455,6 +455,18 @@ SimParam = R6Class(
       }
       stopifnot("nSnpPerChr must have length 1 or nChr"=
                   length(nSnpPerChr)==self$nChr)
+      # structure indexes the SNPs below, so 0 and 1 have to become FALSE
+      # and TRUE. As numbers they would select the first SNP once for each
+      # 1 and drop every 0.
+      if(is.numeric(structure)){
+        if(!all(structure %in% c(0,1))){
+          stop("structure must contain only 0 and 1, or TRUE and FALSE")
+        }
+        structure = structure==1
+      }
+      if(!is.logical(structure) || anyNA(structure)){
+        stop("structure must contain only 0 and 1, or TRUE and FALSE")
+      }
       # There is no potSnp field, so the eligible sites are worked out
       # here the same way restrSegSites does it: every segregating site on
       # the chromosome that has not been marked an invalid SNP.
@@ -1548,12 +1560,23 @@ SimParam = R6Class(
       invisible(self)
     },
 
-    rescaleTraits = function(mean=0,var=1,varEnv=0,
-                             varGxE=1e-6,useVarA=TRUE,nThreads=NULL){
+    rescaleTraits = function(mean=0,var=1,varEnv=NULL,
+                             varGxE=NULL,useVarA=TRUE,nThreads=NULL){
       if(is.null(nThreads)){
         nThreads = self$nThreads
       }else{
         nThreads = as.integer(nThreads)
+      }
+      # Leaving out both GxE arguments leaves the GxE effects as they are,
+      # so a call made only to change the mean or variance does not change
+      # the GxE of any trait. Given only one, the other takes the value it
+      # has when a trait is added.
+      keepGxE = is.null(varEnv) && is.null(varGxE)
+      if(is.null(varEnv)){
+        varEnv = rep(0, self$nTraits)
+      }
+      if(is.null(varGxE)){
+        varGxE = rep(1e-6, self$nTraits)
       }
       stopifnot("mean must have one value per trait"=
                   length(mean)==self$nTraits,
@@ -1589,7 +1612,7 @@ SimParam = R6Class(
         }
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
-        if(.hasSlot(trait,"gxeEff")){
+        if(.hasSlot(trait,"gxeEff") && !keepGxE){
           traitG = new("TraitA",
                        nLoci = trait@nLoci,
                        lociPerChr = trait@lociPerChr,
