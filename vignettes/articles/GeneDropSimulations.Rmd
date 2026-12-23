@@ -443,7 +443,7 @@ can be passed straight to `SimParam$new()`:
 
 ```{r}
 SP = SimParam$new(matched)
-SP$addTraitA(nQtlPerChr = 10)
+SP$addTrait(nQtlPerChr = 10)
 SP$setVarE(h2 = 0.3)
 
 pop = newPop(matched)

@@ -139,9 +139,9 @@ test_that("removeTrait and switchTrait accept trait names",{
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=20)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=5, name="Yield")
-  SP$addTraitA(nQtlPerChr=5, name="Height")
-  SP$addTraitA(nQtlPerChr=5, name="Weight")
+  SP$addTrait(nQtlPerChr=5, name="Yield")
+  SP$addTrait(nQtlPerChr=5, name="Height")
+  SP$addTrait(nQtlPerChr=5, name="Weight")
 
   SP$switchTrait("Weight", SP$traits[[1]])
   expect_identical(SP$traits[[3]]@lociLoc, SP$traits[[1]]@lociLoc)
@@ -157,7 +157,7 @@ test_that("rescaleTraits leaves GxE alone unless asked", {
   founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAG(5, varGxE=2)
+  SP$addTrait(5, varGxE=2)
   gxeEff = SP$traits[[1]]@gxeEff
   SP$rescaleTraits(mean=1)
   expect_identical(SP$traits[[1]]@gxeEff, gxeEff)
@@ -171,7 +171,7 @@ test_that("rescaleTraits uses a single value for every trait", {
   founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), corA=diag(2))
   SP$rescaleTraits(mean=5)
   expect_equal(unname(meanG(newPop(founderPop, simParam=SP))), c(5,5))
   expect_error(SP$rescaleTraits(var=-1), "var must be zero or more")
@@ -208,11 +208,11 @@ test_that("traits and error variances refuse impossible values", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  expect_error(SP$addTraitA(5, var=-1), "var must be zero or more")
-  expect_error(SP$addTraitAD(5, varDD=-1), "varDD must be zero or more")
-  expect_error(SP$addTraitAG(5, varGxE=-1), "varGxE must be zero or more")
+  expect_error(SP$addTrait(5, var=-1), "var must be zero or more")
+  expect_error(SP$addTrait(5, varDD=-1), "varDD must be zero or more")
+  expect_error(SP$addTrait(5, varGxE=-1), "varGxE must be zero or more")
   expect_identical(SP$nTraits, 0L)
-  SP$addTraitA(5)
+  SP$addTrait(5)
   expect_error(SP$setVarE(h2=0), "greater than zero")
   expect_error(SP$setVarE(h2=1.5), "at most one")
   expect_error(SP$setVarE(H2=2), "at most one")

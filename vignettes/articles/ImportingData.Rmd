@@ -185,7 +185,7 @@ trait and a SNP chip.
 ```{r writePlink}
 SP = SimParam$new(founderPop)
 SP$nThreads = 1L
-SP$addTraitA(nQtlPerChr = 2)
+SP$addTrait(nQtlPerChr = 2)
 SP$setVarE(h2 = 0.5)
 SP$addSnpChip(nSnpPerChr = 2)
 pop = newPop(founderPop, simParam = SP)

@@ -202,7 +202,7 @@ founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
 SP = SimParam$new(founderPop)
 \dontshow{SP$nThreads = 1L}
 SP$setSexes("yes_sys")
-SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+SP$addTrait(10, meanDD=0.5, meanID=0.5)
 
 #Create population
 pop = newPop(founderPop, simParam=SP)

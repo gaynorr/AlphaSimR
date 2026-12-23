@@ -244,7 +244,7 @@ dropMissing = function(response, eligible, onMissing, call=sys.call(-1)){
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10, mean = c(0, 0), var = c(1, 1))
+#' SP$addTrait(10, mean = c(0, 0), var = c(1, 1))
 #' SP$setVarE(h2 = c(0.6, 0.4))
 #'
 #' # Create population
@@ -482,7 +482,7 @@ calcPopValue = function(
 #' @examples
 #' founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 20)
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(nQtlPerChr = 10)
+#' SP$addTrait(nQtlPerChr = 10)
 #' SP$setVarE(h2 = 0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
@@ -879,7 +879,7 @@ getFam = function(pop,famType){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #'
 #' #Create population
@@ -1031,7 +1031,7 @@ selectInd = function(pop,nInd,trait=1,use="pheno",sex="B",
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #'
 #' #Create population
@@ -1186,7 +1186,7 @@ selectFam = function(pop,nFam,trait=1,use="pheno",sex="B",
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #'
 #' #Create population
@@ -1328,7 +1328,7 @@ selectWithinFam = function(pop,nInd,trait=1,use="pheno",sex="B",
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #'
 #' #Create population
@@ -1489,7 +1489,7 @@ selectOP = function(pop,nInd,nSeeds,probSelf=0,
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #' 
 #' # Create population
@@ -1716,7 +1716,7 @@ selectPop = function(
 #' @examples
 #' founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 50)
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(nQtlPerChr = 20)
+#' SP$addTrait(nQtlPerChr = 20)
 #' SP$setVarE(h2 = 0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'

@@ -4,7 +4,7 @@ test_that("MultiPop assignment and replace methods", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean = c(0, 0), var = c(1, 1))
+  SP$addTrait(10, mean = c(0, 0), var = c(1, 1))
   pop = newPop(founderPop, simParam=SP)
 
   # Append elements to a MultiPop using `[[<-` and defined names
@@ -215,7 +215,7 @@ test_that("MultiPop show", {
   founderPop = quickHaplo(nInd = 10, nChr = 1, segSites = 1)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(1)
+  SP$addTrait(1)
   pop = newPop(founderPop, simParam = SP)
 
   # Empty MultiPop
@@ -249,7 +249,7 @@ test_that("Multipop unnameMultiPop", {
   founderPop = quickHaplo(nInd = 1, nChr = 1, segSites = 1)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(1)
+  SP$addTrait(1)
   pop = newPop(founderPop, simParam = SP)
 
   mp2 = newMultiPop(pop1 = pop, pop2 = pop,
@@ -332,7 +332,7 @@ test_that("MultiPop REJECTS a HybridPop", {
   founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   pop = newPop(founderPop, simParam=SP)
   # The parents are not inbred, which does not matter here
   hybrid = suppressWarnings(hybridCross(pop[1:2], pop[3:4],

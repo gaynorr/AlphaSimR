@@ -42,9 +42,9 @@ test_that("MATCH dense additive, dominance and GxE traits", {
   founderPop = quickHaplo(nInd = 20, nChr = 3, segSites = 64)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(64)
-  SP$addTraitAD(64, meanDD = 0.3, varDD = 0.2)
-  SP$addTraitADG(64, meanDD = 0.2, varGxE = 0.5)
+  SP$addTrait(64)
+  SP$addTrait(64, meanDD = 0.3, varDD = 0.2)
+  SP$addTrait(64, meanDD = 0.2, varGxE = 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 50, simParam = SP)
   expectMatchesRef(pop, SP)
 })
@@ -58,9 +58,9 @@ test_that("MATCH correlated traits sharing dense and sparse loci", {
   corA = diag(5) * 0.5 + 0.5
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(200, mean = rep(0, 5), var = rep(1, 5), corA = corA)
-  SP$addTraitADG(20, mean = rep(0, 5), var = rep(1, 5), meanDD = rep(0.2, 5),
-                 varGxE = rep(0.3, 5), corA = corA)
+  SP$addTrait(200, mean = rep(0, 5), var = rep(1, 5), corA = corA)
+  SP$addTrait(20, mean = rep(0, 5), var = rep(1, 5), meanDD = rep(0.2, 5),
+              varGxE = rep(0.3, 5), corA = corA)
   pop = randCross(newPop(founderPop, simParam = SP), 50, simParam = SP)
   expectMatchesRef(pop, SP)
 })
@@ -79,11 +79,11 @@ test_that("MATCH every kind of effect, for traits alone and sharing loci", {
       dd = rep(0.2, n)
       SP = SimParam$new(founderPop)
       SP$nThreads = 1L
-      SP$addTraitA(45, mean = m, var = v)
-      SP$addTraitAD(45, mean = m, var = v, meanDD = dd, varDD = dd)
-      SP$addTraitAG(45, mean = m, var = v, varGxE = v)
-      SP$addTraitADG(45, mean = m, var = v, meanDD = dd, varDD = dd,
-                     varGxE = v)
+      SP$addTrait(45, mean = m, var = v)
+      SP$addTrait(45, mean = m, var = v, meanDD = dd, varDD = dd)
+      SP$addTrait(45, mean = m, var = v, varGxE = v)
+      SP$addTrait(45, mean = m, var = v, meanDD = dd, varDD = dd,
+                  varGxE = v)
       pop = randCross(newPop(founderPop, simParam = SP), 70, simParam = SP)
       expect_equal(SP$nTraits, 4 * n)
       expectMatchesRef(pop, SP)
@@ -96,8 +96,8 @@ test_that("MATCH epistatic traits", {
   founderPop = quickHaplo(nInd = 20, nChr = 3, segSites = 40)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAE(20, relAA = 0.5)
-  SP$addTraitADEG(20, meanDD = 0.2, relAA = 0.5, varGxE = 0.3)
+  SP$addTrait(20, relAA = 0.5)
+  SP$addTrait(20, meanDD = 0.2, relAA = 0.5, varGxE = 0.3)
   pop = randCross(newPop(founderPop, simParam = SP), 50, simParam = SP)
   expectMatchesRef(pop, SP)
 })
@@ -109,7 +109,7 @@ test_that("MATCH epistatic traits on sparse loci", {
   founderPop = quickHaplo(nInd = 20, nChr = 3, segSites = 400)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitADEG(20, meanDD = 0.2, relAA = 0.5, varGxE = 0.3)
+  SP$addTrait(20, meanDD = 0.2, relAA = 0.5, varGxE = 0.3)
   pop = randCross(newPop(founderPop, simParam = SP), 50, simParam = SP)
   expectMatchesRef(pop, SP)
 })
@@ -121,9 +121,9 @@ test_that("MATCH polyploid traits", {
   founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 40, ploidy = 4)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(40)
-  SP$addTraitAD(40, meanDD = 0.3, varDD = 0.2)
-  SP$addTraitAE(20, relAA = 0.5)
+  SP$addTrait(40)
+  SP$addTrait(40, meanDD = 0.3, varDD = 0.2)
+  SP$addTrait(20, relAA = 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 30, simParam = SP)
   expectMatchesRef(pop, SP)
 })
@@ -133,8 +133,8 @@ test_that("MATCH chromosomes that do not fill their last byte", {
   founderPop = quickHaplo(nInd = 5, nChr = 3, segSites = 13)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(5, meanDD = 0.3)
-  SP$addTraitA(1)
+  SP$addTrait(5, meanDD = 0.3)
+  SP$addTrait(1)
   pop = randCross(newPop(founderPop, simParam = SP), 7, simParam = SP)
   expectMatchesRef(pop, SP)
   expectMatchesRef(pop[1], SP)
@@ -153,12 +153,12 @@ test_that("AGREE resetPop reproduces the values newPop gives", {
   corA = matrix(c(1, 0.5, 0.3, 0.5, 1, 0.2, 0.3, 0.2, 1), 3)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(20, mean = c(0, 0, 0), var = c(1, 1, 1), corA = corA)
-  SP$addTraitADG(100, mean = c(0, 1, 2), var = c(1, 2, 1),
-                 meanDD = c(0.1, 0.3, 0), varGxE = c(0.3, 0.5, 0.2),
-                 corA = corA)
-  SP$addTraitA(200)
-  SP$addTraitAE(20, relAA = 0.5)
+  SP$addTrait(20, mean = c(0, 0, 0), var = c(1, 1, 1), corA = corA)
+  SP$addTrait(100, mean = c(0, 1, 2), var = c(1, 2, 1),
+              meanDD = c(0.1, 0.3, 0), varGxE = c(0.3, 0.5, 0.2),
+              corA = corA)
+  SP$addTrait(200)
+  SP$addTrait(20, relAA = 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 50, simParam = SP)
   reset = resetPop(pop, simParam = SP)
   expect_identical(gv(reset), gv(pop))
@@ -172,10 +172,10 @@ test_that("THREADS genetic values do not depend on the thread count", {
     founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 200)
     SP = SimParam$new(founderPop)
     SP$nThreads = nThreads
-    SP$addTraitA(200, mean = c(0, 0), var = c(1, 1),
-                 corA = matrix(c(1, 0.5, 0.5, 1), 2))
-    SP$addTraitADG(20, meanDD = 0.2, varGxE = 0.3)
-    SP$addTraitADE(20, meanDD = 0.2, relAA = 0.5)
+    SP$addTrait(200, mean = c(0, 0), var = c(1, 1),
+                corA = matrix(c(1, 0.5, 0.5, 1), 2))
+    SP$addTrait(20, meanDD = 0.2, varGxE = 0.3)
+    SP$addTrait(20, meanDD = 0.2, relAA = 0.5)
     pop = randCross(newPop(founderPop, simParam = SP), 200, simParam = SP)
     list(gv = gv(pop), gxe = pop@gxe)
   })
@@ -280,10 +280,10 @@ test_that("MATCH breeding values and dominance deviations", {
   founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 200)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(200, meanDD = 0.3, varDD = 0.2)
-  SP$addTraitA(20)
-  SP$addTraitAD(20, mean = rep(0, 3), var = rep(1, 3), meanDD = c(0.1, 0.2, 0.3),
-                corA = diag(3) * 0.5 + 0.5)
+  SP$addTrait(200, meanDD = 0.3, varDD = 0.2)
+  SP$addTrait(20)
+  SP$addTrait(20, mean = rep(0, 3), var = rep(1, 3), meanDD = c(0.1, 0.2, 0.3),
+              corA = diag(3) * 0.5 + 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 100, simParam = SP)
   expectGenParamMatchesRef(pop, SP)
 })
@@ -293,8 +293,8 @@ test_that("MATCH breeding values for polyploids and monomorphic loci", {
   founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 40, ploidy = 4)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(40)
-  SP$addTraitAD(40, meanDD = 0.3, varDD = 0.2)
+  SP$addTrait(40)
+  SP$addTrait(40, meanDD = 0.3, varDD = 0.2)
   pop = randCross(newPop(founderPop, simParam = SP), 60, simParam = SP)
   expectGenParamMatchesRef(pop, SP)
 
@@ -304,7 +304,7 @@ test_that("MATCH breeding values for polyploids and monomorphic loci", {
   founderPop = quickHaplo(nInd = 3, nChr = 2, segSites = 100)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(100, meanDD = 0.3)
+  SP$addTrait(100, meanDD = 0.3)
   pop = randCross(newPop(founderPop, simParam = SP), 20, simParam = SP)
   expectGenParamMatchesRef(pop, SP)
 })
@@ -316,8 +316,8 @@ test_that("MATCH breeding values and deviations for epistatic traits", {
   founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 200)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAE(200, relAA = 0.5)
-  SP$addTraitADE(20, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
+  SP$addTrait(200, relAA = 0.5)
+  SP$addTrait(20, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 100, simParam = SP)
   expectGenParamMatchesRef(pop, SP)
 
@@ -325,7 +325,7 @@ test_that("MATCH breeding values and deviations for epistatic traits", {
   founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 40, ploidy = 4)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitADE(20, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
+  SP$addTrait(20, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 60, simParam = SP)
   expectGenParamMatchesRef(pop, SP)
 
@@ -333,7 +333,7 @@ test_that("MATCH breeding values and deviations for epistatic traits", {
   founderPop = quickHaplo(nInd = 3, nChr = 2, segSites = 100)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitADE(100, meanDD = 0.3, relAA = 0.5)
+  SP$addTrait(100, meanDD = 0.3, relAA = 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 20, simParam = SP)
   expectGenParamMatchesRef(pop, SP)
 })
@@ -348,7 +348,7 @@ test_that("MEAN splits into its Hardy-Weinberg and LD parts", {
     founderPop = runMacs(nInd = 100, nChr = 1, segSites = 40, ploidy = ploidy)
     SP = SimParam$new(founderPop)
     SP$nThreads = 1L
-    SP$addTraitADE(40, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
+    SP$addTrait(40, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
     pop = selectCross(newPop(founderPop, simParam = SP), nInd = 10,
                       nCrosses = 100, use = "gv", simParam = SP)
     gp = genParam(pop, simParam = SP)
@@ -371,7 +371,7 @@ test_that("MEAN splits into its Hardy-Weinberg and LD parts", {
   # Without epistasis LD cannot change the mean
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(40, meanDD = 0.3)
+  SP$addTrait(40, meanDD = 0.3)
   pop = selectCross(newPop(founderPop, simParam = SP), nInd = 10,
                     nCrosses = 100, use = "gv", simParam = SP)
   gp = genParam(pop, simParam = SP)
@@ -386,7 +386,7 @@ test_that("CONTINUITY a zero epistatic effect gives the trait without epistasis"
   founderPop = runMacs(nInd = 200, nChr = 1, segSites = 40)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitADE(40, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
+  SP$addTrait(40, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
   pop = newPop(founderPop, simParam = SP)
   epi = SP$traits[[1]]
   epi@epiEff[, 3] = 0
@@ -410,7 +410,7 @@ test_that("LEASTSQUARES per-locus breeding values and a joint fit to all dosages
   founderPop = runMacs(nInd = 2, nChr = 1, segSites = 1000, inbred = TRUE)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(5, meanDD = 0.8, varDD = 0.2)
+  SP$addTrait(5, meanDD = 0.8, varDD = 0.2)
   parents = newPop(founderPop, simParam = SP)
   F1 = makeCross(parents, matrix(c(1, 2), 1), simParam = SP)
   BC1 = makeCross2(F1, parents[1], matrix(1, 1000, 2), simParam = SP)
@@ -439,8 +439,8 @@ test_that("THREADS genParam for epistatic traits does not depend on the thread c
     founderPop = runMacs(nInd = 200, nChr = 2, segSites = 100)
     SP = SimParam$new(founderPop)
     SP$nThreads = nThreads
-    SP$addTraitAE(50, relAA = 0.5)
-    SP$addTraitADE(50, meanDD = 0.3, relAA = 0.5)
+    SP$addTrait(50, relAA = 0.5)
+    SP$addTrait(50, meanDD = 0.3, relAA = 0.5)
     pop = newPop(founderPop, simParam = SP)
     genParam(pop, simParam = SP)[c("bv", "dd", "aa", "alpha", "varA", "varD", "varAA")]
   })
@@ -455,8 +455,8 @@ test_that("GROUP traits sharing loci keep the statistics they have alone", {
   founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 200)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(50, mean = rep(0, 4), var = rep(1, 4), meanDD = rep(0.2, 4),
-                corA = diag(4) * 0.5 + 0.5)
+  SP$addTrait(50, mean = rep(0, 4), var = rep(1, 4), meanDD = rep(0.2, 4),
+              corA = diag(4) * 0.5 + 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 100, simParam = SP)
   grouped = AlphaSimR:::calcGenParamMulti(SP$traits, pop, 1L)
   for (i in seq_len(SP$nTraits)) {
@@ -477,10 +477,10 @@ test_that("THREADS genetic parameters do not depend on the thread count", {
   founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 200)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(200, mean = c(0, 0), var = c(1, 1), meanDD = c(0.2, 0.1),
-                corA = matrix(c(1, 0.5, 0.5, 1), 2))
-  SP$addTraitA(20)
-  SP$addTraitADE(20, meanDD = 0.2, relAA = 0.5)
+  SP$addTrait(200, mean = c(0, 0), var = c(1, 1), meanDD = c(0.2, 0.1),
+              corA = matrix(c(1, 0.5, 0.5, 1), 2))
+  SP$addTrait(20)
+  SP$addTrait(20, meanDD = 0.2, relAA = 0.5)
   pop = randCross(newPop(founderPop, simParam = SP), 300, simParam = SP)
   expect_identical(genParam(pop, simParam = SP, nThreads = 1L),
                    genParam(pop, simParam = SP, nThreads = 2L))

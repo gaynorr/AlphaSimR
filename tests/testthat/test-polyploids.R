@@ -14,7 +14,7 @@ polyPop = function(ploidy, nInd=6, nChr=2, segSites=12, nQtl=6, seed=9001){
                           ploidy=ploidy)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=nQtl)
+  SP$addTrait(nQtlPerChr=nQtl)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
   return(list(pop=pop, SP=SP))
@@ -203,7 +203,7 @@ test_that("reduceGenome follows the map it is told to use", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$setRecombRatio(4)
-  SP$addTraitA(nQtlPerChr=10)
+  SP$addTrait(nQtlPerChr=10)
   pop = newPop(founderPop, simParam=SP)
 
   expect_false(isTRUE(all.equal(SP$femaleMap, SP$maleMap)))

@@ -15,7 +15,7 @@ ibdPop = function(nInd=10, nChr=2, segSites=30, seed=9701){
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$setTrackRec(TRUE)
-  SP$addTraitA(nQtlPerChr=5)
+  SP$addTrait(nQtlPerChr=5)
   SP$addSnpChip(nSnpPerChr=5)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
@@ -27,7 +27,7 @@ test_that("pullIbdHaplo needs recombination tracking", {
   founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   pop = newPop(founderPop, simParam=SP)
 
   expect_false(SP$isTrackRec)
@@ -189,7 +189,7 @@ test_that("tracking recombination does not change the genotypes produced", {
     SP = SimParam$new(founderPop)
     SP$nThreads = 1L
     SP$setTrackRec(track)
-    SP$addTraitA(nQtlPerChr=5)
+    SP$addTrait(nQtlPerChr=5)
     SP$setVarE(h2=0.5)
     return(SP)
   }

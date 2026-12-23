@@ -56,7 +56,7 @@ library(AlphaSimR)
 # Founder genomes and simulation parameters
 founderPop = quickHaplo(nInd = 1000, nChr = 10, segSites = 1000)
 SP = SimParam$new(founderPop)
-SP$addTraitA(nQtlPerChr = 1000)
+SP$addTrait(nQtlPerChr = 1000)
 SP$setSexes("yes_sys")
 
 # The breeding program

@@ -52,7 +52,7 @@
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
 #' SP$setSexes(sex="yes_rand")
-#' SP$addTraitA(nQtlPerChr=10)
+#' SP$addTrait(nQtlPerChr=10)
 #' SP$addSnpChip(nSnpPerChr=5)
 #' SP$setVarE(h2=0.5)
 #' 

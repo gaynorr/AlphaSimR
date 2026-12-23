@@ -66,7 +66,7 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
 
 #Set simulation parameters
 SP = SimParam$new(founderPop)
-SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+SP$addTrait(10, meanDD=0.5, meanID=0.5)
 \dontshow{SP$nThreads = 1L}
 
 #Create population

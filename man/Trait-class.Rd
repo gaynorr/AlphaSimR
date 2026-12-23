@@ -20,8 +20,9 @@ by two over the ploidy level.
 
 Separate additive effects for each parent are used by genomic selection
 models. A trait with them can also have dominance effects, but not
-epistatic, imprinting or GxE effects. Imprinting effects can not be
-combined with GxE effects.
+epistatic, imprinting or GxE effects. Imprinting does not extend to GxE
+effects, which multiply the scaled dosage whichever parent an allele came
+from.
 }
 \section{Slots}{
 

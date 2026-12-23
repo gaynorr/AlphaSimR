@@ -2299,10 +2299,10 @@ test_that("COVMAT diagonals of the computed matrices equal the vectors", {
   for(ploidy in c(2L, 4L)){
     founderPop = covFounders(ploidy)
     SP = covSP(founderPop)
-    SP$addTraitA(5)
-    SP$addTraitAD(5, meanDD=0.3, varDD=0.2)
-    SP$addTraitAE(6, relAA=0.4)
-    SP$addTraitADE(6, meanDD=0.2, relAA=0.3)
+    SP$addTrait(5)
+    SP$addTrait(5, meanDD=0.3, varDD=0.2)
+    SP$addTrait(6, relAA=0.4)
+    SP$addTrait(6, meanDD=0.2, relAA=0.3)
     pop = covPop(founderPop, SP)
     gp = genParam(pop, simParam=SP)
     tabs = AlphaSimR:::calcGenParamMulti(SP$traits, pop, 1L,
@@ -2325,9 +2325,9 @@ test_that("COVMAT diagonals of the computed matrices equal the vectors", {
 test_that("COVMAT genic, HW and LD matrices add up to the observed matrices", {
   founderPop = covFounders()
   SP = covSP(founderPop)
-  SP$addTraitAD(5, mean=c(0,0), var=c(1,1), meanDD=0.3, varDD=0.2,
-                corA=matrix(c(1,0.6,0.6,1),2))
-  SP$addTraitADE(6, meanDD=0.2, relAA=0.3)
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), meanDD=0.3, varDD=0.2,
+              corA=matrix(c(1,0.6,0.6,1),2))
+  SP$addTrait(6, meanDD=0.2, relAA=0.3)
   pop = covPop(founderPop, SP)
   gp = genParam(pop, simParam=SP)
   for(x in covNames){
@@ -2457,7 +2457,7 @@ test_that("COVMAT matches a direct calculation from genotype frequencies", {
 test_that("COVMAT a single trait gives 1 by 1 matrices of the vectors", {
   founderPop = covFounders()
   SP = covSP(founderPop)
-  SP$addTraitADE(6, meanDD=0.2, relAA=0.3)
+  SP$addTrait(6, meanDD=0.2, relAA=0.3)
   pop = covPop(founderPop, SP)
   gp = genParam(pop, simParam=SP)
   expect_identical(c(gp$genicCovA), unname(gp$genicVarA))
@@ -2470,8 +2470,8 @@ test_that("COVMAT matrices do not depend on the number of threads", {
   skip_if(getNumThreads() < 2)
   founderPop = covFounders()
   SP = covSP(founderPop)
-  SP$addTraitAD(5, mean=c(0,0), var=c(1,1), meanDD=0.3, varDD=0.2)
-  SP$addTraitADE(6, meanDD=0.2, relAA=0.3)
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), meanDD=0.3, varDD=0.2)
+  SP$addTrait(6, meanDD=0.2, relAA=0.3)
   pop = covPop(founderPop, SP)
   one = genParam(pop, simParam=SP, nThreads=1L)
   two = genParam(pop, simParam=SP, nThreads=2L)

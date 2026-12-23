@@ -134,7 +134,7 @@ founderPop = quickHaplo(nInd=20, nChr=1, segSites=20)
 SP = SimParam$new(founderPop)
 \dontshow{SP$nThreads = 1L}
 SP$setTrackPed(TRUE)
-SP$addTraitA(10)
+SP$addTrait(10)
 SP$setVarE(h2=0.5)
 
 #Train on two generations

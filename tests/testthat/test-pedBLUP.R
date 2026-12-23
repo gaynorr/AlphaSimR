@@ -26,7 +26,7 @@ blupSim = function(seed, ploidy=2L, nDH=10){
   SP$nThreads = 1L
   SP$setTrackPed(TRUE)
   SP$setSexes("no")
-  SP$addTraitA(nQtlPerChr=20)
+  SP$addTrait(nQtlPerChr=20)
   SP$setVarE(h2=0.4)
   pop = newPop(founderPop, simParam=SP)
   train = pop
@@ -88,7 +88,7 @@ test_that("BLUP handles clones and F1s of inbred parents", {
   SP$nThreads = 1L
   SP$setTrackPed(TRUE)
   SP$setSexes("no")
-  SP$addTraitA(nQtlPerChr=20)
+  SP$addTrait(nQtlPerChr=20)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
   F1 = randCross(pop, nCrosses=30, simParam=SP)
@@ -552,7 +552,7 @@ test_that("pedBLUP takes Vu and Ve from an earlier fit's slots without a warning
   founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   SP$setVarE(h2=0.5)
   SP$setTrackPed(TRUE)
   pop = newPop(founderPop, simParam=SP)

@@ -14,7 +14,7 @@ storeSP = function(genoStorage="founder", nInd=6, nChr=2, segSites=20,
                           ploidy=ploidy)
   SP = SimParam$new(founderPop, genoStorage=genoStorage)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=5)
+  SP$addTrait(nQtlPerChr=5)
   SP$setVarE(h2=0.5)
   return(list(map=founderPop, SP=SP))
 }
@@ -396,7 +396,7 @@ expectSameModes = function(scenario, nInd=10, nChr=2, segSites=40,
     if(!is.null(setup)){
       setup(SP)
     }
-    SP$addTraitAD(nQtlPerChr=nQtlPerChr, meanDD=0.2)
+    SP$addTrait(nQtlPerChr=nQtlPerChr, meanDD=0.2)
     SP$setVarE(h2=0.4)
     pops = scenario(SP, founderPop)
     list(SP=SP, pops=pops, seed=runif(1))
@@ -590,8 +590,8 @@ expectSameResults = function(scenario, nInd=12, nChr=2, segSites=50,
     SP = SimParam$new(founderPop, genoStorage=genoStorage)
     SP$nThreads = 1L
     SP$addSnpChip(15)
-    SP$addTraitA(nQtlPerChr=8)
-    SP$addTraitADG(nQtlPerChr=6, meanDD=0.3, varGxE=0.5)
+    SP$addTrait(nQtlPerChr=8)
+    SP$addTrait(nQtlPerChr=6, meanDD=0.3, varGxE=0.5)
     SP$setVarE(h2=c(0.5, 0.4))
     list(SP=SP, out=scenario(SP, founderPop), seed=runif(1))
   }
@@ -1070,7 +1070,7 @@ test_that("REVIEW traits with separate male and female effects", {
     founderPop = quickHaplo(nInd=10, nChr=2, segSites=40)
     SP = SimParam$new(founderPop, genoStorage=genoStorage)
     SP$nThreads = 1L
-    SP$addTraitA(nQtlPerChr=4)
+    SP$addTrait(nQtlPerChr=4)
     SP$manAddTrait(new("Trait", nLoci=5L, lociPerChr=c(3L, 2L),
                        lociLoc=c(5L, 17L, 33L, 9L, 38L),
                        addEff=c(0.5, -1, 0.3, 0.8, -0.2),
@@ -1139,7 +1139,7 @@ test_that("REVIEW a SimParam saved by an earlier version still works", {
     SP = gen$new(founderPop)
     SP$nThreads = 1L
     SP$setTrackRec(TRUE)
-    SP$addTraitAD(nQtlPerChr=4, meanDD=0.2)
+    SP$addTrait(nQtlPerChr=4, meanDD=0.2)
     SP$setVarE(h2=0.5)
     pop = newPop(founderPop, simParam=SP)
     p1 = randCross(pop, nCrosses=12, simParam=SP)

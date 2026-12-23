@@ -13,7 +13,7 @@
 #' \code{simParam} argument with every call.
 #'
 #' The object is then changed through its methods, such as
-#' \code{SP$addTraitA()}, each of which has its own help page.
+#' \code{SP$addTrait()}, each of which has its own help page.
 #'
 #' @eval .simParamUsage("initialize", call="SimParam$new")
 #'
@@ -42,25 +42,19 @@
 #'     \code{\link[=SimParam-resetPed]{resetPed()}},
 #'     \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}}}
 #'   \item{Adding traits}{
+#'     \code{\link[=SimParam-addTrait]{addTrait()}},
+#'     \code{\link[=SimParam-altAddTraitAD]{altAddTraitAD()}},
+#'     \code{\link[=SimParam-manAddTrait]{manAddTrait()}},
+#'     \code{\link[=SimParam-importTrait]{importTrait()}}.
+#'     The functions \code{addTrait()} replaced are deprecated:
 #'     \code{\link[=SimParam-addTraitA]{addTraitA()}},
 #'     \code{\link[=SimParam-addTraitAD]{addTraitAD()}},
 #'     \code{\link[=SimParam-addTraitAE]{addTraitAE()}},
 #'     \code{\link[=SimParam-addTraitADE]{addTraitADE()}},
 #'     \code{\link[=SimParam-addTraitAG]{addTraitAG()}},
 #'     \code{\link[=SimParam-addTraitADG]{addTraitADG()}},
-#'     \code{\link[=SimParam-addTraitAEG]{addTraitAEG()}},
-#'     \code{\link[=SimParam-addTraitADEG]{addTraitADEG()}},
-#'     \code{\link[=SimParam-addTraitAI]{addTraitAI()}},
-#'     \code{\link[=SimParam-addTraitADI]{addTraitADI()}},
-#'     \code{\link[=SimParam-addTraitAEI]{addTraitAEI()}},
-#'     \code{\link[=SimParam-addTraitADEI]{addTraitADEI()}},
-#'     \code{\link[=SimParam-altAddTraitAD]{altAddTraitAD()}},
-#'     \code{\link[=SimParam-manAddTrait]{manAddTrait()}},
-#'     \code{\link[=SimParam-importTrait]{importTrait()}}.
-#'     Each \code{addTrait} method models additive effects plus the
-#'     effects named in its suffix, whose letters follow the order of
-#'     ADEGI: D for dominance, E for epistasis, G for
-#'     genotype-by-environment interaction and I for imprinting.}
+#'     \code{\link[=SimParam-addTraitAEG]{addTraitAEG()}} and
+#'     \code{\link[=SimParam-addTraitADEG]{addTraitADEG()}}.}
 #'   \item{Phenotypes}{
 #'     \code{\link[=SimParam-setVarE]{setVarE()}},
 #'     \code{\link[=SimParam-setCorE]{setCorE()}} (deprecated)}
@@ -109,19 +103,13 @@
 #' SP$addSnpChip(5)
 #' SP$addSnpChipByName(getSnpMap(snpChip=1, simParam=SP)$id[1:2])
 #'
-#' #Add traits, one for each trait model
-#' SP$addTraitA(10)
-#' SP$addTraitAD(10, meanDD=0.5)
-#' SP$addTraitAE(10, relAA=0.1)
-#' SP$addTraitADE(10)
-#' SP$addTraitAG(10, varGxE=2)
-#' SP$addTraitADG(10, meanDD=0.5, varGxE=2)
-#' SP$addTraitAEG(10, varGxE=2)
-#' SP$addTraitADEG(10, meanDD=0.5, varGxE=2)
-#' SP$addTraitAI(10, meanID=0.5)
-#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
-#' SP$addTraitAEI(10, meanID=0.5, relAA=0.1)
-#' SP$addTraitADEI(10, meanID=0.5)
+#' #Add traits, with only additive effects unless others are asked for
+#' SP$addTrait(10)
+#' SP$addTrait(10, meanDD=0.5) #Dominance
+#' SP$addTrait(10, relAA=0.1) #Epistasis
+#' SP$addTrait(10, meanID=0.5) #Imprinting
+#' SP$addTrait(10, varGxE=2) #Genotype-by-environment
+#' SP$addTrait(10, meanDD=0.5, relAA=0.1, meanID=0.5, varGxE=2) #All of them
 #'
 #' #Set default error variances from heritabilities, used by setPheno
 #' SP$setVarE(h2=rep(0.1, SP$nTraits))
@@ -641,103 +629,251 @@ SimParam = R6Class(
 
     ### Traits (public) ----
 
-    addTraitA = function(nQtlPerChr,mean=0,var=1,corA=NULL,
-                         gamma=FALSE,shape=1,force=FALSE,name=NULL,
-                         nThreads=NULL){
-      .checkVariances(var=var)
+    # An effect other than the additive is modeled when one of its arguments
+    # is given, even as zero, rather than when it is not zero. A scenario with
+    # a value of zero then draws the same random numbers as the others, and
+    # the deprecated functions below can ask for every effect they name.
+    addTrait = function(nQtlPerChr,mean=0,var=1,corA=NULL,
+                        gamma=FALSE,shape=1,
+                        meanDD=NULL,varDD=NULL,corDD=NULL,
+                        relAA=NULL,corAA=NULL,
+                        meanID=NULL,varID=NULL,corID=NULL,
+                        varGxE=NULL,varEnv=0,corGxE=NULL,
+                        useVarA=TRUE,force=FALSE,name=NULL,
+                        nThreads=NULL){
+      hasD = !is.null(meanDD) || !is.null(varDD)
+      hasE = !is.null(relAA)
+      hasI = !is.null(meanID) || !is.null(varID)
+      hasG = !is.null(varGxE)
+      if(is.null(meanDD)) meanDD = 0
+      if(is.null(varDD)) varDD = 0
+      if(is.null(relAA)) relAA = 0
+      if(is.null(meanID)) meanID = 0
+      if(is.null(varID)) varID = 0
+      if(is.null(varGxE)) varGxE = 0
+      .checkVariances(var=var, varDD=varDD, relAA=relAA, varID=varID,
+                      varGxE=varGxE, varEnv=varEnv)
+      # Settings of an effect that is not modeled would otherwise be ignored
+      # without a warning
+      if(!hasD && !is.null(corDD)){
+        stop("corDD needs meanDD or varDD, which add dominance")
+      }
+      if(!hasE && !is.null(corAA)){
+        stop("corAA needs relAA, which adds epistasis")
+      }
+      if(!hasI && !is.null(corID)){
+        stop("corID needs meanID or varID, which add imprinting")
+      }
+      if(!hasG && (!is.null(corGxE) || any(varEnv!=0))){
+        stop("varEnv and corGxE need varGxE, which adds genotype-by-environment effects")
+      }
       if(!force){
         private$.isRunning()
       }
       nThreads = .getNThreads(nThreads, self)
+      if(hasI && self$founderPop@ploidy%%2L!=0L){
+        stop("traits with imprinting need founders with an even ploidy level",
+             call.=FALSE)
+      }
       if(length(nQtlPerChr)==1){
         nQtlPerChr = rep(nQtlPerChr,self$nChr)
       }
       nTraits = length(mean)
+      relAA = relAA*4
       if(length(gamma)==1) gamma = rep(gamma,nTraits)
       if(length(shape)==1) shape = rep(shape,nTraits)
-      if(is.null(corA)) corA=diag(nTraits)
-      if(is.null(name)){
-        name = paste0("Trait",1:nTraits+self$nTraits)
-      }
-      stopifnot("mean and var must have the same length"=
-                  length(mean)==length(var),
-                "name must have one value per trait"=
-                  length(mean)==length(name))
-      checkCorMat(corA, nTraits)
-      qtlLoci = private$.pickLoci(nQtlPerChr)
-      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corA,gamma=gamma,shape=shape)
-      for(i in seq_len(nTraits)){
-        trait = new("Trait",
-                    qtlLoci,
-                    addEff=addEff[,i],
-                    intercept=0,
-                    name=name[i])
-        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
-        trait@addEff = trait@addEff*scale
-        trait@intercept = mean[i]-mean(tmp$gv*scale)
-        private$.addTrait(trait,var[i],var[i])
-      }
-      invisible(self)
-    },
-
-    addTraitAD = function(nQtlPerChr,mean=0,var=1,meanDD=0,
-                          varDD=0,corA=NULL,corDD=NULL,useVarA=TRUE,
-                          gamma=FALSE,shape=1,force=FALSE,name=NULL,
-                          nThreads=NULL){
-      .checkVariances(var=var, varDD=varDD)
-      if(!force){
-        private$.isRunning()
-      }
-      nThreads = .getNThreads(nThreads, self)
-      if(length(nQtlPerChr)==1){
-        nQtlPerChr = rep(nQtlPerChr,self$nChr)
-      }
-      nTraits = length(mean)
       if(length(meanDD)==1) meanDD = rep(meanDD,nTraits)
       if(length(varDD)==1) varDD = rep(varDD,nTraits)
-      if(length(gamma)==1) gamma = rep(gamma,nTraits)
-      if(length(shape)==1) shape = rep(shape,nTraits)
+      if(length(relAA)==1) relAA = rep(relAA,nTraits)
+      if(length(meanID)==1) meanID = rep(meanID,nTraits)
+      if(length(varID)==1) varID = rep(varID,nTraits)
+      if(length(varGxE)==1) varGxE = rep(varGxE,nTraits)
+      if(length(varEnv)==1) varEnv = rep(varEnv,nTraits)
       if(is.null(corA)) corA=diag(nTraits)
       if(is.null(corDD)) corDD=diag(nTraits)
+      if(is.null(corAA)) corAA=diag(nTraits)
+      if(is.null(corID)) corID=diag(nTraits)
+      if(is.null(corGxE)) corGxE=diag(nTraits)
       if(is.null(name)){
         name = paste0("Trait",1:nTraits+self$nTraits)
       }
       stopifnot("mean and var must have the same length"=
                   length(mean)==length(var),
+                "meanDD must have one value per trait"=
+                  length(meanDD)==nTraits,
+                "varDD must have one value per trait"=
+                  length(varDD)==nTraits,
+                "relAA must have one value per trait"=
+                  length(relAA)==nTraits,
+                "meanID must have one value per trait"=
+                  length(meanID)==nTraits,
+                "varID must have one value per trait"=
+                  length(varID)==nTraits,
+                "varGxE must have one value per trait"=
+                  length(varGxE)==nTraits,
+                "varEnv must have one value per trait"=
+                  length(varEnv)==nTraits,
+                "the total number of QTL must be even, because epistatic QTL are paired"=
+                  !hasE || (sum(nQtlPerChr)%%2L)==0L,
                 "name must have one value per trait"=
                   length(mean)==length(name))
       checkCorMat(corA, nTraits)
       checkCorMat(corDD, nTraits)
+      checkCorMat(corAA, nTraits)
+      checkCorMat(corID, nTraits)
+      checkCorMat(corGxE, nTraits)
+
+      # The order the effects are sampled in fixes the results from a seed.
+      # Imprinting effects come last, so that a trait has the same QTL and
+      # the same other effects, before scaling, with and without imprinting.
       qtlLoci = private$.pickLoci(nQtlPerChr)
       addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
                           corr=corA,gamma=gamma,shape=shape)
-      domEff = sampDomEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
-                          corDD=corDD,meanDD=meanDD,varDD=varDD)
+      if(hasD){
+        domEff = sampDomEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
+                            corDD=corDD,meanDD=meanDD,varDD=varDD)
+      }
+      if(hasE){
+        epiEff = sampEpiEff(qtlLoci=qtlLoci,nTraits=nTraits,
+                            corr=corAA,gamma=gamma,shape=shape,
+                            relVar=relAA)
+        E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
+      }
+      if(hasG){
+        gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
+                            corr=corGxE,gamma=FALSE,shape=NULL)
+      }
+      if(hasI){
+        impEff = sampImpEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
+                            corID=corID,meanID=meanID,varID=varID)
+      }
+
       for(i in seq_len(nTraits)){
-        trait = new("Trait",
-                    qtlLoci,
-                    addEff=addEff[,i],
-                    domEff=domEff[,i],
-                    intercept=0,
-                    name=name[i])
+        effects = list(addEff=addEff[,i])
+        if(hasD) effects$domEff = domEff[,i]
+        if(hasE) effects$epiEff = cbind(E,epiEff[,i])
+        if(hasI) effects$impEff = impEff[,i]
+        trait = do.call(new, c(list("Trait", qtlLoci),
+                               effects,
+                               list(intercept=0, name=name[i])))
         tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        if(useVarA){
+        # Without other effects breeding values are genetic values, so both
+        # variances are the one requested
+        isAdditive = !(hasD || hasE || hasI)
+        if(useVarA || isAdditive){
           scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
         }else{
           scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
         }
         trait@addEff = trait@addEff*scale
-        trait@domEff = trait@domEff*scale
+        if(hasD) trait@domEff = trait@domEff*scale
+        if(hasE) trait@epiEff[,3] = trait@epiEff[,3]*scale
+        if(hasI) trait@impEff = trait@impEff*scale
         trait@intercept = mean[i]-mean(tmp$gv*scale)
-        if(useVarA){
+
+        # GxE effects are scaled on their own, and do not depend on the
+        # parent an allele came from even when the trait has imprinting
+        if(hasG){
+          trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
+                                  varEnv[i], nThreads)
+        }
+
+        if(isAdditive){
+          private$.addTrait(trait,var[i],var[i])
+        }else if(useVarA){
           private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
         }else{
           private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
         }
       }
       invisible(self)
+    },
+
+    # Deprecated wrappers of addTrait, one for each combination of effects.
+    # They give every effect they name, at zero if need be, so that they give
+    # the same results from a seed as before addTrait replaced them.
+    addTraitA = function(nQtlPerChr,mean=0,var=1,corA=NULL,
+                         gamma=FALSE,shape=1,force=FALSE,name=NULL,
+                         nThreads=NULL){
+      .Deprecated(msg=traitDeprecation("addTraitA"))
+      self$addTrait(nQtlPerChr=nQtlPerChr, mean=mean, var=var, corA=corA,
+                    gamma=gamma, shape=shape, force=force, name=name, nThreads=nThreads)
+    },
+
+    addTraitAD = function(nQtlPerChr,mean=0,var=1,meanDD=0,
+                          varDD=0,corA=NULL,corDD=NULL,useVarA=TRUE,
+                          gamma=FALSE,shape=1,force=FALSE,name=NULL,
+                          nThreads=NULL){
+      .Deprecated(msg=traitDeprecation("addTraitAD", "meanDD or varDD"))
+      self$addTrait(nQtlPerChr=nQtlPerChr, mean=mean, var=var,
+                    meanDD=meanDD, varDD=varDD, corA=corA, corDD=corDD, useVarA=useVarA,
+                    gamma=gamma, shape=shape, force=force, name=name, nThreads=nThreads)
+    },
+
+    addTraitAE = function(nQtlPerChr,mean=0,var=1,relAA=0,corA=NULL,
+                          corAA=NULL,useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
+                          name=NULL,nThreads=NULL){
+      .Deprecated(msg=traitDeprecation("addTraitAE", "relAA"))
+      self$addTrait(nQtlPerChr=nQtlPerChr, mean=mean, var=var, relAA=relAA,
+                    corA=corA, corAA=corAA, useVarA=useVarA, gamma=gamma, shape=shape,
+                    force=force, name=name, nThreads=nThreads)
+    },
+
+    addTraitADE = function(nQtlPerChr,mean=0,var=1,meanDD=0,
+                           varDD=0,relAA=0,corA=NULL,corDD=NULL,corAA=NULL,
+                           useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
+                           name=NULL,nThreads=NULL){
+      .Deprecated(msg=traitDeprecation("addTraitADE",
+                                       "meanDD and relAA"))
+      self$addTrait(nQtlPerChr=nQtlPerChr, mean=mean, var=var,
+                    meanDD=meanDD, varDD=varDD, relAA=relAA, corA=corA, corDD=corDD,
+                    corAA=corAA, useVarA=useVarA, gamma=gamma, shape=shape, force=force,
+                    name=name, nThreads=nThreads)
+    },
+
+    addTraitAG = function(nQtlPerChr,mean=0,var=1,varGxE=1e-6,varEnv=0,
+                          corA=NULL,corGxE=NULL,gamma=FALSE,shape=1,
+                          force=FALSE,name=NULL,nThreads=NULL){
+      .Deprecated(msg=traitDeprecation("addTraitAG", "varGxE"))
+      self$addTrait(nQtlPerChr=nQtlPerChr, mean=mean, var=var,
+                    varGxE=varGxE, varEnv=varEnv, corA=corA, corGxE=corGxE, gamma=gamma,
+                    shape=shape, force=force, name=name, nThreads=nThreads)
+    },
+
+    addTraitADG = function(nQtlPerChr,mean=0,var=1,varEnv=0,
+                           varGxE=1e-6,meanDD=0,varDD=0,corA=NULL,
+                           corDD=NULL,corGxE=NULL,useVarA=TRUE,gamma=FALSE,
+                           shape=1,force=FALSE,name=NULL,nThreads=NULL){
+      .Deprecated(msg=traitDeprecation("addTraitADG",
+                                       "meanDD and varGxE"))
+      self$addTrait(nQtlPerChr=nQtlPerChr, mean=mean, var=var,
+                    varEnv=varEnv, varGxE=varGxE, meanDD=meanDD, varDD=varDD, corA=corA,
+                    corDD=corDD, corGxE=corGxE, useVarA=useVarA, gamma=gamma,
+                    shape=shape, force=force, name=name, nThreads=nThreads)
+    },
+
+    addTraitAEG = function(nQtlPerChr,mean=0,var=1,relAA=0,varGxE=1e-6,varEnv=0,
+                           corA=NULL,corAA=NULL,corGxE=NULL,useVarA=TRUE,gamma=FALSE,
+                           shape=1,force=FALSE,name=NULL,nThreads=NULL){
+      .Deprecated(msg=traitDeprecation("addTraitAEG", "relAA and varGxE"))
+      self$addTrait(nQtlPerChr=nQtlPerChr, mean=mean, var=var, relAA=relAA,
+                    varGxE=varGxE, varEnv=varEnv, corA=corA, corAA=corAA, corGxE=corGxE,
+                    useVarA=useVarA, gamma=gamma, shape=shape, force=force, name=name,
+                    nThreads=nThreads)
+    },
+
+    addTraitADEG = function(nQtlPerChr,mean=0,var=1,varEnv=0,
+                            varGxE=1e-6,meanDD=0,varDD=0,relAA=0,corA=NULL,
+                            corDD=NULL,corAA=NULL,corGxE=NULL,useVarA=TRUE,
+                            gamma=FALSE,shape=1,force=FALSE,name=NULL,
+                            nThreads=NULL){
+      .Deprecated(msg=traitDeprecation("addTraitADEG",
+                                       "meanDD, relAA and varGxE"))
+      self$addTrait(nQtlPerChr=nQtlPerChr, mean=mean, var=var,
+                    varEnv=varEnv, varGxE=varGxE, meanDD=meanDD, varDD=varDD,
+                    relAA=relAA, corA=corA, corDD=corDD, corAA=corAA, corGxE=corGxE,
+                    useVarA=useVarA, gamma=gamma, shape=shape, force=force, name=name,
+                    nThreads=nThreads)
     },
 
     altAddTraitAD = function(nQtlPerChr,mean=0,varA=1,varD=0,inbrDepr=0,
@@ -800,478 +936,6 @@ SimParam = R6Class(
       }
 
       invisible(self)
-    },
-
-
-    addTraitAG = function(nQtlPerChr,mean=0,var=1,varGxE=1e-6,varEnv=0,
-                          corA=NULL,corGxE=NULL,gamma=FALSE,shape=1,
-                          force=FALSE,name=NULL,nThreads=NULL){
-      .checkVariances(var=var, varGxE=varGxE, varEnv=varEnv)
-      if(!force){
-        private$.isRunning()
-      }
-      nThreads = .getNThreads(nThreads, self)
-      if(length(nQtlPerChr)==1){
-        nQtlPerChr = rep(nQtlPerChr,self$nChr)
-      }
-      nTraits = length(mean)
-      if(length(gamma)==1) gamma = rep(gamma,nTraits)
-      if(length(shape)==1) shape = rep(shape,nTraits)
-      if(length(varEnv)==1) varEnv = rep(varEnv,nTraits)
-      if(is.null(corA)) corA=diag(nTraits)
-      if(is.null(corGxE)) corGxE=diag(nTraits)
-      if(is.null(name)){
-        name = paste0("Trait",1:nTraits+self$nTraits)
-      }
-      stopifnot("mean and var must have the same length"=
-                  length(mean)==length(var),
-                "varGxE must have one value per trait"=
-                  length(mean)==length(varGxE),
-                "varEnv must have one value per trait"=
-                  length(mean)==length(varEnv),
-                "name must have one value per trait"=
-                  length(mean)==length(name))
-      checkCorMat(corA, nTraits)
-      checkCorMat(corGxE, nTraits)
-      qtlLoci = private$.pickLoci(nQtlPerChr)
-      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corA,gamma=gamma,shape=shape)
-      gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corGxE,gamma=FALSE,shape=NULL)
-      for(i in seq_len(nTraits)){
-        trait = new("Trait",
-                    qtlLoci,
-                    addEff=addEff[,i],
-                    intercept=0,
-                    name=name[i])
-        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
-        trait@addEff = trait@addEff*scale
-        trait@intercept = mean[i]-mean(tmp$gv*scale)
-
-        # GxE component
-        trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
-                                varEnv[i], nThreads)
-
-        private$.addTrait(trait,var[i],var[i])
-      }
-      invisible(self)
-    },
-
-    addTraitADG = function(nQtlPerChr,mean=0,var=1,varEnv=0,
-                           varGxE=1e-6,meanDD=0,varDD=0,corA=NULL,
-                           corDD=NULL,corGxE=NULL,useVarA=TRUE,gamma=FALSE,
-                           shape=1,force=FALSE,name=NULL,nThreads=NULL){
-      .checkVariances(var=var, varEnv=varEnv, varGxE=varGxE, varDD=varDD)
-      if(!force){
-        private$.isRunning()
-      }
-      nThreads = .getNThreads(nThreads, self)
-      if(length(nQtlPerChr)==1){
-        nQtlPerChr = rep(nQtlPerChr,self$nChr)
-      }
-      nTraits = length(mean)
-      if(length(meanDD)==1) meanDD = rep(meanDD,nTraits)
-      if(length(varDD)==1) varDD = rep(varDD,nTraits)
-      if(length(varEnv)==1) varEnv = rep(varEnv,nTraits)
-      if(length(gamma)==1) gamma = rep(gamma,nTraits)
-      if(length(shape)==1) shape = rep(shape,nTraits)
-      if(is.null(corA)) corA=diag(nTraits)
-      if(is.null(corDD)) corDD=diag(nTraits)
-      if(is.null(corGxE)) corGxE=diag(nTraits)
-      if(is.null(name)){
-        name = paste0("Trait",1:nTraits+self$nTraits)
-      }
-      stopifnot("mean and var must have the same length"=
-                  length(mean)==length(var),
-                "varGxE must have one value per trait"=
-                  length(varGxE)==nTraits,
-                "varEnv must have one value per trait"=
-                  length(varEnv)==nTraits,
-                "name must have one value per trait"=
-                  length(mean)==length(name))
-      checkCorMat(corA, nTraits)
-      checkCorMat(corDD, nTraits)
-      checkCorMat(corGxE, nTraits)
-      qtlLoci = private$.pickLoci(nQtlPerChr)
-      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corA,gamma=gamma,shape=shape)
-      domEff = sampDomEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
-                          corDD=corDD,meanDD=meanDD,varDD=varDD)
-      gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corGxE,gamma=FALSE,shape=NULL)
-      for(i in seq_len(nTraits)){
-        trait = new("Trait",
-                    qtlLoci,
-                    addEff=addEff[,i],
-                    domEff=domEff[,i],
-                    intercept=0,
-                    name=name[i])
-        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        if(useVarA){
-          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
-        }else{
-          scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
-        }
-        trait@addEff = trait@addEff*scale
-        trait@domEff = trait@domEff*scale
-        trait@intercept = mean[i]-mean(tmp$gv*scale)
-
-        # GxE component
-        trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
-                                varEnv[i], nThreads)
-
-        if(useVarA){
-          private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
-        }else{
-          private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
-        }
-      }
-      invisible(self)
-    },
-
-    addTraitAE = function(nQtlPerChr,mean=0,var=1,relAA=0,corA=NULL,
-                          corAA=NULL,useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
-                          name=NULL,nThreads=NULL){
-      .checkVariances(var=var, relAA=relAA)
-      if(!force){
-        private$.isRunning()
-      }
-      nThreads = .getNThreads(nThreads, self)
-      if(length(nQtlPerChr)==1){
-        nQtlPerChr = rep(nQtlPerChr,self$nChr)
-      }
-      nTraits = length(mean)
-      relAA = relAA*4
-      if(length(gamma)==1) gamma = rep(gamma,nTraits)
-      if(length(shape)==1) shape = rep(shape,nTraits)
-      if(length(relAA)==1) relAA = rep(relAA,nTraits)
-      if(is.null(corA)) corA=diag(nTraits)
-      if(is.null(corAA)) corAA=diag(nTraits)
-      if(is.null(name)){
-        name = paste0("Trait",1:nTraits+self$nTraits)
-      }
-      stopifnot("mean and var must have the same length"=
-                  length(mean)==length(var),
-                "relAA must have one value per trait"=
-                  length(relAA)==length(mean),
-                "the total number of QTL must be even, because epistatic QTL are paired"=
-                  (sum(nQtlPerChr)%%2L)==0L,
-                "name must have one value per trait"=
-                  length(mean)==length(name))
-      checkCorMat(corA, nTraits)
-      checkCorMat(corAA, nTraits)
-      qtlLoci = private$.pickLoci(nQtlPerChr)
-      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corA,gamma=gamma,shape=shape)
-      epiEff = sampEpiEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corAA,gamma=gamma,shape=shape,
-                          relVar=relAA)
-      E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
-      for(i in seq_len(nTraits)){
-        trait = new("Trait",
-                    qtlLoci,
-                    addEff=addEff[,i],
-                    epiEff=cbind(E,epiEff[,i]),
-                    intercept=0,
-                    name=name[i])
-        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        if(useVarA){
-          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
-        }else{
-          scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
-        }
-        trait@addEff = trait@addEff*scale
-        trait@epiEff[,3] = trait@epiEff[,3]*scale
-        trait@intercept = mean[i]-mean(tmp$gv*scale)
-        if(useVarA){
-          private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
-        }else{
-          private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
-        }
-      }
-      invisible(self)
-    },
-
-    addTraitADE = function(nQtlPerChr,mean=0,var=1,meanDD=0,
-                           varDD=0,relAA=0,corA=NULL,corDD=NULL,corAA=NULL,
-                           useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
-                           name=NULL,nThreads=NULL){
-      .checkVariances(var=var, varDD=varDD, relAA=relAA)
-      if(!force){
-        private$.isRunning()
-      }
-      nThreads = .getNThreads(nThreads, self)
-      if(length(nQtlPerChr)==1){
-        nQtlPerChr = rep(nQtlPerChr,self$nChr)
-      }
-      nTraits = length(mean)
-      relAA = relAA*4
-      if(length(meanDD)==1) meanDD = rep(meanDD,nTraits)
-      if(length(varDD)==1) varDD = rep(varDD,nTraits)
-      if(length(gamma)==1) gamma = rep(gamma,nTraits)
-      if(length(shape)==1) shape = rep(shape,nTraits)
-      if(length(relAA)==1) relAA = rep(relAA,nTraits)
-      if(is.null(corA)) corA=diag(nTraits)
-      if(is.null(corDD)) corDD=diag(nTraits)
-      if(is.null(corAA)) corAA=diag(nTraits)
-      if(is.null(name)){
-        name = paste0("Trait",1:nTraits+self$nTraits)
-      }
-      stopifnot("mean and var must have the same length"=
-                  length(mean)==length(var),
-                "relAA must have one value per trait"=
-                  length(relAA)==length(mean),
-                "the total number of QTL must be even, because epistatic QTL are paired"=
-                  (sum(nQtlPerChr)%%2L)==0L,
-                "name must have one value per trait"=
-                  length(mean)==length(name))
-      checkCorMat(corA, nTraits)
-      checkCorMat(corDD, nTraits)
-      checkCorMat(corAA, nTraits)
-      qtlLoci = private$.pickLoci(nQtlPerChr)
-      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corA,gamma=gamma,shape=shape)
-      domEff = sampDomEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
-                          corDD=corDD,meanDD=meanDD,varDD=varDD)
-      epiEff = sampEpiEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corAA,gamma=gamma,shape=shape,
-                          relVar=relAA)
-      E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
-      for(i in seq_len(nTraits)){
-        trait = new("Trait",
-                    qtlLoci,
-                    addEff=addEff[,i],
-                    domEff=domEff[,i],
-                    epiEff=cbind(E,epiEff[,i]),
-                    intercept=0,
-                    name=name[i])
-        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        if(useVarA){
-          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
-        }else{
-          scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
-        }
-        trait@addEff = trait@addEff*scale
-        trait@domEff = trait@domEff*scale
-        trait@epiEff[,3] = trait@epiEff[,3]*scale
-        trait@intercept = mean[i]-mean(tmp$gv*scale)
-        if(useVarA){
-          private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
-        }else{
-          private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
-        }
-      }
-      invisible(self)
-    },
-
-    addTraitAEG = function(nQtlPerChr,mean=0,var=1,relAA=0,varGxE=1e-6,varEnv=0,
-                           corA=NULL,corAA=NULL,corGxE=NULL,useVarA=TRUE,gamma=FALSE,
-                           shape=1,force=FALSE,name=NULL,nThreads=NULL){
-      .checkVariances(var=var, relAA=relAA, varGxE=varGxE, varEnv=varEnv)
-      if(!force){
-        private$.isRunning()
-      }
-      nThreads = .getNThreads(nThreads, self)
-      if(length(nQtlPerChr)==1){
-        nQtlPerChr = rep(nQtlPerChr,self$nChr)
-      }
-      nTraits = length(mean)
-      relAA = relAA*4
-      if(length(gamma)==1) gamma = rep(gamma,nTraits)
-      if(length(shape)==1) shape = rep(shape,nTraits)
-      if(length(relAA)==1) relAA = rep(relAA,nTraits)
-      if(length(varEnv)==1) varEnv = rep(varEnv,nTraits)
-      if(is.null(corA)) corA=diag(nTraits)
-      if(is.null(corAA)) corAA=diag(nTraits)
-      if(is.null(corGxE)) corGxE=diag(nTraits)
-      if(is.null(name)){
-        name = paste0("Trait",1:nTraits+self$nTraits)
-      }
-      stopifnot("mean and var must have the same length"=
-                  length(mean)==length(var),
-                "relAA must have one value per trait"=
-                  length(relAA)==length(mean),
-                "varGxE must have one value per trait"=
-                  length(mean)==length(varGxE),
-                "varEnv must have one value per trait"=
-                  length(mean)==length(varEnv),
-                "the total number of QTL must be even, because epistatic QTL are paired"=
-                  (sum(nQtlPerChr)%%2L)==0L,
-                "name must have one value per trait"=
-                  length(mean)==length(name))
-      checkCorMat(corA, nTraits)
-      checkCorMat(corAA, nTraits)
-      checkCorMat(corGxE, nTraits)
-      qtlLoci = private$.pickLoci(nQtlPerChr)
-      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corA,gamma=gamma,shape=shape)
-      epiEff = sampEpiEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corAA,gamma=gamma,shape=shape,
-                          relVar=relAA)
-      E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
-      gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corGxE,gamma=FALSE,shape=NULL)
-      for(i in seq_len(nTraits)){
-        trait = new("Trait",
-                    qtlLoci,
-                    addEff=addEff[,i],
-                    epiEff=cbind(E,epiEff[,i]),
-                    intercept=0,
-                    name=name[i])
-        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        if(useVarA){
-          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
-        }else{
-          scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
-        }
-        trait@addEff = trait@addEff*scale
-        trait@epiEff[,3] = trait@epiEff[,3]*scale
-        trait@intercept = mean[i]-mean(tmp$gv*scale)
-
-        # GxE component
-        trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
-                                varEnv[i], nThreads)
-
-        if(useVarA){
-          private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
-        }else{
-          private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
-        }
-      }
-      invisible(self)
-    },
-
-    addTraitADEG = function(nQtlPerChr,mean=0,var=1,varEnv=0,
-                            varGxE=1e-6,meanDD=0,varDD=0,relAA=0,corA=NULL,
-                            corDD=NULL,corAA=NULL,corGxE=NULL,useVarA=TRUE,
-                            gamma=FALSE,shape=1,force=FALSE,name=NULL,
-                            nThreads=NULL){
-      .checkVariances(var=var, varEnv=varEnv, varGxE=varGxE, varDD=varDD, relAA=relAA)
-      if(!force){
-        private$.isRunning()
-      }
-      nThreads = .getNThreads(nThreads, self)
-      if(length(nQtlPerChr)==1){
-        nQtlPerChr = rep(nQtlPerChr,self$nChr)
-      }
-      nTraits = length(mean)
-      relAA = relAA*4
-      if(length(meanDD)==1) meanDD = rep(meanDD,nTraits)
-      if(length(varDD)==1) varDD = rep(varDD,nTraits)
-      if(length(relAA)==1) relAA = rep(relAA,nTraits)
-      if(length(varEnv)==1) varEnv = rep(varEnv,nTraits)
-      if(length(gamma)==1) gamma = rep(gamma,nTraits)
-      if(length(shape)==1) shape = rep(shape,nTraits)
-      if(is.null(corA)) corA=diag(nTraits)
-      if(is.null(corDD)) corDD=diag(nTraits)
-      if(is.null(corGxE)) corGxE=diag(nTraits)
-      if(is.null(corAA)) corAA=diag(nTraits)
-      if(is.null(name)){
-        name = paste0("Trait",1:nTraits+self$nTraits)
-      }
-      stopifnot("mean and var must have the same length"=
-                  length(mean)==length(var),
-                "varGxE must have one value per trait"=
-                  length(varGxE)==nTraits,
-                "varEnv must have one value per trait"=
-                  length(varEnv)==nTraits,
-                "relAA must have one value per trait"=
-                  length(relAA)==length(mean),
-                "the total number of QTL must be even, because epistatic QTL are paired"=
-                  (sum(nQtlPerChr)%%2L)==0L,
-                "name must have one value per trait"=
-                  length(mean)==length(name))
-      checkCorMat(corA, nTraits)
-      checkCorMat(corDD, nTraits)
-      checkCorMat(corAA, nTraits)
-      checkCorMat(corGxE, nTraits)
-      qtlLoci = private$.pickLoci(nQtlPerChr)
-      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corA,gamma=gamma,shape=shape)
-      domEff = sampDomEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
-                          corDD=corDD,meanDD=meanDD,varDD=varDD)
-      epiEff = sampEpiEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corAA,gamma=gamma,shape=shape,
-                          relVar=relAA)
-      E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
-      gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corGxE,gamma=FALSE,shape=NULL)
-      for(i in seq_len(nTraits)){
-        trait = new("Trait",
-                    qtlLoci,
-                    addEff=addEff[,i],
-                    domEff=domEff[,i],
-                    epiEff=cbind(E,epiEff[,i]),
-                    intercept=0,
-                    name=name[i])
-        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        if(useVarA){
-          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
-        }else{
-          scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
-        }
-        trait@addEff = trait@addEff*scale
-        trait@domEff = trait@domEff*scale
-        trait@epiEff[,3] = trait@epiEff[,3]*scale
-        trait@intercept = mean[i]-mean(tmp$gv*scale)
-
-        # GxE component
-        trait = private$.addGxE(trait, qtlLoci, gxeEff[,i], varGxE[i],
-                                varEnv[i], nThreads)
-
-        if(useVarA){
-          private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
-        }else{
-          private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
-        }
-      }
-      invisible(self)
-    },
-
-    addTraitAI = function(nQtlPerChr,mean=0,var=1,meanID=0,varID=0,
-                          corA=NULL,corID=NULL,useVarA=TRUE,
-                          gamma=FALSE,shape=1,force=FALSE,name=NULL,
-                          nThreads=NULL){
-      private$.addImprinted(nQtlPerChr=nQtlPerChr,mean=mean,var=var,
-                            meanID=meanID,varID=varID,corA=corA,corID=corID,
-                            useVarA=useVarA,gamma=gamma,shape=shape,
-                            force=force,name=name,nThreads=nThreads)
-    },
-
-    addTraitADI = function(nQtlPerChr,mean=0,var=1,meanDD=0,varDD=0,
-                           meanID=0,varID=0,corA=NULL,corDD=NULL,
-                           corID=NULL,useVarA=TRUE,gamma=FALSE,shape=1,
-                           force=FALSE,name=NULL,nThreads=NULL){
-      private$.addImprinted(nQtlPerChr=nQtlPerChr,mean=mean,var=var,
-                            meanID=meanID,varID=varID,corA=corA,corID=corID,
-                            useVarA=useVarA,gamma=gamma,shape=shape,
-                            force=force,name=name,nThreads=nThreads,
-                            hasD=TRUE,meanDD=meanDD,varDD=varDD,corDD=corDD)
-    },
-
-    addTraitAEI = function(nQtlPerChr,mean=0,var=1,meanID=0,varID=0,
-                           relAA=0,corA=NULL,corID=NULL,corAA=NULL,
-                           useVarA=TRUE,gamma=FALSE,shape=1,force=FALSE,
-                           name=NULL,nThreads=NULL){
-      private$.addImprinted(nQtlPerChr=nQtlPerChr,mean=mean,var=var,
-                            meanID=meanID,varID=varID,corA=corA,corID=corID,
-                            useVarA=useVarA,gamma=gamma,shape=shape,
-                            force=force,name=name,nThreads=nThreads,
-                            hasE=TRUE,relAA=relAA,corAA=corAA)
-    },
-
-    addTraitADEI = function(nQtlPerChr,mean=0,var=1,meanDD=0,varDD=0,
-                            meanID=0,varID=0,relAA=0,corA=NULL,corDD=NULL,
-                            corID=NULL,corAA=NULL,useVarA=TRUE,
-                            gamma=FALSE,shape=1,force=FALSE,name=NULL,
-                            nThreads=NULL){
-      private$.addImprinted(nQtlPerChr=nQtlPerChr,mean=mean,var=var,
-                            meanID=meanID,varID=varID,corA=corA,corID=corID,
-                            useVarA=useVarA,gamma=gamma,shape=shape,
-                            force=force,name=name,nThreads=nThreads,
-                            hasD=TRUE,meanDD=meanDD,varDD=varDD,corDD=corDD,
-                            hasE=TRUE,relAA=relAA,corAA=corAA)
     },
 
     manAddTrait = function(lociMap,varE=NA_real_,force=FALSE,nThreads=NULL){
@@ -2293,104 +1957,6 @@ SimParam = R6Class(
           gxeEff = gxeEff*scaleG,
           gxeInt = gxeInt,
           envVar = envVar)
-    },
-
-    # Adds traits with imprinting, with or without dominance and epistasis.
-    # The imprinting effects are sampled last, so that a trait has the same
-    # QTL and relative additive, dominance and epistatic effects from a seed
-    # as one made by the method without imprinting.
-    .addImprinted = function(nQtlPerChr,mean,var,meanID,varID,corA,corID,
-                             useVarA,gamma,shape,force,name,nThreads,
-                             hasD=FALSE,meanDD=0,varDD=0,corDD=NULL,
-                             hasE=FALSE,relAA=0,corAA=NULL){
-      .checkVariances(var=var, varDD=varDD, varID=varID, relAA=relAA)
-      if(!force){
-        private$.isRunning()
-      }
-      nThreads = .getNThreads(nThreads, self)
-      if(self$founderPop@ploidy%%2L!=0L){
-        stop("traits with imprinting need founders with an even ploidy level",
-             call.=FALSE)
-      }
-      if(length(nQtlPerChr)==1){
-        nQtlPerChr = rep(nQtlPerChr,self$nChr)
-      }
-      nTraits = length(mean)
-      relAA = relAA*4
-      if(length(meanDD)==1) meanDD = rep(meanDD,nTraits)
-      if(length(varDD)==1) varDD = rep(varDD,nTraits)
-      if(length(meanID)==1) meanID = rep(meanID,nTraits)
-      if(length(varID)==1) varID = rep(varID,nTraits)
-      if(length(gamma)==1) gamma = rep(gamma,nTraits)
-      if(length(shape)==1) shape = rep(shape,nTraits)
-      if(length(relAA)==1) relAA = rep(relAA,nTraits)
-      if(is.null(corA)) corA=diag(nTraits)
-      if(is.null(corDD)) corDD=diag(nTraits)
-      if(is.null(corID)) corID=diag(nTraits)
-      if(is.null(corAA)) corAA=diag(nTraits)
-      if(is.null(name)){
-        name = paste0("Trait",1:nTraits+self$nTraits)
-      }
-      stopifnot("mean and var must have the same length"=
-                  length(mean)==length(var),
-                "meanDD must have one value per trait"=
-                  length(meanDD)==nTraits,
-                "varDD must have one value per trait"=
-                  length(varDD)==nTraits,
-                "meanID must have one value per trait"=
-                  length(meanID)==nTraits,
-                "varID must have one value per trait"=
-                  length(varID)==nTraits,
-                "relAA must have one value per trait"=
-                  length(relAA)==nTraits,
-                "the total number of QTL must be even, because epistatic QTL are paired"=
-                  !hasE || (sum(nQtlPerChr)%%2L)==0L,
-                "name must have one value per trait"=
-                  length(mean)==length(name))
-      checkCorMat(corA, nTraits)
-      checkCorMat(corDD, nTraits)
-      checkCorMat(corID, nTraits)
-      checkCorMat(corAA, nTraits)
-      qtlLoci = private$.pickLoci(nQtlPerChr)
-      addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                          corr=corA,gamma=gamma,shape=shape)
-      if(hasD){
-        domEff = sampDomEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
-                            corDD=corDD,meanDD=meanDD,varDD=varDD)
-      }
-      if(hasE){
-        epiEff = sampEpiEff(qtlLoci=qtlLoci,nTraits=nTraits,
-                            corr=corAA,gamma=gamma,shape=shape,
-                            relVar=relAA)
-        E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
-      }
-      impEff = sampImpEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
-                          corID=corID,meanID=meanID,varID=varID)
-      for(i in seq_len(nTraits)){
-        effects = list(addEff=addEff[,i], impEff=impEff[,i])
-        if(hasD) effects$domEff = domEff[,i]
-        if(hasE) effects$epiEff = cbind(E,epiEff[,i])
-        trait = do.call(new, c(list("Trait", qtlLoci),
-                               effects,
-                               list(intercept=0, name=name[i])))
-        tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        if(useVarA){
-          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
-        }else{
-          scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
-        }
-        trait@addEff = trait@addEff*scale
-        trait@impEff = trait@impEff*scale
-        if(hasD) trait@domEff = trait@domEff*scale
-        if(hasE) trait@epiEff[,3] = trait@epiEff[,3]*scale
-        trait@intercept = mean[i]-mean(tmp$gv*scale)
-        if(useVarA){
-          private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
-        }else{
-          private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
-        }
-      }
-      invisible(self)
     },
 
     # Adds a trait to simulation and ensures all fields are propagated

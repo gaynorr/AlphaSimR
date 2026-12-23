@@ -367,7 +367,7 @@ getSnpMap = function(snpChip=1, sex="A", simParam=NULL){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(5)
+#' SP$addTrait(5)
 #' 
 #' #Pull SNP map
 #' getQtlMap(trait=1, simParam=SP)
@@ -516,7 +516,7 @@ getQtlMap = function(trait=1, sex="A", simParam=NULL){
 #' \dontshow{SP$nThreads=1L}
 #'
 #' # Add an additive trait with 10 QTL
-#' SP$addTraitA(10, name="Trait1")
+#' SP$addTrait(10, name="Trait1")
 #'
 #' # Add a SNP chip
 #' SP$addSnpChip(nSnpPerChr=5, name="5SNPchip")
@@ -949,7 +949,7 @@ pullMarkerGeno = function(
 #' SP$setTrackRec(TRUE)
 #'
 #' # Add an additive trait with 10 QTL
-#' SP$addTraitA(10, name="Trait1")
+#' SP$addTrait(10, name="Trait1")
 #'
 #' # Add a SNP chip
 #' SP$addSnpChip(nSnpPerChr=5, name="5SNPchip")
@@ -1612,7 +1612,7 @@ pullIbdHaplo = function(
 #' \dontshow{SP$nThreads=1L}
 #'
 #' # Add an additive trait with 10 QTL
-#' SP$addTraitA(10, name="Trait1")
+#' SP$addTrait(10, name="Trait1")
 #'
 #' # Add a SNP chip
 #' SP$addSnpChip(nSnpPerChr=5, name="5SNPchip")

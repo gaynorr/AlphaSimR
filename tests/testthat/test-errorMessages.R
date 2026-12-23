@@ -15,13 +15,13 @@ test_that("SimParam setup checks say what is wrong", {
   d = errSP()
   expect_error(SimParam$new(matrix(0)), "founderPop must be a MapPop")
   expect_error(d$SP$setTrackPed("yes"), "isTrackPed must be TRUE or FALSE")
-  expect_error(d$SP$addTraitA(5, mean=c(0,0), var=1),
+  expect_error(d$SP$addTrait(5, mean=c(0,0), var=1),
                "mean and var must have the same length")
-  expect_error(d$SP$addTraitA(5, name=c("a","b")),
+  expect_error(d$SP$addTrait(5, name=c("a","b")),
                "name must have one value per trait")
-  expect_error(d$SP$addTraitAE(c(3,2), relAA=c(0.5,0.5)),
+  expect_error(d$SP$addTrait(c(3,2), relAA=c(0.5,0.5)),
                "relAA must have one value per trait")
-  expect_error(d$SP$addTraitAE(c(3,2)),
+  expect_error(d$SP$addTrait(c(3,2), relAA=0.5),
                "the total number of QTL must be even")
   expect_error(d$SP$setRecombRatio(0), "femaleRatio must be greater than 0")
 })
@@ -40,7 +40,7 @@ test_that("missing marker names are listed", {
 
 test_that("variance checks say which argument has the wrong length", {
   d = errSP()
-  d$SP$addTraitA(5)
+  d$SP$addTrait(5)
   expect_error(d$SP$setVarE(h2=c(0.5,0.5)),
                "h2 must have one value per trait")
   expect_error(d$SP$setVarE(varE=matrix(1, 2, 2)),
@@ -70,8 +70,8 @@ test_that("import checks describe the problem with the data", {
 
 test_that("population function checks name the argument", {
   d = errSP()
-  d$SP$addTraitA(5)
-  d$SP$addTraitA(5)
+  d$SP$addTrait(5)
+  d$SP$addTrait(5)
   d$SP$addSnpChip(5)
   pop = newPop(d$founderPop, simParam=d$SP)
   expect_error(editGenome(pop, ind=1, chr=1, segSites=1, allele=2,
@@ -104,7 +104,7 @@ test_that("the deprecated EM solvers explain that marker matrices must match", {
 
 test_that("an empty population is reported as empty", {
   d = errSP()
-  d$SP$addTraitA(5)
+  d$SP$addTrait(5)
   d$SP$setVarE(h2=0.5)
   empty = newPop(d$founderPop, simParam=d$SP)[0]
   for(f in list(genParam, varA, bv)){
@@ -122,7 +122,7 @@ test_that("functions that need a Pop refuse a MultiPop or a HybridPop", {
   founderPop = quickHaplo(nInd=20, nChr=1, segSites=20, inbred=TRUE)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   SP$setVarE(h2=0.5)
   SP$addSnpChip(5)
   pop = newPop(founderPop, simParam=SP)

@@ -7,7 +7,7 @@ founderPop = newMapPop(list(c(0)),
 test_that("makeCross",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   SP$setTrackPed(TRUE)
   pop = newPop(founderPop,simParam=SP)
   crossPlan = cbind(rep(1,10),rep(2,10))
@@ -33,7 +33,7 @@ test_that("makeCross",{
 test_that("makeCross2",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   SP$setTrackPed(TRUE)
   pop = newPop(founderPop,simParam=SP)
   crossPlan = cbind(rep(1,10),rep(2,10))
@@ -55,7 +55,7 @@ test_that("makeCross2",{
 test_that("randCross",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   SP$setTrackPed(TRUE)
   SP$setSexes("yes_sys")
   pop = newPop(founderPop,simParam=SP)
@@ -70,7 +70,7 @@ test_that("randCross",{
 test_that("randCross2",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   SP$setTrackPed(TRUE)
   SP$setSexes("yes_sys")
   pop = newPop(founderPop,simParam=SP)
@@ -85,7 +85,7 @@ test_that("randCross2",{
 test_that("self",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   SP$setTrackPed(TRUE)
   pop = newPop(founderPop,simParam=SP)
   crossPlan = cbind(rep(1,10),rep(2,10))
@@ -100,7 +100,7 @@ test_that("self",{
 test_that("makeDH",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   SP$setTrackPed(TRUE)
   pop = newPop(founderPop,simParam=SP)
   crossPlan = cbind(rep(1,10),rep(2,10))
@@ -115,7 +115,7 @@ test_that("makeDH",{
 test_that("selectCross",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   SP$setTrackPed(TRUE)
   SP$setSexes("yes_sys")
   pop = newPop(founderPop,simParam=SP)
@@ -132,7 +132,7 @@ ocsSetup = function(sexes="no", nProgeny=20, ploidy=2L, trackPed=FALSE){
   founder = quickHaplo(nInd=40, nChr=2, segSites=100, ploidy=ploidy)
   SP = SimParam$new(founder)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=20)
+  SP$addTrait(nQtlPerChr=20)
   SP$addSnpChip(nSnpPerChr=50)
   if(sexes!="no") SP$setSexes(sexes)
   if(trackPed) SP$setTrackPed(TRUE)
@@ -316,7 +316,7 @@ test_that("MEASURE every set of unrelated founders alike by the pedigree",{
   founder = quickHaplo(nInd=10, nChr=1, segSites=20)
   SP = SimParam$new(founder)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   SP$setTrackPed(TRUE)
   pop = newPop(founder, simParam=SP)
   # Five unrelated, outbred diploids always have an average kinship of
@@ -507,7 +507,7 @@ test_that("REFUSE a MultiPop or HybridPop in selectOC",{
 test_that("selectOP",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   SP$setTrackPed(TRUE)
   pop = newPop(founderPop,simParam=SP)
   pop1 = selectOP(pop=pop,nInd=1,nSeeds=2,use="gv",simParam=SP)
@@ -791,7 +791,7 @@ test_that("SELFGEN records what one call per generation would record",{
     set.seed(7201)
     SP = SimParam$new(founders, genoStorage=storage)
     SP$nThreads = 1L
-    SP$addTraitA(5)
+    SP$addTrait(5)
     if(track=="rec") SP$setTrackRec(TRUE)
     if(track=="ped") SP$setTrackPed(TRUE)
     if(track=="none") SP$setTrackPed(FALSE)
@@ -859,7 +859,7 @@ test_that("SELFGEN does not depend on tracking, storage or threads",{
     set.seed(7203)
     SP = SimParam$new(founders, genoStorage=storage)
     SP$nThreads = nThreads
-    SP$addTraitA(5)
+    SP$addTrait(5)
     if(track) SP$setTrackRec(TRUE)
     out = self(newPop(founders, simParam=SP), nProgeny=30, nGen=4,
                simParam=SP)
@@ -949,7 +949,7 @@ test_that("SELECTOP draws the males it would draw one female at a time",{
   founders = quickHaplo(nInd=12,nChr=1,segSites=10)
   SP = SimParam$new(founderPop=founders)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=10)
+  SP$addTrait(nQtlPerChr=10)
   pop = newPop(founders,simParam=SP)
   for(n in c(2,12)){
     for(nInd in unique(c(2,n%/%2+1,n))){
@@ -981,7 +981,7 @@ test_that("SELECTOP with one plant or none",{
   founders = quickHaplo(nInd=4,nChr=1,segSites=10)
   SP = SimParam$new(founderPop=founders)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=10)
+  SP$addTrait(nQtlPerChr=10)
   pop = newPop(founders,simParam=SP)
   expect_equal(nInd(selectOP(pop,0,nSeeds=2,use="gv",simParam=SP)),0L)
   expect_equal(nInd(selectOP(pop,0,nSeeds=2,use="gv",pollenControl=TRUE,

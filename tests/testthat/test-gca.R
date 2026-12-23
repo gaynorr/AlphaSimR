@@ -80,11 +80,11 @@ test_that("GCA a factorial of inbreds gives the same values", {
   for (storage in c("dense", "founder")) {
     SP = SimParam$new(founders, genoStorage = storage)
     SP$nThreads = 1L
-    SP$addTraitADEI(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4, varID = 0.3,
-                    relAA = 0.5)
-    SP$addTraitADI(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4)
-    SP$addTraitAE(20, mean = 5, relAA = 0.5)
-    SP$addTraitA(20)
+    SP$addTrait(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4, varID = 0.3,
+                relAA = 0.5)
+    SP$addTrait(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4)
+    SP$addTrait(20, mean = 5, relAA = 0.5)
+    SP$addTrait(20)
     pop = newPop(founders, simParam = SP)
     geno = rowSums(pullSegSiteGeno(pop, simParam = SP))
     f = pop[order(geno)[1:20]]
@@ -169,7 +169,7 @@ test_that("GCA matches simulated progeny of heterozygous parents", {
     founders = quickHaplo(6, 2, 20, ploidy = ploidy)
     SP = newSP(founders)
     SP$setRecombRatio(4) # Different maps for the two parents
-    SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 2)
+    SP$addTrait(20, meanDD = 0.5, meanID = 0.5, relAA = 2)
     # Pairs of neighboring loci, so that linkage matters
     tr = SP$traits[[1]]
     tr@epiEff[, 1:2] = matrix(1:40, ncol = 2, byrow = TRUE)
@@ -192,7 +192,7 @@ test_that("GCA is half the breeding value", {
   pat = rep(c(0, 0, 1, 1), times = c(16, 24, 24, 36))
   founders = newMapPop(list(0), list(matrix(c(rbind(mat, pat)), ncol = 1)))
   SP = newSP(founders)
-  SP$addTraitAD(1, meanDD = 0.5)
+  SP$addTrait(1, meanDD = 0.5)
   pop = newPop(founders, simParam = SP)
   expect_equal(2 * gca(pop, role = "female", simParam = SP), bv(pop, simParam = SP))
   # The between generation slopes of Figure 3 and Table C2 in
@@ -232,7 +232,7 @@ test_that("GCA AVERAGE over roles is that of the trait without imprinting", {
   for (ploidy in c(2L, 4L)) {
     founders = quickHaplo(30, 2, 20, ploidy = ploidy)
     SP = newSP(founders)
-    SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, varID = 0.5, relAA = 0.5)
+    SP$addTrait(20, meanDD = 0.5, meanID = 0.5, varID = 0.5, relAA = 0.5)
     noImp = SP$traits[[1]]
     noImp@impEff = rep(0, noImp@nLoci)
     SP$manAddTrait(noImp)
@@ -256,7 +256,7 @@ test_that("GCA roles by sex, threads and refused input", {
   founders = quickHaplo(80, 1, 20)
   SP = newSP(founders)
   SP$setSexes("yes_sys")
-  SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  SP$addTrait(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
   pop = newPop(founders, simParam = SP)
   isF = pop@sex == "F"
   out = gca(pop, role = "sex", simParam = SP)
@@ -292,8 +292,8 @@ test_that("GCA roles by sex, threads and refused input", {
   # but not of additive traits, and diploids form none
   founders = quickHaplo(10, 1, 10, ploidy = 4L)
   SP = newSP(founders)
-  SP$addTraitADEI(10, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
-  SP$addTraitAI(10, meanID = 0.5)
+  SP$addTrait(10, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  SP$addTrait(10, meanID = 0.5)
   pop = newPop(founders, simParam = SP)
   bivalent = gca(pop, simParam = SP)
   SP$quadProb = 0.5
@@ -302,7 +302,7 @@ test_that("GCA roles by sex, threads and refused input", {
   expect_identical(quad[, 2], bivalent[, 2])
   founders = quickHaplo(10, 1, 10)
   SP = newSP(founders)
-  SP$addTraitADEI(10, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  SP$addTrait(10, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
   pop = newPop(founders, simParam = SP)
   bivalent = gca(pop, simParam = SP)
   SP$quadProb = 1
@@ -313,7 +313,7 @@ test_that("GCA DEFAULT role is each candidate's sex, or both for hermaphrodites"
   set.seed(5509)
   founders = quickHaplo(20, 1, 20)
   SP = newSP(founders)
-  SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  SP$addTrait(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
   pop = newPop(founders, simParam = SP)
   expect_true(all(pop@sex == "H"))
   expect_equal(gca(pop, simParam = SP), gca(pop, role = "average", simParam = SP))
@@ -321,7 +321,7 @@ test_that("GCA DEFAULT role is each candidate's sex, or both for hermaphrodites"
                gca(pop, pop[1:5], "average", center = FALSE, simParam = SP))
   SP = newSP(founders)
   SP$setSexes("yes_sys")
-  SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
+  SP$addTrait(20, meanDD = 0.5, meanID = 0.5, relAA = 0.5)
   pop = newPop(founders, simParam = SP)
   expect_equal(gca(pop, simParam = SP), gca(pop, role = "sex", simParam = SP))
 })
@@ -332,7 +332,7 @@ test_that("GCA SELFING can be left out", {
     founders = quickHaplo(12, 2, 20, ploidy = ploidy)
     SP = newSP(founders)
     SP$setRecombRatio(2) # Different maps for the two parents
-    SP$addTraitADEI(20, meanDD = 0.5, meanID = 0.5, relAA = 1)
+    SP$addTrait(20, meanDD = 0.5, meanID = 0.5, relAA = 1)
     pop = newPop(founders, simParam = SP)
     n = nInd(pop)
     # Every cross, with mothers in rows and selfs on the diagonal
@@ -376,7 +376,7 @@ test_that("GCA matches simulated progeny with quadrivalents", {
     SP = newSP(founders)
     SP$setRecombRatio(2) # Different maps for the two parents
     SP$quadProb = if (ploidy == 4L) 1 else 0.5
-    SP$addTraitADE(40, meanDD = 1, varDD = 0.2, relAA = 1)
+    SP$addTrait(40, meanDD = 1, varDD = 0.2, relAA = 1)
     # Pairs of neighboring loci, whose joint inheritance quadrivalents change
     tr = SP$traits[[1]]
     tr@epiEff[, 1:2] = matrix(1:80, ncol = 2, byrow = TRUE)
@@ -490,8 +490,8 @@ test_that("SCA a factorial of inbreds gives the same values", {
   set.seed(5601)
   founders = runMacs(30, 2, 100, inbred = TRUE)
   SP = newSP(founders)
-  SP$addTraitADEI(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4, relAA = 0.5)
-  SP$addTraitA(20)
+  SP$addTrait(20, meanDD = 0.5, varDD = 0.2, meanID = 0.4, relAA = 0.5)
+  SP$addTrait(20)
   pop = newPop(founders, simParam = SP)
   f = pop[1:8]
   m = pop[9:30]
@@ -531,7 +531,7 @@ test_that("SCA adds up with GCA to the expected cross means", {
   founders = quickHaplo(20, 2, 30, ploidy = 4L)
   SP = newSP(founders)
   SP$setRecombRatio(3)
-  SP$addTraitADEI(30, meanDD = 0.8, varDD = 0.3, meanID = 0.5, relAA = 1)
+  SP$addTrait(30, meanDD = 0.8, varDD = 0.3, meanID = 0.5, relAA = 1)
   pop = newPop(founders, simParam = SP)
   f = pop[1:7]
   m = pop[8:20]
@@ -566,7 +566,7 @@ test_that("SCA matches simulated progeny of heterozygous parents", {
   founders = runMacs(10, 2, 200)
   SP = newSP(founders)
   SP$setRecombRatio(4)
-  SP$addTraitADEI(40, meanDD = 1, varDD = 0.3, meanID = 0.5, relAA = 2)
+  SP$addTrait(40, meanDD = 1, varDD = 0.3, meanID = 0.5, relAA = 2)
   tr = SP$traits[[1]]
   tr@epiEff[, 1:2] = matrix(1:80, ncol = 2, byrow = TRUE)
   SP$switchTrait(1, tr)

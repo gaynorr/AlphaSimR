@@ -18,8 +18,8 @@ corPop = function(nInd=2000, nChr=2, segSites=20, nTraits=2, corA=NULL,
   if(is.null(corA)){
     corA = diag(nTraits)
   }
-  SP$addTraitA(nQtlPerChr=10, mean=rep(0, nTraits), var=rep(1, nTraits),
-               corA=corA)
+  SP$addTrait(nQtlPerChr=10, mean=rep(0, nTraits), var=rep(1, nTraits),
+              corA=corA)
   SP$setVarE(h2=rep(0.5, nTraits))
   pop = newPop(founderPop, simParam=SP)
   return(list(pop=pop, SP=SP))

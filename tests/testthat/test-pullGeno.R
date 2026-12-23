@@ -165,7 +165,7 @@ test_that("gathering does not depend on the number of threads", {
   set.seed(5006)
   x = knownPop(nInd = 70L, nPerChr = c(170L, 130L))
   x$SP$resetPed()
-  x$SP$addTraitA(10, name="Trait1")
+  x$SP$addTrait(10, name="Trait1")
   x$SP$restrSegSites(10, 10, overlap = FALSE)
   x$SP$addSnpChip(nSnpPerChr = 10, name = "20SNPchip")
 
@@ -367,7 +367,7 @@ test_that("REFUSE a haplo outside 1 to ploidy", {
   x = knownPop(nInd = 5L, nPerChr = c(20L, 12L))
   # Traits have to be added before any individuals are made
   x$SP$resetPed()
-  x$SP$addTraitA(nQtlPerChr = 2L)
+  x$SP$addTrait(nQtlPerChr = 2L)
   x$pop = newPop(x$SP$founderPop, simParam = x$SP)
   markers = colnames(pullSegSiteHaplo(x$pop, simParam = x$SP))
   for (bad in list(0, -1, 3, NA, 1.5, c(1, 2), "1")) {
@@ -439,7 +439,7 @@ test_that("REFUSE a manual trait with loci outside their chromosome", {
   x = knownPop(nInd = 5L, nPerChr = c(20L, 12L))
   # Traits have to be added before any individuals are made
   x$SP$resetPed()
-  x$SP$addTraitA(nQtlPerChr = 2L)
+  x$SP$addTrait(nQtlPerChr = 2L)
   trait = x$SP$traits[[1L]]
   # The LociMap validity method only checks counts, so these are valid
   # objects that do not fit the genotypes
@@ -551,7 +551,7 @@ test_that("pullQtl returns the same values as the full site set", {
   set.seed(5004)
   x = knownPop(nInd = 70L, nPerChr = c(170L, 130L))
   x$SP$resetPed()
-  x$SP$addTraitA(10, name="Trait1")
+  x$SP$addTrait(10, name="Trait1")
 
   G = pullSegSiteGeno(x$pop, simParam = x$SP)
   H = pullSegSiteHaplo(x$pop, simParam = x$SP)
@@ -666,7 +666,7 @@ test_that("Sampling individuals for pullAf", {
 
   # Pop object in pullQtl
   x$SP$resetPed()
-  x$SP$addTraitA(10, name="Trait1")
+  x$SP$addTrait(10, name="Trait1")
   expect_equal(
     pullQtlAf(x$pop, trait = "Trait1", simParam = x$SP),
     pullQtlAf(x$pop, trait = "Trait1", sample = 50L, simParam = x$SP)
@@ -840,7 +840,7 @@ test_that("pull functions accept chromosome names", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$addSnpChip(5)
-  SP$addTraitA(5)
+  SP$addTrait(5)
   pop = newPop(founderPop, simParam=SP)
   expect_identical(pullSnpGeno(pop, chr="2", simParam=SP),
                    pullSnpGeno(pop, chr=2, simParam=SP))

@@ -95,7 +95,7 @@ test_that("selIndex and smithHazel work together as a selection criterion", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   G = 1.5*diag(2) - 0.5
-  SP$addTraitA(10, mean=c(0,0), var=c(1,1), corA=G)
+  SP$addTrait(10, mean=c(0,0), var=c(1,1), corA=G)
   SP$setVarE(h2=c(0.5,0.5))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
 
@@ -117,7 +117,7 @@ test_that("usefulness is the mean of the selected tail", {
   founderPop = quickHaplo(nInd=50, nChr=1, segSites=20)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
 
@@ -157,7 +157,7 @@ test_that("attrition removes individuals at about the rate asked for", {
   founderPop = quickHaplo(nInd=500, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   pop = newPop(founderPop, simParam=SP)
 
   # Nothing lost and everything lost are exact
@@ -184,7 +184,7 @@ test_that("getPed returns the pedigree of a population", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$setTrackPed(TRUE)
-  SP$addTraitA(5)
+  SP$addTrait(5)
   parents = newPop(founderPop, simParam=SP)
   progeny = randCross(parents, nCrosses=5, simParam=SP)
 
@@ -391,7 +391,7 @@ test_that("getPed of a HybridPop has no internal IDs", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$setTrackPed(TRUE)
-  SP$addTraitA(5)
+  SP$addTrait(5)
   pop = newPop(founderPop, simParam=SP)
   hyb = hybridCross(pop[1:2], pop[3:4], returnHybridPop=TRUE, simParam=SP)
 

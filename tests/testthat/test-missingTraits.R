@@ -88,9 +88,9 @@ missingTraitPop = function(seed=7303, nInd=80){
   founderPop = quickHaplo(nInd=40, nChr=2, segSites=50)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(20, mean=c(0,0), var=c(1,1), meanDD=c(0,0),
-                varDD=c(0.2,0.2), corA=matrix(c(1,0.5,0.5,1),2),
-                corDD=diag(2))
+  SP$addTrait(20, mean=c(0,0), var=c(1,1), meanDD=c(0,0),
+              varDD=c(0.2,0.2), corA=matrix(c(1,0.5,0.5,1),2),
+              corDD=diag(2))
   SP$addSnpChip(20)
   SP$setVarE(h2=c(0.5,0.5))
   pop = randCross(newPop(founderPop, simParam=SP), nInd, simParam=SP)
@@ -304,8 +304,8 @@ cgMissingPop = function(pattern, seed=7310, n=150){
   SP$nThreads = 1L
   C = matrix(0.4, 3, 3)
   diag(C) = 1
-  SP$addTraitAD(25, mean=c(0, 50, -9), var=rep(1, 3), meanDD=rep(0, 3),
-                varDD=rep(0.2, 3), corA=C, corDD=diag(3))
+  SP$addTrait(25, mean=c(0, 50, -9), var=rep(1, 3), meanDD=rep(0, 3),
+              varDD=rep(0.2, 3), corA=C, corDD=diag(3))
   SP$addSnpChip(15)
   SP$setVarE(h2=rep(0.5, 3), corE=C)
   pop = randCross(newPop(founderPop, simParam=SP), n, simParam=SP)
@@ -409,7 +409,7 @@ test_that("CG predicts as the direct solver does on linked markers", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   C = matrix(c(1, 0.5, 0.5, 1), 2)
-  SP$addTraitA(30, mean=c(0, 0), var=c(1, 1), corA=C)
+  SP$addTrait(30, mean=c(0, 0), var=c(1, 1), corA=C)
   SP$addSnpChip(80)
   SP$setVarE(h2=c(0.4, 0.4), corE=C)
   pop = randCross(newPop(founderPop, simParam=SP), 100, nProgeny=8,
@@ -430,7 +430,7 @@ test_that("CG estimates the error variance when no marker varies", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=40)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean=c(0, 0), var=c(1, 1), corA=diag(2))
+  SP$addTrait(10, mean=c(0, 0), var=c(1, 1), corA=diag(2))
   SP$addSnpChip(20)
   SP$setVarE(h2=c(0.5, 0.5))
   pop = makeDH(newPop(founderPop, simParam=SP)[1], 1, simParam=SP)
@@ -468,7 +468,7 @@ test_that("CG fits polyploids", {
   founderPop = quickHaplo(nInd=80, nChr=2, segSites=40, ploidy=4L)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(20, mean=c(0, 0), var=c(1, 1), corA=diag(2))
+  SP$addTrait(20, mean=c(0, 0), var=c(1, 1), corA=diag(2))
   SP$addSnpChip(20)
   SP$setVarE(h2=c(0.5, 0.5))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)

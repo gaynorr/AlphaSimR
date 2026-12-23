@@ -4,7 +4,7 @@ test_that("selectInd_and_getResponse",{
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
 
@@ -41,7 +41,7 @@ test_that("selectPop_and_calcPopValue",{
   founderPop = quickHaplo(nInd=100, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean = c(0, 0), var = c(1, 1))
+  SP$addTrait(10, mean = c(0, 0), var = c(1, 1))
   pop = newPop(founderPop, simParam=SP)
   
   # Selecting from a Pop object should return the same Pop object
@@ -197,7 +197,7 @@ test_that("calcPopValue", {
   founderPop = quickHaplo(nInd = 14, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean = c(0, 0), var = c(1, 1))
+  SP$addTrait(10, mean = c(0, 0), var = c(1, 1))
   SP$setVarE(h2 = c(0.6, 0.4))
   pop = newPop(founderPop, simParam = SP)
 
@@ -385,7 +385,7 @@ test_that("calcPopValue KEEPS names when simplification falls back to a list", {
   founderPop = quickHaplo(nInd=5, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   pop = newPop(founderPop, simParam=SP)
   mp = newMultiPop(A=pop[1:2], B=pop[3:5])
 
@@ -419,7 +419,7 @@ shortfallSP = function(sexes="no"){
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=20)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   SP$setVarE(h2=0.5)
   SP$addSnpChip(10)
   SP$setSexes(sexes)
@@ -549,7 +549,7 @@ test_that("calcPopSummary calculates summaries at different levels", {
   founderPop = quickHaplo(nInd = 32, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean = c(0, 0), var = c(1, 1))
+  SP$addTrait(10, mean = c(0, 0), var = c(1, 1))
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -630,7 +630,7 @@ test_that("calcPopSummary handles Pop input and function arguments", {
   founderPop = quickHaplo(nInd = 12, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -656,7 +656,7 @@ test_that("calcPopSummary supports multiple summary values", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -689,7 +689,7 @@ test_that("calcPopSummary supports multiple summary values", {
 test_that("calcPopSummary returns terminal Pops below the maximum depth", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -719,7 +719,7 @@ test_that("calcPopSummary returns terminal Pops below the maximum depth", {
 test_that("calcPopSummary handles unbalanced nesting", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -755,7 +755,7 @@ test_that("calcPopSummary handles unbalanced nesting", {
 test_that("calcPopSummary validates public arguments", {
   founderPop = quickHaplo(nInd = 8, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(c("A", "B"), each = 4))
@@ -838,7 +838,7 @@ test_that("calcPopSummary validates public arguments", {
 test_that("calcPopSummary validates within-population summaries", {
   founderPop = quickHaplo(nInd = 8, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(c("A", "B"), each = 4))
@@ -902,7 +902,7 @@ test_that("calcPopSummary accepts 1-D arrays as named vectors", {
   founderPop = quickHaplo(nInd = 8, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -943,7 +943,7 @@ test_that("calcPopSummary accepts 1-D arrays as named vectors", {
 test_that("calcPopSummary requires consistent summary columns", {
   founderPop = quickHaplo(nInd = 8, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(c("A", "B"), each = 4))
@@ -971,7 +971,7 @@ test_that("calcPopSummary requires consistent summary columns", {
 test_that("calcPopSummary requires consistent numbers of columns", {
   founderPop = quickHaplo(nInd = 8, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(c("A", "B"), each = 4))
@@ -997,7 +997,7 @@ test_that("calcPopSummary requires consistent numbers of columns", {
 test_that("calcPopSummary validates across-population summaries", {
   founderPop = quickHaplo(nInd = 8, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(c("A", "B"), each = 4))
@@ -1079,7 +1079,7 @@ test_that("calcPopSummary rejects empty MultiPop objects", {
 test_that("selectMultiPop rejects empty Pop and MultiPop members", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   pop = setPheno(pop, varE = 4, simParam = SP)
@@ -1099,7 +1099,7 @@ test_that("selectMultiPop rejects empty Pop and MultiPop members", {
 test_that("calcPopSummary preserves scalar summary names after aggregation", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1137,7 +1137,7 @@ test_that("calcPopSummary preserves scalar summary names after aggregation", {
 test_that("calcPopSummary checks names returned by acrossPopFUN", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1233,7 +1233,7 @@ test_that("selectMultiPop selects populations at different levels", {
   founderPop = quickHaplo(nInd = 32, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean = c(0, 0), var = c(1, 1))
+  SP$addTrait(10, mean = c(0, 0), var = c(1, 1))
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1303,7 +1303,7 @@ test_that("selectMultiPop selects populations at different levels", {
 test_that("selectMultiPop prunes empty parent MultiPops", {
   founderPop = quickHaplo(nInd = 32, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1344,7 +1344,7 @@ test_that("selectMultiPop supports getResponse interfaces", {
   founderPop = quickHaplo(nInd = 32, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(
+  SP$addTrait(
     10,
     mean = c(0, 0),
     var = c(1, 1),
@@ -1412,7 +1412,7 @@ test_that("selectMultiPop supports getResponse interfaces", {
 test_that("selectMultiPop passes summary arguments", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = data.frame(
@@ -1445,7 +1445,7 @@ test_that("selectMultiPop validates selection arguments", {
   founderPop = quickHaplo(nInd = 32, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean = c(0, 0), var = c(1, 1))
+  SP$addTrait(10, mean = c(0, 0), var = c(1, 1))
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(c("G1", "G2"), each = 16))
@@ -1576,7 +1576,7 @@ test_that("selectMultiPop validates selection arguments", {
 test_that("selectMultiPop requires one finite score per candidate", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1621,7 +1621,7 @@ test_that("selectMultiPop requires one finite score per candidate", {
 test_that("selectMultiPop handles candidate counts", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(LETTERS[1:4], each = 4))
@@ -1656,7 +1656,7 @@ test_that("selectMultiPop handles candidate counts", {
 test_that("selectMultiPop resolves ties in population order", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(LETTERS[1:4], each = 4))
@@ -1683,7 +1683,7 @@ test_that("selectMultiPop resolves ties in population order", {
 test_that("selectMultiPop propagates getResponse errors", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
   mp = splitPop(pop, by = rep(LETTERS[1:4], each = 4))
@@ -1726,7 +1726,7 @@ test_that("selectMultiPop propagates getResponse errors", {
 test_that("selectMultiPop uses positional paths for partially named objects", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1765,7 +1765,7 @@ test_that("selectMultiPop uses positional paths for partially named objects", {
 test_that("selectMultiPop removes multiple sibling candidates", {
   founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1803,7 +1803,7 @@ test_that("selectMultiPop prunes a flat hierarchy in one traversal", {
     segSites = 10
   )
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1844,7 +1844,7 @@ test_that("selectMultiPop prunes nested paths in one traversal", {
     segSites = 10
   )
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1885,7 +1885,7 @@ test_that(".stripPops removes multiple paths and prunes empty parents", {
     segSites = 10
   )
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -1942,7 +1942,7 @@ test_that(".stripPops handles paths ending at different levels", {
     segSites = 10
   )
   SP = SimParam$new(founderPop)
-  SP$addTraitA(10)
+  SP$addTrait(10)
 
   pop = newPop(founderPop, simParam = SP)
 
@@ -2025,7 +2025,7 @@ test_that("WITHINFAM ranks each family as selecting from it alone would", {
   founders = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founders)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   SP$setSexes("yes_sys")
   SP$setVarE(h2=0.5)
   pop = newPop(founders, simParam=SP)
@@ -2081,7 +2081,7 @@ test_that("selectOP explains that one plant cannot be outcrossed", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
   expect_error(selectOP(pop, nInd=1, nSeeds=2, pollenControl=TRUE,
@@ -2096,7 +2096,7 @@ test_that("REFUSE a selection response with more than one column", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   pop = newPop(founderPop, simParam=SP)
   twoColumns = function(pop, trait, ...) cbind(pop@gv[,1], pop@gv[,1])
   msg = "response must have a single column"
@@ -2108,7 +2108,7 @@ test_that("REFUSE selectOP in a simulation with sexes", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   SP$setVarE(h2=0.5)
   SP$setSexes("yes_sys")
   pop = newPop(founderPop, simParam=SP)

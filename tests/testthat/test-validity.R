@@ -25,7 +25,7 @@ buildSimParam = function(founderPop, sexes="no"){
   if(sexes!="no"){
     SP$setSexes(sexes)
   }
-  SP$addTraitA(10)
+  SP$addTrait(10)
   SP$setVarE(h2=0.5)
   return(SP)
 }
@@ -203,7 +203,7 @@ test_that("populations are built as new() builds them, with the same errors", {
   founderPop = quickHaplo(nInd=4, nChr=2, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAG(5, varGxE=1)
+  SP$addTrait(5, varGxE=1)
   pop = newPop(founderPop, simParam=SP)
   pop@misc = list(a=1:4, b=matrix(1:8, 4))
 

@@ -17,7 +17,7 @@ reference:
 
 - title: SimParam methods
   desc: >
-    Methods called on a SimParam object, as in `SP$addTraitA()`, in the
+    Methods called on a SimParam object, as in `SP$addTrait()`, in the
     order of the overview on the SimParam page.
   contents:
   - SimParam-setSexes
@@ -25,18 +25,7 @@ reference:
   - SimParam-setTrackRec
   - SimParam-resetPed
   - SimParam-pruneGenomes
-  - SimParam-addTraitA
-  - SimParam-addTraitAD
-  - SimParam-addTraitAE
-  - SimParam-addTraitADE
-  - SimParam-addTraitAG
-  - SimParam-addTraitADG
-  - SimParam-addTraitAEG
-  - SimParam-addTraitADEG
-  - SimParam-addTraitAI
-  - SimParam-addTraitADI
-  - SimParam-addTraitAEI
-  - SimParam-addTraitADEI
+  - SimParam-addTrait
   - SimParam-altAddTraitAD
   - SimParam-manAddTrait
   - SimParam-importTrait
@@ -250,6 +239,14 @@ reference:
 
 - title: Deprecated
   contents:
+  - SimParam-addTraitA
+  - SimParam-addTraitAD
+  - SimParam-addTraitAE
+  - SimParam-addTraitADE
+  - SimParam-addTraitAG
+  - SimParam-addTraitADG
+  - SimParam-addTraitAEG
+  - SimParam-addTraitADEG
   - fastRRBLUP
   - RRBLUP2
   - RRBLUP_D2

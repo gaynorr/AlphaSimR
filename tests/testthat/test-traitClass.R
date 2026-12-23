@@ -56,7 +56,7 @@ test_that("VALIDITY combinations that are not modeled are refused", {
   expect_error(do.call(makeTrait, c(male, gxe)), "addEffMale can not")
   expect_error(do.call(makeTrait, c(male, list(epiEff = pairs))),
                "addEffMale can not")
-  expect_error(do.call(makeTrait, c(imp, gxe)), "impEff can not")
+  expect_true(validObject(do.call(makeTrait, c(imp, gxe))))
 })
 
 # 3. Use ----
@@ -66,7 +66,7 @@ test_that("PLOIDY traits without imprinting allow parents of any ploidy", {
   founders = quickHaplo(6, 1, 20)
   SP = SimParam$new(founders)
   SP$nThreads = 1L
-  SP$addTraitADEG(10, meanDD = 0.5, varDD = 0.1, relAA = 0.2, varGxE = 1)
+  SP$addTrait(10, meanDD = 0.5, varDD = 0.1, relAA = 0.2, varGxE = 1)
   pop = newPop(founders, simParam = SP)
   tetraploid = doubleGenome(pop, simParam = SP)
   triploid = makeCross2(tetraploid, pop, cbind(1:3, 4:6), simParam = SP)
@@ -89,7 +89,7 @@ test_that("SAVED solutions from before the Trait class still predict", {
     founders = quickHaplo(20, 2, 30)
     SP = SimParam$new(founders, genoStorage = storage)
     SP$nThreads = 1L
-    SP$addTraitAD(5, meanDD = 0.5)
+    SP$addTrait(5, meanDD = 0.5)
     SP$setVarE(H2 = 0.5)
     pop = newPop(founders, simParam = SP)
     loci = list("Trait", nLoci = 4L, lociPerChr = c(2L, 2L),

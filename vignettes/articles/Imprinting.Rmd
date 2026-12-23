@@ -48,15 +48,15 @@ The degrees of a trait's loci are drawn from a normal distribution with mean `me
 -   With `meanID > 0` the paternal allele has the larger effect on average.
 -   With `meanID < 0` the maternal allele has the larger effect on average.
 
-The traits are added with `SP$addTraitAI`, `SP$addTraitADI`, `SP$addTraitAEI` and `SP$addTraitADEI`. The example below uses dominance and a moderate imprinting degree that varies between loci.
+Setting either argument of `SP$addTrait` adds imprinting to a trait, alone or with other effects. The example below uses dominance and a moderate imprinting degree that varies between loci.
 
 ```{r simulate}
 set.seed(2611)
 founderPop = runMacs(nInd = 200, nChr = 5, segSites = 100, inbred = TRUE)
 SP = SimParam$new(founderPop)
 SP$setSexes("yes_sys")
-SP$addTraitADI(nQtlPerChr = 40, meanDD = 0.3, varDD = 0.1,
-               meanID = 0.3, varID = 0.2)
+SP$addTrait(nQtlPerChr = 40, meanDD = 0.3, varDD = 0.1,
+            meanID = 0.3, varID = 0.2)
 lines = newPop(founderPop)
 ```
 
@@ -332,7 +332,7 @@ Imprinting lets the two sexes be selected for different alleles: an allele with 
 
 ## Limitations {#limitations}
 
--   Traits with imprinting cannot yet have genotype-by-environment effects, so no trait has both **G** and **I**.
+-   Imprinting does not extend to genotype-by-environment effects. In a trait with both, an allele's effect on the response to the environment is the same whichever parent it came from.
 -   Imprinting effects are not part of the additive-by-additive epistasis. An epistatic pair uses allele dosage alone, whichever parent the alleles came from.
 -   Parents of a cross need the same, even ploidy level. Imprinting has no effect in haploids.
 -   The additive variance used to scale a trait and to calculate narrow-sense heritability in `SP$setVarE` is that of breeding values. It includes imprinting only to the extent that maternal and paternal allele frequencies differ or, in polyploids, that maternal and paternal dosages differ in variance, which in founders depends on the arbitrary order of their haplotypes.

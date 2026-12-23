@@ -11,9 +11,9 @@
 # user can call has a page whose arguments match its formals.
 #
 # The pages have no \usage or \arguments sections. A call such as
-# SP$addTraitA() is not one R CMD check can match to a function in the
+# SP$addTrait() is not one R CMD check can match to a function in the
 # package, and pkgdown cannot read it from a \usage section at all: it
-# fails on any usage whose function is itself a call, such as SP$addTraitA,
+# fails on any usage whose function is itself a call, such as SP$addTrait,
 # even inside \special, which stops the whole site build. And R CMD check
 # in R 4.7 reports \arguments without \usage, because it cannot compare
 # them with the code. So the usage and the arguments are each a section of
@@ -227,435 +227,46 @@ NULL
 #' @aliases SimParam$pruneGenomes
 NULL
 
-#' Add additive traits
+#' Add traits
 #'
 #' @description
-#' Randomly assigns eligible QTLs for one or more additive traits.
-#' If simulating more than one trait, all traits will be pleiotropic
-#' with correlated additive genotypic effects.
-#'
-#' @eval .simParamUsage("addTraitA")
-#'
-#' @section Arguments:
-#' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired genetic variances in the founder
-#'     population for one or more traits}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-#' }
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
-#'
-#' @seealso \code{\link{SimParam}}, which lists every method
-#'
-#' @name SimParam-addTraitA
-#' @aliases SimParam$addTraitA
-NULL
-
-#' Add additive and dominance traits
-#'
-#' @description
-#' Randomly assigns eligible QTLs for one or more traits with dominance.
+#' Randomly assigns eligible QTLs for one or more traits and samples their
+#' effects. Every trait has additive effects. By default it has no others, and
+#' dominance, epistasis, imprinting and genotype-by-environment (GxE)
+#' effects are added by setting their arguments.
 #' If simulating more than one trait, all traits will be pleiotropic
 #' with correlated effects.
 #'
-#' @eval .simParamUsage("addTraitAD")
-#'
-#' @section Arguments:
-#' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
-#'   \item{\code{meanDD}}{mean dominance degree}
-#'   \item{\code{varDD}}{variance of dominance degree}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-#' }
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitAD(10, meanDD=0.5)
-#'
-#' @seealso \code{\link{SimParam}}, which lists every method
-#'
-#' @name SimParam-addTraitAD
-#' @aliases SimParam$addTraitAD
-NULL
-
-#' Add additive and epistatic traits
-#'
-#' @description
-#' Randomly assigns eligible QTLs for one or more additive and epistasis
-#' traits. If simulating more than one trait, all traits will be pleiotropic
-#' with correlated additive genotypic effects.
-#'
-#' @eval .simParamUsage("addTraitAE")
-#'
-#' @section Arguments:
-#' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
-#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
-#'     to additive genetic variance used to sample epistatic genotypic effects,
-#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'     with allele frequencies of 0.5.
-#'     The realized variance ratio in the founder population can differ.}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-#' }
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitAE(10, relAA=0.1)
-#'
-#' @seealso \code{\link{SimParam}}, which lists every method
-#'
-#' @name SimParam-addTraitAE
-#' @aliases SimParam$addTraitAE
-NULL
-
-#' Add additive, dominance and epistatic traits
-#'
-#' @description
-#' Randomly assigns eligible QTLs for one or more traits with dominance and
-#' epistasis. If simulating more than one trait, all traits will be pleiotropic
-#' with correlated effects.
-#'
-#' @eval .simParamUsage("addTraitADE")
-#'
-#' @section Arguments:
-#' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
-#'   \item{\code{meanDD}}{mean dominance degree}
-#'   \item{\code{varDD}}{variance of dominance degree}
-#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
-#'     to additive genetic variance used to sample epistatic genotypic effects,
-#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'     with allele frequencies of 0.5.
-#'     The realized variance ratio in the founder population can differ.}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
-#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-#' }
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitADE(10)
-#'
-#' @seealso \code{\link{SimParam}}, which lists every method
-#'
-#' @name SimParam-addTraitADE
-#' @aliases SimParam$addTraitADE
-NULL
-
-#' Add additive traits with GxE
-#'
-#' @description
-#' Randomly assigns eligible QTLs for one or more additive GxE traits.
-#' If simulating more than one trait, all traits will be pleiotropic
-#' with correlated effects.
-#'
-#' @eval .simParamUsage("addTraitAG")
-#'
-#' @section Arguments:
-#' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired genetic variances in the founder
-#'     population for one or more traits}
-#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
-#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-#' }
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitAG(10, varGxE=2)
-#'
-#' @seealso \code{\link{SimParam}}, which lists every method
-#'
-#' @name SimParam-addTraitAG
-#' @aliases SimParam$addTraitAG
-NULL
-
-#' Add additive and dominance traits with GxE
-#'
-#' @description
-#' Randomly assigns eligible QTLs for a trait with dominance and GxE.
-#'
-#' @eval .simParamUsage("addTraitADG")
+#' @eval .simParamUsage("addTrait")
 #'
 #' @section Arguments:
 #' \describe{
 #'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single
-#'     value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
+#'     value or nChr values. The total has to be even for a trait with
+#'     epistasis, because epistatic QTLs are paired.}
+#'   \item{\code{mean}}{a vector of requested founder means (mean genetic
+#'     values) for one or more traits. Its length sets the number of traits.}
 #'   \item{\code{var}}{a vector of desired additive or total genetic
 #'     variances in the founder population for one or more traits, as
 #'     \code{useVarA} chooses}
-#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
-#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
-#'   \item{\code{meanDD}}{mean dominance degree}
-#'   \item{\code{varDD}}{variance of dominance degree}
 #'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
-#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
+#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal
+#'     for additive and epistatic effects}
 #'   \item{\code{shape}}{the shape parameter for the gamma distribution
 #'     (the rate/scale parameter of the gamma distribution is accounted
 #'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-#' }
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitADG(10, meanDD=0.5, varGxE=2)
-#'
-#' @seealso \code{\link{SimParam}}, which lists every method
-#'
-#' @name SimParam-addTraitADG
-#' @aliases SimParam$addTraitADG
-NULL
-
-#' Add additive and epistatic traits with GxE
-#'
-#' @description
-#' Randomly assigns eligible QTLs for one or more additive and epistasis
-#' GxE traits. If simulating more than one trait, all traits will be pleiotropic
-#' with correlated effects.
-#'
-#' @eval .simParamUsage("addTraitAEG")
-#'
-#' @section Arguments:
-#' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
+#'   \item{\code{meanDD}}{mean dominance degree. Giving this or \code{varDD}
+#'     adds dominance.}
+#'   \item{\code{varDD}}{variance of dominance degree. Giving this or
+#'     \code{meanDD} adds dominance.}
+#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
 #'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
 #'     to additive genetic variance used to sample epistatic genotypic effects,
 #'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
 #'     with allele frequencies of 0.5.
-#'     The realized variance ratio in the founder population can differ.}
-#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
-#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'     The realized variance ratio in the founder population can differ.
+#'     Giving it adds epistasis.}
 #'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
-#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-#' }
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitAEG(10, varGxE=2)
-#'
-#' @seealso \code{\link{SimParam}}, which lists every method
-#'
-#' @name SimParam-addTraitAEG
-#' @aliases SimParam$addTraitAEG
-NULL
-
-#' Add additive, dominance and epistatic traits with GxE
-#'
-#' @description
-#' Randomly assigns eligible QTLs for a trait with dominance,
-#' epistasis and GxE.
-#'
-#' @eval .simParamUsage("addTraitADEG")
-#'
-#' @section Arguments:
-#' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single
-#'     value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
-#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
-#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
-#'   \item{\code{meanDD}}{mean dominance degree}
-#'   \item{\code{varDD}}{variance of dominance degree}
-#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
-#'     to additive genetic variance used to sample epistatic genotypic effects,
-#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'     with allele frequencies of 0.5.
-#'     The realized variance ratio in the founder population can differ.}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
-#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
-#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
-#' }
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitADEG(10, meanDD=0.5, varGxE=2)
-#'
-#' @seealso \code{\link{SimParam}}, which lists every method
-#'
-#' @name SimParam-addTraitADEG
-#' @aliases SimParam$addTraitADEG
-NULL
-
-#' Add additive traits with imprinting
-#'
-#' @description
-#' Randomly assigns eligible QTLs for one or more traits with imprinting.
-#' If simulating more than one trait, all traits will be pleiotropic
-#' with correlated effects.
-#'
-#' @eval .simParamUsage("addTraitAI")
-#'
-#' @section Arguments:
-#' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
 #'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
 #'     effect to its additive effect. With a degree of 1 only the paternal
 #'     allele has an additive effect, with -1 only the maternal allele, and
@@ -663,12 +274,15 @@ NULL
 #'     distribution. With a mean of 0 maternal and paternal alleles are
 #'     favored equally often, with a positive mean the paternal allele has
 #'     the larger effect on average, and with a negative mean the maternal
-#'     allele.}
+#'     allele. Giving this or \code{varID} adds imprinting.}
 #'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-#'     it sets how large the imprinting effects are, and with both 0
-#'     there is no imprinting.}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
+#'     it sets how large the imprinting effects are. Giving this or
+#'     \code{meanID} adds imprinting.}
 #'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
+#'   \item{\code{varGxE}}{a vector of total genotype-by-environment variances
+#'     for the traits. Giving it adds GxE effects.}
+#'   \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
+#'   \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
 #'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
 #'     the requested additive genetic variance (variance of breeding values)
 #'     in the founder population. Breeding values include imprinting
@@ -677,10 +291,6 @@ NULL
 #'     in variance, which in founders depends on the arbitrary order of
 #'     their haplotypes.
 #'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
 #'   \item{\code{force}}{should the check for a running simulation be
 #'     ignored. Only set to TRUE if you know what you are doing.}
 #'   \item{\code{name}}{optional name for trait(s)}
@@ -689,6 +299,18 @@ NULL
 #' }
 #'
 #' @details
+#' An effect is added when one of its arguments is given, even if the value is
+#' zero. A trait added with \code{meanDD=0} has dominance effects that are all
+#' zero, and uses the same random numbers as one with another value, so
+#' scenarios that differ only in \code{meanDD} have the same QTLs and additive
+#' effects before scaling, and the rest of the simulation starts from the same
+#' random numbers. Arguments with a value for each trait also take a single
+#' value to use for all of them, except \code{mean}, \code{var} and
+#' \code{name}.
+#'
+#' See \code{vignette("traits", package = "AlphaSimR")} for the trait model.
+#'
+#' \subsection{Imprinting}{
 #' With imprinting, the two heterozygotes of a diploid differ. For an
 #' additive effect \eqn{a}, a dominance effect \eqn{d} and an imprinting effect
 #' \eqn{i}, a heterozygote whose allele 1 came from its father has value
@@ -706,8 +328,12 @@ NULL
 #' has to be even, and both parents of a cross need the same one. Imprinting
 #' has no effect in haploids.
 #'
+#' Imprinting does not extend to GxE effects. In a trait with both, an
+#' allele's GxE effect is the same whichever parent it came from.
+#'
 #' See \code{\link{genParam}} for how imprinting enters the decomposition of
 #' genetic values and variances.
+#' }
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -716,231 +342,235 @@ NULL
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitAI(10, meanID=0.5)
+#'
+#' #An additive trait
+#' SP$addTrait(10)
+#'
+#' #A trait with dominance and GxE
+#' SP$addTrait(10, meanDD=0.5, varGxE=2)
+#'
+#' #Two correlated traits with imprinting and epistasis
+#' SP$addTrait(10, mean=c(0,0), var=c(1,1), corA=matrix(c(1,0.5,0.5,1), 2),
+#'             meanID=0.5, relAA=0.1)
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
-#' @name SimParam-addTraitAI
-#' @aliases SimParam$addTraitAI
+#' @name SimParam-addTrait
+#' @aliases SimParam$addTrait
 NULL
 
-#' Add additive traits with dominance and imprinting
+#' Add additive traits
 #'
 #' @description
-#' Randomly assigns eligible QTLs for one or more traits with dominance and imprinting.
-#' If simulating more than one trait, all traits will be pleiotropic
-#' with correlated effects.
+#' This function is deprecated. Use
+#' \code{\link[=SimParam-addTrait]{addTrait()}}. It gives the same results
+#' from a seed.
 #'
-#' @eval .simParamUsage("addTraitADI")
+#' @eval .simParamUsage("addTraitA")
 #'
 #' @section Arguments:
 #' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
-#'   \item{\code{meanDD}}{mean dominance degree}
-#'   \item{\code{varDD}}{variance of dominance degree}
-#'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
-#'     effect to its additive effect. With a degree of 1 only the paternal
-#'     allele has an additive effect, with -1 only the maternal allele, and
-#'     with 0 there is no imprinting. Degrees are drawn from a normal
-#'     distribution. With a mean of 0 maternal and paternal alleles are
-#'     favored equally often, with a positive mean the paternal allele has
-#'     the larger effect on average, and with a negative mean the maternal
-#'     allele.}
-#'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-#'     it sets how large the imprinting effects are, and with both 0
-#'     there is no imprinting.}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
-#'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population. Breeding values include imprinting
-#'     only to the extent that maternal and paternal allele frequencies
-#'     differ or, in polyploids, that maternal and paternal dosages differ
-#'     in variance, which in founders depends on the arbitrary order of
-#'     their haplotypes.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#'   \item{\code{nQtlPerChr, mean, var, corA, gamma, shape, force, name,
+#'     nThreads}}{as in
+#'     \code{\link[=SimParam-addTrait]{addTrait()}}}
 #' }
-#'
-#' @details
-#' See \code{\link[=SimParam-addTraitAI]{addTraitAI}} for how imprinting is
-#' modeled.
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
-#' @name SimParam-addTraitADI
-#' @aliases SimParam$addTraitADI
+#' @name SimParam-addTraitA
+#' @aliases SimParam$addTraitA
 NULL
 
-#' Add additive traits with epistasis and imprinting
+#' Add traits with dominance
 #'
 #' @description
-#' Randomly assigns eligible QTLs for one or more traits with epistasis and imprinting.
-#' If simulating more than one trait, all traits will be pleiotropic
-#' with correlated effects.
+#' This function is deprecated. Use
+#' \code{\link[=SimParam-addTrait]{addTrait()}} and set \code{meanDD} or
+#' \code{varDD}, which add the effects. It gives the same results from a
+#' seed.
 #'
-#' @eval .simParamUsage("addTraitAEI")
+#' \code{SP$addTraitAD(10, meanDD=0.5)} becomes \code{SP$addTrait(10,
+#' meanDD=0.5)}. The arguments after \code{var} are in a different order in
+#' \code{addTrait()}, so give them by name.
+#'
+#' @eval .simParamUsage("addTraitAD")
 #'
 #' @section Arguments:
 #' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
-#'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
-#'     effect to its additive effect. With a degree of 1 only the paternal
-#'     allele has an additive effect, with -1 only the maternal allele, and
-#'     with 0 there is no imprinting. Degrees are drawn from a normal
-#'     distribution. With a mean of 0 maternal and paternal alleles are
-#'     favored equally often, with a positive mean the paternal allele has
-#'     the larger effect on average, and with a negative mean the maternal
-#'     allele.}
-#'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-#'     it sets how large the imprinting effects are, and with both 0
-#'     there is no imprinting.}
-#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
-#'     to additive genetic variance used to sample epistatic genotypic effects,
-#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'     with allele frequencies of 0.5.
-#'     The realized variance ratio in the founder population can differ.}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
-#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population. Breeding values include imprinting
-#'     only to the extent that maternal and paternal allele frequencies
-#'     differ or, in polyploids, that maternal and paternal dosages differ
-#'     in variance, which in founders depends on the arbitrary order of
-#'     their haplotypes.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#'   \item{\code{nQtlPerChr, mean, var, meanDD, varDD, corA, corDD, useVarA,
+#'     gamma, shape, force, name, nThreads}}{as in
+#'     \code{\link[=SimParam-addTrait]{addTrait()}}}
 #' }
-#'
-#' @details
-#' See \code{\link[=SimParam-addTraitAI]{addTraitAI}} for how imprinting is
-#' modeled.
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitAEI(10, meanID=0.5, relAA=0.1)
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
-#' @name SimParam-addTraitAEI
-#' @aliases SimParam$addTraitAEI
+#' @name SimParam-addTraitAD
+#' @aliases SimParam$addTraitAD
 NULL
 
-#' Add additive traits with dominance, epistasis and imprinting
+#' Add traits with epistasis
 #'
 #' @description
-#' Randomly assigns eligible QTLs for one or more traits with dominance, epistasis and imprinting.
-#' If simulating more than one trait, all traits will be pleiotropic
-#' with correlated effects.
+#' This function is deprecated. Use
+#' \code{\link[=SimParam-addTrait]{addTrait()}} and set \code{relAA}, which
+#' adds the effects. It gives the same results from a seed.
 #'
-#' @eval .simParamUsage("addTraitADEI")
+#' \code{SP$addTraitAE(10, relAA=0.1)} becomes \code{SP$addTrait(10,
+#' relAA=0.1)}. The arguments after \code{var} are in a different order in
+#' \code{addTrait()}, so give them by name.
+#'
+#' @eval .simParamUsage("addTraitAE")
 #'
 #' @section Arguments:
 #' \describe{
-#'   \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-#'   \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-#'   \item{\code{var}}{a vector of desired additive or total genetic
-#'     variances in the founder population for one or more traits, as
-#'     \code{useVarA} chooses}
-#'   \item{\code{meanDD}}{mean dominance degree}
-#'   \item{\code{varDD}}{variance of dominance degree}
-#'   \item{\code{meanID}}{mean imprinting degree, the ratio of a locus's imprinting
-#'     effect to its additive effect. With a degree of 1 only the paternal
-#'     allele has an additive effect, with -1 only the maternal allele, and
-#'     with 0 there is no imprinting. Degrees are drawn from a normal
-#'     distribution. With a mean of 0 maternal and paternal alleles are
-#'     favored equally often, with a positive mean the paternal allele has
-#'     the larger effect on average, and with a negative mean the maternal
-#'     allele.}
-#'   \item{\code{varID}}{variance of imprinting degree. With \code{meanID}
-#'     it sets how large the imprinting effects are, and with both 0
-#'     there is no imprinting.}
-#'   \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
-#'     to additive genetic variance used to sample epistatic genotypic effects,
-#'     assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-#'     with allele frequencies of 0.5.
-#'     The realized variance ratio in the founder population can differ.}
-#'   \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-#'   \item{\code{corDD}}{a matrix of correlations between dominance degrees}
-#'   \item{\code{corID}}{a matrix of correlations between imprinting degrees}
-#'   \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
-#'   \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-#'     the requested additive genetic variance (variance of breeding values)
-#'     in the founder population. Breeding values include imprinting
-#'     only to the extent that maternal and paternal allele frequencies
-#'     differ or, in polyploids, that maternal and paternal dosages differ
-#'     in variance, which in founders depends on the arbitrary order of
-#'     their haplotypes.
-#'     If \code{FALSE}, use total genetic variance (variance of genetic values).}
-#'   \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-#'   \item{\code{shape}}{the shape parameter for the gamma distribution
-#'     (the rate/scale parameter of the gamma distribution is accounted
-#'     for via the desired level of genetic variance, the var argument)}
-#'   \item{\code{force}}{should the check for a running simulation be
-#'     ignored. Only set to TRUE if you know what you are doing.}
-#'   \item{\code{name}}{optional name for trait(s)}
-#'   \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-#'     If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+#'   \item{\code{nQtlPerChr, mean, var, relAA, corA, corAA, useVarA, gamma,
+#'     shape, force, name, nThreads}}{as in
+#'     \code{\link[=SimParam-addTrait]{addTrait()}}}
 #' }
-#'
-#' @details
-#' See \code{\link[=SimParam-addTraitAI]{addTraitAI}} for how imprinting is
-#' modeled.
-#'
-#' @examples
-#' #Create founder haplotypes
-#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-#'
-#' #Set simulation parameters
-#' SP = SimParam$new(founderPop)
-#' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitADEI(10, meanDD=0.5, meanID=0.5, relAA=0.1)
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
 #'
-#' @name SimParam-addTraitADEI
-#' @aliases SimParam$addTraitADEI
+#' @name SimParam-addTraitAE
+#' @aliases SimParam$addTraitAE
+NULL
+
+#' Add traits with dominance and epistasis
+#'
+#' @description
+#' This function is deprecated. Use
+#' \code{\link[=SimParam-addTrait]{addTrait()}} and set \code{meanDD} and
+#' \code{relAA}, which add the effects. It gives the same results from a
+#' seed.
+#'
+#' \code{SP$addTraitADE(10, meanDD=0.5, relAA=0.1)} becomes
+#' \code{SP$addTrait(10, meanDD=0.5, relAA=0.1)}. The arguments after
+#' \code{var} are in a different order in \code{addTrait()}, so give them by
+#' name.
+#'
+#' @eval .simParamUsage("addTraitADE")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr, mean, var, meanDD, varDD, relAA, corA, corDD,
+#'     corAA, useVarA, gamma, shape, force, name, nThreads}}{as in
+#'     \code{\link[=SimParam-addTrait]{addTrait()}}}
+#' }
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitADE
+#' @aliases SimParam$addTraitADE
+NULL
+
+#' Add traits with GxE
+#'
+#' @description
+#' This function is deprecated. Use
+#' \code{\link[=SimParam-addTrait]{addTrait()}} and set \code{varGxE}, which
+#' adds the effects. It gives the same results from a seed.
+#'
+#' \code{SP$addTraitAG(10, varGxE=2)} becomes \code{SP$addTrait(10,
+#' varGxE=2)}. The arguments after \code{var} are in a different order in
+#' \code{addTrait()}, so give them by name.
+#'
+#' @eval .simParamUsage("addTraitAG")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr, mean, var, varGxE, varEnv, corA, corGxE, gamma,
+#'     shape, force, name, nThreads}}{as in
+#'     \code{\link[=SimParam-addTrait]{addTrait()}}}
+#' }
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitAG
+#' @aliases SimParam$addTraitAG
+NULL
+
+#' Add traits with dominance and GxE
+#'
+#' @description
+#' This function is deprecated. Use
+#' \code{\link[=SimParam-addTrait]{addTrait()}} and set \code{meanDD} and
+#' \code{varGxE}, which add the effects. It gives the same results from a
+#' seed.
+#'
+#' \code{SP$addTraitADG(10, meanDD=0.5, varGxE=2)} becomes
+#' \code{SP$addTrait(10, meanDD=0.5, varGxE=2)}. The arguments after
+#' \code{var} are in a different order in \code{addTrait()}, so give them by
+#' name.
+#'
+#' @eval .simParamUsage("addTraitADG")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr, mean, var, varEnv, varGxE, meanDD, varDD, corA,
+#'     corDD, corGxE, useVarA, gamma, shape, force, name, nThreads}}{as in
+#'     \code{\link[=SimParam-addTrait]{addTrait()}}}
+#' }
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitADG
+#' @aliases SimParam$addTraitADG
+NULL
+
+#' Add traits with epistasis and GxE
+#'
+#' @description
+#' This function is deprecated. Use
+#' \code{\link[=SimParam-addTrait]{addTrait()}} and set \code{relAA} and
+#' \code{varGxE}, which add the effects. It gives the same results from a
+#' seed.
+#'
+#' \code{SP$addTraitAEG(10, relAA=0.1, varGxE=2)} becomes
+#' \code{SP$addTrait(10, relAA=0.1, varGxE=2)}. The arguments after
+#' \code{var} are in a different order in \code{addTrait()}, so give them by
+#' name.
+#'
+#' @eval .simParamUsage("addTraitAEG")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr, mean, var, relAA, varGxE, varEnv, corA, corAA,
+#'     corGxE, useVarA, gamma, shape, force, name, nThreads}}{as in
+#'     \code{\link[=SimParam-addTrait]{addTrait()}}}
+#' }
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitAEG
+#' @aliases SimParam$addTraitAEG
+NULL
+
+#' Add traits with dominance, epistasis and GxE
+#'
+#' @description
+#' This function is deprecated. Use
+#' \code{\link[=SimParam-addTrait]{addTrait()}} and set \code{meanDD},
+#' \code{relAA} and \code{varGxE}, which add the effects. It gives the same
+#' results from a seed.
+#'
+#' \code{SP$addTraitADEG(10, meanDD=0.5, relAA=0.1, varGxE=2)} becomes
+#' \code{SP$addTrait(10, meanDD=0.5, relAA=0.1, varGxE=2)}. The arguments
+#' after \code{var} are in a different order in \code{addTrait()}, so give
+#' them by name.
+#'
+#' @eval .simParamUsage("addTraitADEG")
+#'
+#' @section Arguments:
+#' \describe{
+#'   \item{\code{nQtlPerChr, mean, var, varEnv, varGxE, meanDD, varDD,
+#'     relAA, corA, corDD, corAA, corGxE, useVarA, gamma, shape,
+#'     force, name, nThreads}}{as in
+#'     \code{\link[=SimParam-addTrait]{addTrait()}}}
+#' }
+#'
+#' @seealso \code{\link{SimParam}}, which lists every method
+#'
+#' @name SimParam-addTraitADEG
+#' @aliases SimParam$addTraitADEG
 NULL
 
 #' Add an additive and dominance trait by an alternative method
@@ -1084,7 +714,7 @@ NULL
 #'     \code{nrow(epiPairs)} can be supplied for a single trait.}
 #'   \item{\code{impEff}}{optional imprinting genotypic effects for each locus
 #'     (nLoci x nTraits, or a vector of length nLoci for a single trait). See
-#'     \code{\link[=SimParam-addTraitAI]{addTraitAI}} for what they mean.}
+#'     \code{\link[=SimParam-addTrait]{addTrait}} for what they mean.}
 #' }
 #'
 #' @details See \code{vignette("traits", package = "AlphaSimR")} for the
@@ -1158,7 +788,7 @@ NULL
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #'
 #' @seealso \code{\link{SimParam}}, which lists every method
@@ -1187,7 +817,7 @@ NULL
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10, mean=c(0,0), var=c(1,1), corA=diag(2))
+#' SP$addTrait(10, mean=c(0,0), var=c(1,1), corA=diag(2))
 #' SP$setVarE(varE=c(1,1))
 #' E = 0.5*diag(2)+0.5 #Positively correlated error
 #' SP$setCorE(E)
@@ -1573,7 +1203,7 @@ NULL
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)

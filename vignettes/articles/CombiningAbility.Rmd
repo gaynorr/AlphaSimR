@@ -107,7 +107,7 @@ genotype, so its genetic value also represents its family mean.
 set.seed(1942)
 founders = quickHaplo(nInd=12, nChr=2, segSites=40, inbred=TRUE)
 SPgca = SimParam$new(founders)
-SPgca$addTraitAD(nQtlPerChr=20, mean=10, meanDD=0.8, varDD=0.2)
+SPgca$addTrait(nQtlPerChr=20, mean=10, meanDD=0.8, varDD=0.2)
 parents = newPop(founders, simParam=SPgca)
 females = parents[1:6]
 males = parents[7:12]

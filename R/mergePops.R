@@ -790,7 +790,7 @@ mergeMultiPops = function(..., level = 0) {
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' # Create population
 #' pop = newPop(founderPop, simParam = SP)

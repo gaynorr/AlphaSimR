@@ -111,7 +111,7 @@ We now illustrate how the intercept and genotypic effects combine to give geneti
 # Founders and a trait
 founderPop = quickHaplo(nInd = 100, nChr = 1, segSites = 1)
 SP = SimParam$new(founderPop)
-SP$addTraitAD(nQtlPerChr = 1, mean = 10, meanDD = 0.75)
+SP$addTrait(nQtlPerChr = 1, mean = 10, meanDD = 0.75)
 
 # Parameters of the genotypic parameterization
 SP$traits[[1]]@intercept
@@ -278,7 +278,7 @@ It is instructive to demonstrate the same principles with multiple QTL.
 ```{r}
 founderPop = quickHaplo(nInd = 100, nChr = 1, segSites = 3)
 SP = SimParam$new(founderPop)
-SP$addTraitAD(nQtlPerChr = 3, mean = 10, meanDD = 0.75)
+SP$addTrait(nQtlPerChr = 3, mean = 10, meanDD = 0.75)
 SP$traits
 pop = newPop(founderPop)
 popQtlGenos = pullQtlGeno(pop)
@@ -363,7 +363,7 @@ Let's demonstrate this.
 ```{r}
 founderPop = quickHaplo(nInd = 100, nChr = 2, segSites = 20)
 SP = SimParam$new(founderPop)
-SP$addTraitADE(nQtlPerChr = 10, mean = 10, meanDD = 0.75, relAA = 0.2)
+SP$addTrait(nQtlPerChr = 10, mean = 10, meanDD = 0.75, relAA = 0.2)
 pop = newPop(founderPop)
 ans = genParam(pop)
 tmp = cbind(ans$gv[, 1],
@@ -389,7 +389,7 @@ The demonstration below pairs neighboring loci of `runMacs` founders, which are 
 set.seed(2019)
 founderLD = runMacs(nInd = 1000, nChr = 1, segSites = 40)
 SPLD = SimParam$new(founderLD)
-SPLD$addTraitAE(nQtlPerChr = 40, relAA = 0.5)
+SPLD$addTrait(nQtlPerChr = 40, relAA = 0.5)
 # Pair each locus with its neighbor, so that every pair is tightly linked
 traitLD = SPLD$traits[[1]]
 traitLD@epiEff[, 1:2] = matrix(1:40, ncol = 2, byrow = TRUE)
@@ -546,7 +546,7 @@ We construct two diploid populations with one QTL, the same genotypic effects, b
 set.seed(113)
 founderDemo = quickHaplo(nInd = 1000, nChr = 1, segSites = 1)
 SPDemo = SimParam$new(founderDemo)
-SPDemo$addTraitAD(nQtlPerChr = 1, meanDD = 0.5)
+SPDemo$addTrait(nQtlPerChr = 1, meanDD = 0.5)
 popDemo = newPop(founderDemo, simParam = SPDemo)
 
 # One representative of each dosage, repeated to set exact frequencies
@@ -592,7 +592,7 @@ The Bulmer partitioning is easiest to see by performing selection and then inspe
 set.seed(1234)
 founderSelection = quickHaplo(nInd = 1000, nChr = 10, segSites = 20)
 SPSelection = SimParam$new(founderSelection)
-SPSelection$addTraitA(nQtlPerChr = 10)
+SPSelection$addTrait(nQtlPerChr = 10)
 SPSelection$setVarE(h2 = 0.5)
 popSelection = newPop(founderSelection, simParam = SPSelection)
 
@@ -663,9 +663,9 @@ A genic covariance between two traits only comes from loci that are QTL for both
 founders = quickHaplo(nInd = 200, nChr = 2, segSites = 100)
 SP2 = SimParam$new(founders)
 SP2$nThreads = 1L
-SP2$addTraitA(nQtlPerChr = 20, mean = c(0, 0), var = c(1, 1),
-              corA = matrix(c(1, 0.7, 0.7, 1), nrow = 2))
-SP2$addTraitA(nQtlPerChr = 20)
+SP2$addTrait(nQtlPerChr = 20, mean = c(0, 0), var = c(1, 1),
+             corA = matrix(c(1, 0.7, 0.7, 1), nrow = 2))
+SP2$addTrait(nQtlPerChr = 20)
 pop2 = newPop(founders, simParam = SP2)
 ans2 = genParam(pop2, simParam = SP2)
 
@@ -701,7 +701,7 @@ We first create two diploid inbred parents and a trait with additive and dominan
 set.seed(316)
 founderBC = runMacs(nInd = 2, nChr = 1, segSites = 1000, inbred = TRUE)
 SPBC = SimParam$new(founderBC)
-SPBC$addTraitAD(nQtlPerChr = 5, meanDD = 0.8, varDD = 0.2)
+SPBC$addTrait(nQtlPerChr = 5, meanDD = 0.8, varDD = 0.2)
 parentsBC = newPop(founderBC, simParam = SPBC)
 F1 = makeCross(parentsBC, matrix(c(1, 2), 1), simParam = SPBC)
 BC1 = makeCross2(F1, parentsBC[1], matrix(1, 3000, 2), simParam = SPBC)

@@ -43,7 +43,7 @@ If the input trait is normal (Gaussian) then this function generates
   is an additional mean shift applied during transformation, not the
   primary way to set the latent trait mean. In a normal AlphaSimR workflow,
   the latent mean is usually already set via
-  \code{SP$addTrait*(..., mean = ...)} in the founding population and
+  \code{SP$addTrait(..., mean = ...)} in the founding population and
   \code{meanLogShift} should be left at its default unless an extra
   transformation-specific shift on the latent (log) scale is needed.
   One example is to control the mean of the observed values as shown below.
@@ -57,8 +57,8 @@ SP = SimParam$new(founderPop)
 \dontshow{SP$nThreads = 1L}
 trtMeanLog = c(0, 0)
 trtVarGLog = c(1, 2)
-SP$addTraitA(nQtlPerChr = 10, mean = trtMeanLog, var = trtVarGLog,
-             corA = matrix(data = c(1.0, 0.6,
+SP$addTrait(nQtlPerChr = 10, mean = trtMeanLog, var = trtVarGLog,
+            corA = matrix(data = c(1.0, 0.6,
                                     0.6, 1.0), ncol = 2))
 trtVarELog = c(1, 1)
 trtVarPLog = trtVarGLog + trtVarELog

@@ -3,11 +3,15 @@
 \name{SimParam-addTraitAG}
 \alias{SimParam-addTraitAG}
 \alias{SimParam$addTraitAG}
-\title{Add additive traits with GxE}
+\title{Add traits with GxE}
 \description{
-Randomly assigns eligible QTLs for one or more additive GxE traits.
-If simulating more than one trait, all traits will be pleiotropic
-with correlated effects.
+This function is deprecated. Use
+\code{\link[=SimParam-addTrait]{addTrait()}} and set \code{varGxE}, which
+adds the effects. It gives the same results from a seed.
+
+\code{SP$addTraitAG(10, varGxE=2)} becomes \code{SP$addTrait(10,
+varGxE=2)}. The arguments after \code{var} are in a different order in
+\code{addTrait()}, so give them by name.
 }
 \section{Usage}{
 
@@ -30,36 +34,12 @@ with correlated effects.
 \section{Arguments}{
 
 \describe{
-  \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-  \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-  \item{\code{var}}{a vector of desired genetic variances in the founder
-    population for one or more traits}
-  \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
-  \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
-  \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-  \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
-  \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-  \item{\code{shape}}{the shape parameter for the gamma distribution
-    (the rate/scale parameter of the gamma distribution is accounted
-    for via the desired level of genetic variance, the var argument)}
-  \item{\code{force}}{should the check for a running simulation be
-    ignored. Only set to TRUE if you know what you are doing.}
-  \item{\code{name}}{optional name for trait(s)}
-  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+  \item{\code{nQtlPerChr, mean, var, varGxE, varEnv, corA, corGxE, gamma,
+    shape, force, name, nThreads}}{as in
+    \code{\link[=SimParam-addTrait]{addTrait()}}}
 }
 }
 
-\examples{
-#Create founder haplotypes
-founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-
-#Set simulation parameters
-SP = SimParam$new(founderPop)
-\dontshow{SP$nThreads = 1L}
-SP$addTraitAG(10, varGxE=2)
-
-}
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }

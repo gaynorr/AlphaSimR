@@ -6,7 +6,7 @@ test_that("editGenome",{
                                      nrow=4,ncol=1)))
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   pop = newPop(founderPop,simParam=SP)
   pop = editGenome(pop=pop,ind=1,chr=1,segSites=1,allele=1,
                    simParam=SP)
@@ -19,8 +19,8 @@ test_that("editGenomeTopQtl accepts a trait name",{
   founderPop = quickHaplo(nInd=10, nChr=2, segSites=20)
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=5, mean=c(0,0), var=c(1,1), corA=diag(2),
-               name=c("Yield","Height"))
+  SP$addTrait(nQtlPerChr=5, mean=c(0,0), var=c(1,1), corA=diag(2),
+              name=c("Yield","Height"))
   pop = newPop(founderPop, simParam=SP)
 
   byNumber = editGenomeTopQtl(pop, ind=1:3, nQtl=2, trait=2,

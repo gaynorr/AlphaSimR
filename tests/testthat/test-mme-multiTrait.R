@@ -570,8 +570,8 @@ test_that("RRBLUP on two traits routes through the multiple trait solver", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=15, overlap=FALSE)
-  SP$addTraitA(nQtlPerChr=10, mean=c(0,0), var=c(1,1),
-               corA=matrix(c(1,0.5,0.5,1), nrow=2))
+  SP$addTrait(nQtlPerChr=10, mean=c(0,0), var=c(1,1),
+              corA=matrix(c(1,0.5,0.5,1), nrow=2))
   SP$addSnpChip(nSnpPerChr=15)
   SP$setVarE(h2=c(0.5,0.5))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)

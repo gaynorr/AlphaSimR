@@ -25,7 +25,7 @@ test_that("cPop_and_mergePops", {
   founderPop = quickHaplo(nInd=3, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   SP$setVarE(h2=0.5)
   expect_identical(c(pop[1:2], pop[3]), pop[1:3])
   expect_identical(mergePops(list(pop[1:2], pop[3], NULL)), pop[1:3])
@@ -48,7 +48,7 @@ test_that("cMultiPop_mergeMultiPops_and_flattenMultiPop", {
   founderPop = quickHaplo(nInd=12, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   SP$setVarE(h2=0.5)
   
   # Non-Pop and non-MultiPop objects throw an error
@@ -216,7 +216,7 @@ mergeBoundaryPop = function(nChr=1,ploidy=2,segSites=10,trait=FALSE){
   f = quickHaplo(3,nChr,segSites,ploidy=ploidy)
   sp = SimParam$new(f)
   sp$nThreads = 1L
-  if(trait) sp$addTraitAG(5,varGxE=1,varEnv=1)
+  if(trait) sp$addTrait(5,varGxE=1,varEnv=1)
   newPop(f,simParam=sp)
 }
 
@@ -261,11 +261,11 @@ test_that("Merging a GxE and a non-GxE population is refused", {
   founderPop = quickHaplo(nInd=6, nChr=1, segSites=10)
   SPg = SimParam$new(founderPop)
   SPg$nThreads = 1L
-  SPg$addTraitAG(5, varGxE=1)
+  SPg$addTrait(5, varGxE=1)
   g = newPop(founderPop[1:3], simParam=SPg)
   SPa = SimParam$new(founderPop)
   SPa$nThreads = 1L
-  SPa$addTraitA(5)
+  SPa$addTrait(5)
   a = newPop(founderPop[4:6], simParam=SPa)
 
   expect_error(c(g, a), "GxE")
@@ -343,7 +343,7 @@ test_that("splitPop", {
   founderPop = quickHaplo(nInd = 12, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   #  Create population
   pop = newPop(founderPop, simParam = SP)
 

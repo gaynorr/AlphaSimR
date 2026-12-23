@@ -60,8 +60,9 @@ setValidity("LociMap",function(object){
 #'
 #' Separate additive effects for each parent are used by genomic selection
 #' models. A trait with them can also have dominance effects, but not
-#' epistatic, imprinting or GxE effects. Imprinting effects can not be
-#' combined with GxE effects.
+#' epistatic, imprinting or GxE effects. Imprinting does not extend to GxE
+#' effects, which multiply the scaled dosage whichever parent an allele came
+#' from.
 #'
 #' @slot addEff additive genotypic effects. If \code{addEffMale} is not
 #'   empty, those of maternally inherited alleles.
@@ -139,15 +140,12 @@ setValidity("Trait",function(object){
   if(length(object@gxeInt)!=nGxe || length(object@envVar)!=nGxe){
     errors = c(errors,"gxeInt and envVar must have one value each with gxeEff and none without it")
   }
-  # Combinations that the functions working out genetic values and
+  # A combination that the functions working out genetic values and
   # variances do not support
   if(.hasEffect(object,"addEffMale") &&
      (.hasEffect(object,"epiEff") || .hasEffect(object,"impEff") ||
       .hasEffect(object,"gxeEff"))){
     errors = c(errors,"addEffMale can not be combined with epiEff, impEff or gxeEff")
-  }
-  if(.hasEffect(object,"impEff") && .hasEffect(object,"gxeEff")){
-    errors = c(errors,"impEff can not be combined with gxeEff")
   }
   if(length(errors)==0){
     return(TRUE)

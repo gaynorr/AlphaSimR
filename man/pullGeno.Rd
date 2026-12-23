@@ -144,7 +144,7 @@ SP = SimParam$new(founderPop)
 \dontshow{SP$nThreads=1L}
 
 # Add an additive trait with 10 QTL
-SP$addTraitA(10, name="Trait1")
+SP$addTrait(10, name="Trait1")
 
 # Add a SNP chip
 SP$addSnpChip(nSnpPerChr=5, name="5SNPchip")

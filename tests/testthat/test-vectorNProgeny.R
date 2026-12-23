@@ -20,7 +20,7 @@ vecPop = function(nInd=5, nChr=2, segSites=20, ploidy=2L, seed=10301,
   if(trackRec){
     SP$setTrackRec(TRUE)
   }
-  SP$addTraitA(nQtlPerChr=5)
+  SP$addTrait(nQtlPerChr=5)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
   return(list(pop=pop, SP=SP))

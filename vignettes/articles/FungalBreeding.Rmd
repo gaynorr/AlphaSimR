@@ -224,7 +224,7 @@ namedLoci = c("sporeless", "matA_1", "matA_2", "matB_1", "matB_2")
 
 SP = SimParam$new(founderPop)
 SP$restrSegSites(excludeQtl = namedLoci)
-SP$addTraitA(nQtlPerChr = 100, mean = 100, var = 100)
+SP$addTrait(nQtlPerChr = 100, mean = 100, var = 100)
 SP$setVarE(varE = 50)
 SP$setTrackRec(TRUE)
 

@@ -532,7 +532,7 @@ test_that("RRBLUP recovers the QTL effects from genetic values", {
   founderPop = quickHaplo(nInd=500, nChr=2, segSites=100)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=50)
+  SP$addTrait(nQtlPerChr=50)
   pop = newPop(founderPop, simParam=SP)
   ans = RRBLUP(pop, use="gv", useQtl=TRUE, simParam=SP, solver="direct")
   pop = setEBV(pop, ans, simParam=SP)
@@ -544,7 +544,7 @@ test_that("RUN RRBLUP end to end", {
   founderPop = quickHaplo(nInd=40, nChr=2, segSites=20)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=5)
+  SP$addTrait(nQtlPerChr=5)
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)

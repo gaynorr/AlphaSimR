@@ -16,7 +16,7 @@ missingPop = function(seed=4127){
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$setTrackPed(TRUE)
-  SP$addTraitA(20)
+  SP$addTrait(20)
   SP$addSnpChip(20)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
@@ -33,7 +33,7 @@ sexLimitedPop = function(seed=4129){
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$setSexes("yes_sys")
-  SP$addTraitA(20)
+  SP$addTrait(20)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
   pop = makeCross(pop, cbind(seq(1, 19, 2), seq(2, 20, 2)), nProgeny=10,
@@ -50,7 +50,7 @@ familyPop = function(seed=4130){
   founderPop = quickHaplo(nInd=20, nChr=2, segSites=50)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(20)
+  SP$addTrait(20)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
   pop = makeCross(pop, cbind(seq(1, 19, 2), seq(2, 20, 2)), nProgeny=10,
@@ -264,7 +264,7 @@ test_that("LEAVE multiple trait models drop unrecorded rows", {
   founderPop = quickHaplo(nInd=100, nChr=2, segSites=50)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(20, mean=c(0,0), var=c(1,1), corA=matrix(c(1,0.5,0.5,1),2))
+  SP$addTrait(20, mean=c(0,0), var=c(1,1), corA=matrix(c(1,0.5,0.5,1),2))
   SP$addSnpChip(20)
   SP$setVarE(h2=c(0.5,0.5))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)

@@ -184,7 +184,7 @@ calcPheno = function(pop, varE, reps, p, traits, simParam=NULL){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -413,7 +413,7 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
 #'   is an additional mean shift applied during transformation, not the
 #'   primary way to set the latent trait mean. In a normal AlphaSimR workflow,
 #'   the latent mean is usually already set via
-#'   \code{SP$addTrait*(..., mean = ...)} in the founding population and
+#'   \code{SP$addTrait(..., mean = ...)} in the founding population and
 #'   \code{meanLogShift} should be left at its default unless an extra
 #'   transformation-specific shift on the latent (log) scale is needed.
 #'   One example is to control the mean of the observed values as shown below.
@@ -429,8 +429,8 @@ setPheno = function(pop, h2=NULL, H2=NULL, varE=NULL, corE=NULL,
 #' \dontshow{SP$nThreads = 1L}
 #' trtMeanLog = c(0, 0)
 #' trtVarGLog = c(1, 2)
-#' SP$addTraitA(nQtlPerChr = 10, mean = trtMeanLog, var = trtVarGLog,
-#'              corA = matrix(data = c(1.0, 0.6,
+#' SP$addTrait(nQtlPerChr = 10, mean = trtMeanLog, var = trtVarGLog,
+#'             corA = matrix(data = c(1.0, 0.6,
 #'                                     0.6, 1.0), ncol = 2))
 #' trtVarELog = c(1, 1)
 #' trtVarPLog = trtVarGLog + trtVarELog
@@ -547,7 +547,7 @@ asLogNormal <- function(x, meanLogShift = NULL) {
 #'   When \code{p} is used, \code{mean} and \code{var} describe the latent
 #'   distribution of \code{x} and are used only to derive thresholds.
 #'   In a normal AlphaSimR workflow, this latent mean and variance are usually
-#'   set via \code{SP$addTrait*(..., mean = ..., var = ...)} in the founding
+#'   set via \code{SP$addTrait(..., mean = ..., var = ...)} in the founding
 #'   population and \code{SP$setVarE}. \code{p} or \code{threshold} values
 #'   should be established at the start of simulation and kept constant
 #'   for most use cases.
@@ -562,8 +562,8 @@ asLogNormal <- function(x, meanLogShift = NULL) {
 #' \dontshow{SP$nThreads = 1L}
 #' trtMean = c(0, 0)
 #' trtVarG = c(1, 2)
-#' SP$addTraitA(nQtlPerChr = 10, mean = trtMean, var = trtVarG,
-#'              corA = matrix(data = c(1.0, 0.6,
+#' SP$addTrait(nQtlPerChr = 10, mean = trtMean, var = trtVarG,
+#'             corA = matrix(data = c(1.0, 0.6,
 #'                                     0.6, 1.0), ncol = 2))
 #' trtVarE = c(1, 1)
 #' trtVarP = trtVarG + trtVarE
@@ -725,7 +725,7 @@ asCategorical = function(x, p = NULL, mean = 0, var = 1,
 #'   is an additional shift applied during transformation, not the primary
 #'   way to set the latent trait mean. In a normal AlphaSimR workflow, the
 #'   latent mean and variance are usually already set via
-#'   \code{SP$addTrait*(..., mean = ..., var = ...)} in the founding population
+#'   \code{SP$addTrait(..., mean = ..., var = ...)} in the founding population
 #'   and \code{SP$setVarE}. Hence, \code{meanLogShift} should be left at
 #'   its default unless an extra transformation-specific shift is needed.
 #'   One example is to control the mean of the observed values as shown below.
@@ -738,8 +738,8 @@ asCategorical = function(x, p = NULL, mean = 0, var = 1,
 #' \dontshow{SP$nThreads = 1L}
 #' trtMeanLog = c(0, 0)
 #' trtVarGLog = c(1, 2)
-#' SP$addTraitA(nQtlPerChr = 10, mean = trtMeanLog, var = trtVarGLog,
-#'              corA = matrix(data = c(1.0, 0.6,
+#' SP$addTrait(nQtlPerChr = 10, mean = trtMeanLog, var = trtVarGLog,
+#'             corA = matrix(data = c(1.0, 0.6,
 #'                                     0.6, 1.0), ncol = 2))
 #' trtVarELog = c(1, 1)
 #' trtVarPLog = trtVarGLog + trtVarELog

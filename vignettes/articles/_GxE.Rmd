@@ -24,21 +24,20 @@ genotype-by-environment interaction.
 
 **This article is a draft of a planned interface, which AlphaSimR does
 not provide yet.** The `legacyGxE`, `varGxL` and `varGxL_Y` arguments of
-`addTraitAG`, the `useGxE` argument of `setVarE`, and the `year`, `locs`
+`addTrait`, the `useGxE` argument of `setVarE`, and the `year`, `locs`
 and `returnPheno` arguments of `setPheno` do not exist, so the code below
 is not run and would not work as written. Of the calls shown, only the
 first `setPheno` call, which sets the environment with `p`, works now. GxE
 traits are currently added with the `varGxE` and `varEnv` arguments of
-`addTraitAG`, `addTraitADG`, `addTraitAEG` and `addTraitADEG`, as described
-in `vignette("traits")`.
+`addTrait`, as described in `vignette("traits")`.
 
 ```{r, eval=FALSE}
 
 # Legacy GxE trait
-SP$addTraitAG(nQtlPerChr=100, mean=0, var=1, varGxE=1, legacyGxE=TRUE)
+SP$addTrait(nQtlPerChr=100, mean=0, var=1, varGxE=1, legacyGxE=TRUE)
 
 # New GxE trait
-SP$addTraitAG(nQtlPerChr=100, mean=0, var=1, varGxL=1, varGxL_Y=1)
+SP$addTrait(nQtlPerChr=100, mean=0, var=1, varGxL=1, varGxL_Y=1)
 
 SP$setVarE(H2=0.5, useGxE=TRUE)
 
@@ -170,8 +169,8 @@ the genomic and pedigree prediction models that read it?
 
 ## 9. Which traits and populations are covered
 
-Is the new model offered only through `addTraitAG`, or also through
-`addTraitADG`, `addTraitAEG` and `addTraitADEG`? With several traits, are
+Is the new model offered only for traits with additive and GxE effects, or
+also for those with dominance, epistasis or imprinting? With several traits, are
 the GxE deviations correlated between traits, and through which argument?
 Which of `HybridPop`, `MultiPop`, `setPhenoGCA` and `setPhenoProgTest`
 support it?

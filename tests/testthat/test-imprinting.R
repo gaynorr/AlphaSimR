@@ -14,7 +14,7 @@ addImpTrait = function(SP, type, nQtl = 10, ...) {
   args = list(nQtl, meanID = 0.4, varID = 0.3, ...)
   if (grepl("D", type)) args = c(args, meanDD = 0.5, varDD = 0.2)
   if (grepl("E", type)) args = c(args, relAA = 0.5)
-  do.call(SP[[paste0("addTrait", type)]], args)
+  do.call(SP$addTrait, args)
 }
 
 # The same trait without imprinting
@@ -96,8 +96,8 @@ test_that("SETUP traits have the requested effects, mean and variance", {
 test_that("SETUP a degree of 1 or -1 silences the maternal or paternal allele at every locus", {
   set.seed(5102)
   SP = newSP(quickHaplo(30, 2, 20))
-  SP$addTraitAI(10, meanID = 1)
-  SP$addTraitAI(10, meanID = -1)
+  SP$addTrait(10, meanID = 1)
+  SP$addTrait(10, meanID = -1)
   # Both signs of additive effect have to be there for this to mean much
   expect_true(min(SP$traits[[1]]@addEff) < 0 && max(SP$traits[[1]]@addEff) > 0)
   expect_equal(SP$traits[[1]]@addEff - SP$traits[[1]]@impEff, rep(0, 20))
@@ -109,10 +109,10 @@ test_that("SETUP other effects are those of the trait without imprinting", {
   # Inbred founders show no imprinting, so even the scaling is the same
   set.seed(5103)
   SP1 = newSP(founders)
-  SP1$addTraitADE(10, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
+  SP1$addTrait(10, meanDD = 0.3, varDD = 0.2, relAA = 0.5)
   set.seed(5103)
   SP2 = newSP(founders)
-  SP2$addTraitADEI(10, meanDD = 0.3, varDD = 0.2, relAA = 0.5, meanID = 0.5)
+  SP2$addTrait(10, meanDD = 0.3, varDD = 0.2, relAA = 0.5, meanID = 0.5)
   expect_equal(dropImp(SP2$traits[[1]]), SP1$traits[[1]])
 })
 
@@ -120,8 +120,8 @@ test_that("SETUP correlated traits, rescaling and importing", {
   set.seed(5104)
   founders = quickHaplo(50, 2, 400)
   SP = newSP(founders)
-  SP$addTraitADI(400, mean = c(0, 0), var = c(1, 1), meanID = c(0, 0),
-                 varID = c(1, 1), corID = matrix(c(1, 0.8, 0.8, 1), 2))
+  SP$addTrait(400, mean = c(0, 0), var = c(1, 1), meanID = c(0, 0),
+              varID = c(1, 1), corID = matrix(c(1, 0.8, 0.8, 1), 2))
   degree = sapply(SP$traits, function(x) x@impEff / x@addEff)
   expect_equal(cor(degree)[1, 2], 0.8, tolerance = 0.1)
 
@@ -173,8 +173,8 @@ test_that("GV traits sharing loci match traits on their own", {
   set.seed(5202)
   founders = quickHaplo(20, 2, 30)
   SP = newSP(founders)
-  SP$addTraitADI(10, mean = c(0, 0, 0), var = c(1, 1, 1), meanID = 0.5,
-                 varID = 0.2, meanDD = 0.3)
+  SP$addTrait(10, mean = c(0, 0, 0), var = c(1, 1, 1), meanID = 0.5,
+              varID = 0.2, meanDD = 0.3)
   SP$manAddTrait(dropImp(SP$traits[[2]]))
   pop = newPop(founders, simParam = SP)
   for (i in 1:4) {
@@ -189,7 +189,7 @@ test_that("GV an equivalent trait with effects for each parent gives the same va
   set.seed(5203)
   founders = quickHaplo(20, 2, 20)
   SP = newSP(founders)
-  SP$addTraitADI(10, meanDD = 0.5, meanID = 0.4, varID = 0.2)
+  SP$addTrait(10, meanDD = 0.5, meanID = 0.4, varID = 0.2)
   tr = SP$traits[[1]]
   SP$manAddTrait(new("Trait", nLoci = tr@nLoci, lociPerChr = tr@lociPerChr,
                      lociLoc = tr@lociLoc, addEff = (tr@addEff - tr@impEff) / 2,
@@ -205,7 +205,7 @@ test_that("GV founder storage gives the same values and decomposition", {
     set.seed(5204)
     SP = SimParam$new(founders, genoStorage = storage)
     SP$nThreads = 1L
-    SP$addTraitADEI(10, meanDD = 0.5, meanID = 0.5, varID = 0.2, relAA = 0.3)
+    SP$addTrait(10, meanDD = 0.5, meanID = 0.5, varID = 0.2, relAA = 0.3)
     pop = randCross(newPop(founders, simParam = SP), 30, simParam = SP)
     list(gv(pop), genParam(pop, simParam = SP, splitImp = TRUE))
   })
@@ -232,7 +232,7 @@ test_that("PLOIDY cases where parental origin is unknown", {
   set.seed(5206)
   founders = quickHaplo(8, 1, 20)
   SP = newSP(founders)
-  SP$addTraitADI(10, meanDD = 0.5, meanID = 0.5)
+  SP$addTrait(10, meanDD = 0.5, meanID = 0.5)
   pop = newPop(founders, simParam = SP)
   # A haploid has the value of the doubled haploid made from it
   haploid = reduceGenome(pop, simParam = SP)
@@ -250,8 +250,8 @@ test_that("PLOIDY cases where parental origin is unknown", {
                "same ploidy")
   founders = quickHaplo(4, 1, 10, ploidy = 3L)
   SP = newSP(founders)
-  expect_error(SP$addTraitAI(5), "even ploidy")
-  SP$addTraitAD(5, meanDD = 0.5)
+  expect_error(SP$addTrait(5, meanID = 0.5), "even ploidy")
+  SP$addTrait(5, meanDD = 0.5)
   expect_error(genParam(newPop(founders, simParam = SP), simParam = SP,
                         splitImp = TRUE), "even ploidy")
   expect_error(new("Trait", nLoci = 2L, lociPerChr = 2L, lociLoc = 1:2,
@@ -355,7 +355,7 @@ test_that("PARTITION each locus is a sequence of least squares fits", {
   set.seed(5304)
   founders = quickHaplo(40, 1, 12)
   SP = newSP(founders)
-  SP$addTraitADI(12, meanDD = 0.5, varDD = 0.2, meanID = 0.4, varID = 0.3)
+  SP$addTrait(12, meanDD = 0.5, varDD = 0.2, meanID = 0.4, varID = 0.3)
   tr = SP$traits[[1]]
   for (pop in impPops(SP, founders)) {
     M = pullQtlHaplo(pop, haplo = 1, simParam = SP)
@@ -424,8 +424,8 @@ test_that("PARTITION genic covariances between traits", {
   set.seed(5305)
   founders = quickHaplo(40, 2, 20)
   SP = newSP(founders)
-  SP$addTraitADI(10, mean = c(0, 0), var = c(1, 2), meanID = 0.5, varID = 0.2,
-                 meanDD = 0.4, corID = matrix(c(1, 0.5, 0.5, 1), 2))
+  SP$addTrait(10, mean = c(0, 0), var = c(1, 2), meanID = 0.5, varID = 0.2,
+              meanDD = 0.4, corID = matrix(c(1, 0.5, 0.5, 1), 2))
   # A sum of two traits covaries with each as the sum of their parts
   t1 = SP$traits[[1]]
   t2 = SP$traits[[2]]
@@ -435,7 +435,7 @@ test_that("PARTITION genic covariances between traits", {
   SP$manAddTrait(t1)
   # A trait without imprinting at the same loci, and one with epistasis
   SP$manAddTrait(dropImp(SP$traits[[1]]))
-  SP$addTraitADEI(10, meanDD = 0.4, relAA = 0.5, meanID = 0.5)
+  SP$addTrait(10, meanDD = 0.4, relAA = 0.5, meanID = 0.5)
   pop = impPops(SP, founders)$pools
   for (split in c(FALSE, TRUE)) {
     gp = genParam(pop, simParam = SP, splitImp = split)
@@ -492,7 +492,7 @@ test_that("PARTITION accessors and single individuals", {
   set.seed(5306)
   founders = quickHaplo(20, 1, 10)
   SP = newSP(founders)
-  SP$addTraitADI(10, meanDD = 0.5, meanID = 0.5)
+  SP$addTrait(10, meanDD = 0.5, meanID = 0.5)
   pop = newPop(founders, simParam = SP)
   a = genParam(pop, simParam = SP)
   b = genParam(pop, simParam = SP, splitImp = TRUE)
@@ -512,11 +512,87 @@ test_that("THREADS results do not depend on nThreads", {
   set.seed(5401)
   founders = quickHaplo(150, 2, 100)
   SP = newSP(founders)
-  SP$addTraitADI(50, meanDD = 0.5, meanID = 0.5, varID = 0.2)
-  SP$addTraitAEI(50, relAA = 0.5, meanID = 0.5, varID = 0.2)
+  SP$addTrait(50, meanDD = 0.5, meanID = 0.5, varID = 0.2)
+  SP$addTrait(50, relAA = 0.5, meanID = 0.5, varID = 0.2)
   pop = newPop(founders, simParam = SP)
   expect_identical(genParam(pop, simParam = SP, nThreads = 1, splitImp = TRUE),
                    genParam(pop, simParam = SP, nThreads = 2, splitImp = TRUE))
   expect_identical(gv(resetPop(pop, simParam = SP, nThreads = 1)),
                    gv(resetPop(pop, simParam = SP, nThreads = 2)))
+})
+
+# 5. GxE ----
+
+# GxE effects do not depend on parental origin, so a trait with both has the
+# genetic values of the trait without GxE and the GxE values of an additive
+# trait.
+test_that("GXE imprinting leaves the GxE effects alone", {
+  for (ploidy in c(2L, 4L)) {
+    for (type in impTypes) {
+      founderPop = quickHaplo(nInd = 30, nChr = 2, segSites = 30,
+                              ploidy = ploidy)
+      SP = newSP(founderPop)
+      addImpTrait(SP, type, varGxE = 2, varEnv = 0.5)
+      trait = SP$traits[[1]]
+      pop = newPop(founderPop, simParam = SP)
+      expect_equal(c(gv(pop)), gvFromPopHaps(pop, trait, SP))
+
+      # The GxE effects as the additive effects of a trait of their own
+      gxeOnly = new("Trait", nLoci = trait@nLoci,
+                    lociPerChr = trait@lociPerChr, lociLoc = trait@lociLoc,
+                    addEff = trait@gxeEff, intercept = trait@gxeInt)
+      slope = c(AlphaSimR:::.calcGenParam(gxeOnly, founderPop, SP, 1L)$gv)
+      expect_equal(c(pop@gxe[[1]]), slope)
+      expect_equal(popVar(as.matrix(slope))[1] * trait@envVar, 2)
+
+      # The environment shifts phenotypes by the slope and nothing else
+      w = qnorm(0.9, sd = sqrt(trait@envVar))
+      pheno = setPheno(pop, varE = 0, p = 0.9, onlyPheno = TRUE, simParam = SP)
+      expect_equal(c(pheno), c(gv(pop)) + slope * w)
+    }
+  }
+})
+
+test_that("GXE adding imprinting keeps the other effects", {
+  founderPop = quickHaplo(nInd = 30, nChr = 2, segSites = 30)
+  add = function(...) {
+    set.seed(55)
+    SP = newSP(founderPop)
+    SP$addTrait(10, meanDD = 0.3, relAA = 0.2, varGxE = 1, ...)
+    SP$traits[[1]]
+  }
+  without = add()
+  with = add(meanID = 0.5, varID = 0.2)
+  expect_identical(with@lociLoc, without@lociLoc)
+  expect_equal(with@gxeEff, without@gxeEff)
+  # The others are the same before scaling
+  expect_equal(with@addEff / with@addEff[1], without@addEff / without@addEff[1])
+  expect_equal(with@domEff / with@addEff[1], without@domEff / without@addEff[1])
+})
+
+test_that("GXE progeny, hybrids and rescaling", {
+  founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 30, inbred = TRUE)
+  SP = newSP(founderPop)
+  addImpTrait(SP, "ADEI", varGxE = 1)
+  pop = newPop(founderPop, simParam = SP)
+  noGxE = SP$clone()
+  trait = SP$traits[[1]]
+  trait@gxeEff = trait@gxeInt = trait@envVar = numeric()
+  noGxE$switchTrait(1, trait, force = TRUE)
+  expect_equal(gca(pop[1:5], pop[6:20], simParam = SP),
+               gca(pop[1:5], pop[6:20], simParam = noGxE))
+  expect_equal(genParam(pop, simParam = SP)$varA,
+               genParam(pop, simParam = noGxE)$varA)
+
+  made = hybridCross(pop[1:10], pop[11:20], simParam = SP)
+  hybrid = hybridCross(pop[1:10], pop[11:20], returnHybridPop = TRUE,
+                       simParam = SP)
+  expect_equal(unname(hybrid@gv), unname(made@gv))
+  expect_equal(c(hybrid@gxe[[1]]), c(made@gxe[[1]]))
+
+  SP$rescaleTraits(mean = 4, var = 2, varGxE = 3, varEnv = 0.5)
+  pop = newPop(founderPop, simParam = SP)
+  expect_equal(unname(meanG(pop)), 4)
+  expect_equal(unname(c(varA(pop, simParam = SP))), 2)
+  expect_equal(popVar(as.matrix(pop@gxe[[1]]))[1] * 0.5, 3)
 })
