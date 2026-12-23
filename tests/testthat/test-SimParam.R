@@ -152,3 +152,33 @@ test_that("removeTrait and switchTrait accept trait names",{
 
   expect_error(SP$removeTrait("Missing"), "did not match any trait names")
 })
+
+test_that("rescaleTraits leaves GxE alone unless asked", {
+  founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP$addTraitAG(5, varGxE=2)
+  gxeEff = SP$traits[[1]]@gxeEff
+  SP$rescaleTraits(mean=1)
+  expect_identical(SP$traits[[1]]@gxeEff, gxeEff)
+  expect_equal(unname(meanG(newPop(founderPop, simParam=SP))), 1)
+  # Asking for a GxE variance still sets it
+  SP$rescaleTraits(mean=1, varGxE=1e-6)
+  expect_lt(max(abs(SP$traits[[1]]@gxeEff)), max(abs(gxeEff)))
+})
+
+test_that("addStructuredSnpChip reads a matrix of 0 and 1 as TRUE and FALSE", {
+  founderPop = quickHaplo(nInd=5, nChr=2, segSites=20)
+  structure = rbind(rep(c(1,0), 5), rep(c(0,1), 5))
+  set.seed(1)
+  SP = SimParam$new(founderPop)
+  SP$addStructuredSnpChip(5, structure=structure)
+  set.seed(1)
+  SP2 = SimParam$new(founderPop)
+  SP2$addStructuredSnpChip(5, structure=structure==1)
+  expect_identical(SP$snpChips, SP2$snpChips)
+  expect_identical(SP$snpChips[[1]]@nLoci, 5L)
+  expect_identical(SP$snpChips[[1]]@lociPerChr, c(3L,2L))
+  expect_error(SP$addStructuredSnpChip(5, structure=structure*2),
+               "only 0 and 1")
+})
