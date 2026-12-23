@@ -6,10 +6,10 @@ founderPop = newMapPop(list(c(0)),
                        list(matrix(c(1,1,0,0),
                                    nrow=4,ncol=1)))
 
-test_that("addTraitA",{
+test_that("EFFECTS A trait",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   pop = newPop(founderPop,simParam=SP)
   expect_equal(abs(SP$traits[[1]]@addEff),1,tolerance=1e-6)
   expect_equal(abs(SP$traits[[1]]@intercept),0,tolerance=1e-6)
@@ -24,10 +24,10 @@ test_that("addTraitA",{
   expect_equal(unname(ans$genicVarG),0.5,tolerance=1e-6)
 })
 
-test_that("addTraitAD",{
+test_that("EFFECTS AD trait",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(nQtlPerChr=1,mean=0,var=1,meanDD=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1,meanDD=1)
   pop = newPop(founderPop,simParam=SP)
   expect_equal(abs(SP$traits[[1]]@addEff),1,tolerance=1e-6)
   expect_equal(SP$traits[[1]]@domEff,1,tolerance=1e-6)
@@ -43,10 +43,10 @@ test_that("addTraitAD",{
   expect_equal(unname(ans$genicVarG),0.75,tolerance=1e-6)
 })
 
-test_that("addTraitAG",{
+test_that("EFFECTS AG trait",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitAG(nQtlPerChr=1,mean=0,var=1,varEnv=1,varGxE=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1,varEnv=1,varGxE=1)
   pop = newPop(founderPop,simParam=SP)
   expect_equal(abs(SP$traits[[1]]@addEff),1,tolerance=1e-6)
   expect_equal(abs(SP$traits[[1]]@gxeEff),1,tolerance=1e-6)
@@ -55,10 +55,10 @@ test_that("addTraitAG",{
   expect_equal(abs(SP$traits[[1]]@intercept),0,tolerance=1e-6)
 })
 
-test_that("addTraitADG",{
+test_that("EFFECTS ADG trait",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitADG(nQtlPerChr=1,mean=0,var=1,meanDD=1,varEnv=1,varGxE=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1,meanDD=1,varEnv=1,varGxE=1)
   pop = newPop(founderPop,simParam=SP)
   expect_equal(abs(SP$traits[[1]]@addEff),1,tolerance=1e-6)
   expect_equal(SP$traits[[1]]@domEff,1,tolerance=1e-6)
@@ -73,40 +73,40 @@ test_that("addTraitADG",{
 founderPop = newMapPop(list(c(0,0)),
                        list(cbind(c(1,1,0,0),c(1,1,0,0))))
 
-test_that("addTraitAE",{
+test_that("EFFECTS AE trait",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitAE(nQtlPerChr=2,mean=0,var=1,relAA=1)
+  SP$addTrait(nQtlPerChr=2,mean=0,var=1,relAA=1)
   pop = newPop(founderPop,simParam=SP)
   expect_equal(SP$varA,1,tolerance=1e-6)
   ans = genParam(pop,simParam=SP)
   expect_equal(unname(c(ans$varA)),1,tolerance=1e-6)
 })
 
-test_that("addTraitADE",{
+test_that("EFFECTS ADE trait",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitADE(nQtlPerChr=2,mean=0,var=1,meanDD=1,relAA=1)
+  SP$addTrait(nQtlPerChr=2,mean=0,var=1,meanDD=1,relAA=1)
   pop = newPop(founderPop,simParam=SP)
   expect_equal(SP$varA,1,tolerance=1e-6)
   ans = genParam(pop,simParam=SP)
   expect_equal(unname(c(ans$varA)),1,tolerance=1e-6)
 })
 
-test_that("addTraitAEG",{
+test_that("EFFECTS AEG trait",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitAEG(nQtlPerChr=2,mean=0,var=1,varEnv=1,varGxE=1,relAA=1)
+  SP$addTrait(nQtlPerChr=2,mean=0,var=1,varEnv=1,varGxE=1,relAA=1)
   pop = newPop(founderPop,simParam=SP)
   expect_equal(SP$varA,1,tolerance=1e-6)
   ans = genParam(pop,simParam=SP)
   expect_equal(unname(c(ans$varA)),1,tolerance=1e-6)
 })
 
-test_that("addTraitADEG",{
+test_that("EFFECTS ADEG trait",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitADEG(nQtlPerChr=2,mean=0,var=1,meanDD=1,varEnv=1,varGxE=1,relAA=1)
+  SP$addTrait(nQtlPerChr=2,mean=0,var=1,meanDD=1,varEnv=1,varGxE=1,relAA=1)
   pop = newPop(founderPop,simParam=SP)
   expect_equal(SP$varA,1,tolerance=1e-6)
   ans = genParam(pop,simParam=SP)
@@ -189,26 +189,97 @@ test_that("REJECT correlation arguments that are not correlation matrices",{
   expect_error(checkCorMat(2*R,2),"diagonal")
   expect_error(checkCorMat(matrix(c(1,1.5,1.5,1),nrow=2),2),"outside")
 
-  # Every correlation argument of every addTrait function is checked
+  # Every correlation argument of addTrait is checked
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
   bad = 2*R
-  args = list(addTraitA=c("corA"),
-              addTraitAD=c("corA","corDD"),
-              addTraitAG=c("corA","corGxE"),
-              addTraitADG=c("corA","corDD","corGxE"),
-              addTraitAE=c("corA","corAA"),
-              addTraitADE=c("corA","corDD","corAA"),
-              addTraitAEG=c("corA","corAA","corGxE"),
-              addTraitADEG=c("corA","corDD","corAA","corGxE"))
-  for(f in names(args)){
-    for(a in args[[f]]){
-      call = list(nQtlPerChr=2,mean=c(0,0),var=c(1,1))
-      if(grepl("G",f)) call$varGxE = c(1,1)
-      call[[a]] = bad
-      expect_error(do.call(SP[[f]],call),paste(a,"must have ones"),
-                   info=paste(f,a))
-    }
+  for(a in c("corA","corDD","corAA","corID","corGxE")){
+    call = list(nQtlPerChr=2,mean=c(0,0),var=c(1,1),meanDD=0,relAA=0,
+                meanID=0,varGxE=1)
+    call[[a]] = bad
+    expect_error(do.call(SP$addTrait,call),paste(a,"must have ones"),
+                 info=a)
+  }
+})
+
+# The checks and wrappers below need founders with several loci
+effectSP = function(){
+  set.seed(2718)
+  founderPop = quickHaplo(nInd=20,nChr=2,segSites=20)
+  SP = SimParam$new(founderPop)
+  SP$nThreads = 1L
+  SP
+}
+
+test_that("EFFECTS are modeled when an argument is given, even as zero",{
+  has = function(...){
+    SP = effectSP()
+    SP$addTrait(10,...)
+    slots = c("domEff","epiEff","impEff","gxeEff")
+    slots[vapply(slots,function(s) AlphaSimR:::.hasEffect(SP$traits[[1]],s),
+                 logical(1))]
+  }
+  expect_identical(has(),character())
+  expect_identical(has(meanDD=0),"domEff")
+  expect_identical(has(varDD=0),"domEff")
+  expect_identical(has(relAA=0),"epiEff")
+  expect_identical(has(meanID=0),"impEff")
+  expect_identical(has(varID=0),"impEff")
+  expect_identical(has(varGxE=0),"gxeEff")
+  expect_identical(has(meanDD=0.5,relAA=0.5,meanID=0.5,varGxE=1),
+                   c("domEff","epiEff","impEff","gxeEff"))
+})
+
+test_that("EFFECTS a zero value draws the same random numbers as another",{
+  draw = function(meanDD){
+    SP = effectSP()
+    SP$addTrait(10,meanDD=meanDD)
+    a = SP$traits[[1]]@addEff
+    list(loci=SP$traits[[1]]@lociLoc,ratio=a/a[1],after=runif(1))
+  }
+  expect_equal(draw(0),draw(0.7))
+})
+
+test_that("REJECT settings of an effect that is not modeled",{
+  SP = effectSP()
+  R = diag(1)
+  expect_error(SP$addTrait(10,corDD=R),"corDD needs meanDD or varDD")
+  expect_error(SP$addTrait(10,corAA=R),"corAA needs relAA")
+  expect_error(SP$addTrait(10,corID=R),"corID needs meanID or varID")
+  expect_error(SP$addTrait(10,corGxE=R),"need varGxE")
+  expect_error(SP$addTrait(10,varEnv=1),"need varGxE")
+  expect_error(SP$addTrait(10,mean=c(0,0,0),var=c(1,1,1),meanDD=c(0,1)),
+               "meanDD must have one value per trait")
+  expect_equal(SP$nTraits,0)
+})
+
+test_that("RECYCLE one value of varGxE across traits",{
+  one = effectSP()
+  one$addTrait(10,mean=c(0,0),var=c(1,1),varGxE=2)
+  each = effectSP()
+  each$addTrait(10,mean=c(0,0),var=c(1,1),varGxE=c(2,2))
+  expect_identical(one$traits,each$traits)
+})
+
+# The wrappers have to give the traits, variances and random number stream of
+# addTrait with every effect they name, including when only defaults are used.
+test_that("DEPRECATED functions warn and give the same traits",{
+  zero = list(D=list(meanDD=0),E=list(relAA=0),G=list(varGxE=1e-6))
+  set = list(D=list(meanDD=0.3,varDD=0.2),E=list(relAA=0.4),
+             G=list(varGxE=2,varEnv=0.5))
+  run = function(f,args){
+    SP = effectSP()
+    do.call(SP[[f]],c(list(c(6,4),mean=3,var=2,gamma=TRUE,shape=0.7),args))
+    list(SP$traits,SP$varA,SP$varG,runif(1))
+  }
+  for(type in c("","D","E","DE","G","DG","EG","DEG")){
+    old = paste0("addTraitA",type)
+    effects = strsplit(type,"")[[1]]
+    args = function(x) do.call(c,unname(x[effects]))
+    expect_warning(ans <- run(old,NULL),paste0(old," is deprecated"))
+    expect_identical(ans,run("addTrait",args(zero)),info=old)
+    expect_warning(ans <- run(old,args(set)),paste0(old," is deprecated"))
+    expect_identical(ans,run("addTrait",args(set)),info=old)
   }
 })
 

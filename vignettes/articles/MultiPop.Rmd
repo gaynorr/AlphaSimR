@@ -93,7 +93,7 @@ set.seed(1234)
 founderPop = quickHaplo(nInd = 20, nChr = 1, segSites = 10)
 # Set simulation parameters
 SP = SimParam$new(founderPop)
-SP$addTraitA(nQtlPerChr = 10)
+SP$addTrait(nQtlPerChr = 10)
 SP$setVarE(h2 = 0.5)
 # Create a population of individuals
 pop = newPop(founderPop, simParam = SP)
@@ -281,7 +281,7 @@ founderPop = runMacs(
 # Set simulation parameters
 SP = SimParam$new(founderPop)
 # Add one trait representing Grain Yield
-SP$addTraitAG(
+SP$addTrait(
   nQtlPerChr = 1e3,
   mean = 1,
   var = 1,
@@ -681,7 +681,7 @@ corA = matrix(c(1, genCor, genCor, 1), nrow = 2)
 h2 = c(Vigor = 0.4, Biomass = 0.4)
 
 # Simulate Vigor and Biomass
-SP$addTraitAD(
+SP$addTrait(
   nQtlPerChr = 1e3,
   mean = traitMean,
   var = traitVar,

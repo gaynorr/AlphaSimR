@@ -70,7 +70,7 @@ the loci are put in map order.
     \code{nrow(epiPairs)} can be supplied for a single trait.}
   \item{\code{impEff}}{optional imprinting genotypic effects for each locus
     (nLoci x nTraits, or a vector of length nLoci for a single trait). See
-    \code{\link[=SimParam-addTraitAI]{addTraitAI}} for what they mean.}
+    \code{\link[=SimParam-addTrait]{addTrait}} for what they mean.}
 }
 }
 

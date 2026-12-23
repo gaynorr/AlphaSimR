@@ -116,7 +116,7 @@ equal the mean and variance of the initial Stage 1 clones.
 ```{r eval=FALSE}
 SP = SimParam$
   new(founderPop)$
-  addTraitA(1000)
+  addTrait(1000)
 ```
 
 ## 4. Fill breeding program pipeline
@@ -241,7 +241,7 @@ founderPop = runMacs(nInd=60, nChr=4, segSites=1000)
 ## Set simulation parameters
 SP = SimParam$
   new(founderPop)$
-  addTraitA(1000)
+  addTrait(1000)
 
 ## Fill breeding program pipeline
 Parents = newPop(founderPop)
@@ -407,7 +407,7 @@ for(REP in 1:nReps){
   ## Set simulation parameters
   SP = SimParam$
     new(founderPop)$
-    addTraitA(1000)
+    addTrait(1000)
 
   ## Fill breeding program pipeline
   Parents = newPop(founderPop)
@@ -700,7 +700,7 @@ founderPop = quickHaplo(nInd=50, nChr=4, segSites=1000, inbred=TRUE)
 
 SP = SimParam$
   new(founderPop)$
-  addTraitA(1000)
+  addTrait(1000)
 
 Parents = newPop(founderPop)
 

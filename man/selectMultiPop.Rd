@@ -112,7 +112,7 @@ boundary, ties are resolved according to their existing order in the
 \examples{
 founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 50)
 SP = SimParam$new(founderPop)
-SP$addTraitA(nQtlPerChr = 20)
+SP$addTrait(nQtlPerChr = 20)
 SP$setVarE(h2 = 0.5)
 \dontshow{SP$nThreads = 1L}
 

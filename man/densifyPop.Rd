@@ -47,7 +47,7 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
 #Set simulation parameters, storing genotypes by founder haplotype
 SP = SimParam$new(founderPop, genoStorage="founder")
 \dontshow{SP$nThreads = 1L}
-SP$addTraitA(10)
+SP$addTrait(10)
 
 #Create a population and give it its own genotypes
 pop = newPop(founderPop, simParam=SP)

@@ -58,10 +58,10 @@ The output from this function is an object of class `SimParam` and it is saved w
 The next line of code defines the quantitative trait used for selection. As mentioned in the previous section, this trait is controlled by 1000 QTL per chromosome. The rest of the function arguments are left as their defaults, which include a trait mean of zero and a variance of one unit.
 
 ```{r eval=FALSE}
-SP$addTraitA(nQtlPerChr=1000)
+SP$addTrait(nQtlPerChr=1000)
 ```
 
-The 'A' at the end of `SP$addTraitA` indicates that the trait's QTL only have additive effects. All traits in `AlphaSimR` include additive effects. Traits may also include combinations of additional genetic effects, named by further letters, as described in `vignette("traits", package = "AlphaSimR")`.
+By default, the QTL of a trait added with `SP$addTrait` only have additive effects. All traits in `AlphaSimR` include additive effects. Traits may also include combinations of additional genetic effects, which are added by setting further arguments, as described in `vignette("traits", package = "AlphaSimR")`.
 
 The final line of code defines how sexes are determined in the simulation. Sex will be systematically assigned (i.e. male, female, male, ...). Systematic assignment is used to ensure that there are always equal numbers of males and females.
 
@@ -134,7 +134,7 @@ SP = SimParam$new(founderPop)
 SP$nThreads = 1L
 ```
 ```{r}
-SP$addTraitA(nQtlPerChr=1000)
+SP$addTrait(nQtlPerChr=1000)
 SP$setSexes("yes_sys")
 
 # Modeling the Breeding Program

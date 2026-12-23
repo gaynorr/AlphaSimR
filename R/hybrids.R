@@ -364,7 +364,7 @@ letterCode = function(k){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -607,7 +607,7 @@ calcGCA = function(pop,use="pheno"){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -715,7 +715,7 @@ setPhenoGCA = function(pop, testers, use="pheno", h2=NULL, H2=NULL,
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create two populations of 5 individuals
 #' pop1 = newPop(founderPop[1:5], simParam=SP)
@@ -970,7 +970,7 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
 #' SP$setSexes("yes_sys")
-#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#' SP$addTrait(10, meanDD=0.5, meanID=0.5)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -1304,7 +1304,7 @@ gca = function(pop, mates=NULL, role=c("sex","female","male","average"),
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)

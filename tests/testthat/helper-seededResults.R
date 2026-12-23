@@ -32,10 +32,10 @@ seededScenarios = list(
     SP = SimParam$new(founderPop)
     SP$nThreads = 1L
     SP$setSexes("yes_rand")
-    SP$addTraitA(10)
-    SP$addTraitAD(10, meanDD = 0.2, varDD = 0.1)
-    SP$addTraitADE(10, meanDD = 0.2, relAA = 0.5)
-    SP$addTraitAG(10, varGxE = 0.5, varEnv = 0.2)
+    SP$addTrait(10)
+    SP$addTrait(10, meanDD = 0.2, varDD = 0.1)
+    SP$addTrait(10, meanDD = 0.2, relAA = 0.5)
+    SP$addTrait(10, varGxE = 0.5, varEnv = 0.2)
     SP$addSnpChip(10)
     SP$setVarE(h2 = c(0.5, 0.5, 0.5, 0.5))
     pop = newPop(founderPop, simParam = SP)
@@ -58,7 +58,7 @@ seededScenarios = list(
     SP = SimParam$new(founderPop)
     SP$nThreads = 1L
     SP$setSexes("yes_sys")
-    SP$addTraitAD(20, meanDD = 0.2)
+    SP$addTrait(20, meanDD = 0.2)
     SP$setVarE(h2 = 0.4)
     pop = newPop(founderPop, simParam = SP)
     cross = randCross(pop, nCrosses = 30, nProgeny = 2, simParam = SP)
@@ -66,7 +66,7 @@ seededScenarios = list(
                            simParam = SP)
     SP2 = SimParam$new(founderPop)
     SP2$nThreads = 1L
-    SP2$addTraitA(20)
+    SP2$addTrait(20)
     SP2$setVarE(h2 = 0.4)
     pop2 = newPop(founderPop, simParam = SP2)
     dh = makeDH(pop2[1:5], nDH = 2, simParam = SP2)
@@ -154,7 +154,7 @@ seededScenarios = list(
     founderPop = quickHaplo(nInd = 300, nChr = 2, segSites = 100)
     SP = SimParam$new(founderPop)
     SP$nThreads = 1L
-    SP$addTraitAD(100, meanDD = 0.2, varDD = 0.2)
+    SP$addTrait(100, meanDD = 0.2, varDD = 0.2)
     SP$setVarE(h2 = 0.5)
     pop = newPop(founderPop, simParam = SP)
     fit = RRBLUP_D(pop, useQtl = TRUE, simParam = SP)
@@ -170,9 +170,9 @@ seededScenarios = list(
     founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 50)
     SP = SimParam$new(founderPop)
     SP$nThreads = 1L
-    SP$addTraitAI(10, meanID = 0.5, varID = 0.2)
-    SP$addTraitADEI(10, meanDD = 0.2, varDD = 0.1, meanID = 0.5, varID = 0.2,
-                    relAA = 0.5)
+    SP$addTrait(10, meanID = 0.5, varID = 0.2)
+    SP$addTrait(10, meanDD = 0.2, varDD = 0.1, meanID = 0.5, varID = 0.2,
+                relAA = 0.5)
     pop = newPop(founderPop, simParam = SP)
     cross = randCross(pop, nCrosses = 10, simParam = SP)
     list(qtl = vapply(1:2, function(t)

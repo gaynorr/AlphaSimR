@@ -141,7 +141,7 @@ set.seed(2)
 founderPop = quickHaplo(nInd = 50, nChr = 10, segSites = 10000)
 
 SP = SimParam$new(founderPop, genoStorage = "founder")
-SP$addTraitA(nQtlPerChr = 100)
+SP$addTrait(nQtlPerChr = 100)
 SP$setVarE(h2 = 0.3)
 
 pop = newPop(founderPop)
@@ -223,7 +223,7 @@ prune at the end of every fifth cycle.
 runProgram = function(genoStorage, prune = FALSE, nCycles = 20){
   set.seed(3)
   SP = SimParam$new(founderPop, genoStorage = genoStorage)
-  SP$addTraitA(nQtlPerChr = 100)
+  SP$addTrait(nQtlPerChr = 100)
   SP$setVarE(h2 = 0.3)
 
   pop = newPop(founderPop, simParam = SP)

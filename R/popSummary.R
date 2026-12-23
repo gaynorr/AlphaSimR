@@ -70,7 +70,7 @@
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' # Create population
@@ -158,7 +158,7 @@ meanG = function(pop, simplify = FALSE, level = 1L){
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
@@ -258,7 +258,7 @@ meanP = function(pop, simplify = FALSE, level = 1L){
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' trtH2 = 0.5
 #' SP$setVarE(h2=trtH2)
 #' \dontshow{SP$nThreads = 1L}
@@ -336,7 +336,7 @@ meanEBV = function(pop, simplify = FALSE, level = 1L){
 #' @examples
 #' founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' \dontshow{SP$nThreads = 1L}
 #' pop = newPop(founderPop, simParam = SP)
 #'
@@ -401,7 +401,7 @@ meanGPop = function(x, level = 0) {
 #' @examples
 #' founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2 = 0.5)
 #' \dontshow{SP$nThreads = 1L}
 #' pop = newPop(founderPop, simParam = SP)
@@ -466,7 +466,7 @@ meanPPop = function(x, level = 0) {
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' # Create population
@@ -529,7 +529,7 @@ varG = function(pop) {
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
@@ -594,7 +594,7 @@ varP = function(pop) {
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' trtH2 = 0.5
 #' SP$setVarE(h2=trtH2)
 #' \dontshow{SP$nThreads = 1L}
@@ -661,7 +661,7 @@ varEBV = function(pop) {
 #' @examples
 #' founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' \dontshow{SP$nThreads = 1L}
 #' pop = newPop(founderPop, simParam = SP)
 #'
@@ -731,7 +731,7 @@ varGPop = function(x, level = 1L) {
 #' @examples
 #' founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2 = 0.5)
 #' \dontshow{SP$nThreads = 1L}
 #' pop = newPop(founderPop, simParam = SP)
@@ -1072,7 +1072,7 @@ varPPop = function(x, level = 1L) {
 #'
 #' @section Imprinting:
 #' With imprinting, as in traits added with
-#' \code{\link[=SimParam-addTraitAI]{addTraitAI}}, the two heterozygotes of a
+#' \code{\link[=SimParam-addTrait]{addTrait}}, the two heterozygotes of a
 #' diploid have different genetic values. The reference population then has
 #' the observed frequency of each heterozygote, told apart by the parent each
 #' allele came from. The idealized population has Hardy-Weinberg genotype
@@ -1252,7 +1252,7 @@ varPPop = function(x, level = 1L) {
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+#' SP$addTrait(10, meanDD=0.5, relAA=0.2)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1543,7 +1543,7 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1604,7 +1604,7 @@ varA = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1665,7 +1665,7 @@ varD = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#' SP$addTrait(10, meanDD=0.5, meanID=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1705,7 +1705,7 @@ varI = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+#' SP$addTrait(10, meanDD=0.5, relAA=0.2)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1747,7 +1747,7 @@ varAA = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1757,7 +1757,7 @@ varAA = function(pop,simParam=NULL,nThreads=NULL){
 #' varN(pop, simParam=SP)
 #'
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+#' SP$addTrait(10, meanDD=0.5, relAA=0.2)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1832,7 +1832,7 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1895,7 +1895,7 @@ bv = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -1962,7 +1962,7 @@ dd = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#' SP$addTrait(10, meanDD=0.5, meanID=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2004,7 +2004,7 @@ id = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+#' SP$addTrait(10, meanDD=0.5, relAA=0.2)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2047,7 +2047,7 @@ aa = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+#' SP$addTrait(10, meanDD=0.5, relAA=0.2)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2092,7 +2092,7 @@ nd = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2135,7 +2135,7 @@ genicVarG = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2200,7 +2200,7 @@ genicVarA = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2265,7 +2265,7 @@ genicVarD = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
+#' SP$addTrait(10, meanDD=0.5, meanID=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2309,7 +2309,7 @@ genicVarI = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+#' SP$addTrait(10, meanDD=0.5, relAA=0.2)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2352,7 +2352,7 @@ genicVarAA = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2362,7 +2362,7 @@ genicVarAA = function(pop,simParam=NULL,nThreads=NULL){
 #' genicVarN(pop, simParam=SP)
 #'
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+#' SP$addTrait(10, meanDD=0.5, relAA=0.2)
 #' \dontshow{SP$nThreads = 1L}
 #'
 #' #Create population
@@ -2445,7 +2445,7 @@ genicVarN = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
@@ -2536,7 +2536,7 @@ gv = function(pop, simplify = FALSE, level = 1L){
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
@@ -2635,7 +2635,7 @@ pheno = function(pop, simplify = FALSE, level = 1L){
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' trtH2 = 0.5
 #' SP$setVarE(h2=trtH2)
 #' \dontshow{SP$nThreads = 1L}
@@ -2706,7 +2706,7 @@ ebv = function(pop, simplify = FALSE, level = 1L){
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' SP$setVarE(h2=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
@@ -2791,7 +2791,7 @@ parentAverage = function(pop, parents = NULL, mothers = NULL, fathers = NULL,
 #'
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' SP$setVarE(h2=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'
@@ -2833,7 +2833,7 @@ mendelianSampling = function(pop, parents = NULL, mothers = NULL, fathers = NULL
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitAD(10, meanDD=0.5)
+#' SP$addTrait(10, meanDD=0.5)
 #' SP$setVarE(h2=0.5)
 #'
 #' #Create population
@@ -2867,7 +2867,7 @@ nInd = function(pop){
 #'
 #' # Set simulation parameters
 #' SP = SimParam$new(founderPop)
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #' \dontshow{SP$nThreads = 1L}
 #'

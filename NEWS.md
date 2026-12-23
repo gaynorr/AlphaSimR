@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.2.9026
+# AlphaSimR 3.0.2.9027
 
 ## Changes to results from a seed
 
@@ -15,9 +15,15 @@
 * New `SP$pruneGenomes()` frees the stored genotypes of every population except those given to it, and new `densifyPop()` gives a population its own genotypes, so that it can be saved or used on its own.
 * Added an article to the package website on [genotype storage](https://gaynorr.github.io/AlphaSimR/articles/GenotypeStorage.html), which explains when to use each setting and how to free memory.
 
+## Adding traits
+
+* New `SP$addTrait` adds traits with any combination of effects. A trait has only additive effects unless the arguments of others are set: `meanDD` or `varDD` for dominance, `relAA` for epistasis, `meanID` or `varID` for imprinting, and `varGxE` for genotype-by-environment effects.
+* Deprecated `SP$addTraitA`, `SP$addTraitAD`, `SP$addTraitAE`, `SP$addTraitADE`, `SP$addTraitAG`, `SP$addTraitADG`, `SP$addTraitAEG` and `SP$addTraitADEG`. They still work, with a warning, and give the same results from a seed. `SP$addTraitAD(10, meanDD=0.5)` becomes `SP$addTrait(10, meanDD=0.5)`. The arguments after `var` are in a different order, so give them by name.
+* A single `varGxE` applies to every trait, so the functions that add GxE no longer need one value per trait. A `meanDD` or `varDD` with the wrong number of values is an error, where it was recycled across traits before.
+
 ## Imprinting
 
-* New `SP$addTraitAI`, `SP$addTraitADI`, `SP$addTraitAEI` and `SP$addTraitADEI` add traits with imprinting, in which an allele's effect depends on the parent it came from, alone or with dominance and epistasis. `SP$importTrait` takes imprinting effects in its new `impEff` argument. Based on work by David López-Carbonell.
+* `SP$addTrait` can add imprinting, in which an allele's effect depends on the parent it came from, to a trait with any other effects. Its GxE effects do not depend on the parent. `SP$importTrait` takes imprinting effects in its new `impEff` argument. Based on work by David López-Carbonell.
 * New `splitImp` argument of `genParam`, `dd`, `varD` and `genicVarD` separates imprinting deviations from dominance deviations, which include them by default. New `id`, `varI` and `genicVarI` return the imprinting deviations and their genetic and genic variances. `genParam` also returns `gv_i`, what imprinting effects contribute to genetic values.
 * Added an article to the package website on [imprinting](https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html), and a section on imprinting effects to the traits vignette.
 
@@ -64,7 +70,7 @@
 ## Other changes
 
 * Removed `SP$allowEmptyPop`, which had no effect.
-* All traits are now of one class, `Trait`, which replaces `TraitA`, `TraitAD`, `TraitADG` and the other classes named after a trait's effects. The slots of effects a trait does not have are empty, so `length(trait@domEff) > 0` tells whether a trait has dominance. Code that builds a trait with `new("TraitAD", ...)` needs `new("Trait", ...)` instead, with the same slots, and code that looks at the class of a trait needs to look at its slots. `SP$addTraitA` and the other functions that add traits have not changed.
+* All traits are now of one class, `Trait`, which replaces `TraitA`, `TraitAD`, `TraitADG` and the other classes named after a trait's effects. The slots of effects a trait does not have are empty, so `length(trait@domEff) > 0` tells whether a trait has dominance. Code that builds a trait with `new("TraitAD", ...)` needs `new("Trait", ...)` instead, with the same slots, and code that looks at the class of a trait needs to look at its slots.
 * `getPed` returns each individual's internal ID and its parents' internal IDs, as columns `iid`, `motherIid` and `fatherIid`, after the names in `id`, `mother` and `father`. With `nGen` greater than 1, the individuals in `pop` are named as they are in `pop`, and their ancestors, whose names are not known, have `NA` names and are identified by internal ID. Before, every individual was given the name it was created with, which differs from its name in `pop` after `pedigreeCross` or after renaming.
 * Functions that work on the individuals of one population, such as `genParam`, `randCross`, `RRBLUP` and the `pull*` functions, stop with an error saying that a `MultiPop` or a `HybridPop` is not accepted, rather than an error about a missing slot.
 * Changing a setting of `SP` that must be set before individuals are made, such as `SP$setSexes`, now explains that `force=TRUE` makes the change anyway.

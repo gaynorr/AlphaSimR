@@ -3,9 +3,17 @@
 \name{SimParam-addTraitADG}
 \alias{SimParam-addTraitADG}
 \alias{SimParam$addTraitADG}
-\title{Add additive and dominance traits with GxE}
+\title{Add traits with dominance and GxE}
 \description{
-Randomly assigns eligible QTLs for a trait with dominance and GxE.
+This function is deprecated. Use
+\code{\link[=SimParam-addTrait]{addTrait()}} and set \code{meanDD} and
+\code{varGxE}, which add the effects. It gives the same results from a
+seed.
+
+\code{SP$addTraitADG(10, meanDD=0.5, varGxE=2)} becomes
+\code{SP$addTrait(10, meanDD=0.5, varGxE=2)}. The arguments after
+\code{var} are in a different order in \code{addTrait()}, so give them by
+name.
 }
 \section{Usage}{
 
@@ -32,45 +40,12 @@ Randomly assigns eligible QTLs for a trait with dominance and GxE.
 \section{Arguments}{
 
 \describe{
-  \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single
-    value or nChr values.}
-  \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-  \item{\code{var}}{a vector of desired additive or total genetic
-    variances in the founder population for one or more traits, as
-    \code{useVarA} chooses}
-  \item{\code{varGxE}}{a vector of total genotype-by-environment variances for the traits}
-  \item{\code{varEnv}}{a vector of environmental variances for one or more traits}
-  \item{\code{meanDD}}{mean dominance degree}
-  \item{\code{varDD}}{variance of dominance degree}
-  \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-  \item{\code{corDD}}{a matrix of correlations between dominance degrees}
-  \item{\code{corGxE}}{a matrix of correlations between genotype-by-environment genotypic effects}
-  \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-    the requested additive genetic variance (variance of breeding values)
-    in the founder population.
-    If \code{FALSE}, use total genetic variance (variance of genetic values).}
-  \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-  \item{\code{shape}}{the shape parameter for the gamma distribution
-    (the rate/scale parameter of the gamma distribution is accounted
-    for via the desired level of genetic variance, the var argument)}
-  \item{\code{force}}{should the check for a running simulation be
-    ignored. Only set to TRUE if you know what you are doing.}
-  \item{\code{name}}{optional name for trait(s)}
-  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+  \item{\code{nQtlPerChr, mean, var, varEnv, varGxE, meanDD, varDD, corA,
+    corDD, corGxE, useVarA, gamma, shape, force, name, nThreads}}{as in
+    \code{\link[=SimParam-addTrait]{addTrait()}}}
 }
 }
 
-\examples{
-#Create founder haplotypes
-founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-
-#Set simulation parameters
-SP = SimParam$new(founderPop)
-\dontshow{SP$nThreads = 1L}
-SP$addTraitADG(10, meanDD=0.5, varGxE=2)
-
-}
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }

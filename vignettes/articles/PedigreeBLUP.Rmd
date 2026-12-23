@@ -165,7 +165,7 @@ SP$nThreads = 1L
 ```{r}
 SP$setTrackPed(TRUE)
 SP$restrSegSites(minQtlPerChr = 50, minSnpPerChr = 100)
-SP$addTraitA(nQtlPerChr = 50)
+SP$addTrait(nQtlPerChr = 50)
 SP$addSnpChip(nSnpPerChr = 100)
 SP$setVarE(h2 = 0.3)
 

@@ -25,7 +25,7 @@ founderPop = quickHaplo(nInd=5, nChr=1, segSites=10)
 #Set simulation parameters
 SP = SimParam$new(founderPop)
 \dontshow{SP$nThreads = 1L}
-SP$addTraitA(10)
+SP$addTrait(10)
 
 #Create a population and multi-population
 pop = newPop(founderPop, simParam=SP)

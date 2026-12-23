@@ -7,7 +7,7 @@ founderPop = newMapPop(list(c(0)),
 test_that("hybridCross",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   pop = newPop(founderPop,simParam=SP)
   #2x2
   hybrid = hybridCross(pop,pop,simParam=SP)
@@ -32,7 +32,7 @@ test_that("hybridCross",{
 test_that("calcGCA",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=c(0,0),var=c(1,1))
+  SP$addTrait(nQtlPerChr=1,mean=c(0,0),var=c(1,1))
   SP$setVarE(varE=c(1,1))
   pop = newPop(founderPop,simParam=SP)
   #2x2
@@ -226,7 +226,7 @@ test_that("MAP the returned population starts a simulation", {
   out = hybridCross(females, males, nThreads=1L)
   SP = SimParam$new(out)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=5)
+  SP$addTrait(nQtlPerChr=5)
   pop = newPop(out, simParam=SP)
   expect_equal(pop@nInd, 6L)
   expect_equal(pop@id, out@id)
@@ -336,7 +336,7 @@ test_that("ARGS recombination settings are checked and refused for a Pop", {
 test_that("REFUSE a hybrid crossPlan outside the populations",{
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=1,mean=0,var=1)
+  SP$addTrait(nQtlPerChr=1,mean=0,var=1)
   pop = newPop(founderPop,simParam=SP)
   # returnHybridPop=TRUE does not go through makeCross2, and the C++ code
   # indexes the genotypes with crossPlan directly
@@ -384,9 +384,9 @@ test_that("AGREE hybrid genetic values with their parents' merged genomes",{
   founder = quickHaplo(nInd=40, nChr=2, segSites=50, inbred=TRUE)
   SP = SimParam$new(founder)
   SP$nThreads = 1L
-  SP$addTraitAD(nQtlPerChr=20, meanDD=0.4)
-  SP$addTraitAE(nQtlPerChr=20, relAA=0.5)
-  SP$addTraitAG(nQtlPerChr=20, varGxE=0.5)
+  SP$addTrait(nQtlPerChr=20, meanDD=0.4)
+  SP$addTrait(nQtlPerChr=20, relAA=0.5)
+  SP$addTrait(nQtlPerChr=20, varGxE=0.5)
   pop = newPop(founder, simParam=SP)
   females = pop[1:20]
   males = pop[21:40]
@@ -409,11 +409,11 @@ hybridPair = function(){
   founder = quickHaplo(nInd=8, nChr=1, segSites=10, inbred=TRUE)
   SPg = SimParam$new(founder)
   SPg$nThreads = 1L
-  SPg$addTraitAG(5, varGxE=1)
+  SPg$addTrait(5, varGxE=1)
   popG = newPop(founder, simParam=SPg)
   SPa = SimParam$new(founder)
   SPa$nThreads = 1L
-  SPa$addTraitA(5)
+  SPa$addTrait(5)
   popA = newPop(founder, simParam=SPa)
   return(list(
     g=hybridCross(popG[1:2], popG[3:4], returnHybridPop=TRUE, simParam=SPg),
@@ -444,7 +444,7 @@ test_that("COMBINE HybridPops with different numbers of traits is refused", {
   founder = quickHaplo(nInd=4, nChr=1, segSites=10, inbred=TRUE)
   SP2 = SimParam$new(founder)
   SP2$nThreads = 1L
-  SP2$addTraitA(5, mean=c(0,0), var=c(1,1))
+  SP2$addTrait(5, mean=c(0,0), var=c(1,1))
   pop2 = newPop(founder, simParam=SP2)
   two = hybridCross(pop2[1:2], pop2[3:4], returnHybridPop=TRUE, simParam=SP2)
   expect_error(c(h$a, two), "nTraits")
@@ -484,7 +484,7 @@ test_that("calcGCA estimates each trait from its own records", {
   founderPop = quickHaplo(nInd=8, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), corA=diag(2))
   SP$setVarE(varE=c(1,1))
   pop = newPop(founderPop, simParam=SP)
   f1 = setPheno(hybridCross(pop[1:4], pop[5:8], simParam=SP), simParam=SP)
@@ -505,7 +505,7 @@ test_that("calcGCA keeps a parent with no records for a trait", {
   founderPop = quickHaplo(nInd=8, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), corA=diag(2))
   SP$setVarE(varE=c(1,1))
   pop = newPop(founderPop, simParam=SP)
   f1 = setPheno(hybridCross(pop[1:4], pop[5:8], simParam=SP), simParam=SP)
@@ -521,8 +521,8 @@ test_that("setPhenoGCA and setPhenoProgTest keep every candidate and trait names
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2),
-               name=c("y1","y2"))
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), corA=diag(2),
+              name=c("y1","y2"))
   SP$setVarE(varE=c(1,1))
   # The progeny made first lose their phenotype for y2
   SP$finalizePheno = function(pheno, ...){
@@ -545,8 +545,8 @@ test_that("setPhenoGCA and setPhenoProgTest handle one candidate or one tester",
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2),
-               name=c("y1","y2"))
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), corA=diag(2),
+              name=c("y1","y2"))
   SP$setVarE(varE=c(1,1))
   # The progeny made first, up to three, lose their phenotype for y2
   SP$finalizePheno = function(pheno, ...){
@@ -589,7 +589,7 @@ test_that("THREADS hybrid genetic values do not depend on the thread count", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(5, meanDD=0.5)
+  SP$addTrait(5, meanDD=0.5)
   dh = makeDH(newPop(founderPop, simParam=SP), simParam=SP)
   # One hybrid makes one work block, fewer than the threads asked for
   one = hybridCross(dh[1], dh[2], returnHybridPop=TRUE, simParam=SP,
@@ -603,7 +603,7 @@ test_that("hybridCross warns when a HybridPop is made from heterozygous parents"
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(5, meanDD=0.5)
+  SP$addTrait(5, meanDD=0.5)
   pop = newPop(founderPop, simParam=SP)
   expect_warning(hybridCross(pop[1:5], pop[6:10], returnHybridPop=TRUE,
                              simParam=SP),

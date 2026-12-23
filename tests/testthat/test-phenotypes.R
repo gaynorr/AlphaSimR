@@ -165,23 +165,23 @@ test_that("pop@gv and genParam(pop)@gv match", {
   founderPop = quickHaplo(nInd = 10, nChr = 1, segSites = 10, ploidy = 1)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr = 10, mean = 0, var = 1, name = "addTraitA_allQTLs")
-  SP$addTraitAE(
+  SP$addTrait(nQtlPerChr = 10, mean = 0, var = 1, name = "addTrait_allQTLs")
+  SP$addTrait(
     nQtlPerChr = 10,
     relAA = 0,
     mean = 0,
     var = 1,
     useVarA = FALSE,
-    name = "addTraitAE_allQTLs"
+    name = "addTraitE_allQTLs"
   )
-  SP$addTraitA(nQtlPerChr = 2, mean = 0, var = 1, name = "addTraitA_2QTLs")
-  SP$addTraitAE(
+  SP$addTrait(nQtlPerChr = 2, mean = 0, var = 1, name = "addTrait_2QTLs")
+  SP$addTrait(
     nQtlPerChr = 2,
     relAA = 0,
     mean = 0,
     var = 1,
     useVarA = FALSE,
-    name = "addTraitAE_2QTLs"
+    name = "addTraitE_2QTLs"
   )
   pop = newPop(founderPop, simParam = SP)
   diff = pop@gv - genParam(pop, simParam = SP)$gv
@@ -194,7 +194,7 @@ makePhenoFinalizerTestSetup = function() {
   founderPop = quickHaplo(nInd = 8, nChr = 1, segSites = 4)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr = 4, mean = c(0, 0), var = c(1, 2), corA = diag(2))
+  SP$addTrait(nQtlPerChr = 4, mean = c(0, 0), var = c(1, 2), corA = diag(2))
   SP$setVarE(varE = c(1, 1))
 
   list(founderPop = founderPop, SP = SP)
@@ -514,8 +514,8 @@ test_that("setPheno accepts trait names in traits", {
   founderPop = quickHaplo(nInd = 20, nChr = 1, segSites = 20)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr = 5, mean = c(0, 0), var = c(1, 1),
-               corA = diag(2), name = c("Yield", "Height"))
+  SP$addTrait(nQtlPerChr = 5, mean = c(0, 0), var = c(1, 1),
+              corA = diag(2), name = c("Yield", "Height"))
   pop = newPop(founderPop, simParam = SP)
 
   set.seed(274)
@@ -538,7 +538,7 @@ test_that("setPheno leaves traits it does not set out of finalizePheno", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), corA=diag(2))
   SP$setVarE(varE=c(1,1))
   SP$finalizePheno = function(pheno, ...){
     pheno[,1] = pheno[,1] + 100
@@ -564,7 +564,7 @@ test_that("setPheno refuses a population made with different traits", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), corA=diag(2))
   SP$setVarE(varE=c(1,1e6))
   pop = newPop(founderPop, simParam=SP)
   SP$resetPed()
@@ -578,7 +578,7 @@ test_that("setPheno passes ... to finalizePheno for a MultiPop", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   SP$finalizePheno = function(pheno, pop, simParam, shift=0, ...){
     return(pheno + shift)
   }
@@ -593,7 +593,7 @@ test_that("setPheno accepts h2=1 with corE", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0,0), var=c(1,1), corA=diag(2))
+  SP$addTrait(5, mean=c(0,0), var=c(1,1), corA=diag(2))
   pop = newPop(founderPop, simParam=SP)
   corE = matrix(c(1,0.5,0.5,1), 2)
   pop1 = setPheno(pop, h2=c(1,1), corE=corE, simParam=SP)
@@ -609,7 +609,7 @@ test_that("setPheno refuses impossible heritabilities and negative varE", {
   founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   pop = newPop(founderPop, simParam=SP)
   expect_error(setPheno(pop, h2=0, simParam=SP), "greater than zero")
   expect_error(setPheno(pop, H2=0, simParam=SP), "greater than zero")

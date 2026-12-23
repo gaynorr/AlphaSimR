@@ -43,7 +43,7 @@ The \code{level} argument controls the nesting level in a
 \examples{
 founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
 SP = SimParam$new(founderPop)
-SP$addTraitA(10)
+SP$addTrait(10)
 SP$setVarE(h2 = 0.5)
 \dontshow{SP$nThreads = 1L}
 pop = newPop(founderPop, simParam = SP)

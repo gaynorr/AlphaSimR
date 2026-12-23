@@ -154,10 +154,10 @@ SP = SimParam$new(founderGenomes)
 SP$nThreads = 1L
 ```
 
-Then, add an additive trait with three QTLs per chromosome using `SP$addTraitA` and one SNP per chromosome with `SP$addSnpChip`.
+Then, add an additive trait with three QTLs per chromosome using `SP$addTrait` and one SNP per chromosome with `SP$addSnpChip`.
 
 ```{r}
-SP$addTraitA(nQtlPerChr = 3)
+SP$addTrait(nQtlPerChr = 3)
 SP$addSnpChip(nSnpPerChr = 1)
 ```
 

@@ -873,7 +873,7 @@ setMethod("length",
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -1120,7 +1120,7 @@ newPop = function(rawPop,ploidy=NULL,simParam=NULL,nThreads=NULL,...){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -1193,7 +1193,7 @@ resetPop = function(pop,simParam=NULL,nThreads=NULL){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -1227,7 +1227,7 @@ isPop = function(x) {
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create empty population
 #' pop = newEmptyPop(simParam=SP)
@@ -1642,7 +1642,7 @@ setMethod("length",
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create a population and multi-population
 #' pop = newPop(founderPop, simParam=SP)

@@ -5,7 +5,7 @@ test_that("meanP, meanEBV, varP, and varEBV work", {
   founderPop = quickHaplo(nInd=3, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean=c(0, 0), var=c(1, 1))
+  SP$addTrait(10, mean=c(0, 0), var=c(1, 1))
   pop = newPop(founderPop, simParam=SP)
   pop@pheno = cbind(first=c(2, 4, 9), second=c(8, 2, 5))
   pop@ebv = cbind(first=c(1, 3, 5), second=c(2, 6, 4))
@@ -27,7 +27,7 @@ test_that("meanP, meanEBV, varP, and varEBV work", {
 
   SP1 = SimParam$new(founderPop)
   SP1$nThreads = 1L
-  SP1$addTraitA(10)
+  SP1$addTrait(10)
   oneTrait = newPop(founderPop, simParam=SP1)
   oneTrait@pheno = pop@pheno[, "first", drop=FALSE]
   oneTrait@ebv = pop@ebv[, "first", drop=FALSE]
@@ -44,7 +44,7 @@ test_that("meanP, meanEBV, varP, and varEBV work", {
 test_that("parentAverage and mendelianSampling work",{
   founderPop = quickHaplo(nInd=3, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
-  SP$addTraitAD(10, mean=c(0, 0), var=c(1, 1), meanDD=c(0, 0.5))
+  SP$addTrait(10, mean=c(0, 0), var=c(1, 1), meanDD=c(0, 0.5))
   SP$setVarE(varE=c(0.5, 0.5))
   SP$nThreads = 1L
   pop = newPop(founderPop, simParam=SP)
@@ -147,7 +147,7 @@ test_that("slots_means_and_variances", {
   founderPop = quickHaplo(nInd=16, nChr=1, segSites=20)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean=c(0,0), var=c(1,1))
+  SP$addTrait(10, mean=c(0,0), var=c(1,1))
   SP$setVarE(h2=c(0.5, 0.2))
   SP$addSnpChip(10)
 
@@ -330,7 +330,7 @@ test_that("slots_means_and_variances", {
   founderPop2 = quickHaplo(nInd = 4, nChr = 1, segSites = 10)
   SP2 = SimParam$new(founderPop2)
   SP2$nThreads = 1L
-  SP2$addTraitA(10, mean = 10, var = 1, name = 'A1')
+  SP2$addTrait(10, mean = 10, var = 1, name = 'A1')
   SP2$setVarE(h2 = 0.5)
 
   pop2 = newPop(founderPop2, simParam = SP2)
@@ -369,7 +369,7 @@ test_that("slots_means_and_variances", {
   founderPop2 = quickHaplo(nInd = 4, nChr = 1, segSites = 10)
   SP2 = SimParam$new(founderPop2)
   SP2$nThreads = 1L
-  SP2$addTraitA(10, mean = 10, var = 1, name = 'A1')
+  SP2$addTrait(10, mean = 10, var = 1, name = 'A1')
   SP2$setVarE(h2 = 0.5)
 
   pop2 = newPop(founderPop2, simParam = SP2)
@@ -476,7 +476,7 @@ test_that("HYBRIDPOP summaries accept a HybridPop", {
   founderPop = quickHaplo(nInd=6, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10, mean=c(0, 0), var=c(1, 1))
+  SP$addTrait(10, mean=c(0, 0), var=c(1, 1))
   SP$setVarE(h2=c(0.6, 0.4))
   pop = newPop(founderPop, simParam=SP)
   # The parents are not inbred, which does not matter for the summaries
@@ -497,7 +497,7 @@ test_that("MISSING phenotypes give NA for their trait in meanPPop", {
   founderPop = quickHaplo(nInd=16, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5, mean=c(0, 0), var=c(1, 1))
+  SP$addTrait(5, mean=c(0, 0), var=c(1, 1))
 
   # Without varE no phenotypes are set, so every trait mean is missing
   pop = newPop(founderPop, simParam=SP)

@@ -59,7 +59,7 @@ founderPop = quickHaplo(nInd=6, nChr=1, segSites=10)
 # Set simulation parameters
 SP = SimParam$new(founderPop)
 \dontshow{SP$nThreads = 1L}
-SP$addTraitA(10, mean = c(0, 0), var = c(1, 1))
+SP$addTrait(10, mean = c(0, 0), var = c(1, 1))
 SP$setVarE(h2 = c(0.6, 0.4))
 
 # Create population

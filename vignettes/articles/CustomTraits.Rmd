@@ -54,7 +54,7 @@ Every trait is stored in `SP$traits` as an object of class `Trait`, holding
 the positions of its QTL, their effects and the trait's intercept:
 
 ```{r}
-SP$addTraitA(nQtlPerChr = 100, name = "Normal")
+SP$addTrait(nQtlPerChr = 100, name = "Normal")
 
 trait = SP$traits[[1]]
 trait@intercept
@@ -82,8 +82,8 @@ large effects and many with very small ones, which is closer to what
 mapping studies report for many traits [@hayes2001Distribution].
 
 ```{r}
-SP$addTraitA(nQtlPerChr = 100, gamma = TRUE, shape = 0.3,
-             name = "Gamma")
+SP$addTrait(nQtlPerChr = 100, gamma = TRUE, shape = 0.3,
+            name = "Gamma")
 
 pop = newPop(founderPop, simParam = SP)
 ```
@@ -292,7 +292,7 @@ the `Trait` class, and `importTrait` is usually easier.
 
 ## Dominance by variance
 
-`addTraitAD` describes dominance by the distribution of dominance
+`addTrait` describes dominance by the distribution of dominance
 degrees, which has a clear meaning at one locus but leaves the resulting
 dominance variance and inbreeding depression to be discovered.
 `altAddTraitAD` works the other way round: it takes the additive
@@ -359,7 +359,7 @@ SPcat$nThreads = 1L
 ```
 
 ```{r}
-SPcat$addTraitA(nQtlPerChr = 100)
+SPcat$addTrait(nQtlPerChr = 100)
 SPcat$setVarE(h2 = 0.5)
 popCat = newPop(founderPop, simParam = SPcat)
 

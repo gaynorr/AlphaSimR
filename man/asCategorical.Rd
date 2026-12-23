@@ -70,7 +70,7 @@ If the input trait is normal (Gaussian) then this function generates a
   When \code{p} is used, \code{mean} and \code{var} describe the latent
   distribution of \code{x} and are used only to derive thresholds.
   In a normal AlphaSimR workflow, this latent mean and variance are usually
-  set via \code{SP$addTrait*(..., mean = ..., var = ...)} in the founding
+  set via \code{SP$addTrait(..., mean = ..., var = ...)} in the founding
   population and \code{SP$setVarE}. \code{p} or \code{threshold} values
   should be established at the start of simulation and kept constant
   for most use cases.
@@ -82,8 +82,8 @@ SP = SimParam$new(founderPop)
 \dontshow{SP$nThreads = 1L}
 trtMean = c(0, 0)
 trtVarG = c(1, 2)
-SP$addTraitA(nQtlPerChr = 10, mean = trtMean, var = trtVarG,
-             corA = matrix(data = c(1.0, 0.6,
+SP$addTrait(nQtlPerChr = 10, mean = trtMean, var = trtVarG,
+            corA = matrix(data = c(1.0, 0.6,
                                     0.6, 1.0), ncol = 2))
 trtVarE = c(1, 1)
 trtVarP = trtVarG + trtVarE

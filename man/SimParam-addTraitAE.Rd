@@ -3,11 +3,15 @@
 \name{SimParam-addTraitAE}
 \alias{SimParam-addTraitAE}
 \alias{SimParam$addTraitAE}
-\title{Add additive and epistatic traits}
+\title{Add traits with epistasis}
 \description{
-Randomly assigns eligible QTLs for one or more additive and epistasis
-traits. If simulating more than one trait, all traits will be pleiotropic
-with correlated additive genotypic effects.
+This function is deprecated. Use
+\code{\link[=SimParam-addTrait]{addTrait()}} and set \code{relAA}, which
+adds the effects. It gives the same results from a seed.
+
+\code{SP$addTraitAE(10, relAA=0.1)} becomes \code{SP$addTrait(10,
+relAA=0.1)}. The arguments after \code{var} are in a different order in
+\code{addTrait()}, so give them by name.
 }
 \section{Usage}{
 
@@ -30,44 +34,12 @@ with correlated additive genotypic effects.
 \section{Arguments}{
 
 \describe{
-  \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-  \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-  \item{\code{var}}{a vector of desired additive or total genetic
-    variances in the founder population for one or more traits, as
-    \code{useVarA} chooses}
-  \item{\code{relAA}}{ratio of additive-by-additive epistatic genetic variance
-    to additive genetic variance used to sample epistatic genotypic effects,
-    assuming a diploid population in Hardy-Weinberg and linkage equilibrium
-    with allele frequencies of 0.5.
-    The realized variance ratio in the founder population can differ.}
-  \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-  \item{\code{corAA}}{a matrix of correlations between additive-by-additive epistatic genotypic effects}
-  \item{\code{useVarA}}{if \code{TRUE}, scale genotypic effects to achieve
-    the requested additive genetic variance (variance of breeding values)
-    in the founder population.
-    If \code{FALSE}, use total genetic variance (variance of genetic values).}
-  \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-  \item{\code{shape}}{the shape parameter for the gamma distribution
-    (the rate/scale parameter of the gamma distribution is accounted
-    for via the desired level of genetic variance, the var argument)}
-  \item{\code{force}}{should the check for a running simulation be
-    ignored. Only set to TRUE if you know what you are doing.}
-  \item{\code{name}}{optional name for trait(s)}
-  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+  \item{\code{nQtlPerChr, mean, var, relAA, corA, corAA, useVarA, gamma,
+    shape, force, name, nThreads}}{as in
+    \code{\link[=SimParam-addTrait]{addTrait()}}}
 }
 }
 
-\examples{
-#Create founder haplotypes
-founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-
-#Set simulation parameters
-SP = SimParam$new(founderPop)
-\dontshow{SP$nThreads = 1L}
-SP$addTraitAE(10, relAA=0.1)
-
-}
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }

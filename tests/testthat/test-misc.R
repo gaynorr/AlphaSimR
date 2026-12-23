@@ -4,7 +4,7 @@ test_that("misc_and_miscPop", {
   founderPop = quickHaplo(nInd = 2, nChr = 1, segSites = 10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(10)
+  SP$addTrait(10)
   popOrig = newPop(founderPop, simParam = SP)
   multiPop = newMultiPop(popOrig, popOrig)
 
@@ -186,7 +186,7 @@ test_that("DUPLICATE ids select every individual that carries them", {
   founderPop = quickHaplo(nInd=4, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   SP$setVarE(h2=0.5)
   pop = newPop(founderPop, simParam=SP)
   # Combining a population with itself repeats every id

@@ -681,7 +681,7 @@ mkPop = function(seed){
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=10, overlap=FALSE)
-  SP$addTraitAD(nQtlPerChr=10, meanDD=0.5)
+  SP$addTrait(nQtlPerChr=10, meanDD=0.5)
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -980,9 +980,9 @@ mkPopMV = function(seed){
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=10, overlap=FALSE)
-  SP$addTraitAD(nQtlPerChr=10, mean=c(0,0), var=c(1,1),
-                meanDD=c(0.5,0.5), varDD=c(0.2,0.2),
-                corA=matrix(c(1,0.5,0.5,1), 2))
+  SP$addTrait(nQtlPerChr=10, mean=c(0,0), var=c(1,1),
+              meanDD=c(0.5,0.5), varDD=c(0.2,0.2),
+              corA=matrix(c(1,0.5,0.5,1), 2))
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=c(0.5,0.5))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)

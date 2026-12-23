@@ -272,7 +272,7 @@ are only given as vectors.
 \section{Imprinting}{
 
 With imprinting, as in traits added with
-\code{\link[=SimParam-addTraitAI]{addTraitAI}}, the two heterozygotes of a
+\code{\link[=SimParam-addTrait]{addTrait}}, the two heterozygotes of a
 diploid have different genetic values. The reference population then has
 the observed frequency of each heterozygote, told apart by the parent each
 allele came from. The idealized population has Hardy-Weinberg genotype
@@ -351,7 +351,7 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
 
 #Set simulation parameters
 SP = SimParam$new(founderPop)
-SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+SP$addTrait(10, meanDD=0.5, relAA=0.2)
 \dontshow{SP$nThreads = 1L}
 
 #Create population

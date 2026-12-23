@@ -16,7 +16,7 @@ you to call these functions without explicitly supplying a
 \code{simParam} argument with every call.
 
 The object is then changed through its methods, such as
-\code{SP$addTraitA()}, each of which has its own help page.
+\code{SP$addTrait()}, each of which has its own help page.
 }
 \details{
 \subsection{Methods by task}{
@@ -28,25 +28,19 @@ The object is then changed through its methods, such as
     \code{\link[=SimParam-resetPed]{resetPed()}},
     \code{\link[=SimParam-pruneGenomes]{pruneGenomes()}}}
   \item{Adding traits}{
+    \code{\link[=SimParam-addTrait]{addTrait()}},
+    \code{\link[=SimParam-altAddTraitAD]{altAddTraitAD()}},
+    \code{\link[=SimParam-manAddTrait]{manAddTrait()}},
+    \code{\link[=SimParam-importTrait]{importTrait()}}.
+    The functions \code{addTrait()} replaced are deprecated:
     \code{\link[=SimParam-addTraitA]{addTraitA()}},
     \code{\link[=SimParam-addTraitAD]{addTraitAD()}},
     \code{\link[=SimParam-addTraitAE]{addTraitAE()}},
     \code{\link[=SimParam-addTraitADE]{addTraitADE()}},
     \code{\link[=SimParam-addTraitAG]{addTraitAG()}},
     \code{\link[=SimParam-addTraitADG]{addTraitADG()}},
-    \code{\link[=SimParam-addTraitAEG]{addTraitAEG()}},
-    \code{\link[=SimParam-addTraitADEG]{addTraitADEG()}},
-    \code{\link[=SimParam-addTraitAI]{addTraitAI()}},
-    \code{\link[=SimParam-addTraitADI]{addTraitADI()}},
-    \code{\link[=SimParam-addTraitAEI]{addTraitAEI()}},
-    \code{\link[=SimParam-addTraitADEI]{addTraitADEI()}},
-    \code{\link[=SimParam-altAddTraitAD]{altAddTraitAD()}},
-    \code{\link[=SimParam-manAddTrait]{manAddTrait()}},
-    \code{\link[=SimParam-importTrait]{importTrait()}}.
-    Each \code{addTrait} method models additive effects plus the
-    effects named in its suffix, whose letters follow the order of
-    ADEGI: D for dominance, E for epistasis, G for
-    genotype-by-environment interaction and I for imprinting.}
+    \code{\link[=SimParam-addTraitAEG]{addTraitAEG()}} and
+    \code{\link[=SimParam-addTraitADEG]{addTraitADEG()}}.}
   \item{Phenotypes}{
     \code{\link[=SimParam-setVarE]{setVarE()}},
     \code{\link[=SimParam-setCorE]{setCorE()}} (deprecated)}
@@ -302,19 +296,13 @@ SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=10)
 SP$addSnpChip(5)
 SP$addSnpChipByName(getSnpMap(snpChip=1, simParam=SP)$id[1:2])
 
-#Add traits, one for each trait model
-SP$addTraitA(10)
-SP$addTraitAD(10, meanDD=0.5)
-SP$addTraitAE(10, relAA=0.1)
-SP$addTraitADE(10)
-SP$addTraitAG(10, varGxE=2)
-SP$addTraitADG(10, meanDD=0.5, varGxE=2)
-SP$addTraitAEG(10, varGxE=2)
-SP$addTraitADEG(10, meanDD=0.5, varGxE=2)
-SP$addTraitAI(10, meanID=0.5)
-SP$addTraitADI(10, meanDD=0.5, meanID=0.5)
-SP$addTraitAEI(10, meanID=0.5, relAA=0.1)
-SP$addTraitADEI(10, meanID=0.5)
+#Add traits, with only additive effects unless others are asked for
+SP$addTrait(10)
+SP$addTrait(10, meanDD=0.5) #Dominance
+SP$addTrait(10, relAA=0.1) #Epistasis
+SP$addTrait(10, meanID=0.5) #Imprinting
+SP$addTrait(10, varGxE=2) #Genotype-by-environment
+SP$addTrait(10, meanDD=0.5, relAA=0.1, meanID=0.5, varGxE=2) #All of them
 
 #Set default error variances from heritabilities, used by setPheno
 SP$setVarE(h2=rep(0.1, SP$nTraits))

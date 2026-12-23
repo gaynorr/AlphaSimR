@@ -588,7 +588,7 @@
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #' SP$setVarE(h2=0.5)
 #' SP$addSnpChip(10)
 #'
@@ -607,7 +607,7 @@
 #' #pedigree to have been tracked from the start
 #' SP2 = SimParam$new(founderPop)
 #' \dontshow{SP2$nThreads = 1L}
-#' SP2$addTraitA(10)
+#' SP2$addTrait(10)
 #' SP2$setVarE(h2=0.5)
 #' SP2$setTrackPed(TRUE)
 #' pop = newPop(founderPop, simParam=SP2)

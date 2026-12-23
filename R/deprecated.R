@@ -1,3 +1,15 @@
+# Deprecated SimParam methods ----
+
+# The message given when one of the functions that addTrait replaced is
+# called. args names the arguments that add the effects the function models
+# besides the additive, or is NULL for addTraitA.
+traitDeprecation = function(old, args=NULL){
+  return(paste0(
+    "SP$", old, " is deprecated. Use SP$addTrait",
+    if(!is.null(args)) paste0(" and set ", args),
+    ", which gives the same results from a seed. See ?`SimParam-addTrait`."))
+}
+
 # Deprecated matrix solvers ----
 
 # The message given when one of the EM solvers is called. new is the solver

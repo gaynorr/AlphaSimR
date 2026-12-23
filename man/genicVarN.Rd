@@ -41,7 +41,7 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
 
 #Set simulation parameters
 SP = SimParam$new(founderPop)
-SP$addTraitAD(10, meanDD=0.5)
+SP$addTrait(10, meanDD=0.5)
 \dontshow{SP$nThreads = 1L}
 
 #Create population
@@ -51,7 +51,7 @@ genicVarA(pop, simParam=SP)
 genicVarN(pop, simParam=SP)
 
 SP = SimParam$new(founderPop)
-SP$addTraitADE(10, meanDD=0.5, relAA=0.2)
+SP$addTrait(10, meanDD=0.5, relAA=0.2)
 \dontshow{SP$nThreads = 1L}
 
 #Create population

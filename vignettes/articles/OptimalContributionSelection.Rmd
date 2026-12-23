@@ -88,7 +88,7 @@ makeStart = function(){
   SP = SimParam$new(founderPop)
   SP$setTrackPed(TRUE)
   SP$restrSegSites(minQtlPerChr = 50, minSnpPerChr = 200)
-  SP$addTraitA(nQtlPerChr = 50)
+  SP$addTrait(nQtlPerChr = 50)
   SP$addSnpChip(nSnpPerChr = 200)
   SP$setVarE(h2 = 0.3)
 

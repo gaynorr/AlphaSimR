@@ -436,7 +436,7 @@ smithHazel = function(econWt,varG,varP){
 #' \dontshow{SP$nThreads = 1L}
 #' #Model two genetically correlated traits
 #' G = 1.5*diag(2)-0.5 #Genetic correlation matrix
-#' SP$addTraitA(10, mean=c(0,0), var=c(1,1), corA=G)
+#' SP$addTrait(10, mean=c(0,0), var=c(1,1), corA=G)
 #' SP$setVarE(h2=c(0.5,0.5))
 #'
 #' #Create population
@@ -488,7 +488,7 @@ selIndex = function(Y,b,scale=FALSE){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -577,7 +577,7 @@ editGenome = function (pop, ind, chr, segSites, allele, simParam = NULL,
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -706,7 +706,7 @@ editGenomeTopQtl = function(pop, ind, nQtl, trait = 1, increase = TRUE,
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
@@ -849,7 +849,7 @@ transMat = function(R){
 #' #Set simulation parameters
 #' SP = SimParam$new(founderPop)
 #' \dontshow{SP$nThreads = 1L}
-#' SP$addTraitA(10)
+#' SP$addTrait(10)
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)

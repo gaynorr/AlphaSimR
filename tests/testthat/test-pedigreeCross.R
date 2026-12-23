@@ -22,7 +22,7 @@ pedSP = function(nInd=4, nChr=2, segSites=20, seed=11001, trackRec=FALSE){
   if(trackRec){
     SP$setTrackRec(TRUE)
   }
-  SP$addTraitA(nQtlPerChr=5)
+  SP$addTrait(nQtlPerChr=5)
   SP$setVarE(h2=0.5)
   return(list(map=founderPop, SP=SP))
 }
@@ -192,7 +192,7 @@ test_that("pedigreeCross refuses a simulation that uses sexes", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$setSexes("yes_sys")
-  SP$addTraitA(nQtlPerChr=5)
+  SP$addTrait(nQtlPerChr=5)
   pop = newPop(founderPop, simParam=SP)
 
   expect_error(pedigreeCross(pop, id=c("1","2","3"), mother=c(NA,NA,"1"),
@@ -553,7 +553,7 @@ test_that("MAP the returned map population starts a simulation", {
 
   SP = SimParam$new(out)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=5)
+  SP$addTrait(nQtlPerChr=5)
   SP$setVarE(h2=0.5)
   pop = newPop(out, simParam=SP)
 

@@ -69,7 +69,7 @@ founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
 
 # Set simulation parameters
 SP = SimParam$new(founderPop)
-SP$addTraitA(10)
+SP$addTrait(10)
 trtH2 = 0.5
 SP$setVarE(h2=trtH2)
 \dontshow{SP$nThreads = 1L}

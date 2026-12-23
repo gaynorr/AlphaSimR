@@ -66,7 +66,7 @@ gsPop = function(nInd, nQtl, nSnp, nChr=2, segSites=NULL, seed=8001,
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=nQtl, minSnpPerChr=nSnp, overlap=FALSE)
-  SP$addTraitA(nQtlPerChr=nQtl)
+  SP$addTrait(nQtlPerChr=nQtl)
   SP$addSnpChip(nSnpPerChr=nSnp)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -395,7 +395,7 @@ test_that("a model fitted on genetic values recovers the QTL effects", {
   founderPop = quickHaplo(nInd=200, nChr=2, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=10)
+  SP$addTrait(nQtlPerChr=10)
   SP$setVarE(h2=0.999)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
 
@@ -420,7 +420,7 @@ test_that("the dominance and hybrid models run and predict", {
   SP$nThreads = 1L
   SP$setSexes("yes_sys")
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=10, overlap=FALSE)
-  SP$addTraitAD(nQtlPerChr=10, meanDD=0.5)
+  SP$addTrait(nQtlPerChr=10, meanDD=0.5)
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -445,7 +445,7 @@ test_that("the dominance and hybrid models run with fixed components", {
   SP$nThreads = 1L
   SP$setSexes("yes_sys")
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=10, overlap=FALSE)
-  SP$addTraitAD(nQtlPerChr=10, meanDD=0.5)
+  SP$addTrait(nQtlPerChr=10, meanDD=0.5)
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -474,8 +474,8 @@ test_that("a model can be fitted to more than one trait at once", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=10, overlap=FALSE)
-  SP$addTraitA(nQtlPerChr=10, mean=c(0,0), var=c(1,1),
-               corA=matrix(c(1,0.5,0.5,1), nrow=2))
+  SP$addTrait(nQtlPerChr=10, mean=c(0,0), var=c(1,1),
+              corA=matrix(c(1,0.5,0.5,1), nrow=2))
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=c(0.5,0.5))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -880,7 +880,7 @@ test_that("RRBLUP_GCA with fixed components splits a tetraploid's haplotypes in 
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=10, overlap=FALSE)
-  SP$addTraitA(nQtlPerChr=10)
+  SP$addTrait(nQtlPerChr=10)
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -939,7 +939,7 @@ test_that("setEBV with a targetPop matches bv and gca at any ploidy", {
     founderPop = quickHaplo(nInd=30, nChr=2, segSites=40, ploidy=ploidy)
     SP = SimParam$new(founderPop)
     SP$nThreads = 1L
-    SP$addTraitAD(nQtlPerChr=15, meanDD=0.5, varDD=0.5)
+    SP$addTrait(nQtlPerChr=15, meanDD=0.5, varDD=0.5)
     SP$addSnpChip(nSnpPerChr=20)
     SP$setVarE(varE=1)
     pop = randCross(newPop(founderPop, simParam=SP), 120, simParam=SP)
@@ -987,7 +987,7 @@ test_that("setEBV with a targetPop matches gca with quadrivalents", {
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$setRecombRatio(2) # Different maps for the two roles
-  SP$addTraitAD(nQtlPerChr=15, meanDD=0.5, varDD=0.5)
+  SP$addTrait(nQtlPerChr=15, meanDD=0.5, varDD=0.5)
   pop = randCross(newPop(founderPop, simParam=SP), 60, simParam=SP)
   ans = new("RRsol", gv=list(SP$traits[[1L]]), bv=list(), female=list(),
             male=list(), Vu=diag(1), Ve=diag(1), model="RRBLUP_D")
@@ -1046,7 +1046,7 @@ hybridPools = function(nCross=NULL, seed=8601){
   founderPop = quickHaplo(nInd=24, nChr=2, segSites=20, inbred=TRUE)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitAD(nQtlPerChr=10, meanDD=0.3)
+  SP$addTrait(nQtlPerChr=10, meanDD=0.3)
   qtl = SP$traits[[1L]]
   hybTrait = new("Trait",
                  nLoci=qtl@nLoci,
@@ -1166,7 +1166,7 @@ test_that("the dominance and hybrid models are not affected by the number of thr
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=10, overlap=FALSE)
-  SP$addTraitAD(nQtlPerChr=10, meanDD=0.5)
+  SP$addTrait(nQtlPerChr=10, meanDD=0.5)
   SP$addSnpChip(nSnpPerChr=10)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -1192,8 +1192,8 @@ mvPop = function(nInd, nSnp, ploidy=2L, seed=8601){
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=nSnp, overlap=FALSE)
-  SP$addTraitA(nQtlPerChr=10, mean=c(0,0,0), var=c(1,1,1),
-               corA=matrix(c(1,0.6,-0.3,0.6,1,0.2,-0.3,0.2,1), nrow=3))
+  SP$addTrait(nQtlPerChr=10, mean=c(0,0,0), var=c(1,1,1),
+              corA=matrix(c(1,0.6,-0.3,0.6,1,0.2,-0.3,0.2,1), nrow=3))
   SP$addSnpChip(nSnpPerChr=nSnp)
   SP$setVarE(h2=c(0.5,0.3,0.6))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -1422,7 +1422,7 @@ test_that("supplied variance components do not depend on the units of the traits
   founderPop = quickHaplo(nInd=80, nChr=2, segSites=50)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(20, mean=rep(0, 3), var=rep(1, 3), corA=diag(3))
+  SP$addTrait(20, mean=rep(0, 3), var=rep(1, 3), corA=diag(3))
   SP$addSnpChip(20)
   SP$setVarE(h2=rep(0.5, 3))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -1708,8 +1708,8 @@ manyTraitPop = function(nTraits, ploidy=2L){
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=12, overlap=FALSE)
   R = matrix(0.3, nTraits, nTraits)
   diag(R) = 1
-  SP$addTraitA(nQtlPerChr=10, mean=rep(0, nTraits), var=rep(1, nTraits),
-               corA=R)
+  SP$addTrait(nQtlPerChr=10, mean=rep(0, nTraits), var=rep(1, nTraits),
+              corA=R)
   SP$addSnpChip(nSnpPerChr=12)
   SP$setVarE(h2=rep(0.5, nTraits))
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -2042,7 +2042,7 @@ mcPop = function(nInd=2000, seed=8801){
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=50, minSnpPerChr=100, overlap=FALSE)
-  SP$addTraitAD(nQtlPerChr=50, meanDD=0.2, varDD=0.3)
+  SP$addTrait(nQtlPerChr=50, meanDD=0.2, varDD=0.3)
   SP$setVarE(H2=0.4)
   SP$addSnpChip(nSnpPerChr=100)
   pop = newPop(founderPop, simParam=SP)
@@ -2061,8 +2061,8 @@ mcPopMV = function(nInd=3000, nT=2, seed=8803){
   SP$nThreads = 1L
   SP$restrSegSites(minQtlPerChr=50, minSnpPerChr=100, overlap=FALSE)
   R = matrix(0.5, nT, nT); diag(R) = 1
-  SP$addTraitAD(nQtlPerChr=50, mean=rep(0, nT), var=rep(1, nT), meanDD=0.2,
-                varDD=0.3, corA=R, corDD=R)
+  SP$addTrait(nQtlPerChr=50, mean=rep(0, nT), var=rep(1, nT), meanDD=0.2,
+              varDD=0.3, corA=R, corDD=R)
   SP$setVarE(H2=seq(0.3, 0.5, length.out=nT))
   SP$addSnpChip(nSnpPerChr=100)
   pop = newPop(founderPop, simParam=SP)
@@ -3248,8 +3248,8 @@ testcrossPop = function(nLine, nTester, nTraits, ploidy=2L, nSnp=12L){
   SP$restrSegSites(minQtlPerChr=10, minSnpPerChr=nSnp, overlap=FALSE)
   R = matrix(0.3, nTraits, nTraits)
   diag(R) = 1
-  SP$addTraitA(nQtlPerChr=10, mean=rep(0, nTraits), var=rep(1, nTraits),
-               corA=R)
+  SP$addTrait(nQtlPerChr=10, mean=rep(0, nTraits), var=rep(1, nTraits),
+              corA=R)
   SP$addSnpChip(nSnpPerChr=nSnp)
   SP$setVarE(h2=rep(0.5, nTraits))
   parents = newPop(founderPop, simParam=SP)

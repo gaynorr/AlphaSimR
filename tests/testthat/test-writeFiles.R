@@ -18,7 +18,7 @@ filePop = function(nInd=8, nChr=2, segSites=20, nQtl=5, nSnp=5, seed=9971,
     SP$setSexes(sexes)
   }
   SP$restrSegSites(minQtlPerChr=nQtl, minSnpPerChr=nSnp, overlap=FALSE)
-  SP$addTraitA(nQtlPerChr=nQtl)
+  SP$addTrait(nQtlPerChr=nQtl)
   SP$addSnpChip(nSnpPerChr=nSnp)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -113,7 +113,7 @@ test_that("writePlink refuses a ploidy it cannot represent", {
   founderPop = quickHaplo(nInd=4, nChr=1, segSites=10, ploidy=4L)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(5)
+  SP$addTrait(5)
   SP$addSnpChip(5)
   SP$setVarE(h2=0.5)
   pop = setPheno(newPop(founderPop, simParam=SP), simParam=SP)
@@ -300,7 +300,7 @@ test_that("writePlink refuses more than one value per individual", {
   founderPop = quickHaplo(nInd=4, nChr=1, segSites=20)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr=5, mean=c(0, 0), var=c(1, 1))
+  SP$addTrait(nQtlPerChr=5, mean=c(0, 0), var=c(1, 1))
   SP$addSnpChip(nSnpPerChr=5)
   SP$setVarE(h2=c(0.5, 0.5))
   pop = newPop(founderPop, simParam=SP)

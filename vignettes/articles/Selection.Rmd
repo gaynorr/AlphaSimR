@@ -61,8 +61,8 @@ SP$nThreads = 1L
 ```
 
 ```{r}
-SP$addTraitA(nQtlPerChr = 50, mean = c(0, 0), var = c(1, 1),
-             corA = matrix(c(1, -0.3, -0.3, 1), nrow = 2))
+SP$addTrait(nQtlPerChr = 50, mean = c(0, 0), var = c(1, 1),
+            corA = matrix(c(1, -0.3, -0.3, 1), nrow = 2))
 SP$setVarE(h2 = c(0.3, 0.5))
 
 basePop = newPop(founderPop, simParam = SP)
@@ -266,7 +266,7 @@ makeStart = function(){
   founderPop = quickHaplo(nInd = 100, nChr = 10, segSites = 100)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr = 50)
+  SP$addTrait(nQtlPerChr = 50)
   SP$setVarE(h2 = 0.3)
   basePop = newPop(founderPop, simParam = SP)
   pop = randCross(basePop, nCrosses = 20, nProgeny = 10, simParam = SP)

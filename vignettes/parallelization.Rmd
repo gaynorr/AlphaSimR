@@ -132,7 +132,7 @@ runReplicate = function(rep) {
   founderPop = quickHaplo(nInd = 100, nChr = 10, segSites = 100)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$addTraitA(nQtlPerChr = 10)
+  SP$addTrait(nQtlPerChr = 10)
   SP$setVarE(h2 = 0.5)
   pop = newPop(founderPop, simParam = SP)
   for (gen in 1:10) {

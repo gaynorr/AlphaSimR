@@ -5,9 +5,9 @@
 \alias{SimParam$addTraitA}
 \title{Add additive traits}
 \description{
-Randomly assigns eligible QTLs for one or more additive traits.
-If simulating more than one trait, all traits will be pleiotropic
-with correlated additive genotypic effects.
+This function is deprecated. Use
+\code{\link[=SimParam-addTrait]{addTrait()}}. It gives the same results
+from a seed.
 }
 \section{Usage}{
 
@@ -27,33 +27,12 @@ with correlated additive genotypic effects.
 \section{Arguments}{
 
 \describe{
-  \item{\code{nQtlPerChr}}{number of QTLs per chromosome. Can be a single value or nChr values.}
-  \item{\code{mean}}{a vector of requested founder means (mean genetic values) for one or more traits}
-  \item{\code{var}}{a vector of desired genetic variances in the founder
-    population for one or more traits}
-  \item{\code{corA}}{a matrix of correlations between additive genotypic effects}
-  \item{\code{gamma}}{should a gamma distribution be used instead of normal}
-  \item{\code{shape}}{the shape parameter for the gamma distribution
-    (the rate/scale parameter of the gamma distribution is accounted
-    for via the desired level of genetic variance, the var argument)}
-  \item{\code{force}}{should the check for a running simulation be
-    ignored. Only set to TRUE if you know what you are doing.}
-  \item{\code{name}}{optional name for trait(s)}
-  \item{\code{nThreads}}{number of threads to use if OpenMP is available.
-    If \code{NULL}, the number is obtained from \code{self$nThreads}.}
+  \item{\code{nQtlPerChr, mean, var, corA, gamma, shape, force, name,
+    nThreads}}{as in
+    \code{\link[=SimParam-addTrait]{addTrait()}}}
 }
 }
 
-\examples{
-#Create founder haplotypes
-founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-
-#Set simulation parameters
-SP = SimParam$new(founderPop)
-\dontshow{SP$nThreads = 1L}
-SP$addTraitA(10)
-
-}
 \seealso{
 \code{\link{SimParam}}, which lists every method
 }
