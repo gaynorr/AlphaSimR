@@ -1,3 +1,15 @@
+# AlphaSimR 3.0.2.9001
+
+## Changes to results from a seed
+
+* `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates.
+* Simulations that make progeny give different results when `SP$p` is greater than zero or `SP$v` is one or less, because exponential deviates are affected in the same way. Results with the default recombination settings do not change.
+
+## Other changes
+
+* The package is ready for the next release of dqrng, with which earlier versions do not compile.
+
 # AlphaSimR 3.0.2
 
 ## Changes to results from a seed
