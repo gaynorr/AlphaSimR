@@ -1,13 +1,11 @@
-# AlphaSimR 3.0.2.9027
+# AlphaSimR 3.0.3.9001
 
 ## Changes to results from a seed
 
 * Every simulation that makes crosses, doubled haploids or other progeny gives different results, because the positions of crossovers are sampled with a faster method, as is the first crossover on each arm of a quadrivalent after the first. Their distribution has not changed.
-* `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because their REML simulates records from deviates of -1 or 1 rather than normal deviates, simulates more of them for training populations of fewer than 1,000 individuals (see Genomic selection), and because of a bug fix below.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different results when individuals in the training population share a genotype, and for hexaploids and octoploids. So does `RRBLUP_GCA` when hybrids share inbred parents. The differences start at the level of rounding, and estimated variance components stay well within their Monte Carlo error.
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
-* A simulation with GxE traits that calls `SP$rescaleTraits` without `varEnv` or `varGxE` gives different results, because the GxE effects are now kept rather than rescaled to a GxE variance of 1e-6 (see Bug fixes).
 
 ## Genotype storage
 
@@ -97,11 +95,10 @@
 * `setPheno` with `traits` no longer applies `SP$finalizePheno` a second time to the phenotypes of the traits it does not set, and with a `MultiPop` it now passes `...` on to `SP$finalizePheno`.
 * `setPheno` stops with an error for a population made with different traits from those the `SimParam` now has, such as one made before `SP$removeTrait`, instead of giving it another trait's error variance.
 * `setPheno` accepts `h2 = 1` or a zero error variance together with `corE`, giving that trait no error.
-* `SP$rescaleTraits` leaves GxE effects as they are unless `varEnv` or `varGxE` is given. Before, a call such as `SP$rescaleTraits(mean = 1)` reduced the GxE variance of every trait to 1e-6. A single `mean` or `var` now serves every trait.
+* A single `mean` or `var` in `SP$rescaleTraits` serves every trait.
 * `calcGCA` estimates each trait from its own records, so a missing value in one trait no longer changes the GCA and SCA of the others.
 * `setPhenoGCA` and `setPhenoProgTest` keep candidates whose progeny have missing phenotypes and keep the trait names of the phenotypes.
 * `hybridCross` with `returnHybridPop = TRUE` warns when a parent is not fully inbred at the QTL, because the hybrids' genetic values are then wrong.
-* `SP$addStructuredSnpChip` reads a `structure` matrix of 0 and 1 correctly. Before, each 1 selected the first SNP, so the chips held duplicates.
 * `newMapPop` stops with an error for haplotypes with values other than 0 and 1, which it turned into 0 or 1 without one.
 * `cChr` renames chromosomes and loci when their names would be repeated, as they were when combining populations from `quickHaplo`.
 * Recombination settings out of range, such as `SP$v = -1`, give an error at the next cross, and a negative `nCrosses` in `randCross` or `randCross2` gives an error instead of making the call run forever.
@@ -117,6 +114,24 @@
 * `genParam` and the functions that use it, such as `varA` and `bv`, and `varG`, `varP` and `varEBV`, stop with an error saying the population has no individuals when it is empty, rather than an unclear one. `randCross` of an empty population gives its usual error for too few individuals, and `self` returns an empty population, as `makeDH` does.
 * `SP$setFounderHap` stops with an error unless recombination is tracked and the founders, and only they, have been created. Called before them, it left the IBD haplotypes of their progeny unreadable.
 * The help pages of `self` and `makeDH` say that sexes are ignored rather than that sexes must be off, and that of `parentAverage` explains which parents it uses for selfed and doubled haploid individuals.
+
+# AlphaSimR 3.0.3
+
+## Changes to results from a seed
+
+* `SP$altAddTraitAD` samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.
+* `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because of the same change to normal deviates.
+* Simulations that make progeny give different results when `SP$p` is greater than zero or `SP$v` is one or less, because exponential deviates are affected in the same way. Results with the default recombination settings do not change.
+* A simulation with GxE traits that calls `SP$rescaleTraits` without `varEnv` or `varGxE` gives different results, because the GxE effects are now kept rather than rescaled to a GxE variance of 1e-6 (see Bug fixes).
+
+## Bug fixes
+
+* `SP$rescaleTraits` leaves GxE effects as they are unless `varEnv` or `varGxE` is given. Before, a call such as `SP$rescaleTraits(mean = 1)` reduced the GxE variance of the trait to 1e-6.
+* `SP$addStructuredSnpChip` reads a `structure` matrix of 0 and 1 correctly. Before, each 1 selected the first SNP, so the chips held duplicates.
+
+## Other changes
+
+* The package is ready for the next release of dqrng, with which earlier versions do not compile.
 
 # AlphaSimR 3.0.2
 
