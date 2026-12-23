@@ -25,8 +25,8 @@ HybridGvWork setupHybridGv(const Rcpp::S4& trait,
                            arma::uword nItems,
                            int nThreads){
   HybridGvWork w;
-  w.hasD = trait.hasSlot("domEff");
-  w.hasGxe = trait.hasSlot("gxeEff");
+  w.hasD = hasEffect(trait, "domEff");
+  w.hasGxe = hasEffect(trait, "gxeEff");
   w.nInd = nInd;
   arma::uword ploidyF = females.slot("ploidy");
   arma::uword ploidyM = males.slot("ploidy");
@@ -42,7 +42,7 @@ HybridGvWork setupHybridGv(const Rcpp::S4& trait,
   }
   // The parents are inbred, so half of each one's dosage is the gamete it
   // passes on, and the progeny's ploidy used here counts both halves
-  w.hasI = trait.hasSlot("impEff");
+  w.hasI = hasEffect(trait, "impEff");
   w.impScale = 2.0/dP;
   if(w.hasI){
     if(ploidyF!=ploidyM){
@@ -179,7 +179,7 @@ arma::field<arma::vec> getHybridGv(const Rcpp::S4& trait,
   }
   femaleParents -= 1; // R to C++
   maleParents -= 1; // R to C++
-  if(trait.hasSlot("epiEff")){
+  if(hasEffect(trait, "epiEff")){
     return getHybridGvE(trait, females, femaleParents,
                         males, maleParents, nThreads);
   }

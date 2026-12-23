@@ -120,7 +120,7 @@ paternal = c(0, 1, 0, 1)
 exampleFounders = newMapPop(genMap = list(0),
                             haplotypes = list(matrix(c(rbind(maternal, paternal)), ncol = 1)))
 SPex = SimParam$new(exampleFounders)
-SPex$manAddTrait(new("TraitADI", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L,
+SPex$manAddTrait(new("Trait", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L,
                      addEff = 1, domEff = 1, impEff = 1, intercept = 0,
                      name = "example"))
 popEx = newPop(exampleFounders, simParam = SPex)
@@ -140,9 +140,11 @@ The breeding value is a regression on allele dosage. When the imprinting effects
 ```{r consistency}
 zeroTrait = SP$traits[[1]]
 zeroTrait@impEff = rep(0, zeroTrait@nLoci)
+noImpTrait = zeroTrait
+noImpTrait@impEff = numeric()     # Empty for a trait without imprinting
 SPzero = SimParam$new(founderPop)
-SPzero$manAddTrait(zeroTrait)                # ADI with imprinting effects of 0
-SPzero$manAddTrait(as(zeroTrait, "TraitAD")) # AD with the same effects
+SPzero$manAddTrait(zeroTrait)     # ADI with imprinting effects of 0
+SPzero$manAddTrait(noImpTrait)    # AD with the same effects
 
 popZero = resetPop(pop, simParam = SPzero)
 zero = genParam(popZero, simParam = SPzero)
@@ -163,7 +165,7 @@ pat = rep(c(0, 1, 0, 1), times = counts)
 oneLocusFounders = newMapPop(list(0), list(matrix(c(rbind(mat, pat)), ncol = 1)))
 SPone = SimParam$new(oneLocusFounders)
 oneLocusTrait = function(d, i) {
-  new("TraitADI", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L, addEff = 1,
+  new("Trait", nLoci = 1L, lociPerChr = 1L, lociLoc = 1L, addEff = 1,
       domEff = d, impEff = i, intercept = 0, name = paste0("d", d, "_i", i))
 }
 SPone$manAddTrait(oneLocusTrait(d = 0, i = 0.5))

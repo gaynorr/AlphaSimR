@@ -668,7 +668,7 @@ SimParam = R6Class(
       addEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
                           corr=corA,gamma=gamma,shape=shape)
       for(i in seq_len(nTraits)){
-        trait = new("TraitA",
+        trait = new("Trait",
                     qtlLoci,
                     addEff=addEff[,i],
                     intercept=0,
@@ -716,7 +716,7 @@ SimParam = R6Class(
       domEff = sampDomEff(qtlLoci=qtlLoci,nTraits=nTraits,addEff=addEff,
                           corDD=corDD,meanDD=meanDD,varDD=varDD)
       for(i in seq_len(nTraits)){
-        trait = new("TraitAD",
+        trait = new("Trait",
                     qtlLoci,
                     addEff=addEff[,i],
                     domEff=domEff[,i],
@@ -782,7 +782,7 @@ SimParam = R6Class(
 
       # Finalize creation of trait
       output = finAltAD(input = optOut$par, args = argsList)
-      trait = new("TraitAD",
+      trait = new("Trait",
                   qtlLoci,
                   addEff=c(output$a),
                   domEff=c(output$d),
@@ -839,7 +839,7 @@ SimParam = R6Class(
       gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
                           corr=corGxE,gamma=FALSE,shape=NULL)
       for(i in seq_len(nTraits)){
-        trait = new("TraitA",
+        trait = new("Trait",
                     qtlLoci,
                     addEff=addEff[,i],
                     intercept=0,
@@ -901,7 +901,7 @@ SimParam = R6Class(
       gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
                           corr=corGxE,gamma=FALSE,shape=NULL)
       for(i in seq_len(nTraits)){
-        trait = new("TraitAD",
+        trait = new("Trait",
                     qtlLoci,
                     addEff=addEff[,i],
                     domEff=domEff[,i],
@@ -969,7 +969,7 @@ SimParam = R6Class(
                           relVar=relAA)
       E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
       for(i in seq_len(nTraits)){
-        trait = new("TraitAE",
+        trait = new("Trait",
                     qtlLoci,
                     addEff=addEff[,i],
                     epiEff=cbind(E,epiEff[,i]),
@@ -1039,7 +1039,7 @@ SimParam = R6Class(
                           relVar=relAA)
       E = matrix(sample.int(sum(nQtlPerChr),sum(nQtlPerChr)),ncol=2)
       for(i in seq_len(nTraits)){
-        trait = new("TraitADE",
+        trait = new("Trait",
                     qtlLoci,
                     addEff=addEff[,i],
                     domEff=domEff[,i],
@@ -1113,7 +1113,7 @@ SimParam = R6Class(
       gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
                           corr=corGxE,gamma=FALSE,shape=NULL)
       for(i in seq_len(nTraits)){
-        trait = new("TraitAE",
+        trait = new("Trait",
                     qtlLoci,
                     addEff=addEff[,i],
                     epiEff=cbind(E,epiEff[,i]),
@@ -1198,7 +1198,7 @@ SimParam = R6Class(
       gxeEff = sampAddEff(qtlLoci=qtlLoci,nTraits=nTraits,
                           corr=corGxE,gamma=FALSE,shape=NULL)
       for(i in seq_len(nTraits)){
-        trait = new("TraitADE",
+        trait = new("Trait",
                     qtlLoci,
                     addEff=addEff[,i],
                     domEff=domEff[,i],
@@ -1279,7 +1279,7 @@ SimParam = R6Class(
         private$.isRunning()
       }
       nThreads = .getNThreads(nThreads, self)
-      stopifnot("lociMap must be a LociMap, such as a TraitA object"=
+      stopifnot("lociMap must be a LociMap, such as a Trait object"=
                   is(lociMap,"LociMap"))
       tmp = .calcGenParam(lociMap, self$founderPop, self, nThreads)
       varA = popVar(tmp$bv)[1]
@@ -1464,56 +1464,26 @@ SimParam = R6Class(
 
       # Create Trait(s)
       for(i in seq_len(nTraits)){
-        addEff = unlist(addEffList[[i]])
+        # The slots of effects the traits do not have are left empty
+        effects = list(addEff=unlist(addEffList[[i]]))
+        if(useDom){
+          effects$domEff = unlist(domEffList[[i]])
+        }
         if(useEpi){
           E = cbind(epiLoci, unname(epiEff[,i]))
           dimnames(E) = NULL
+          effects$epiEff = E
         }
-        if(useDom && useEpi){
-          domEff = unlist(domEffList[[i]])
-          trait = new("TraitADE",
-                      addEff=addEff,
-                      domEff=domEff,
-                      epiEff=E,
-                      intercept=intercept[i],
-                      nLoci=nLoci,
-                      lociPerChr=lociPerChr,
-                      lociLoc=lociLoc,
-                      name=name[i])
-        }else if(useEpi){
-          trait = new("TraitAE",
-                      addEff=addEff,
-                      epiEff=E,
-                      intercept=intercept[i],
-                      nLoci=nLoci,
-                      lociPerChr=lociPerChr,
-                      lociLoc=lociLoc,
-                      name=name[i])
-        }else if(useDom){
-          domEff = unlist(domEffList[[i]])
-          trait = new("TraitAD",
-                      addEff=addEff,
-                      domEff=domEff,
-                      intercept=intercept[i],
-                      nLoci=nLoci,
-                      lociPerChr=lociPerChr,
-                      lociLoc=lociLoc,
-                      name=name[i])
-        }else{
-          trait = new("TraitA",
-                      addEff=addEff,
-                      intercept=intercept[i],
-                      nLoci=nLoci,
-                      lociPerChr=lociPerChr,
-                      lociLoc=lociLoc,
-                      name=name[i])
-        }
-
-        # Each class with imprinting extends the one without it
         if(useImp){
-          trait = new(paste0(class(trait),"I"), trait,
-                      impEff=unname(impEff[match(lociNames,markerNames),i]))
+          effects$impEff = unname(impEff[match(lociNames,markerNames),i])
         }
+        trait = do.call(new, c(list("Trait"),
+                               effects,
+                               list(intercept=intercept[i],
+                                    nLoci=nLoci,
+                                    lociPerChr=lociPerChr,
+                                    lociLoc=lociLoc,
+                                    name=name[i])))
 
         # Add trait to simParam
         self$manAddTrait(lociMap=trait, varE=varE[i], force=force,
@@ -1530,7 +1500,7 @@ SimParam = R6Class(
       }
       nThreads = .getNThreads(nThreads, self)
       traitPos = convertTraitsToIndex(traitPos, self)
-      stopifnot("lociMap must be a LociMap, such as a TraitA object"=
+      stopifnot("lociMap must be a LociMap, such as a Trait object"=
                   is(lociMap,"LociMap"),
                 "traitPos must be a single trait"=
                   length(traitPos)==1L,
@@ -1707,25 +1677,25 @@ SimParam = R6Class(
           scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
         }
         trait@addEff = trait@addEff*scale
-        if(.hasSlot(trait,"addEffMale")){
+        if(.hasEffect(trait, "addEffMale")){
           # Parent of origin traits carry a second set of additive
           # effects. Leaving them unscaled puts the two sets on
           # different scales and breaks the requested variance.
           trait@addEffMale = trait@addEffMale*scale
         }
-        if(.hasSlot(trait,"domEff")){
+        if(.hasEffect(trait, "domEff")){
           trait@domEff = trait@domEff*scale
         }
-        if(.hasSlot(trait,"epiEff")){
+        if(.hasEffect(trait, "epiEff")){
           trait@epiEff[,3] = trait@epiEff[,3]*scale
         }
-        if(.hasSlot(trait,"impEff")){
+        if(.hasEffect(trait, "impEff")){
           trait@impEff = trait@impEff*scale
         }
         trait@intercept = mean[i]-mean(tmp$gv*scale)
 
-        if(.hasSlot(trait,"gxeEff") && !keepGxE){
-          traitG = new("TraitA",
+        if(.hasEffect(trait, "gxeEff") && !keepGxE){
+          traitG = new("Trait",
                        nLoci = trait@nLoci,
                        lociPerChr = trait@lociPerChr,
                        lociLoc = trait@lociLoc,
@@ -2302,10 +2272,9 @@ SimParam = R6Class(
 
     # Adds the GxE effects gxeEff to trait, scaled to give GxE variance
     # varGxE in an environment of variance varEnv, or in a unit environment
-    # when varEnv is zero. The result is the trait's class with GxE, such as
-    # TraitADG for a TraitAD.
+    # when varEnv is zero.
     .addGxE = function(trait, qtlLoci, gxeEff, varGxE, varEnv, nThreads){
-      traitG = new("TraitA",
+      traitG = new("Trait",
                    qtlLoci,
                    addEff=gxeEff,
                    intercept=0)
@@ -2319,7 +2288,7 @@ SimParam = R6Class(
         gxeInt = 1-mean(tmpG$gv*scaleG)
         envVar = varEnv
       }
-      new(paste0(as.character(class(trait)), "G"),
+      new("Trait",
           trait,
           gxeEff = gxeEff*scaleG,
           gxeInt = gxeInt,
@@ -2401,11 +2370,7 @@ SimParam = R6Class(
         effects = list(addEff=addEff[,i], impEff=impEff[,i])
         if(hasD) effects$domEff = domEff[,i]
         if(hasE) effects$epiEff = cbind(E,epiEff[,i])
-        trait = do.call(new, c(list(paste0("TraitA",
-                                           if(hasD) "D",
-                                           if(hasE) "E",
-                                           "I"),
-                                    qtlLoci),
+        trait = do.call(new, c(list("Trait", qtlLoci),
                                effects,
                                list(intercept=0, name=name[i])))
         tmp = .calcGenParam(trait, self$founderPop, self, nThreads)

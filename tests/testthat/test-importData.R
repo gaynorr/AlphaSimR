@@ -81,7 +81,7 @@ makeEpiFounder = function(){
   importHaplo(haplo=haplo, genMap=genMap, ploidy=2L, ped=ped)
 }
 
-test_that("importTrait REORDERED markers and pairs spanning chromosomes give a TraitAE",{
+test_that("importTrait REORDERED markers and pairs spanning chromosomes give an AE trait",{
   founderPop = makeEpiFounder()
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
@@ -104,7 +104,7 @@ test_that("importTrait REORDERED markers and pairs spanning chromosomes give a T
   # The same trait built by hand, with loci in map order a-f and pair
   # members given as indices into that order
   mapOrder = letters[1:6]
-  manual = new("TraitAE",
+  manual = new("Trait",
                nLoci=6L,
                lociPerChr=c(3L,3L),
                lociLoc=c(1L,2L,3L,1L,2L,3L),
@@ -117,8 +117,7 @@ test_that("importTrait REORDERED markers and pairs spanning chromosomes give a T
   SP$manAddTrait(manual)
 
   imported = SP$traits[[1]]
-  expect_true(is(imported, "TraitAE"))
-  expect_false(is(imported, "TraitADE"))
+  expect_identical(traitType(imported), "AE")
   expect_identical(imported@lociPerChr, manual@lociPerChr)
   expect_identical(imported@lociLoc, manual@lociLoc)
   expect_equal(imported@addEff, manual@addEff)
@@ -133,7 +132,7 @@ test_that("importTrait REORDERED markers and pairs spanning chromosomes give a T
   expect_equal(unname(pop@gv[,1]), unname(pop@gv[,2]))
 })
 
-test_that("importTrait MULTIPLE traits with dominance give TraitADE",{
+test_that("importTrait MULTIPLE traits with dominance give ADE traits",{
   founderPop = makeEpiFounder()
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
@@ -156,7 +155,7 @@ test_that("importTrait MULTIPLE traits with dominance give TraitADE",{
   ord = match(letters[1:6], markers)
   pairIndex = cbind(c(1,6,2), c(4,3,5))
   for(i in 1:2){
-    manual = new("TraitADE",
+    manual = new("Trait",
                  nLoci=6L,
                  lociPerChr=c(3L,3L),
                  lociLoc=c(1L,2L,3L,1L,2L,3L),
@@ -168,7 +167,7 @@ test_that("importTrait MULTIPLE traits with dominance give TraitADE",{
     SP$manAddTrait(manual)
 
     imported = SP$traits[[i]]
-    expect_true(is(imported, "TraitADE"))
+    expect_identical(traitType(imported), "ADE")
     expect_identical(imported@name, paste0("T",i))
     expect_equal(imported@addEff, manual@addEff)
     expect_equal(imported@domEff, manual@domEff)
@@ -197,15 +196,15 @@ test_that("importTrait FACTOR inputs match character inputs",{
   expect_equal(SP$traits[[2]]@addEff, SP$traits[[1]]@addEff)
 })
 
-test_that("importTrait WITHOUT epiPairs keeps the A and AD trait classes",{
+test_that("importTrait WITHOUT epiPairs gives A and AD traits",{
   founderPop = makeEpiFounder()
   SP = SimParam$new(founderPop=founderPop)
   SP$nThreads = 1L
 
   SP$importTrait(markerNames=c("b","a"), addEff=c(1,2))
   SP$importTrait(markerNames=c("b","a"), addEff=c(1,2), domEff=c(0.5,0))
-  expect_identical(class(SP$traits[[1]])[1], "TraitA")
-  expect_identical(class(SP$traits[[2]])[1], "TraitAD")
+  expect_identical(traitType(SP$traits[[1]]), "A")
+  expect_identical(traitType(SP$traits[[2]]), "AD")
 })
 
 test_that("importTrait REJECTS invalid epistasis inputs",{

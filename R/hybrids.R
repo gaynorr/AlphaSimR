@@ -1165,12 +1165,12 @@ gca = function(pop, mates=NULL, role=c("sex","female","male","average"),
   terms = vector("list", simParam$nTraits)
   for(t in seq_len(simParam$nTraits)){
     trait = simParam$traits[[t]]
-    if(.hasSlot(trait,"addEffMale")){
+    if(.hasEffect(trait, "addEffMale")){
       stop("gca and sca do not work for traits with separate effects for each parent, which genomic selection models estimate")
     }
     # The recombination probability of each epistatic pair in a bivalent
     rec = list(numeric(), numeric())
-    if(.hasSlot(trait,"epiEff")){
+    if(.hasEffect(trait, "epiEff")){
       rec = lapply(maps, .pairRecomb, trait=trait, v=simParam$v,
                    p=simParam$p)
     }
@@ -1203,8 +1203,8 @@ gca = function(pop, mates=NULL, role=c("sex","female","male","average"),
 .quadTerms = function(genMap, genLen, centromere, trait, ploidy, rec,
                       simParam){
   q = simParam$quadProb*(ploidy%/%4L)
-  hasD = .hasSlot(trait,"domEff")
-  hasE = .hasSlot(trait,"epiEff")
+  hasD = .hasEffect(trait, "domEff")
+  hasE = .hasEffect(trait, "epiEff")
   if(q==0 || !(hasD || hasE)){
     return(list(Dr=numeric(), Dq=numeric()))
   }

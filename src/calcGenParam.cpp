@@ -149,7 +149,7 @@ Rcpp::List calcGenParamE(const Rcpp::S4& trait,
                          bool ordered=false,
                          bool splitImp=false){
   //Information from pop
-  bool hasD = trait.hasSlot("domEff");
+  bool hasD = hasEffect(trait, "domEff");
   PackedGeno g(pop);
   arma::uword nInd = g.nInd;
   arma::uword ploidy = g.ploidy;
@@ -976,7 +976,7 @@ std::vector<Rcpp::List> calcGenParamGroup(const std::vector<Rcpp::S4>& traits,
 
   for(arma::uword t=0; t<nTrait; ++t){
     const Rcpp::S4& trait = traits[t];
-    hasD[t] = trait.hasSlot("domEff");
+    hasD[t] = hasEffect(trait, "domEff");
     arma::vec a = trait.slot("addEff");
     arma::vec d;
     if(hasD[t]){
@@ -1267,7 +1267,7 @@ Rcpp::List calcGenParam(const Rcpp::S4& trait,
                         int nThreads){
   PackedGeno g(pop);
   bool ordered = usesImprinting(trait, g.ploidy);
-  if(trait.hasSlot("epiEff")){
+  if(hasEffect(trait, "epiEff")){
     return calcGenParamE(trait, pop, nThreads, false, ordered);
   }
   LociPos pos = findLoci(g, Rcpp::as<arma::Col<int> >(trait.slot("lociPerChr")),
@@ -1310,7 +1310,7 @@ Rcpp::List calcGenParamMulti(const Rcpp::List& traitList,
   std::vector<arma::uvec> groupLoc;
   for(R_xlen_t i=0; i<nTraits; ++i){
     Rcpp::S4 trait = traitList[i];
-    if(trait.hasSlot("epiEff")){
+    if(hasEffect(trait, "epiEff")){
       output[i] = calcGenParamE(trait, pop, nThreads, locusTables, ordered,
                                 splitImp);
       continue;

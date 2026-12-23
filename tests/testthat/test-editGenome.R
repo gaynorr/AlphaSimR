@@ -47,7 +47,7 @@ test_that("editGenomeTopQtl decreases trait values and skips fixed QTL",{
   founderPop = newMapPop(list(c(0, 0.5, 1)), list(haplo))
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$manAddTrait(new("TraitA", nLoci=3L, lociPerChr=3L, lociLoc=1:3,
+  SP$manAddTrait(new("Trait", nLoci=3L, lociPerChr=3L, lociLoc=1:3,
                      addEff=c(3, -2, 1), intercept=0))
   pop = newPop(founderPop, simParam=SP)
 
@@ -75,7 +75,7 @@ test_that("editGenomeTopQtl handles polyploid dosages up to ploidy",{
   founderPop = newMapPop(list(c(0, 0.5, 1)), list(haplo), ploidy=4L)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$manAddTrait(new("TraitA", nLoci=3L, lociPerChr=3L, lociLoc=1:3,
+  SP$manAddTrait(new("Trait", nLoci=3L, lociPerChr=3L, lociLoc=1:3,
                      addEff=c(3, 2, 1), intercept=0))
   pop = newPop(founderPop, simParam=SP)
 
@@ -100,7 +100,7 @@ test_that("editGenomeTopQtl leaves QTL with no effect unedited",{
   founderPop = newMapPop(list(c(0, 0.5, 1)), list(haplo))
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  SP$manAddTrait(new("TraitA", nLoci=3L, lociPerChr=3L, lociLoc=1:3,
+  SP$manAddTrait(new("Trait", nLoci=3L, lociPerChr=3L, lociLoc=1:3,
                      addEff=c(3, 0, 0), intercept=0))
   pop = newPop(founderPop, simParam=SP)
 

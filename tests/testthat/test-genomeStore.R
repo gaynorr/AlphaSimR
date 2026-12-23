@@ -1062,8 +1062,8 @@ test_that("SAVE functions given a MapPop store genotypes densely", {
 # 14. Fixes from review -----------------------------------------------------------
 
 test_that("REVIEW traits with separate male and female effects", {
-  # A TraitA2 reads its own loci rather than the active QTL, so it has to
-  # be renumbered with them. Its loci are chosen away from the first sites
+  # Such a trait reads its own loci rather than the active QTL, so it has
+  # to be renumbered with them. Its loci are chosen away from the first sites
   # so that renumbering moves them.
   run = function(genoStorage){
     set.seed(12401)
@@ -1071,7 +1071,7 @@ test_that("REVIEW traits with separate male and female effects", {
     SP = SimParam$new(founderPop, genoStorage=genoStorage)
     SP$nThreads = 1L
     SP$addTraitA(nQtlPerChr=4)
-    SP$manAddTrait(new("TraitA2", nLoci=5L, lociPerChr=c(3L, 2L),
+    SP$manAddTrait(new("Trait", nLoci=5L, lociPerChr=c(3L, 2L),
                        lociLoc=c(5L, 17L, 33L, 9L, 38L),
                        addEff=c(0.5, -1, 0.3, 0.8, -0.2),
                        addEffMale=c(-0.4, 0.6, 1, -0.7, 0.1),

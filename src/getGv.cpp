@@ -6,7 +6,7 @@ arma::field<arma::vec> getGvA2(const Rcpp::S4& trait,
                                const Rcpp::S4& pop, 
                                int nThreads){
   arma::field<arma::vec> output;
-  bool hasD = trait.hasSlot("domEff");
+  bool hasD = hasEffect(trait, "domEff");
   arma::uword nInd = pop.slot("nInd");
   arma::uword ploidy = pop.slot("ploidy");
   double dP = double(ploidy);
@@ -218,7 +218,7 @@ LociPos subsetLoci(const LociPos& all, arma::Col<int> index){
 }
 
 bool usesImprinting(const Rcpp::S4& trait, arma::uword ploidy){
-  if(!trait.hasSlot("impEff") || ploidy==1){
+  if(!hasEffect(trait, "impEff") || ploidy==1){
     return false;
   }
   if(ploidy%2!=0){
@@ -232,8 +232,8 @@ GvEffects traitEffects(const Rcpp::S4& trait, arma::uword ploidy){
   GvEffects e;
   e.add = Rcpp::as<arma::vec>(trait.slot("addEff"));
   e.hasA = true;
-  e.hasD = trait.hasSlot("domEff");
-  e.hasGxe = trait.hasSlot("gxeEff");
+  e.hasD = hasEffect(trait, "domEff");
+  e.hasGxe = hasEffect(trait, "gxeEff");
   if(e.hasD){
     e.dom = Rcpp::as<arma::vec>(trait.slot("domEff"));
   }
@@ -776,8 +776,8 @@ void addImprinting(const arma::vec& imp, const PackedGeno& g,
 // dosage matrix version this replaced did, so results match it exactly.
 arma::field<arma::vec> gvEpistasis(const Rcpp::S4& trait, const PackedGeno& g,
                                    const LociPos& pos, int nThreads){
-  bool hasD = trait.hasSlot("domEff");
-  bool hasGxe = trait.hasSlot("gxeEff");
+  bool hasD = hasEffect(trait, "domEff");
+  bool hasGxe = hasEffect(trait, "gxeEff");
   arma::uword nInd = g.nInd;
   arma::uword ploidy = g.ploidy;
   arma::uword nGeno = ploidy+1;
@@ -1005,7 +1005,7 @@ std::vector<arma::field<arma::vec> > gvGroup(const std::vector<Rcpp::S4>& traits
 // selection models, are handled by the callers.
 arma::field<arma::vec> gvFromPacked(const Rcpp::S4& trait, const PackedGeno& g,
                                     const LociPos& pos, int nThreads){
-  if(trait.hasSlot("epiEff")){
+  if(hasEffect(trait, "epiEff")){
     return gvEpistasis(trait, g, pos, nThreads);
   }
   return gvGroup(std::vector<Rcpp::S4>(1, trait), g, pos, nThreads)[0];
@@ -1018,7 +1018,7 @@ arma::field<arma::vec> gvFromPacked(const Rcpp::S4& trait, const PackedGeno& g,
 arma::field<arma::vec> getGv(const Rcpp::S4& trait,
                              const Rcpp::S4& pop,
                              int nThreads){
-  if(trait.hasSlot("addEffMale")){
+  if(hasEffect(trait, "addEffMale")){
     // Genomic prediction
     return getGvA2(trait, pop, nThreads);
   }
@@ -1059,11 +1059,11 @@ Rcpp::List getGvIndex(const Rcpp::S4& pop,
   std::vector<std::vector<arma::uword> > groups;
   for(arma::uword i=0; i<nTraits; ++i){
     const Rcpp::S4& trait = traitList[i];
-    if(trait.hasSlot("addEffMale")){
+    if(hasEffect(trait, "addEffMale")){
       // Trait with separate male and female effects (from genomic prediction)
       // Unlikely to be use
       outputs[i] = getGvA2(trait, pop, nThreads);
-    }else if(trait.hasSlot("epiEff")){
+    }else if(hasEffect(trait, "epiEff")){
       outputs[i] = gvFromPacked(trait, g, subsetLoci(allPos, qtlIndex(i)),
                                 nThreads);
     }else{

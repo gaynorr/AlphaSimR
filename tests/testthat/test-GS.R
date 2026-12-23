@@ -1013,7 +1013,7 @@ test_that("setEBV with a targetPop of another ploidy centers on a reference of t
   founderPop = newMapPop(list(0), list(haplo))
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L
-  trait = new("TraitAD", nLoci=1L, lociPerChr=1L, lociLoc=1L, addEff=1,
+  trait = new("Trait", nLoci=1L, lociPerChr=1L, lociLoc=1L, addEff=1,
               domEff=0.8, intercept=0, name="x")
   SP$manAddTrait(trait)
   pop = newPop(founderPop, simParam=SP)
@@ -1048,7 +1048,7 @@ hybridPools = function(nCross=NULL, seed=8601){
   SP$nThreads = 1L
   SP$addTraitAD(nQtlPerChr=10, meanDD=0.3)
   qtl = SP$traits[[1L]]
-  hybTrait = new("TraitA2D",
+  hybTrait = new("Trait",
                  nLoci=qtl@nLoci,
                  lociPerChr=qtl@lociPerChr,
                  lociLoc=qtl@lociLoc,

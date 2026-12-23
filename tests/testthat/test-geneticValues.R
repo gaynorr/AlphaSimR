@@ -10,15 +10,15 @@ refGv = function(pop, simParam, trait) {
   xa = (X - P / 2) * (2 / P)
   xd = X * (P - X) * (2 / P)^2
   gv = tr@intercept + drop(xa %*% tr@addEff)
-  if (.hasSlot(tr, "domEff")) {
+  if (AlphaSimR:::.hasEffect(tr, "domEff")) {
     gv = gv + drop(xd %*% tr@domEff)
   }
-  if (.hasSlot(tr, "epiEff")) {
+  if (AlphaSimR:::.hasEffect(tr, "epiEff")) {
     E = tr@epiEff
     gv = gv + drop((xa[, E[, 1], drop = FALSE] * xa[, E[, 2], drop = FALSE]) %*% E[, 3])
   }
   gxe = NULL
-  if (.hasSlot(tr, "gxeEff")) {
+  if (AlphaSimR:::.hasEffect(tr, "gxeEff")) {
     gxe = unname(tr@gxeInt + drop(xa %*% tr@gxeEff))
   }
   list(gv = unname(gv), gxe = gxe)
@@ -194,7 +194,7 @@ refBvDd = function(pop, simParam, trait) {
   x = 0:P
   xa = (x - P / 2) * (2 / P)
   xd = x * (P - x) * (2 / P)^2
-  d = if (.hasSlot(tr, "domEff")) tr@domEff else rep(0, ncol(X))
+  d = if (AlphaSimR:::.hasEffect(tr, "domEff")) tr@domEff else rep(0, ncol(X))
   bv = dd = numeric(nrow(X))
   alpha = numeric(ncol(X))
   for (i in seq_len(ncol(X))) {
@@ -223,7 +223,7 @@ refBvDdAa = function(pop, simParam, trait) {
   x = 0:P
   xa = (x - P / 2) * (2 / P)
   xd = x * (P - x) * (2 / P)^2
-  d = if (.hasSlot(tr, "domEff")) tr@domEff else rep(0, ncol(X))
+  d = if (AlphaSimR:::.hasEffect(tr, "domEff")) tr@domEff else rep(0, ncol(X))
   E = tr@epiEff
   bv = dd = aa = numeric(nrow(X))
   alpha = numeric(ncol(X))
@@ -245,7 +245,7 @@ refBvDdAa = function(pop, simParam, trait) {
       if (!is.finite(al)) al = 0
       alpha[l[k]] = al
       b[[k]] = (x - genoMu) * al
-      dev[[k]] = if (.hasSlot(tr, "domEff")) g - b[[k]] - gvMu else 0 * x
+      dev[[k]] = if (AlphaSimR:::.hasEffect(tr, "domEff")) g - b[[k]] - gvMu else 0 * x
     }
     GV = outer(own[[1]], own[[2]], "+") + E[i, 3] * outer(xa, xa)
     AA = GV - outer(b[[1]], b[[2]], "+") - outer(dev[[1]], dev[[2]], "+") - sum(joint * GV)
@@ -261,7 +261,7 @@ refBvDdAa = function(pop, simParam, trait) {
 expectGenParamMatchesRef = function(pop, simParam) {
   gp = genParam(pop, simParam = simParam)
   for (i in seq_len(simParam$nTraits)) {
-    if (.hasSlot(simParam$traits[[i]], "epiEff")) {
+    if (AlphaSimR:::.hasEffect(simParam$traits[[i]], "epiEff")) {
       ref = refBvDdAa(pop, simParam, i)
       expect_equal(unname(gp$aa[, i]), ref$aa)
     } else {
@@ -390,7 +390,8 @@ test_that("CONTINUITY a zero epistatic effect gives the trait without epistasis"
   pop = newPop(founderPop, simParam = SP)
   epi = SP$traits[[1]]
   epi@epiEff[, 3] = 0
-  noEpi = as(epi, "TraitAD", strict = TRUE)
+  noEpi = epi
+  noEpi@epiEff = matrix(numeric(), 0, 3)
   withEpi = AlphaSimR:::calcGenParam(epi, pop, 1L)
   without = AlphaSimR:::calcGenParam(noEpi, pop, 1L)
   expect_equal(as.vector(withEpi$bv), as.vector(without$bv), tolerance = 1e-10)
