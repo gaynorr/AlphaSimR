@@ -39,13 +39,16 @@
 
 - **Chen-Yang Su**. Contributor.
 
+- **Joash Joshua Ayo**. Contributor.
+  [](https://orcid.org/0009-0007-1642-0172)
+
 - **Gary Chen**. Contributor, copyright holder.  
   Author of the bundled MaCS software, see LICENSE.note
 
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/gaynorr/AlphaSimR/blob/v3.0.2/inst/CITATION)
+[`inst/CITATION`](https://github.com/gaynorr/AlphaSimR/blob/master/inst/CITATION)
 
 Gaynor R, Gorjanc G, Hickey J (2021). “AlphaSimR: an R package for
 breeding program simulations.” *G3 Genes\|Genomes\|Genetics*, **11**(2),

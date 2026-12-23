@@ -19,8 +19,9 @@ to chips based on structure
 
 - `structure`:
 
-  a matrix. Rows are snp chips, columns are chips. If value is true then
-  that snp is on that chip.
+  a logical matrix, or a matrix of 0 and 1. Rows are SNP chips and
+  columns are SNPs, `sum(nSnpPerChr)` of them. If a value is `TRUE` or
+  1, that SNP is on that chip.
 
 - `force`:
 

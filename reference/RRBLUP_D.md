@@ -295,7 +295,7 @@ pop = setEBV(pop, ans, simParam=SP)
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 #>        est_GV_Trait1
-#> Trait1     0.1405289
+#> Trait1   -0.01785489
 
 #Run GS model directly
 ans = RRBLUP_D(pop, solver="direct", simParam=SP)

@@ -124,8 +124,8 @@ founderPop = quickHaplo(nInd=100, nChr=1, segSites=100)
 SP = SimParam$new(founderPop)
 SP$altAddTraitAD(nQtlPerChr=10, mean=0, varA=1, varD=0.05, inbrDepr=0.2)
 #> A new trait called Trait1 was added. 
-#>    varD = 0.02859864 
-#>    inbrDepr = 0.2104766 
-#>    meanDD = 0.04276408 
+#>    varD = 0.0469791 
+#>    inbrDepr = 0.2015358 
+#>    meanDD = 0.1305248 
 #>    varDD = 0.5 
 ```

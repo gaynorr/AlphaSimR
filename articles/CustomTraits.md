@@ -314,10 +314,10 @@ SPad = SimParam$new(founderPop)
 SPad$altAddTraitAD(nQtlPerChr = 100, mean = 0, varA = 1, varD = 0.2,
                    inbrDepr = 1)
 #> A new trait called Trait1 was added. 
-#>    varD = 0.1850461 
-#>    inbrDepr = 1.000181 
-#>    meanDD = 0.1305286 
-#>    varDD = 0.5
+#>    varD = 0.2 
+#>    inbrDepr = 1 
+#>    meanDD = 0.1009326 
+#>    varDD = 0.4660975
 ```
 
 The summary reports what was achieved. The mean and additive variance
@@ -336,7 +336,7 @@ dhAD = makeDH(popAD, simParam = SPad)
 c(varD = varD(popAD, simParam = SPad)[1, 1],
   inbreedingDepression = unname(meanG(popAD) - meanG(dhAD)))
 #>                 varD inbreedingDepression 
-#>            0.1850461            1.0098292
+#>             0.200000             1.003325
 ```
 
 The dominance variance matches the request, and the drop in mean from

@@ -19,8 +19,8 @@ before generating phenotypes.
     SP$rescaleTraits(
       mean = 0,
       var = 1,
-      varEnv = 0,
-      varGxE = 1e-06,
+      varEnv = NULL,
+      varGxE = NULL,
       useVarA = TRUE,
       nThreads = NULL
     )
@@ -37,11 +37,14 @@ before generating phenotypes.
 
 - `varEnv`:
 
-  a vector of new environmental variances
+  a vector of new environmental variances for traits with GxE. If
+  `NULL`, 0 is used unless `varGxE` is also `NULL`.
 
 - `varGxE`:
 
-  a vector of new GxE variances
+  a vector of new GxE variances. If `NULL`, 1e-6 is used unless `varEnv`
+  is also `NULL`. When both are `NULL`, the GxE effects are left as they
+  are.
 
 - `useVarA`:
 

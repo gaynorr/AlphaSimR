@@ -114,7 +114,7 @@ pop = setEBV(pop, ans, simParam=SP)
 #Evaluate accuracy
 cor(gv(pop), ebv(pop))
 #>        est_GV_Trait1
-#> Trait1     0.8322479
+#> Trait1     0.8316043
 
 #Return the estimates without changing the population
 est = setEBV(pop, ans, onlyValues=TRUE, simParam=SP)

@@ -74,5 +74,8 @@ Other contributors:
 
 - Chen-Yang Su \[contributor\]
 
+- Joash Joshua Ayo ([ORCID](https://orcid.org/0009-0007-1642-0172))
+  \[contributor\]
+
 - Gary Chen (Author of the bundled MaCS software, see LICENSE.note)
   \[contributor, copyright holder\]

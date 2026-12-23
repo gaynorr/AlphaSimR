@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,9 +57,32 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.2/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="3.0.3" id="alphasimr-303">AlphaSimR 3.0.3<a class="anchor" aria-label="anchor" href="#alphasimr-303"></a></h2>
+<div class="section level3">
+<h3 id="changes-to-results-from-a-seed-3-0-3">Changes to results from a seed<a class="anchor" aria-label="anchor" href="#changes-to-results-from-a-seed-3-0-3"></a></h3>
+<ul><li>
+<code>SP$altAddTraitAD</code> samples different effects, because normal deviates are drawn in a way that does not depend on the installed version of dqrng. Their distribution has not changed.</li>
+<li>
+<code>RRBLUP</code>, <code>RRBLUP_D</code>, <code>RRBLUP_GCA</code> and <code>RRBLUP_SCA</code> with <code>solver="cg"</code> give different estimates when they estimate the variance components, because of the same change to normal deviates.</li>
+<li>Simulations that make progeny give different results when <code>SP$p</code> is greater than zero or <code>SP$v</code> is one or less, because exponential deviates are affected in the same way. Results with the default recombination settings do not change.</li>
+<li>A simulation with GxE traits that calls <code>SP$rescaleTraits</code> without <code>varEnv</code> or <code>varGxE</code> gives different results, because the GxE effects are now kept rather than rescaled to a GxE variance of 1e-6 (see Bug fixes).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-3-0-3">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-3-0-3"></a></h3>
+<ul><li>
+<code>SP$rescaleTraits</code> leaves GxE effects as they are unless <code>varEnv</code> or <code>varGxE</code> is given. Before, a call such as <code>SP$rescaleTraits(mean = 1)</code> reduced the GxE variance of the trait to 1e-6.</li>
+<li>
+<code>SP$addStructuredSnpChip</code> reads a <code>structure</code> matrix of 0 and 1 correctly. Before, each 1 selected the first SNP, so the chips held duplicates.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-3-0-3">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-3-0-3"></a></h3>
+<ul><li>The package is ready for the next release of dqrng, with which earlier versions do not compile.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="3.0.2" id="alphasimr-302">AlphaSimR 3.0.2<a class="anchor" aria-label="anchor" href="#alphasimr-302"></a></h2><p class="text-muted">CRAN release: 2026-12-05</p>
 <div class="section level3">

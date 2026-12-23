@@ -15,7 +15,7 @@ values of means and variances in the founder population."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +59,7 @@ values of means and variances in the founder population."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Rescale traits</h1>
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.2/R/SimParam-methods.R" class="external-link"><code>R/SimParam-methods.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/R/SimParam-methods.R" class="external-link"><code>R/SimParam-methods.R</code></a></small>
       <div class="d-none name"><code>SimParam-rescaleTraits.Rd</code></div>
     </div>
 
@@ -86,8 +86,8 @@ phenotypes.</p>
 <div class="sourceCode"><pre><code><span><span class="va">SP</span><span class="op">$</span><span class="fu">rescaleTraits</span><span class="op">(</span></span>
 <span>  mean <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  var <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  varEnv <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  varGxE <span class="op">=</span> <span class="fl">1e-06</span>,</span>
+<span>  varEnv <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  varGxE <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  useVarA <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  nThreads <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -104,10 +104,14 @@ phenotypes.</p>
 <dd><p>a vector of requested genetic variances in the founder population</p></dd>
 
   <dt><code>varEnv</code></dt>
-<dd><p>a vector of new environmental variances</p></dd>
+<dd><p>a vector of new environmental variances for traits
+    with GxE. If <code>NULL</code>, 0 is used unless <code>varGxE</code> is also
+    <code>NULL</code>.</p></dd>
 
   <dt><code>varGxE</code></dt>
-<dd><p>a vector of new GxE variances</p></dd>
+<dd><p>a vector of new GxE variances. If <code>NULL</code>,
+    1e-6 is used unless <code>varEnv</code> is also <code>NULL</code>. When both are
+    <code>NULL</code>, the GxE effects are left as they are.</p></dd>
 
   <dt><code>useVarA</code></dt>
 <dd><p>if <code>TRUE</code>, scale genotypic effects to achieve

@@ -152,7 +152,7 @@ candidates = setEBV(candidates, ans, simParam = SP)
 
 # Accuracy, measured on individuals that did not train the model
 cor(ebv(candidates)[, 1], gv(candidates)[, 1])
-#> [1] 0.3685519
+#> [1] 0.3677047
 ```
 
 A training population is an ordinary `Pop-class` object. There is no
@@ -336,7 +336,7 @@ ans2 = RRBLUP(trainPop, varComp = ans, estVarComp = FALSE, simParam = SP)
 candidates = setEBV(candidates, ans2, simParam = SP)
 
 cor(ebv(candidates)[, 1], gv(candidates)[, 1])
-#> [1] 0.3685519
+#> [1] 0.3677047
 ```
 
 The work reduces to a single solve of the mixed model equations, which
@@ -580,9 +580,9 @@ for (cycle in 1:3) {
   cat("cycle", cycle, " meanG =", round(meanG(gsPop), 3),
       " nTrain =", nInd(gsTrainPop), "\n")
 }
-#> cycle 1  meanG = 0.969  nTrain = 700 
+#> cycle 1  meanG = 1.02  nTrain = 700 
 #> cycle 2  meanG = 1.747  nTrain = 900 
-#> cycle 3  meanG = 2.562  nTrain = 1100
+#> cycle 3  meanG = 2.365  nTrain = 1100
 ```
 
 The mean genetic value rises each cycle, and the training population
@@ -675,9 +675,9 @@ selecting a variety to release, genetic value is.
 ``` r
 
 cor(ebv(candidates)[, 1], gv(candidates)[, 1])
-#> [1] 0.3685519
+#> [1] 0.3677047
 cor(ebv(candidates)[, 1], bv(candidates, simParam = SP)[, 1])
-#> [1] 0.3460046
+#> [1] 0.3443387
 ```
 
 Two mistakes are easy to make. The first is measuring accuracy in the
@@ -691,7 +691,7 @@ trainPop = setEBV(trainPop, ans, simParam = SP)
 
 # Inflated: these individuals trained the model
 cor(ebv(trainPop)[, 1], gv(trainPop)[, 1])
-#> [1] 0.6648798
+#> [1] 0.6704861
 ```
 
 The second is comparing a correlation against genetic value with one
@@ -772,10 +772,10 @@ class(ans)
 
 ans@Vu
 #>             [,1]
-#> [1,] 0.004590616
+#> [1,] 0.005936838
 ans@Ve
 #>          [,1]
-#> [1,] 1.961581
+#> [1,] 1.845973
 ```
 
 `Vu` and `Ve` hold the estimated marker and residual variances, and

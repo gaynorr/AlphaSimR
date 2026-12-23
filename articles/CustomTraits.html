@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">AlphaSimR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,9 +83,9 @@
                         <h4 data-toc-skip class="author">Chris Gaynor
 and Gregor Gorjanc</h4>
             
-            <h4 data-toc-skip class="date">2026-12-08</h4>
+            <h4 data-toc-skip class="date">2026-12-23</h4>
       
-      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/v3.0.2/vignettes/articles/CustomTraits.Rmd" class="external-link"><code>vignettes/articles/CustomTraits.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gaynorr/AlphaSimR/blob/master/vignettes/articles/CustomTraits.Rmd" class="external-link"><code>vignettes/articles/CustomTraits.Rmd</code></a></small>
       <div class="d-none name"><code>CustomTraits.Rmd</code></div>
     </div>
 
@@ -363,10 +363,10 @@ within the limits <code>limMeanDD</code> and <code>limVarDD</code>.</p>
 <code class="sourceCode R"><span><span class="va">SPad</span><span class="op">$</span><span class="fu">altAddTraitAD</span><span class="op">(</span>nQtlPerChr <span class="op">=</span> <span class="fl">100</span>, mean <span class="op">=</span> <span class="fl">0</span>, varA <span class="op">=</span> <span class="fl">1</span>, varD <span class="op">=</span> <span class="fl">0.2</span>,</span>
 <span>                   inbrDepr <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; A new trait called Trait1 was added. </span></span>
-<span><span class="co">#&gt;    varD = 0.1850461 </span></span>
-<span><span class="co">#&gt;    inbrDepr = 1.000181 </span></span>
-<span><span class="co">#&gt;    meanDD = 0.1305286 </span></span>
-<span><span class="co">#&gt;    varDD = 0.5</span></span></code></pre></div>
+<span><span class="co">#&gt;    varD = 0.2 </span></span>
+<span><span class="co">#&gt;    inbrDepr = 1 </span></span>
+<span><span class="co">#&gt;    meanDD = 0.1009326 </span></span>
+<span><span class="co">#&gt;    varDD = 0.4660975</span></span></code></pre></div>
 <p>The summary reports what was achieved. The mean and additive variance
 are always exact; the dominance variance and inbreeding depression are
 met only as closely as the limits on the dominance degrees allow, so the
@@ -381,7 +381,7 @@ population:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>varD <span class="op">=</span> <span class="fu"><a href="../reference/varD.html">varD</a></span><span class="op">(</span><span class="va">popAD</span>, simParam <span class="op">=</span> <span class="va">SPad</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span>,</span>
 <span>  inbreedingDepression <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/meanG.html">meanG</a></span><span class="op">(</span><span class="va">popAD</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="../reference/meanG.html">meanG</a></span><span class="op">(</span><span class="va">dhAD</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                 varD inbreedingDepression </span></span>
-<span><span class="co">#&gt;            0.1850461            1.0098292</span></span></code></pre></div>
+<span><span class="co">#&gt;             0.200000             1.003325</span></span></code></pre></div>
 <p>The dominance variance matches the request, and the drop in mean from
 the founders to their doubled haploids is close to the requested
 inbreeding depression of 1. It is not exact, because one doubled haploid

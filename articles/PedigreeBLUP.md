@@ -284,7 +284,7 @@ round(rbind(
 ), 3)
 #>          overall withinFamily
 #> pedigree   0.526        0.000
-#> markers    0.627        0.355
+#> markers    0.627        0.354
 ```
 
 Overall, markers predict the candidates better than the pedigree does.
