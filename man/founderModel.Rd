@@ -33,10 +33,9 @@ looking backward in time, in increasing order}
 
 \item{mutRate}{mutation rate per base pair per generation}
 
-\item{selfing}{how inbred individuals were during the history, as an
-inbreeding coefficient from 0 to less than 1. This is not the rate of
-selfing: a population with selfing rate \eqn{s} approaches an inbreeding
-coefficient of \eqn{s/(2-s)}. See details.}
+\item{selfing}{selfing rate during the history, as the share of offspring
+that came from self-fertilization, from 0 to less than 1. It is one minus
+the outcrossing rate. See details.}
 
 \item{recMap}{how recombination varies along a chromosome. NULL makes it
 uniform. Otherwise a data frame with columns \code{phys} and \code{gen},
@@ -63,10 +62,14 @@ the number of chromosomes the model describes, which is the number
 Population sizes count individuals, whatever their ploidy.
 
 Recombination between identical chromosome copies has no effect, so a
-history of selfing leaves longer stretches of linkage disequilibrium. The
-\code{selfing} argument models this by multiplying recombination during the
-history by one minus the inbreeding coefficient
-\insertCite{nordborg2000Linkage}{AlphaSimR}. It does not change the genetic
+history of selfing leaves longer stretches of linkage disequilibrium. A
+population with selfing rate \eqn{s} approaches an inbreeding coefficient of
+\eqn{F=s/(2-s)}, and the \code{selfing} argument multiplies recombination
+during the history by \eqn{1-F}
+\insertCite{nordborg2000Linkage}{AlphaSimR}. If only \eqn{F} is known, the
+rate is \eqn{2F/(1+F)}. Inbreeding that comes from a small population
+rather than from selfing is already part of the population sizes. The
+argument does not change the genetic
 map of the founders, nor does it make them inbred, which is what the
 \code{inbred} argument of \code{\link{simFounders}} is for. Selfing also
 reduces the effective population size. That is not done for you, so give

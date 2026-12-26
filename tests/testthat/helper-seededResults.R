@@ -189,7 +189,7 @@ seededScenarios = list(
     set.seed(9108)
     model = founderModel(Ne = 100, histNe = c(1000, 5000),
                          histGen = c(50, 2000), bp = c(1e6, 2e6),
-                         genLen = c(0.1, 0.2), mutRate = 1e-7, selfing = 0.5,
+                         genLen = c(0.1, 0.2), mutRate = 1e-7, selfing = 2/3,
                          recMap = data.frame(phys = c(0, 0.2, 0.8, 1),
                                              gen = c(0, 0.45, 0.55, 1)))
     capped = simFounders(nInd = 10, segSites = 50, model = model, split = 30,

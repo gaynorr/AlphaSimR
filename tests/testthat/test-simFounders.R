@@ -322,13 +322,14 @@ test_that("THEORY ploidy scales population sizes", {
 
 test_that("SELFING lowers recombination in the history but not on the map", {
   skip_on_cran()
-  # Selfing with F of 0.9 matches a genetic map a tenth as long
+  # A selfing rate of 18/19 gives an inbreeding coefficient of 0.9, which
+  # matches a genetic map a tenth as long
   run = function(...){
     set.seed(18)
     simFounders(nInd=10, nChr=3, segSites=50, nThreads=1L,
                 model=smallModel(mutRate=1e-6, ...))
   }
-  selfing = run(selfing=0.9)
+  selfing = run(selfing=18/19)
   short = run(genLen=0.01)
   expect_equal(selfing@geno, short@geno)
   expect_equal(selfing@genLen, rep(0.1,3))

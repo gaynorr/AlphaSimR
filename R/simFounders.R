@@ -14,10 +14,9 @@
 #' @param bp physical length of each chromosome in base pairs
 #' @param genLen genetic length of each chromosome in Morgans
 #' @param mutRate mutation rate per base pair per generation
-#' @param selfing how inbred individuals were during the history, as an
-#' inbreeding coefficient from 0 to less than 1. This is not the rate of
-#' selfing: a population with selfing rate \eqn{s} approaches an inbreeding
-#' coefficient of \eqn{s/(2-s)}. See details.
+#' @param selfing selfing rate during the history, as the share of offspring
+#' that came from self-fertilization, from 0 to less than 1. It is one minus
+#' the outcrossing rate. See details.
 #' @param recMap how recombination varies along a chromosome. NULL makes it
 #' uniform. Otherwise a data frame with columns \code{phys} and \code{gen},
 #' the physical and genetic positions of points along the chromosome as shares
@@ -35,10 +34,14 @@
 #' Population sizes count individuals, whatever their ploidy.
 #'
 #' Recombination between identical chromosome copies has no effect, so a
-#' history of selfing leaves longer stretches of linkage disequilibrium. The
-#' \code{selfing} argument models this by multiplying recombination during the
-#' history by one minus the inbreeding coefficient
-#' \insertCite{nordborg2000Linkage}{AlphaSimR}. It does not change the genetic
+#' history of selfing leaves longer stretches of linkage disequilibrium. A
+#' population with selfing rate \eqn{s} approaches an inbreeding coefficient of
+#' \eqn{F=s/(2-s)}, and the \code{selfing} argument multiplies recombination
+#' during the history by \eqn{1-F}
+#' \insertCite{nordborg2000Linkage}{AlphaSimR}. If only \eqn{F} is known, the
+#' rate is \eqn{2F/(1+F)}. Inbreeding that comes from a small population
+#' rather than from selfing is already part of the population sizes. The
+#' argument does not change the genetic
 #' map of the founders, nor does it make them inbred, which is what the
 #' \code{inbred} argument of \code{\link{simFounders}} is for. Selfing also
 #' reduces the effective population size. That is not done for you, so give
@@ -122,6 +125,12 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 
 .isFinite = function(x){
   is.numeric(x) && length(x)>0L && all(is.finite(x))
+}
+
+# Share of recombination that is left with a given selfing rate. It is one
+# minus the inbreeding coefficient s/(2-s) that the rate leads to.
+.selfingRec = function(selfing){
+  2*(1-selfing)/(2-selfing)
 }
 
 .isWhole = function(x){
@@ -411,7 +420,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   }else if(!is.null(segSites)){
     nBlocks = min(nBlocks, max(2e4, 4*segSites))
   }
-  recRate = genLen*(1-selfing)
+  recRate = genLen*.selfingRec(selfing)
   settings = list(nBlocks=nBlocks, recRate=recRate/nBlocks,
                   mutRate=mutRate*bp/nBlocks,
                   maxSites=if(is.null(segSites)) 0 else segSites,
@@ -523,7 +532,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   if(is.null(histRec)){
     histRec = rep(1, length(model$histNe)+1L)
   }
-  model$histRec = c(2/(1-model$selfing), histRec)
+  model$histRec = c(2/.selfingRec(model$selfing), histRec)
   model$histNe = c(model$Ne, model$histNe)
   model$histGen = c(cycles, model$histGen)
   model$Ne = -cycles/(2*log(1-loss))
@@ -590,21 +599,23 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   maize$secondNe = c(-6/(2*log(1-0.07)), maize$histNe)
   presets$maizeElite = maize
 
-  # Wheat, with one generation a year. The ancestral size gives the diversity
+  # Wheat, with one generation a year, and selfing at the rate that gives an
+  # inbreeding coefficient of 0.98. The ancestral size gives the diversity
   # of wild emmer, 0.00308 (Cheng et al. 2019), at the mutation rate used here.
   # The sizes of domesticated emmer and of landraces are from Thuillet et al.
   # (2005).
   mutRate = 6.5e-9
   wildNe = round(0.00308/(4*mutRate))
+  selfing = 2*0.98/(1+0.98)
   wheatAB = founderModel(Ne=6000, histNe=c(12000,wildNe),
                          histGen=c(8400,10000), bp=6.7e8, genLen=1.5,
-                         mutRate=mutRate, selfing=0.98)
+                         mutRate=mutRate, selfing=selfing)
   # Bread wheat formed from few plants. A size of 19.788 for 100 generations
   # leaves the D genome with a diversity of 0.000201, that of landraces in Niu
   # et al. (2023).
   wheatD = founderModel(Ne=6000, histNe=c(19.788,wildNe),
                         histGen=c(8400,8500), bp=5.6e8, genLen=1.5,
-                        mutRate=mutRate, selfing=0.98)
+                        mutRate=mutRate, selfing=selfing)
   # On chromosome 3B, 90 percent of crossovers are in the outer 40 percent and
   # 0.4 percent in the middle 27 percent (Saintenac et al. 2009)
   wheatAB$zones = c(0.4, 0.27, 0.9, 0.004)
