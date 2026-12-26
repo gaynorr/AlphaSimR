@@ -1,9 +1,9 @@
 AlphaSimR as a whole is released under the MIT license. Its terms are
 given by R's MIT license template together with the file LICENSE.
 
-The package also contains source code written by a third party and
-released under a different license. That code, and its license, are set
-out below.
+The package also contains source code written by a third party, and data
+from a publication, that are released under different licenses. They, and
+their licenses, are set out below.
 
 ================================================================================
 Markovian Coalescent Simulator (MaCS)
@@ -86,3 +86,26 @@ summary, the modifications are:
 
 Modifications are copyright the AlphaSimR authors and are released under
 the Apache License, Version 2.0, on the same terms as the original.
+
+================================================================================
+Recombination maps of chicken
+================================================================================
+
+Files:      R/sysdata.rda
+
+Copyright:  The authors of the reference
+
+Source:     Additional file 5 of the reference
+
+Reference:  Elferink MG, van As P, Veenendaal T, Crooijmans RPMA, Groenen MAM
+            (2010) Regional differences in recombination hotspots between two
+            chicken populations. BMC Genetics 11:11.
+            https://doi.org/10.1186/1471-2156-11-11
+
+License:    Creative Commons Attribution 2.0 Generic,
+            https://creativecommons.org/licenses/by/2.0/
+
+The data have been modified. Recombination was averaged over the two
+populations and both sexes and summed along each chromosome, positions were
+converted to shares of the chromosome's physical and genetic length, and five
+percent of each map was spread evenly along the chromosome.

@@ -124,59 +124,6 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
             class="founderModel")
 }
 
-#' @title Preset model with actual chromosomes
-#'
-#' @description
-#' Returns one of the preset models of \code{\link{simFounders}} with the
-#' actual chromosomes of the species, rather than copies of an average one.
-#'
-#' @param name name of a preset, as listed in the details of
-#' \code{\link{simFounders}}
-#'
-#' @details
-#' The maize and wheat presets describe every chromosome of the genome, each
-#' with its own physical length and centromere. Genetic lengths are in
-#' proportion to the physical lengths, so all chromosomes have the same average
-#' recombination rate. The GENERIC and CATTLE presets have no table of
-#' chromosomes and still describe one.
-#'
-#' Chromosomes of different lengths usually call for different numbers of
-#' sites. A single value of \code{segSites} puts as many on the shortest
-#' chromosome as on the longest, so sites, and the QTL and markers sampled from
-#' them, are denser on the short ones. The examples show how to divide a total
-#' in proportion to length. The numbers of QTL and SNP per chromosome in
-#' \code{\link{SimParam}} can be divided in the same way.
-#'
-#' The model can be changed before it is used, by assigning to the elements
-#' that are named after the arguments of \code{\link{founderModel}}. Presets
-#' for elite germplasm have further elements. \code{histRec} is the
-#' recombination in each period of the history, relative to the rate that
-#' \code{selfing} leaves. \code{split} is the time at which the population split
-#' in two, and \code{secondNe} gives the sizes of the second population in each
-#' period. \code{histRec} and \code{secondNe} need one value for \code{Ne} and
-#' one for each value of \code{histNe}.
-#'
-#' @return a list of class \code{founderModel}
-#'
-#' @seealso \code{\link{simFounders}}, \code{\link{founderModel}}
-#'
-#' @examples
-#' model = founderPreset("maizeElite")
-#' model$genLen
-#'
-#' # Divide 10,000 segregating sites in proportion to length
-#' nSites = round(10000*model$genLen/sum(model$genLen))
-#'
-#' \dontrun{
-#' founderPop = simFounders(nInd=100, segSites=nSites, inbred=TRUE,
-#'                          model=model)
-#' }
-#'
-#' @export
-founderPreset = function(name){
-  .getFounderPreset(name, wholeGenome=TRUE)
-}
-
 .isFinite = function(x){
   is.numeric(x) && length(x)>0L && all(is.finite(x))
 }
@@ -229,57 +176,30 @@ founderPreset = function(name){
 #' automatically detected.
 #'
 #' @details
-#' The presets below are available as the \code{model}. Their names are not
-#' case sensitive. Each describes one chromosome of average length for the
-#' species, and \code{nChr} sets how many of them to simulate. Use
-#' \code{\link{founderPreset}} to simulate the actual chromosomes of maize or
-#' wheat, with their different lengths and centromeres.
+#' The names of the presets, which are not case sensitive, are GENERIC, CATTLE,
+#' maizeLandrace, maizeElite, wheatLandraceAB, wheatLandraceD, wheatEliteAB,
+#' wheatEliteD, soybeanLandrace, soybeanElite, riceIndica, riceJaponica,
+#' barleyLandrace, barleyElite, oat, rapeseedA, rapeseedC, cottonLandraceA,
+#' cottonLandraceD, cottonEliteA, cottonEliteD, potato, pig, sheep,
+#' chickenBroiler and chickenLayer. The help page of \code{\link{founderPreset}}
+#' describes them and gives their sources. GENERIC and CATTLE are the models of
+#' \code{\link{runMacs}}. The others are approximations that combine published
+#' estimates with assumptions. The WHEAT and MAIZE models of
+#' \code{\link{runMacs}} do not represent those species well and are not
+#' available here.
 #'
-#' \describe{
-#'   \item{GENERIC}{The same model as in \code{\link{runMacs}}, for when no
-#'     particular species is wanted.}
-#'   \item{CATTLE}{The same model as in \code{\link{runMacs}}, from
-#'     \insertCite{macleod2013Inferring;textual}{AlphaSimR}.}
-#'   \item{maizeLandrace}{A domestication bottleneck followed by exponential
-#'     growth, as estimated by
-#'     \insertCite{beissinger2016Recent;textual}{AlphaSimR}.}
-#'   \item{maizeElite}{The landraces followed by breeding of inbred lines, with
-#'     a shared phase of three cycles and then two heterotic groups bred apart
-#'     for six. The first group resembles Stiff Stalk and the second non-Stiff
-#'     Stalk, in that they lose 27 and 7 percent of their diversity while apart
-#'     \insertCite{vanheerwaarden2012Historical}{AlphaSimR}.}
-#'   \item{wheatLandraceAB, wheatLandraceD}{Bread wheat landraces. The A and B
-#'     genomes descend from domesticated emmer, with the effective sizes of
-#'     \insertCite{thuillet2005Estimation;textual}{AlphaSimR}. The D genome
-#'     passes through a severe bottleneck when bread wheat formed, chosen to
-#'     give its present low diversity.}
-#'   \item{wheatEliteAB, wheatEliteD}{The landraces followed by ten breeding
-#'     cycles of inbred lines, which lose 29 percent of their diversity, as in
-#'     cultivars from the United States
-#'     \insertCite{niu2023Whole}{AlphaSimR}.}
-#' }
+#' Each preset describes one chromosome of average length for the species, and
+#' \code{nChr} sets how many of them to simulate. Use
+#' \code{\link{founderPreset}} to simulate the actual chromosomes, with their
+#' different lengths and centromeres.
 #'
-#' The maize and wheat presets are approximations that combine published
-#' estimates with assumptions, among them the number of breeding cycles.
-#' Recombination in them is concentrated toward the ends of the chromosomes,
-#' following \insertCite{saintenac2009Detailed;textual}{AlphaSimR} in wheat and
-#' \insertCite{rodgersmelnick2015Recombination;textual}{AlphaSimR} in maize,
-#' where the exact shares are assumed. Centromere positions are from
-#' \insertCite{schneider2016Inbreeding;textual}{AlphaSimR} and
-#' \insertCite{zhao2023Centromere;textual}{AlphaSimR}, and are used by
-#' \code{\link{founderPreset}}. The average chromosome has its centromere in
-#' the middle. The A and B genomes of the wheat landraces are about 13 percent
-#' more diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
-#' These presets differ
-#' from the WHEAT and MAIZE models of \code{\link{runMacs}}, which do not
-#' represent those species well and are not available here.
-#'
-#' The subgenomes of wheat have different histories, so a whole genome takes
-#' two calls, joined with \code{\link{cChr}}. See the examples.
+#' The subgenomes of wheat, rapeseed and cotton have presets of their own, so a
+#' whole genome takes two calls, joined with \code{\link{cChr}}. See the examples.
 #'
 #' Breeding cycles take the place of generations in the recent history of the
-#' elite presets. These are the last nine units of time in maizeElite and the
-#' last ten in the wheat presets, and earlier ones are generations. The split
+#' elite presets. These are the last nine units of time in maizeElite, eight in
+#' soybeanElite and ten in the elite presets of wheat and barley. Earlier ones
+#' are generations, as is all of the time in the other presets. The split
 #' in maizeElite is six cycles ago. Another value of \code{split} moves it, and
 #' the two groups keep their own sizes for the last six cycles.
 #'
@@ -305,7 +225,8 @@ founderPreset = function(name){
 #'
 #' Run times grow with the genetic length of the chromosomes and with
 #' historical population sizes, and little with the number of founders. The
-#' maize presets are the slowest. With 100 inbred lines and four threads, all
+#' maize presets are the slowest, followed by cotton landraces, potato,
+#' chickenBroiler and pig. With 100 inbred lines and four threads, all
 #' ten chromosomes took about half a minute with maizeElite and two minutes
 #' with maizeLandrace, while the wheat genomes took about a second.
 #'
@@ -373,6 +294,9 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   }
   modelChr = max(length(model$bp), length(model$genLen),
                  length(model$centromere), length(model$recMap))
+  if(!is.null(model$ploidy) && ploidy!=model$ploidy){
+    stop("this model needs ploidy=", model$ploidy)
+  }
   if(is.null(nChr)){
     nChr = modelChr
   }else if(modelChr>1L && nChr!=modelChr){
@@ -537,47 +461,6 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
        maxWeight=maxWeight)
 }
 
-# Finds a preset by name and returns it as a founderModel. With wholeGenome,
-# presets that have a table of chromosomes describe all of them, and otherwise
-# one average chromosome.
-.getFounderPreset = function(name, wholeGenome){
-  presets = .founderPresets
-  i = NA_integer_
-  if(length(name)==1L && !is.na(name)){
-    # Someone used to runMacs will try these, and the presets that replace
-    # them are different enough that they should choose them knowingly
-    if(toupper(name)=="WHEAT"){
-      stop("there is no model called ", name, ". Use \"wheatEliteAB\" and \"wheatEliteD\" for elite wheat, ",
-           "or runMacs(species=\"WHEAT\") for the older model")
-    }
-    if(toupper(name)=="MAIZE"){
-      stop("there is no model called ", name, ". Use \"maizeElite\" for elite maize, ",
-           "or runMacs(species=\"MAIZE\") for the older model")
-    }
-    i = match(tolower(name), tolower(names(presets)))
-  }
-  if(is.na(i)){
-    stop("unknown model, the presets are ", paste(names(presets), collapse=", "))
-  }
-  model = presets[[i]]
-  zones = model$zones
-  chromosomes = model$chromosomes
-  model$zones = NULL
-  model$chromosomes = NULL
-  if(wholeGenome && !is.null(chromosomes)){
-    # Every chromosome has the genome's average of Morgans per base pair
-    model$genLen = model$genLen*chromosomes$bp/model$bp
-    model$bp = chromosomes$bp
-    model$centromere = chromosomes$centromere
-  }
-  if(!is.null(zones)){
-    model$recMap = lapply(model$centromere, function(x){
-      do.call(.zoneMap, c(as.list(zones), centromere=x))
-    })
-  }
-  model
-}
-
 # Checks a model that may have been changed since it was made
 .checkFounderModel = function(model){
   fields = names(formals(founderModel))
@@ -596,165 +479,6 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
     stop("the model's split must be a single number of zero or more")
   }
   output$split = model$split
+  output$ploidy = model$ploidy
   output
 }
-
-# Makes a recombination map with an outer and a middle zone on each arm, and a
-# central zone around the centromere where recombination is rare. The
-# arguments are the shares of the physical and genetic lengths that the two
-# outer zones and the central zone have. The zones of an arm are as long as
-# the arm is, so the rate within each zone is the same on both.
-.zoneMap = function(outerPhys, centralPhys, outerGen, centralGen, centromere){
-  zones = function(outer, central){
-    arm = c(outer, 1-outer-central)
-    c(arm*centromere, central, rev(arm)*(1-centromere))
-  }
-  phys = zones(outerPhys, centralPhys)
-  gen = zones(outerGen, centralGen)
-  # An arm has no zones when the centromere is at the end
-  hasLength = phys>0
-  output = data.frame(phys=cumsum(c(0,phys[hasLength])),
-                      gen=cumsum(c(0,gen[hasLength])))
-  # Rounding can leave the last sums just off one
-  output[nrow(output),] = 1
-  output
-}
-
-# Adds breeding of inbred lines to the front of a history. Time in it is
-# counted in breeding cycles. Each cycle begins with a cross between inbred
-# lines, and selfing back to homozygosity recombines at about twice the rate
-# of a single meiosis. The size is the one that loses the given share of
-# diversity over the cycles. The history before it keeps its own
-# recombination, which selfing reduces.
-.addBreeding = function(model, cycles, loss){
-  histRec = model$histRec
-  if(is.null(histRec)){
-    histRec = rep(1, length(model$histNe)+1L)
-  }
-  model$histRec = c(2/.selfingRec(model$selfing), histRec)
-  model$histNe = c(model$Ne, model$histNe)
-  model$histGen = c(cycles, model$histGen)
-  model$Ne = -cycles/(2*log(1-loss))
-  model
-}
-
-# The preset models of simFounders, which are made when the package is
-# installed. Besides the fields of a founderModel they can have
-#  split and secondNe, the time of a split and the sizes of the second
-#   population, for each period of the history
-#  histRec, recombination in each period relative to the rate selfing leaves
-#  zones, the first four arguments of .zoneMap
-#  chromosomes, the length and centromere of every chromosome
-# The bp of a preset with a table of chromosomes is their average length.
-.founderPresets = local({
-  presets = list()
-
-  presets$GENERIC = founderModel(
-    Ne=100,
-    histNe=c(500, 1500, 6000, 12000, 100000),
-    histGen=c(100, 1000, 10000, 100000, 1000000))
-
-  # MacLeod et al. (2013), as in runMacs
-  presets$CATTLE = founderModel(
-    Ne=90,
-    histNe=c(120, 250, 350, 1000, 1500, 2000, 2500, 3500, 7000, 10000, 17000,
-             62000),
-    histGen=c(3, 6, 12, 18, 24, 154, 454, 654, 1754, 2354, 3354, 33154),
-    bp=round(2.8e9/30), genLen=9.26e-9*round(2.8e9/30), mutRate=9.4e-9)
-
-  # Maize. Beissinger et al. (2016) estimated an ancestral size of 123,000
-  # that fell to 5 percent of that at domestication, 15,000 generations ago,
-  # and then grew exponentially to 370,000. Growth is in steps of 250
-  # generations, each with the size at its middle.
-  step = 250
-  middle = seq(0, 15000-step, by=step)+step/2
-  size = 370000*exp(-log(370000/6150)*middle/15000)
-  maize = founderModel(Ne=size[1L], histNe=c(size[-1L],123000),
-                       histGen=seq(step, 15000, by=step),
-                       genLen=2, mutRate=3e-8)
-  # Recombination is suppressed over about the middle half of a chromosome
-  # and most frequent near its ends (Rodgers-Melnick et al. 2015). The shares
-  # of crossovers are assumed.
-  maize$zones = c(0.3, 0.5, 0.6, 0.05)
-  # Lengths of the B73 reference and the centers of its functional centromeres
-  # in megabases (Schneider et al. 2016, Table S2), on RefGen_v2 for
-  # chromosomes 1 to 9 and RefGen_v3 for chromosome 10
-  maizeBp = c(301354135, 237068873, 232140174, 241473504, 217872852,
-              169174353, 176764762, 175793759, 156750706, 149627545)
-  maizeCentromere = c(134.95, 93.75, 86.15, 105.55, 102.9, 49.95, 55.3, 50.1,
-                      52.05, 50.95)
-  maize$chromosomes = data.frame(bp=maizeBp,
-                                 centromere=1e6*maizeCentromere/maizeBp)
-  maize$bp = round(mean(maizeBp))
-  presets$maizeLandrace = maize
-
-  # Breeding starts with three cycles in a shared pool, which lose 5 percent
-  # of diversity. Both numbers are assumed. The heterotic groups are then bred
-  # apart for six cycles, from the late 1950s to the 1990s, and lose as much as
-  # van Heerwaarden et al. (2012) found in Stiff Stalk and non-Stiff Stalk.
-  # The size of the shared phase is the one that loses 5 percent over three
-  # cycles, but its start is counted from the present.
-  maize = .addBreeding(maize, cycles=9, loss=1-0.95^(9/3))
-  maize = .addBreeding(maize, cycles=6, loss=0.27)
-  maize$split = 6
-  maize$secondNe = c(-6/(2*log(1-0.07)), maize$histNe)
-  presets$maizeElite = maize
-
-  # Wheat, with one generation a year, and selfing at the rate that gives an
-  # inbreeding coefficient of 0.98. The ancestral size gives the diversity
-  # of wild emmer, 0.00308 (Cheng et al. 2019), at the mutation rate used here.
-  # The sizes of domesticated emmer and of landraces are from Thuillet et al.
-  # (2005). They leave the A and B genomes of landraces with a diversity of
-  # 0.00152, while Cheng et al. found 0.00126 in A and 0.00143 in B.
-  mutRate = 6.5e-9
-  wildNe = round(0.00308/(4*mutRate))
-  selfing = 2*0.98/(1+0.98)
-  wheatAB = founderModel(Ne=6000, histNe=c(12000,wildNe),
-                         histGen=c(8400,10000), genLen=1.5,
-                         mutRate=mutRate, selfing=selfing)
-  # Bread wheat formed from few plants. A size of 19.788 for 100 generations
-  # leaves the D genome with a diversity of 0.000201, the value for common
-  # wheat in Niu et al. (2023).
-  wheatD = founderModel(Ne=6000, histNe=c(19.788,wildNe),
-                        histGen=c(8400,8500), genLen=1.5,
-                        mutRate=mutRate, selfing=selfing)
-  # On chromosome 3B, 90 percent of crossovers are in the outer 40 percent and
-  # 0.4 percent in the middle 27 percent (Saintenac et al. 2009)
-  wheatAB$zones = c(0.4, 0.27, 0.9, 0.004)
-  wheatD$zones = wheatAB$zones
-  # Lengths of the Chinese Spring reference, IWGSC RefSeq v1.0, and its
-  # centromeres in megabases (Zhao et al. 2023, Supplemental Table 8). The
-  # rows are the homoeologous groups and the columns the A, B and D genomes.
-  wheatBp = matrix(c(594102056, 689851870, 495453186,
-                     780798557, 801256715, 651852609,
-                     750843639, 830829764, 615552423,
-                     744588157, 673617499, 509857067,
-                     709773743, 713149757, 566080677,
-                     618079260, 720988478, 473592718,
-                     736706236, 750620385, 638686055),
-                   ncol=3L, byrow=TRUE)
-  wheatCentromere = matrix(c(213.05, 241.1, 170.3,
-                             340.75, 349.25, 268.2,
-                             318.7, 346.4, 240.25,
-                             268.15, 318.95, 185.55,
-                             253.45, 201.5, 187,
-                             286.05, 325.25, 214.95,
-                             362.1, 309.55, 339.2),
-                           ncol=3L, byrow=TRUE)
-  wheatShare = 1e6*wheatCentromere/wheatBp
-  # In the order 1A, 1B, 2A, 2B and so on
-  wheatAB$chromosomes = data.frame(bp=c(t(wheatBp[,1:2])),
-                                   centromere=c(t(wheatShare[,1:2])))
-  wheatD$chromosomes = data.frame(bp=wheatBp[,3L], centromere=wheatShare[,3L])
-  wheatAB$bp = round(mean(wheatBp[,1:2]))
-  wheatD$bp = round(mean(wheatBp[,3L]))
-  presets$wheatLandraceAB = wheatAB
-  presets$wheatLandraceD = wheatD
-
-  # About a century of breeding, assumed to be ten cycles. Cultivars from the
-  # United States have 29.1 percent less diversity than landraces (Niu et al.
-  # 2023).
-  presets$wheatEliteAB = .addBreeding(wheatAB, cycles=10, loss=0.291)
-  presets$wheatEliteD = .addBreeding(wheatD, cycles=10, loss=0.291)
-  presets
-})

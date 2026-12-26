@@ -64,57 +64,30 @@ purpose as \code{\link{runMacs}}, is faster for all but small numbers of
 founders, and can simulate recombination rates that vary along the genome.
 }
 \details{
-The presets below are available as the \code{model}. Their names are not
-case sensitive. Each describes one chromosome of average length for the
-species, and \code{nChr} sets how many of them to simulate. Use
-\code{\link{founderPreset}} to simulate the actual chromosomes of maize or
-wheat, with their different lengths and centromeres.
+The names of the presets, which are not case sensitive, are GENERIC, CATTLE,
+maizeLandrace, maizeElite, wheatLandraceAB, wheatLandraceD, wheatEliteAB,
+wheatEliteD, soybeanLandrace, soybeanElite, riceIndica, riceJaponica,
+barleyLandrace, barleyElite, oat, rapeseedA, rapeseedC, cottonLandraceA,
+cottonLandraceD, cottonEliteA, cottonEliteD, potato, pig, sheep,
+chickenBroiler and chickenLayer. The help page of \code{\link{founderPreset}}
+describes them and gives their sources. GENERIC and CATTLE are the models of
+\code{\link{runMacs}}. The others are approximations that combine published
+estimates with assumptions. The WHEAT and MAIZE models of
+\code{\link{runMacs}} do not represent those species well and are not
+available here.
 
-\describe{
-  \item{GENERIC}{The same model as in \code{\link{runMacs}}, for when no
-    particular species is wanted.}
-  \item{CATTLE}{The same model as in \code{\link{runMacs}}, from
-    \insertCite{macleod2013Inferring;textual}{AlphaSimR}.}
-  \item{maizeLandrace}{A domestication bottleneck followed by exponential
-    growth, as estimated by
-    \insertCite{beissinger2016Recent;textual}{AlphaSimR}.}
-  \item{maizeElite}{The landraces followed by breeding of inbred lines, with
-    a shared phase of three cycles and then two heterotic groups bred apart
-    for six. The first group resembles Stiff Stalk and the second non-Stiff
-    Stalk, in that they lose 27 and 7 percent of their diversity while apart
-    \insertCite{vanheerwaarden2012Historical}{AlphaSimR}.}
-  \item{wheatLandraceAB, wheatLandraceD}{Bread wheat landraces. The A and B
-    genomes descend from domesticated emmer, with the effective sizes of
-    \insertCite{thuillet2005Estimation;textual}{AlphaSimR}. The D genome
-    passes through a severe bottleneck when bread wheat formed, chosen to
-    give its present low diversity.}
-  \item{wheatEliteAB, wheatEliteD}{The landraces followed by ten breeding
-    cycles of inbred lines, which lose 29 percent of their diversity, as in
-    cultivars from the United States
-    \insertCite{niu2023Whole}{AlphaSimR}.}
-}
+Each preset describes one chromosome of average length for the species, and
+\code{nChr} sets how many of them to simulate. Use
+\code{\link{founderPreset}} to simulate the actual chromosomes, with their
+different lengths and centromeres.
 
-The maize and wheat presets are approximations that combine published
-estimates with assumptions, among them the number of breeding cycles.
-Recombination in them is concentrated toward the ends of the chromosomes,
-following \insertCite{saintenac2009Detailed;textual}{AlphaSimR} in wheat and
-\insertCite{rodgersmelnick2015Recombination;textual}{AlphaSimR} in maize,
-where the exact shares are assumed. Centromere positions are from
-\insertCite{schneider2016Inbreeding;textual}{AlphaSimR} and
-\insertCite{zhao2023Centromere;textual}{AlphaSimR}, and are used by
-\code{\link{founderPreset}}. The average chromosome has its centromere in
-the middle. The A and B genomes of the wheat landraces are about 13 percent
-more diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
-These presets differ
-from the WHEAT and MAIZE models of \code{\link{runMacs}}, which do not
-represent those species well and are not available here.
-
-The subgenomes of wheat have different histories, so a whole genome takes
-two calls, joined with \code{\link{cChr}}. See the examples.
+The subgenomes of wheat, rapeseed and cotton have presets of their own, so a
+whole genome takes two calls, joined with \code{\link{cChr}}. See the examples.
 
 Breeding cycles take the place of generations in the recent history of the
-elite presets. These are the last nine units of time in maizeElite and the
-last ten in the wheat presets, and earlier ones are generations. The split
+elite presets. These are the last nine units of time in maizeElite, eight in
+soybeanElite and ten in the elite presets of wheat and barley. Earlier ones
+are generations, as is all of the time in the other presets. The split
 in maizeElite is six cycles ago. Another value of \code{split} moves it, and
 the two groups keep their own sizes for the last six cycles.
 
@@ -140,7 +113,8 @@ which is about 5,000 base pairs on a chromosome of 100 million base pairs.
 
 Run times grow with the genetic length of the chromosomes and with
 historical population sizes, and little with the number of founders. The
-maize presets are the slowest. With 100 inbred lines and four threads, all
+maize presets are the slowest, followed by cotton landraces, potato,
+chickenBroiler and pig. With 100 inbred lines and four threads, all
 ten chromosomes took about half a minute with maizeElite and two minutes
 with maizeLandrace, while the wheat genomes took about a second.
 

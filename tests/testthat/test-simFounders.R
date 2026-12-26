@@ -37,6 +37,12 @@ meanPairTime = function(Ne, histNe=NULL, histGen=NULL){
   total
 }
 
+# Expected share of differences per site between two haplotypes of a preset
+presetDiversity = function(name){
+  m = AlphaSimR:::.founderPresets[[name]]
+  2*m$mutRate*meanPairTime(m$Ne, m$histNe, m$histGen)
+}
+
 # Adds up a value for each site over each chromosome
 sumByChr = function(pop, x){
   chr = factor(rep(seq_len(pop@nChr), pop@nLoci), levels=seq_len(pop@nChr))
@@ -160,24 +166,34 @@ test_that("MODEL sets each chromosome's length, centromere and map", {
 
 test_that("PRESET names work in any case and set the genome", {
   presets = AlphaSimR:::.founderPresets
-  expect_equal(names(presets),
-               c("GENERIC","CATTLE","maizeLandrace","maizeElite",
-                 "wheatLandraceAB","wheatLandraceD","wheatEliteAB",
-                 "wheatEliteD"))
-  nChr = c(1,1,10,10,14,7,14,7)
+  nChr = c(GENERIC=1, CATTLE=29, maizeLandrace=10, maizeElite=10,
+           wheatLandraceAB=14, wheatLandraceD=7, wheatEliteAB=14,
+           wheatEliteD=7, soybeanLandrace=20, soybeanElite=20, riceIndica=12,
+           riceJaponica=12, barleyLandrace=7, barleyElite=7, oat=21,
+           rapeseedA=10, rapeseedC=9, cottonLandraceA=13, cottonLandraceD=13,
+           cottonEliteA=13, cottonEliteD=13, potato=12, pig=18, sheep=26,
+           chickenBroiler=38, chickenLayer=38)
+  expect_equal(names(presets), names(nChr))
   for(i in seq_along(presets)){
     whole = founderPreset(toupper(names(presets)[i]))
     one = AlphaSimR:::.getFounderPreset(names(presets)[i], FALSE)
     expect_length(whole$bp, nChr[i])
     expect_length(one$bp, 1)
-    # Every chromosome keeps the preset's Morgans per base pair
-    expect_equal(whole$genLen/whole$bp, rep(one$genLen/one$bp, nChr[i]))
-    # The one chromosome is the average of the others
-    expect_equal(one$bp, mean(whole$bp), tolerance=1e-6)
-    expect_equal(one$genLen, mean(whole$genLen), tolerance=1e-6)
+    # The one chromosome is the average of the others. CATTLE keeps the lengths
+    # it has in runMacs.
+    if(names(presets)[i]!="CATTLE"){
+      expect_equal(one$bp, mean(whole$bp), tolerance=1e-6)
+      expect_equal(one$genLen, mean(whole$genLen), tolerance=1e-6)
+    }
+    expect_true(all(whole$centromere>=0 & whole$centromere<=1))
+    # A typing error in a length would give an unusual recombination rate. The
+    # range is that of these species, in Morgans per base pair.
+    rate = whole$genLen/whole$bp
+    expect_true(all(rate>1e-9 & rate<3e-7))
     # Each is a model that founderModel accepts
     fields = names(formals(founderModel))
     expect_silent(do.call(founderModel, unclass(whole)[intersect(names(whole),fields)]))
+    expect_equal(whole$histNe, one$histNe)
     nEpochs = length(whole$histNe)+1
     expect_true(is.null(whole$histRec) || length(whole$histRec)==nEpochs)
     expect_true(is.null(whole$secondNe) || length(whole$secondNe)==nEpochs)
@@ -212,25 +228,25 @@ test_that("PRESET models are checked after they are changed", {
 })
 
 test_that("PRESET of every kind runs", {
-  # Chromosomes one percent as long keep this quick
+  # Chromosomes a thousandth as long keep this quick. The shortest of them can
+  # be left with hardly any sites, so all are kept.
   for(name in names(AlphaSimR:::.founderPresets)){
     model = founderPreset(name)
-    model$bp = model$bp/100
-    model$genLen = model$genLen/100
+    model$bp = model$bp/1000
+    model$genLen = model$genLen/1000
     set.seed(12)
-    pop = simFounders(nInd=6, segSites=5, inbred=TRUE, model=model,
+    pop = simFounders(nInd=6, inbred=TRUE, model=model,
+                      ploidy=if(is.null(model$ploidy)) 2L else model$ploidy,
                       mapWeight=0, nThreads=1L)
     expect_true(validObject(pop))
     expect_equal(pop@nChr, length(model$bp))
+    expect_equal(pop@genLen, model$genLen)
+    expect_gt(sum(pop@nLoci), 0)
   }
 })
 
 test_that("PRESET histories have the diversity they were made for", {
-  presets = AlphaSimR:::.founderPresets
-  diversity = function(name){
-    m = presets[[name]]
-    2*m$mutRate*meanPairTime(m$Ne, m$histNe, m$histGen)
-  }
+  diversity = presetDiversity
   # The D genome of common wheat in Niu et al. (2023), and the 29.1 percent
   # that elite wheat has lost since the landraces
   expect_equal(diversity("wheatLandraceD"), 0.000201, tolerance=0.01)
@@ -241,6 +257,52 @@ test_that("PRESET histories have the diversity they were made for", {
   # Shared breeding loses 5 percent and the first group another 27 percent
   expect_equal(diversity("maizeElite")/diversity("maizeLandrace"), 0.95*0.73,
                tolerance=0.01)
+})
+
+test_that("PRESET diversity of each species is the published one", {
+  published = c(soybeanLandrace=0.0012, soybeanElite=0.0012*0.72,
+                riceIndica=0.0016, riceJaponica=0.0006,
+                barleyLandrace=0.0058*0.73, barleyElite=0.0058*0.73*0.98,
+                oat=0.00103, rapeseedA=0.00054, rapeseedC=0.000497,
+                cottonLandraceA=0.00209, cottonLandraceD=0.00209, pig=0.00165,
+                sheep=0.00105, chickenBroiler=0.004)
+  for(name in names(published)){
+    m = founderPreset(name)
+    expect_equal(2*m$mutRate*meanPairTime(m$Ne, m$histNe, m$histGen),
+                 published[[name]], tolerance=0.01, info=name)
+  }
+  # A population of tetraploids has twice the chromosome copies
+  m = founderPreset("potato")
+  expect_equal(2*m$mutRate*meanPairTime(2*m$Ne, 2*m$histNe, m$histGen), 0.0105,
+               tolerance=0.01)
+  # Half of the diversity, apart from a little that mutation restores
+  expect_equal(presetDiversity("cottonEliteA")/presetDiversity("cottonLandraceA"),
+               0.5, tolerance=0.02)
+})
+
+test_that("PRESET recombination was higher before selfing evolved", {
+  # Inbreeding fell from 0.98 to 0.85 in soybean and from 0.54 to 0 in rapeseed
+  # looking back in time, and recombination is proportional to one minus it
+  m = founderPreset("soybeanLandrace")
+  expect_equal(m$histRec, ifelse(c(0,m$histGen)>=15000, 0.15/0.02, 1))
+  m = founderPreset("rapeseedA")
+  expect_equal(m$histRec, c(1, 1, 1/0.46))
+})
+
+test_that("PRESET for potato needs tetraploids", {
+  expect_error(simFounders(nInd=2, segSites=5, model="potato"), "ploidy=4")
+  set.seed(27)
+  pop = simFounders(nInd=2, segSites=5, model="potato", ploidy=4L, nThreads=1L)
+  expect_equal(pop@ploidy, 4L)
+})
+
+test_that("PRESET maps of chicken are measured ones where there are any", {
+  whole = founderPreset("chickenBroiler")
+  expect_length(whole$recMap, 38)
+  hasMap = vapply(whole$recMap, nrow, 1L)>2
+  expect_equal(which(!hasMap), c(16,29:38))
+  one = AlphaSimR:::.getFounderPreset("chickenBroiler", FALSE)
+  expect_equal(one$recMap[[1]], whole$recMap[[8]])
 })
 
 test_that("ZONEMAP moves with the centromere and keeps rates", {

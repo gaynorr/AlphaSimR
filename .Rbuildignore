@@ -12,3 +12,4 @@
 ^AGENTS\.md$
 ^TODO\.txt$
 ^\.gitattributes$
+^data-raw$

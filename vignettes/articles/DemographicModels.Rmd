@@ -530,11 +530,28 @@ differs from it in three ways:
   centromere.
 
 It has the same `GENERIC` and `CATTLE` models as `runMacs()`, and presets
-for landraces and elite germplasm of maize and wheat. The help page of
-`simFounders()` lists them with their sources. These presets combine
-published estimates with assumptions, so treat them as plausible
-examples rather than fitted models. They replace the `WHEAT` and `MAIZE`
-models of `runMacs()`, which `simFounders()` does not offer.
+for these species:
+
+| Species  | Presets |
+|----------|---------|
+| Maize    | `maizeLandrace`, `maizeElite` |
+| Wheat    | `wheatLandraceAB`, `wheatLandraceD`, `wheatEliteAB`, `wheatEliteD` |
+| Soybean  | `soybeanLandrace`, `soybeanElite` |
+| Rice     | `riceIndica`, `riceJaponica` |
+| Barley   | `barleyLandrace`, `barleyElite` |
+| Oat      | `oat` |
+| Rapeseed | `rapeseedA`, `rapeseedC` |
+| Cotton   | `cottonLandraceA`, `cottonLandraceD`, `cottonEliteA`, `cottonEliteD` |
+| Potato   | `potato`, with `ploidy=4` |
+| Pig      | `pig` |
+| Sheep    | `sheep` |
+| Chicken  | `chickenBroiler`, `chickenLayer` |
+
+The help page of `founderPreset()` describes them with their sources.
+These presets combine published estimates with assumptions, so treat them
+as plausible examples rather than fitted models. The maize and wheat ones
+replace the `WHEAT` and `MAIZE` models of `runMacs()`, which
+`simFounders()` does not offer.
 
 As in `runMacs()`, all chromosomes of a preset are alike, with the average
 length for the species. Here are the seven chromosomes of the D genome for
@@ -555,7 +572,7 @@ genome.
 Average chromosomes suit most simulations, and make it simple to spread
 sites, QTL and markers equally. When the differences between chromosomes
 matter, `founderPreset()` returns the model with the actual chromosomes of
-maize or wheat. The number of sites should then follow the lengths of the
+the species. The number of sites should then follow the lengths of the
 chromosomes, because an equal number would crowd the short ones:
 
 ```{r simFoundersActual}
