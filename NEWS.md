@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.3.9001
+# AlphaSimR 3.0.3.9002
 
 ## Changes to results from a seed
 
@@ -6,6 +6,12 @@
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because their REML simulates records from deviates of -1 or 1 rather than normal deviates, simulates more of them for training populations of fewer than 1,000 individuals (see Genomic selection), and because of a bug fix below.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different results when individuals in the training population share a genotype, and for hexaploids and octoploids. So does `RRBLUP_GCA` when hybrids share inbred parents. The differences start at the level of rounding, and estimated variance components stay well within their Monte Carlo error.
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
+
+## Founder genomes
+
+* New `simFounders` simulates founder haplotypes from a demographic history, as `runMacs` does. It is much faster with many founders, its recombination can vary along the chromosomes, and it can simulate all chromosomes of a species, each with its own length and centromere. It has presets for landrace and elite maize and wheat, along with the GENERIC and CATTLE models of `runMacs`.
+* New `founderModel` describes other histories and genomes for `simFounders`, including a history of selfing.
+* Added a section on `simFounders` to the article on [demographic models](https://gaynorr.github.io/AlphaSimR/articles/DemographicModels.html).
 
 ## Genotype storage
 

@@ -337,6 +337,28 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// simCoalescent
+Rcpp::List simCoalescent(Rcpp::List chromosomes, int nHap, int nSecond, int nCopies, int ploidy, std::vector<double> epochStart, std::vector<double> epochSize, std::vector<double> epochSecondSize, std::vector<double> epochRec, double splitTime, double switchTime, int nThreads);
+RcppExport SEXP _AlphaSimR_simCoalescent(SEXP chromosomesSEXP, SEXP nHapSEXP, SEXP nSecondSEXP, SEXP nCopiesSEXP, SEXP ploidySEXP, SEXP epochStartSEXP, SEXP epochSizeSEXP, SEXP epochSecondSizeSEXP, SEXP epochRecSEXP, SEXP splitTimeSEXP, SEXP switchTimeSEXP, SEXP nThreadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type chromosomes(chromosomesSEXP);
+    Rcpp::traits::input_parameter< int >::type nHap(nHapSEXP);
+    Rcpp::traits::input_parameter< int >::type nSecond(nSecondSEXP);
+    Rcpp::traits::input_parameter< int >::type nCopies(nCopiesSEXP);
+    Rcpp::traits::input_parameter< int >::type ploidy(ploidySEXP);
+    Rcpp::traits::input_parameter< std::vector<double> >::type epochStart(epochStartSEXP);
+    Rcpp::traits::input_parameter< std::vector<double> >::type epochSize(epochSizeSEXP);
+    Rcpp::traits::input_parameter< std::vector<double> >::type epochSecondSize(epochSecondSizeSEXP);
+    Rcpp::traits::input_parameter< std::vector<double> >::type epochRec(epochRecSEXP);
+    Rcpp::traits::input_parameter< double >::type splitTime(splitTimeSEXP);
+    Rcpp::traits::input_parameter< double >::type switchTime(switchTimeSEXP);
+    Rcpp::traits::input_parameter< int >::type nThreads(nThreadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(simCoalescent(chromosomes, nHap, nSecond, nCopies, ploidy, epochStart, epochSize, epochSecondSize, epochRec, splitTime, switchTime, nThreads));
+    return rcpp_result_gen;
+END_RCPP
+}
 // newGenomeTag
 int newGenomeTag();
 RcppExport SEXP _AlphaSimR_newGenomeTag() {
@@ -1335,6 +1357,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_finAltAD", (DL_FUNC) &_AlphaSimR_finAltAD, 2},
     {"_AlphaSimR_calcGenParam", (DL_FUNC) &_AlphaSimR_calcGenParam, 3},
     {"_AlphaSimR_calcGenParamMulti", (DL_FUNC) &_AlphaSimR_calcGenParamMulti, 5},
+    {"_AlphaSimR_simCoalescent", (DL_FUNC) &_AlphaSimR_simCoalescent, 12},
     {"_AlphaSimR_newGenomeTag", (DL_FUNC) &_AlphaSimR_newGenomeTag, 0},
     {"_AlphaSimR_founderGenomes", (DL_FUNC) &_AlphaSimR_founderGenomes, 4},
     {"_AlphaSimR_genomeHaps", (DL_FUNC) &_AlphaSimR_genomeHaps, 1},

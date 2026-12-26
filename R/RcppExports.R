@@ -111,6 +111,10 @@ calcGenParamMulti <- function(traitList, pop, nThreads, locusTables = FALSE, spl
     .Call(`_AlphaSimR_calcGenParamMulti`, traitList, pop, nThreads, locusTables, splitImp)
 }
 
+simCoalescent <- function(chromosomes, nHap, nSecond, nCopies, ploidy, epochStart, epochSize, epochSecondSize, epochRec, splitTime, switchTime, nThreads) {
+    .Call(`_AlphaSimR_simCoalescent`, chromosomes, nHap, nSecond, nCopies, ploidy, epochStart, epochSize, epochSecondSize, epochRec, splitTime, switchTime, nThreads)
+}
+
 newGenomeTag <- function() {
     .Call(`_AlphaSimR_newGenomeTag`)
 }

@@ -5,6 +5,7 @@
 #' @importFrom stats aggregate var cov2cor lm coef model.matrix
 #' @importFrom stats rnorm dnorm qnorm pnorm pgamma qgamma rbinom runif rpois
 #' @importFrom stats na.omit setNames integrate uniroot sd optimize contr.sum
+#' @importFrom stats approx approxfun
 #' @importFrom utils combn read.table write.table packageDescription
 #' @importFrom R6 R6Class
 #' @importFrom Rdpack reprompt

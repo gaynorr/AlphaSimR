@@ -29,6 +29,7 @@ export(editGenome)
 export(editGenomeTopQtl)
 export(fastRRBLUP)
 export(flattenMultiPop)
+export(founderModel)
 export(gca)
 export(genParam)
 export(genicVarA)
@@ -124,6 +125,7 @@ export(setMarkerHaplo)
 export(setPheno)
 export(setPhenoGCA)
 export(setPhenoProgTest)
+export(simFounders)
 export(smithHazel)
 export(solveMKM)
 export(solveMVM)
@@ -175,6 +177,8 @@ importFrom(methods,
 )
 importFrom(stats,
   aggregate,
+  approx,
+  approxfun,
   coef,
   contr.sum,
   cov2cor,

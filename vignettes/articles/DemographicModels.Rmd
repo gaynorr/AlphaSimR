@@ -52,7 +52,8 @@ other processes, typically at greater computational cost.
 
 `AlphaSimR` supports founder genome simulation with the bundled
 coalescent simulator `MaCS` [@chen2009Fast], including preset
-demographic models, or external tools such as `msprime`
+demographic models, with its own simulator through `simFounders()`, or
+with external tools such as `msprime`
 [@baumdicker2022Efficient] and the associated project `stdpopsim` with a
 catalog of demographic models [@lauterbur2023stdpopsimzoo]. `AlphaSimR`
 can also import founder genome data, real or simulated. This article
@@ -515,6 +516,80 @@ genomes, we can use the `Python` package `msprime`
 
 ------------------------------------------------------------------------
 
+# Realistic genomes with `simFounders()`
+
+`simFounders()` simulates founders with a coalescent simulator that is
+part of `AlphaSimR`. It returns a `MapPop` like `runMacs()` does, and
+differs from it in three ways:
+
+- It stays fast with many founders. Simulating one `CATTLE` chromosome
+  for 500 individuals took about half a second, against about 20 seconds
+  with `runMacs()`. With 10 to 25 individuals the two take similar times.
+- Recombination can vary along a chromosome.
+- A model can describe a whole genome, with chromosomes of different
+  lengths and their centromeres.
+
+It has the same `GENERIC` and `CATTLE` models as `runMacs()`, and presets
+for landraces and elite germplasm of maize and wheat. The help page of
+`simFounders()` lists them with their sources. These presets combine
+published estimates with assumptions, so treat them as plausible
+examples rather than fitted models. They replace the `WHEAT` and `MAIZE`
+models of `runMacs()`, which `simFounders()` does not offer.
+
+By default, a preset for a species simulates its whole genome. Here are
+the seven chromosomes of the D genome for 50 elite wheat lines:
+
+```{r simFoundersWheat}
+wheatD = simFounders(nInd=50, segSites=500, inbred=TRUE,
+                     model="wheatEliteD")
+data.frame(genLen=wheatD@genLen, centromere=wheatD@centromere)
+```
+
+The A and B genomes have a different history, so they take a second call
+with `model="wheatEliteAB"`. `cChr()` then joins the two into one
+genome.
+
+## Describing another population
+
+`founderModel()` describes a history with the same arguments as
+`runMacs2()`, together with the genome. In this example, a population of
+5,000 shrank to 200 in the last 100 generations, and most crossovers
+fall near the ends of the chromosomes. The map gives points along a
+chromosome as shares of its physical and genetic length:
+
+```{r simFoundersModel}
+recMap = data.frame(phys=c(0, 0.2, 0.8, 1),
+                    gen=c(0, 0.45, 0.55, 1))
+model = founderModel(Ne=200, histNe=5000, histGen=100,
+                     bp=1e8, genLen=1, recMap=recMap)
+founders = simFounders(nInd=100, nChr=2, segSites=1000, model=model)
+founders
+```
+
+## Which sites are kept
+
+QTL and markers can only be placed on the sites that `segSites` keeps.
+When recombination varies, there is a choice between keeping sites
+spread evenly over the genetic map, which is the default, and evenly
+over base pairs, as sequencing would find them. The argument `mapWeight`
+makes that choice. In the model above, the middle 60 percent of the
+chromosome has only 10 percent of the crossovers:
+
+```{r simFoundersWeight}
+inMiddle = function(mapWeight) {
+  pop = simFounders(nInd=100, nChr=5, segSites=1000, model=model,
+                    mapWeight=mapWeight)
+  pos = unlist(pop@genMap)
+  mean(pos > 0.45 & pos < 0.55)
+}
+c(genetic=inMiddle(1), physical=inMiddle(0))
+```
+
+With `mapWeight=0`, more than half of the sites are inherited almost as
+one block, and so are the QTL sampled from them.
+
+------------------------------------------------------------------------
+
 # Simulating with `msprime` through `reticulate`
 
 `msprime` is an efficient, widely used coalescent simulator
@@ -824,8 +899,8 @@ founders have been generated [@bancic2025Plant].
 
 # Continue a breeding simulation
 
-Founder genomes generated with `runMacs()`, `runMacs2()`, `msprime`, or
-`stdpopsim` can all be used for breeding simulations once stored in a
+Founder genomes generated with `runMacs()`, `runMacs2()`,
+`simFounders()`, `msprime`, or `stdpopsim` can all be used for breeding simulations once stored in a
 `MapPop`. Here we continue with `foundersMsprime`.
 
 ```{r breeding, eval=runPython}

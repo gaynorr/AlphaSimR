@@ -14,7 +14,9 @@
 # often that a last-bit difference in a math library between platforms
 # could change its output. quickHaplo draws from R's generator, and
 # crossing draws from dqrng with distributions compiled from source, which
-# are the same on every platform.
+# are the same on every platform. simFounders also compares continuous
+# values, but each comparison is between random numbers that are almost
+# never within the last bits of each other, and its scenario is small.
 
 # An order-sensitive checksum of an integer matrix. Every term is an
 # integer below 2^53, so the sum is exact whatever the platform.
@@ -179,5 +181,24 @@ seededScenarios = list(
            seededChecksum(pullQtlGeno(pop, trait = t, simParam = SP)), numeric(1)),
          impEff = vapply(SP$traits, function(tr) sum(tr@impEff), numeric(1)),
          gv = as.vector(gv(cross)[1:3, ]))
+  },
+
+  # Founders from the coalescent: a split, a recombination map, selfing and a
+  # history that reaches past the 1,000 generations simulated exactly
+  coalescent = function() {
+    set.seed(9108)
+    model = founderModel(Ne = 100, histNe = c(1000, 5000),
+                         histGen = c(50, 2000), bp = c(1e6, 2e6),
+                         genLen = c(0.1, 0.2), mutRate = 1e-7, selfing = 0.5,
+                         recMap = data.frame(phys = c(0, 0.2, 0.8, 1),
+                                             gen = c(0, 0.45, 0.55, 1)))
+    capped = simFounders(nInd = 10, segSites = 50, model = model, split = 30,
+                         nThreads = 1L)
+    model$recMap = NULL
+    every = simFounders(nInd = 10, model = model, nThreads = 1L)
+    list(capped = seededChecksum(pullSegSiteHaplo(capped)),
+         nLoci = every@nLoci,
+         every = seededChecksum(pullSegSiteHaplo(every)),
+         pos = vapply(capped@genMap, sum, numeric(1), USE.NAMES = FALSE))
   }
 )
