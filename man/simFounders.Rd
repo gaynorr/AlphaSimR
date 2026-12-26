@@ -19,9 +19,9 @@ simFounders(
 \arguments{
 \item{nInd}{number of individuals to simulate}
 
-\item{nChr}{number of chromosomes to simulate. NULL uses the chromosomes
-the model describes. A number, for a model that is one of the presets,
-simulates that many copies of a typical chromosome of the species.}
+\item{nChr}{number of chromosomes to simulate. If the model describes one
+chromosome, as the named presets do, all of them have its length. NULL uses
+the number of chromosomes the model describes.}
 
 \item{segSites}{number of segregating sites to keep per chromosome, as one
 value or one per chromosome. NULL keeps every site. Requesting more sites
@@ -31,12 +31,14 @@ than were simulated raises an error.}
 given copies of a single simulated haplotype.}
 
 \item{model}{the demographic history and genome to simulate, as the name
-of a preset (see details) or the output of \code{\link{founderModel}}}
+of a preset (see details) or the output of \code{\link{founderModel}} or
+\code{\link{founderPreset}}}
 
 \item{split}{number of generations ago that the population split in two.
 The first half of the individuals, rounded up, come from the first
 population and the rest from the second. NULL uses the split in the model,
-if it has one.}
+if it has one. The recent history of the elite presets is counted in
+breeding cycles, so a split within it is too. See details.}
 
 \item{ploidy}{number of copies of each chromosome per individual. The
 effective population sizes are multiplied by \code{ploidy/2}, as in
@@ -63,9 +65,10 @@ founders, and can simulate recombination rates that vary along the genome.
 }
 \details{
 The presets below are available as the \code{model}. Their names are not
-case sensitive. By default, the maize and wheat presets simulate every
-chromosome of the genome, each with its own length and centromere, and
-GENERIC and CATTLE simulate one chromosome.
+case sensitive. Each describes one chromosome of average length for the
+species, and \code{nChr} sets how many of them to simulate. Use
+\code{\link{founderPreset}} to simulate the actual chromosomes of maize or
+wheat, with their different lengths and centromeres.
 
 \describe{
   \item{GENERIC}{The same model as in \code{\link{runMacs}}, for when no
@@ -98,12 +101,22 @@ following \insertCite{saintenac2009Detailed;textual}{AlphaSimR} in wheat and
 \insertCite{rodgersmelnick2015Recombination;textual}{AlphaSimR} in maize,
 where the exact shares are assumed. Centromere positions are from
 \insertCite{schneider2016Inbreeding;textual}{AlphaSimR} and
-\insertCite{zhao2023Centromere;textual}{AlphaSimR}. These presets differ
+\insertCite{zhao2023Centromere;textual}{AlphaSimR}, and are used by
+\code{\link{founderPreset}}. The average chromosome has its centromere in
+the middle. The A and B genomes of the wheat landraces are about 13 percent
+more diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
+These presets differ
 from the WHEAT and MAIZE models of \code{\link{runMacs}}, which do not
 represent those species well and are not available here.
 
 The subgenomes of wheat have different histories, so a whole genome takes
 two calls, joined with \code{\link{cChr}}. See the examples.
+
+Breeding cycles take the place of generations in the recent history of the
+elite presets. These are the last nine units of time in maizeElite and the
+last ten in the wheat presets, and earlier ones are generations. The split
+in maizeElite is six cycles ago. Another value of \code{split} moves it, and
+the two groups keep their own sizes for the last six cycles.
 
 Traits and SNP chips can only use the sites that are kept. With
 \code{mapWeight=0} in a species such as wheat, most kept sites lie in the
@@ -118,8 +131,10 @@ earlier ones with the approximation SMC'
 \insertCite{marjoram2006Fast}{AlphaSimR}, an approach described by
 \insertCite{nelson2020Accounting;textual}{AlphaSimR}. When \code{segSites}
 is given, or recombination varies along the chromosome, crossovers happen
-only at the boundaries of blocks. A chromosome has at least 20,000 blocks
-of equal length, or 100,000 if its recombination varies. Linkage
+only at the boundaries of blocks. A chromosome with uniform recombination
+has at least 20,000 blocks of equal length. If recombination varies, it has
+at least 100,000, which are physically shorter where recombination is more
+frequent. Linkage
 disequilibrium is too strong between sites closer together than a block,
 which is about 5,000 base pairs on a chromosome of 100 million base pairs.
 
@@ -141,20 +156,21 @@ founderPop = simFounders(nInd=10, segSites=100, model=model, nThreads=1L)
 
 \dontrun{
 # Two heterotic groups of 50 maize inbred lines each, with 10 chromosomes
-founderPop = simFounders(nInd=100, segSites=1000, inbred=TRUE,
+founderPop = simFounders(nInd=100, nChr=10, segSites=1000, inbred=TRUE,
                          model="maizeElite")
 
 # Hexaploid wheat, with 14 chromosomes from the A and B genomes and 7 from
 # the D genome
-founderPop = cChr(simFounders(nInd=100, segSites=1000, inbred=TRUE,
-                              model="wheatEliteAB"),
-                  simFounders(nInd=100, segSites=1000, inbred=TRUE,
-                              model="wheatEliteD"))
+founderPop = cChr(simFounders(nInd=100, nChr=14, segSites=1000,
+                              inbred=TRUE, model="wheatEliteAB"),
+                  simFounders(nInd=100, nChr=7, segSites=1000,
+                              inbred=TRUE, model="wheatEliteD"))
 }
 }
 \references{
 \insertAllCited{}
 }
 \seealso{
-\code{\link{founderModel}} to describe other populations
+\code{\link{founderModel}} to describe other populations and
+\code{\link{founderPreset}} for actual chromosomes
 }

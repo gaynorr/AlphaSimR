@@ -526,8 +526,8 @@ differs from it in three ways:
   for 500 individuals took about half a second, against about 20 seconds
   with `runMacs()`. With 10 to 25 individuals the two take similar times.
 - Recombination can vary along a chromosome.
-- A model can describe a whole genome, with chromosomes of different
-  lengths and their centromeres.
+- A model can describe chromosomes of different lengths, each with its own
+  centromere.
 
 It has the same `GENERIC` and `CATTLE` models as `runMacs()`, and presets
 for landraces and elite germplasm of maize and wheat. The help page of
@@ -536,18 +536,44 @@ published estimates with assumptions, so treat them as plausible
 examples rather than fitted models. They replace the `WHEAT` and `MAIZE`
 models of `runMacs()`, which `simFounders()` does not offer.
 
-By default, a preset for a species simulates its whole genome. Here are
-the seven chromosomes of the D genome for 50 elite wheat lines:
+As in `runMacs()`, all chromosomes of a preset are alike, with the average
+length for the species. Here are the seven chromosomes of the D genome for
+50 elite wheat lines:
 
 ```{r simFoundersWheat}
-wheatD = simFounders(nInd=50, segSites=500, inbred=TRUE,
+wheatD = simFounders(nInd=50, nChr=7, segSites=500, inbred=TRUE,
                      model="wheatEliteD")
-data.frame(genLen=wheatD@genLen, centromere=wheatD@centromere)
+wheatD@genLen
 ```
 
 The A and B genomes have a different history, so they take a second call
 with `model="wheatEliteAB"`. `cChr()` then joins the two into one
 genome.
+
+## Actual chromosomes
+
+Average chromosomes suit most simulations, and make it simple to spread
+sites, QTL and markers equally. When the differences between chromosomes
+matter, `founderPreset()` returns the model with the actual chromosomes of
+maize or wheat. The number of sites should then follow the lengths of the
+chromosomes, because an equal number would crowd the short ones:
+
+```{r simFoundersActual}
+model = founderPreset("wheatEliteD")
+perChr = function(total) round(total*model$genLen/sum(model$genLen))
+wheatD = simFounders(nInd=50, segSites=perChr(3500), inbred=TRUE,
+                     model=model)
+data.frame(genLen=wheatD@genLen, centromere=wheatD@centromere,
+           nSites=wheatD@nLoci)
+```
+
+The numbers of QTL and SNP per chromosome can be divided in the same way:
+
+```{r simFoundersActualTraits}
+SP = SimParam$new(wheatD)
+SP$addTrait(nQtlPerChr=perChr(70))
+SP$addSnpChip(nSnpPerChr=perChr(700))
+```
 
 ## Describing another population
 

@@ -166,12 +166,15 @@ test_that("PRESET names work in any case and set the genome", {
                  "wheatEliteD"))
   nChr = c(1,1,10,10,14,7,14,7)
   for(i in seq_along(presets)){
-    whole = AlphaSimR:::.getFounderPreset(toupper(names(presets)[i]), TRUE)
+    whole = founderPreset(toupper(names(presets)[i]))
     one = AlphaSimR:::.getFounderPreset(names(presets)[i], FALSE)
     expect_length(whole$bp, nChr[i])
     expect_length(one$bp, 1)
     # Every chromosome keeps the preset's Morgans per base pair
     expect_equal(whole$genLen/whole$bp, rep(one$genLen/one$bp, nChr[i]))
+    # The one chromosome is the average of the others
+    expect_equal(one$bp, mean(whole$bp), tolerance=1e-6)
+    expect_equal(one$genLen, mean(whole$genLen), tolerance=1e-6)
     # Each is a model that founderModel accepts
     fields = names(formals(founderModel))
     expect_silent(do.call(founderModel, unclass(whole)[intersect(names(whole),fields)]))
@@ -181,10 +184,37 @@ test_that("PRESET names work in any case and set the genome", {
   }
 })
 
+test_that("PRESET chromosomes are alike unless founderPreset is used", {
+  set.seed(24)
+  run = function(...) simFounders(nInd=4, inbred=TRUE, nThreads=1L, ...)
+  pop = run(nChr=7, segSites=5, model="wheatEliteD")
+  expect_equal(pop@genLen, rep(1.5,7))
+  expect_equal(pop@nLoci, rep(5L,7))
+  expect_equal(run(segSites=5, model="wheatEliteD")@nChr, 1L)
+  model = founderPreset("wheatEliteD")
+  pop = run(segSites=1:7, model=model)
+  expect_equal(pop@genLen, model$genLen)
+  expect_equal(pop@nLoci, 1:7)
+  expect_equal(length(unique(pop@centromere/pop@genLen)), 7L)
+})
+
+test_that("PRESET models are checked after they are changed", {
+  run = function(...){
+    model = founderPreset("maizeElite")
+    new = list(...)
+    model[names(new)] = new
+    simFounders(nInd=4, segSites=5, model=model, nThreads=1L)
+  }
+  expect_error(run(Ne=-1), "Ne must be")
+  expect_error(run(histNe=1000, histGen=10), "histRec must have")
+  expect_error(run(secondNe=5), "secondNe must have")
+  expect_error(run(split=-1), "split must be")
+})
+
 test_that("PRESET of every kind runs", {
   # Chromosomes one percent as long keep this quick
   for(name in names(AlphaSimR:::.founderPresets)){
-    model = AlphaSimR:::.getFounderPreset(name, TRUE)
+    model = founderPreset(name)
     model$bp = model$bp/100
     model$genLen = model$genLen/100
     set.seed(12)
@@ -201,8 +231,8 @@ test_that("PRESET histories have the diversity they were made for", {
     m = presets[[name]]
     2*m$mutRate*meanPairTime(m$Ne, m$histNe, m$histGen)
   }
-  # Landraces of bread wheat in Niu et al. (2023), and the 29.1 percent that
-  # elite wheat has lost since
+  # The D genome of common wheat in Niu et al. (2023), and the 29.1 percent
+  # that elite wheat has lost since the landraces
   expect_equal(diversity("wheatLandraceD"), 0.000201, tolerance=0.01)
   expect_equal(diversity("wheatEliteD")/diversity("wheatLandraceD"), 0.709,
                tolerance=0.01)
@@ -223,6 +253,20 @@ test_that("ZONEMAP moves with the centromere and keeps rates", {
   # A centromere at the end leaves one arm
   expect_equal(nrow(make(0)), 4)
   expect_equal(unlist(make(0)[4,], use.names=FALSE), c(1,1))
+})
+
+test_that("BLOCKS keep the recombination of the map when there are many", {
+  zones = AlphaSimR:::.founderPresets$wheatEliteAB$zones
+  map = do.call(AlphaSimR:::.zoneMap, c(as.list(zones), centromere=0.5))
+  blocks = AlphaSimR:::.founderBlocks(bp=7e8, genLen=1.5, mutRate=1e-8,
+                                      selfing=0, recMap=map, centromere=0.5,
+                                      segSites=5e5, mapWeight=0)$settings
+  expect_length(blocks$recWeight, blocks$nBlocks+1)
+  # The share of recombination between two points in the middle, where a block
+  # has so little that rounding each one would distort the total
+  between = findInterval(c(0.4,0.6), blocks$length/blocks$nBlocks)
+  expect_equal(diff(blocks$recWeight[between])/1e9,
+               diff(approx(map$phys, map$gen, c(0.4,0.6))$y), tolerance=1e-3)
 })
 
 # 4. Which sites are kept ----
@@ -307,6 +351,56 @@ test_that("THEORY variance of the number of sites depends on recombination", {
   }
 })
 
+test_that("THEORY recombination can differ between periods", {
+  skip_on_cran()
+  # Two haplotypes at two loci start as two lineages that carry both. A
+  # crossover splits one, giving three lineages, and another gives four. The
+  # matrix has the rates between these states while neither locus has
+  # coalesced. The size is constant, so the mean product of the coalescence
+  # times is 4*Ne times the integral of the probability of being in them.
+  Ne = 100
+  change = 100
+  covariance = function(d, rec){
+    rates = function(r){
+      coal = 1/(2*Ne)
+      matrix(c(-2*r-coal, 2*r, 0,
+               coal, -r-3*coal, r,
+               0, 4*coal, -6*coal), ncol=3, byrow=TRUE)
+    }
+    recent = rates(d*rec[1])
+    decay = eigen(recent)
+    after = Re(decay$vectors%*%diag(exp(decay$values*change))%*%
+                 solve(decay$vectors))
+    integral = solve(recent, after-diag(3)) - after%*%solve(rates(d*rec[2]))
+    4*Ne*sum(integral[1,]) - (2*Ne)^2
+  }
+  genLen = 0.05
+  theta = 20
+  bp = 1e4
+  mutRate = theta/(4*Ne*bp)
+  variance = function(rec){
+    f = Vectorize(function(x) 2*(1-x)*covariance(x*genLen, rec))
+    theta + (2*mutRate*bp)^2*integrate(f, 0, 1)$value
+  }
+  # Agrees with the known result when recombination is constant
+  rho = 4*Ne*genLen
+  known = function(x) 2*(1-x)*(rho*x+18)/((rho*x)^2+13*rho*x+18)
+  expect_equal(variance(c(1,1)), theta+theta^2*integrate(known, 0, 1)$value,
+               tolerance=1e-6)
+  model = founderModel(Ne=Ne, histNe=Ne, histGen=change, bp=bp,
+                       genLen=genLen, mutRate=mutRate)
+  for(rec in list(c(4,0.1), c(0.1,4))){
+    model$histRec = rec
+    set.seed(25)
+    pop = simFounders(nInd=2, nChr=20000, inbred=TRUE, model=model,
+                      nThreads=1L)
+    expect_equal(var(pop@nLoci), variance(rec), tolerance=0.05)
+  }
+  # The two orders are far enough apart for the test to tell them from each
+  # other
+  expect_gt(abs(log(variance(c(4,0.1))/variance(c(0.1,4)))), 0.15)
+})
+
 test_that("THEORY ploidy scales population sizes", {
   skip_on_cran()
   set.seed(17)
@@ -376,9 +470,28 @@ test_that("SPLIT in the model is replaced by the argument", {
     simFounders(nInd=10, segSites=50, inbred=TRUE, model=model, nThreads=1L,
                 ...)
   }
-  # Without the second population's own sizes the result differs
-  expect_false(identical(run()@geno, run(split=6)@geno))
+  # The groups keep their own sizes, so giving the same split changes nothing
+  expect_identical(run()@geno, run(split=6)@geno)
+  expect_false(identical(run()@geno, run(split=60)@geno))
   expect_true(validObject(run(split=0)))
+})
+
+test_that("SPLIT populations can have different sizes", {
+  skip_on_cran()
+  model = AlphaSimR:::.getFounderPreset("maizeElite", FALSE)
+  model$bp = 5e3
+  model$genLen = 1e-3
+  set.seed(23)
+  pop = simFounders(nInd=20, nChr=2000, inbred=TRUE, model=model, nThreads=1L)
+  H = getHaplos(pop, chr=NULL)
+  for(i in 1:2){
+    p = colMeans(H[1:10+10*(i-1),])
+    het = sumByChr(pop, 2*p*(1-p))*10/9
+    size = if(i==1) c(model$Ne,model$histNe) else model$secondNe
+    expected = 2*model$mutRate*model$bp*
+      meanPairTime(size[1], size[-1], model$histGen)
+    expect_lt(abs(mean(het)-expected)/(sd(het)/sqrt(length(het))), 3.5)
+  }
 })
 
 # 7. Errors ----
@@ -434,8 +547,30 @@ test_that("ERRORS when too few sites are simulated", {
   expect_error(simFounders(nInd=4, segSites=1e5, model=smallModel(),
                            nThreads=1L), "Reduce segSites")
   # There are enough sites in all, but not where the weights are largest
+  # The message names the chromosome that has too few
+  expect_error(simFounders(nInd=4, segSites=c(1,1e5), nThreads=1L,
+                           model=smallModel(bp=c(1e5,1e6))),
+               "on chromosome 2, and segSites asks for 1e\\+05")
   steep = data.frame(phys=c(0,0.01,1), gen=c(0,0.9,1))
   expect_error(simFounders(nInd=4, segSites=200, nThreads=1L,
                            model=smallModel(recMap=steep, mutRate=1e-6)),
                "Reduce segSites or mapWeight")
+  # A large power does not overflow
+  hot = data.frame(phys=c(0,0.5,0.5001,1), gen=c(0,0.05,0.95,1))
+  expect_error(simFounders(nInd=4, segSites=200, nThreads=1L, mapWeight=500,
+                           model=smallModel(recMap=hot, mutRate=1e-6)),
+               "Reduce segSites or mapWeight")
+})
+
+test_that("CHROMOSOMES without sites can be pulled", {
+  set.seed(26)
+  pop = simFounders(nInd=2, nChr=3, nThreads=1L,
+                    model=founderModel(Ne=10, bp=1e4, genLen=0.1,
+                                       mutRate=1e-15))
+  expect_equal(pop@nLoci, rep(0L,3))
+  expect_equal(dim(pullSegSiteHaplo(pop)), c(4L,0L))
+  expect_equal(dim(pullSegSiteGeno(pop)), c(2L,0L))
+  other = quickHaplo(nInd=2, nChr=1, segSites=5)
+  both = cChr(pop, other)
+  expect_equal(unname(pullSegSiteHaplo(both)), unname(pullSegSiteHaplo(other)))
 })

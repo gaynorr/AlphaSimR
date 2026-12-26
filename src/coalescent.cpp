@@ -48,7 +48,8 @@ struct Interrupted {};
 // Only the thread R runs on may call into R, so that thread looks for an
 // interrupt and the others read what it found. Rcpp::checkUserInterrupt()
 // raises a C++ exception rather than jumping out of the C++ code, so it can be
-// caught here and does not leave the parallel region.
+// caught here and does not leave the parallel region. Once that thread has no
+// chromosomes left, an interrupt is only seen after the others finish theirs.
 class InterruptChecker {
 public:
   void check() {

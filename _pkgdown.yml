@@ -51,6 +51,7 @@ reference:
   contents:
   - simFounders
   - founderModel
+  - founderPreset
   - runMacs
   - runMacs2
   - quickHaplo

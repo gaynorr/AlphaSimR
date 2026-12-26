@@ -148,8 +148,8 @@ values as the helper describes, never loosen the comparison, and list the
 change under "Changes to results from a seed" in `NEWS.md`. The scenarios
 cover `quickHaplo` founders, trait sampling, phenotypes, crossing,
 selection, doubled haploids, selfing, pedigree drops, mutation,
-recombination tracking, polyploid meiosis, and a one-trait `RRBLUP_D` fit
-by conjugate gradient, whose REML draws from the C++ generator. They do
+recombination tracking, polyploid meiosis, `simFounders`, and a one-trait
+`RRBLUP_D` fit by conjugate gradient, whose REML draws from the C++ generator. They do
 not cover `runMacs`, whose output can differ in the last bits between
 platforms, the fits of several traits by conjugate gradient, whose
 estimates differ by about 1e-6 between BLAS libraries, or the other

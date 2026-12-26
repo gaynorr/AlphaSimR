@@ -92,5 +92,6 @@ model = founderModel(Ne=100, histNe=1000, histGen=50,
 \insertAllCited{}
 }
 \seealso{
-\code{\link{simFounders}}
+\code{\link{simFounders}}, and \code{\link{founderPreset}} for
+models of some species
 }

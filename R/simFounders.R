@@ -53,7 +53,8 @@
 #' @references
 #' \insertAllCited{}
 #'
-#' @seealso \code{\link{simFounders}}
+#' @seealso \code{\link{simFounders}}, and \code{\link{founderPreset}} for
+#' models of some species
 #'
 #' @examples
 #' # A population of 1,000 that shrank to 100 in the last 50 generations, with
@@ -123,6 +124,59 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
             class="founderModel")
 }
 
+#' @title Preset model with actual chromosomes
+#'
+#' @description
+#' Returns one of the preset models of \code{\link{simFounders}} with the
+#' actual chromosomes of the species, rather than copies of an average one.
+#'
+#' @param name name of a preset, as listed in the details of
+#' \code{\link{simFounders}}
+#'
+#' @details
+#' The maize and wheat presets describe every chromosome of the genome, each
+#' with its own physical length and centromere. Genetic lengths are in
+#' proportion to the physical lengths, so all chromosomes have the same average
+#' recombination rate. The GENERIC and CATTLE presets have no table of
+#' chromosomes and still describe one.
+#'
+#' Chromosomes of different lengths usually call for different numbers of
+#' sites. A single value of \code{segSites} puts as many on the shortest
+#' chromosome as on the longest, so sites, and the QTL and markers sampled from
+#' them, are denser on the short ones. The examples show how to divide a total
+#' in proportion to length. The numbers of QTL and SNP per chromosome in
+#' \code{\link{SimParam}} can be divided in the same way.
+#'
+#' The model can be changed before it is used, by assigning to the elements
+#' that are named after the arguments of \code{\link{founderModel}}. Presets
+#' for elite germplasm have further elements. \code{histRec} is the
+#' recombination in each period of the history, relative to the rate that
+#' \code{selfing} leaves. \code{split} is the time at which the population split
+#' in two, and \code{secondNe} gives the sizes of the second population in each
+#' period. \code{histRec} and \code{secondNe} need one value for \code{Ne} and
+#' one for each value of \code{histNe}.
+#'
+#' @return a list of class \code{founderModel}
+#'
+#' @seealso \code{\link{simFounders}}, \code{\link{founderModel}}
+#'
+#' @examples
+#' model = founderPreset("maizeElite")
+#' model$genLen
+#'
+#' # Divide 10,000 segregating sites in proportion to length
+#' nSites = round(10000*model$genLen/sum(model$genLen))
+#'
+#' \dontrun{
+#' founderPop = simFounders(nInd=100, segSites=nSites, inbred=TRUE,
+#'                          model=model)
+#' }
+#'
+#' @export
+founderPreset = function(name){
+  .getFounderPreset(name, wholeGenome=TRUE)
+}
+
 .isFinite = function(x){
   is.numeric(x) && length(x)>0L && all(is.finite(x))
 }
@@ -146,20 +200,22 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' founders, and can simulate recombination rates that vary along the genome.
 #'
 #' @param nInd number of individuals to simulate
-#' @param nChr number of chromosomes to simulate. NULL uses the chromosomes
-#' the model describes. A number, for a model that is one of the presets,
-#' simulates that many copies of a typical chromosome of the species.
+#' @param nChr number of chromosomes to simulate. If the model describes one
+#' chromosome, as the named presets do, all of them have its length. NULL uses
+#' the number of chromosomes the model describes.
 #' @param segSites number of segregating sites to keep per chromosome, as one
 #' value or one per chromosome. NULL keeps every site. Requesting more sites
 #' than were simulated raises an error.
 #' @param inbred should founder individuals be fully inbred. Each is then
 #' given copies of a single simulated haplotype.
 #' @param model the demographic history and genome to simulate, as the name
-#' of a preset (see details) or the output of \code{\link{founderModel}}
+#' of a preset (see details) or the output of \code{\link{founderModel}} or
+#' \code{\link{founderPreset}}
 #' @param split number of generations ago that the population split in two.
 #' The first half of the individuals, rounded up, come from the first
 #' population and the rest from the second. NULL uses the split in the model,
-#' if it has one.
+#' if it has one. The recent history of the elite presets is counted in
+#' breeding cycles, so a split within it is too. See details.
 #' @param ploidy number of copies of each chromosome per individual. The
 #' effective population sizes are multiplied by \code{ploidy/2}, as in
 #' \code{\link{runMacs2}} \insertCite{arnold2012Extending}{AlphaSimR}.
@@ -174,9 +230,10 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #'
 #' @details
 #' The presets below are available as the \code{model}. Their names are not
-#' case sensitive. By default, the maize and wheat presets simulate every
-#' chromosome of the genome, each with its own length and centromere, and
-#' GENERIC and CATTLE simulate one chromosome.
+#' case sensitive. Each describes one chromosome of average length for the
+#' species, and \code{nChr} sets how many of them to simulate. Use
+#' \code{\link{founderPreset}} to simulate the actual chromosomes of maize or
+#' wheat, with their different lengths and centromeres.
 #'
 #' \describe{
 #'   \item{GENERIC}{The same model as in \code{\link{runMacs}}, for when no
@@ -209,12 +266,22 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' \insertCite{rodgersmelnick2015Recombination;textual}{AlphaSimR} in maize,
 #' where the exact shares are assumed. Centromere positions are from
 #' \insertCite{schneider2016Inbreeding;textual}{AlphaSimR} and
-#' \insertCite{zhao2023Centromere;textual}{AlphaSimR}. These presets differ
+#' \insertCite{zhao2023Centromere;textual}{AlphaSimR}, and are used by
+#' \code{\link{founderPreset}}. The average chromosome has its centromere in
+#' the middle. The A and B genomes of the wheat landraces are about 13 percent
+#' more diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
+#' These presets differ
 #' from the WHEAT and MAIZE models of \code{\link{runMacs}}, which do not
 #' represent those species well and are not available here.
 #'
 #' The subgenomes of wheat have different histories, so a whole genome takes
 #' two calls, joined with \code{\link{cChr}}. See the examples.
+#'
+#' Breeding cycles take the place of generations in the recent history of the
+#' elite presets. These are the last nine units of time in maizeElite and the
+#' last ten in the wheat presets, and earlier ones are generations. The split
+#' in maizeElite is six cycles ago. Another value of \code{split} moves it, and
+#' the two groups keep their own sizes for the last six cycles.
 #'
 #' Traits and SNP chips can only use the sites that are kept. With
 #' \code{mapWeight=0} in a species such as wheat, most kept sites lie in the
@@ -229,8 +296,10 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' \insertCite{marjoram2006Fast}{AlphaSimR}, an approach described by
 #' \insertCite{nelson2020Accounting;textual}{AlphaSimR}. When \code{segSites}
 #' is given, or recombination varies along the chromosome, crossovers happen
-#' only at the boundaries of blocks. A chromosome has at least 20,000 blocks
-#' of equal length, or 100,000 if its recombination varies. Linkage
+#' only at the boundaries of blocks. A chromosome with uniform recombination
+#' has at least 20,000 blocks of equal length. If recombination varies, it has
+#' at least 100,000, which are physically shorter where recombination is more
+#' frequent. Linkage
 #' disequilibrium is too strong between sites closer together than a block,
 #' which is about 5,000 base pairs on a chromosome of 100 million base pairs.
 #'
@@ -249,7 +318,8 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' @references
 #' \insertAllCited{}
 #'
-#' @seealso \code{\link{founderModel}} to describe other populations
+#' @seealso \code{\link{founderModel}} to describe other populations and
+#' \code{\link{founderPreset}} for actual chromosomes
 #'
 #' @examples
 #' # Creates a population of 10 outbred individuals
@@ -259,15 +329,15 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #'
 #' \dontrun{
 #' # Two heterotic groups of 50 maize inbred lines each, with 10 chromosomes
-#' founderPop = simFounders(nInd=100, segSites=1000, inbred=TRUE,
+#' founderPop = simFounders(nInd=100, nChr=10, segSites=1000, inbred=TRUE,
 #'                          model="maizeElite")
 #'
 #' # Hexaploid wheat, with 14 chromosomes from the A and B genomes and 7 from
 #' # the D genome
-#' founderPop = cChr(simFounders(nInd=100, segSites=1000, inbred=TRUE,
-#'                               model="wheatEliteAB"),
-#'                   simFounders(nInd=100, segSites=1000, inbred=TRUE,
-#'                               model="wheatEliteD"))
+#' founderPop = cChr(simFounders(nInd=100, nChr=14, segSites=1000,
+#'                               inbred=TRUE, model="wheatEliteAB"),
+#'                   simFounders(nInd=100, nChr=7, segSites=1000,
+#'                               inbred=TRUE, model="wheatEliteD"))
 #' }
 #' @export
 simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
@@ -295,9 +365,11 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   }
 
   if(is.character(model)){
-    model = .getFounderPreset(model, wholeGenome=is.null(nChr))
+    model = .getFounderPreset(model, wholeGenome=FALSE)
   }else if(!inherits(model, "founderModel")){
-    stop("model must be the name of a preset or the output of founderModel")
+    stop("model must be the name of a preset or the output of founderModel or founderPreset")
+  }else{
+    model = .checkFounderModel(model)
   }
   modelChr = max(length(model$bp), length(model$genLen),
                  length(model$centromere), length(model$recMap))
@@ -329,7 +401,6 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
       stop("split must be a single number of zero or more")
     }
     model$split = split
-    model$secondNe = NULL
   }
   nSecond = 0
   if(!is.null(model$split)){
@@ -368,8 +439,10 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   nLoci = lengths(output$position)
   if(!is.null(segSites)){
     if(any(nLoci<segSites)){
-      stop("only ", min(output$nMutations), " segregating sites were simulated on a chromosome. ",
-           "Reduce segSites, or use segSites=NULL to keep every site")
+      i = which(nLoci<segSites)[1L]
+      stop("only ", output$nMutations[i], " segregating sites were simulated on chromosome ", i,
+           ", and segSites asks for ", rep_len(segSites,nChr)[i],
+           ". Reduce segSites, or use segSites=NULL to keep every site")
     }
     # The kept sites were sampled independently of each other, which matches
     # a weighted sample of the sites that mutated only if there are enough of
@@ -440,17 +513,22 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   edge[c(1L,nBlocks+1L)] = c(0,1)
   toGen = approxfun(recMap$phys, recMap$gen, rule=2)
   # Crossovers fall on block boundaries, so each boundary takes the
-  # recombination between the middles of the blocks on either side
+  # recombination between the middles of the blocks on either side. The sums
+  # are rounded rather than the single values, because the errors would add up
+  # over millions of blocks.
   middle = (edge[-1L]+edge[-length(edge)])/2
-  settings$recWeight = cumsum(c(0, round(diff(toGen(middle))*1e9), 0))
+  recWeight = round(toGen(middle)*1e9)
+  settings$recWeight = c(recWeight, recWeight[nBlocks])-recWeight[1L]
   settings$recRate = recRate/1e9
   settings$length = edge*nBlocks
   maxWeight = 1
   if(mapWeight>0 && !is.null(segSites)){
     width = diff(edge)
-    weight = (diff(toGen(edge))/width)^mapWeight
+    # Relative to the highest rate, so that a large power cannot overflow
+    rate = diff(toGen(edge))/width
+    weight = (rate/max(rate))^mapWeight
     settings$siteWeight = cumsum(c(0, weight*width))
-    maxWeight = max(weight)/sum(weight*width)
+    maxWeight = 1/sum(weight*width)
   }
   list(settings=settings, genLen=genLen, centromere=genLen*toGen(centromere),
        toGenetic=function(x){
@@ -461,7 +539,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
 
 # Finds a preset by name and returns it as a founderModel. With wholeGenome,
 # presets that have a table of chromosomes describe all of them, and otherwise
-# one typical chromosome.
+# one average chromosome.
 .getFounderPreset = function(name, wholeGenome){
   presets = .founderPresets
   i = NA_integer_
@@ -498,6 +576,27 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
     })
   }
   model
+}
+
+# Checks a model that may have been changed since it was made
+.checkFounderModel = function(model){
+  fields = names(formals(founderModel))
+  output = do.call(founderModel, unclass(model)[intersect(fields, names(model))])
+  nPeriods = length(output$histNe)+1L
+  for(i in c("histRec","secondNe")){
+    x = model[[i]]
+    if(!is.null(x) && (!.isFinite(x) || length(x)!=nPeriods || any(x<0) ||
+                       (i=="secondNe" && any(x==0)))){
+      stop("the model's ", i, " must have a positive number for Ne and for each value of histNe")
+    }
+    output[[i]] = x
+  }
+  if(!is.null(model$split) && (!.isFinite(model$split) ||
+                               length(model$split)!=1L || model$split<0)){
+    stop("the model's split must be a single number of zero or more")
+  }
+  output$split = model$split
+  output
 }
 
 # Makes a recombination map with an outer and a middle zone on each arm, and a
@@ -546,6 +645,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
 #  histRec, recombination in each period relative to the rate selfing leaves
 #  zones, the first four arguments of .zoneMap
 #  chromosomes, the length and centromere of every chromosome
+# The bp of a preset with a table of chromosomes is their average length.
 .founderPresets = local({
   presets = list()
 
@@ -571,7 +671,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   size = 370000*exp(-log(370000/6150)*middle/15000)
   maize = founderModel(Ne=size[1L], histNe=c(size[-1L],123000),
                        histGen=seq(step, 15000, by=step),
-                       bp=2e8, genLen=2, mutRate=3e-8)
+                       genLen=2, mutRate=3e-8)
   # Recombination is suppressed over about the middle half of a chromosome
   # and most frequent near its ends (Rodgers-Melnick et al. 2015). The shares
   # of crossovers are assumed.
@@ -585,6 +685,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
                       52.05, 50.95)
   maize$chromosomes = data.frame(bp=maizeBp,
                                  centromere=1e6*maizeCentromere/maizeBp)
+  maize$bp = round(mean(maizeBp))
   presets$maizeLandrace = maize
 
   # Breeding starts with three cycles in a shared pool, which lose 5 percent
@@ -603,18 +704,19 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   # inbreeding coefficient of 0.98. The ancestral size gives the diversity
   # of wild emmer, 0.00308 (Cheng et al. 2019), at the mutation rate used here.
   # The sizes of domesticated emmer and of landraces are from Thuillet et al.
-  # (2005).
+  # (2005). They leave the A and B genomes of landraces with a diversity of
+  # 0.00152, while Cheng et al. found 0.00126 in A and 0.00143 in B.
   mutRate = 6.5e-9
   wildNe = round(0.00308/(4*mutRate))
   selfing = 2*0.98/(1+0.98)
   wheatAB = founderModel(Ne=6000, histNe=c(12000,wildNe),
-                         histGen=c(8400,10000), bp=6.7e8, genLen=1.5,
+                         histGen=c(8400,10000), genLen=1.5,
                          mutRate=mutRate, selfing=selfing)
   # Bread wheat formed from few plants. A size of 19.788 for 100 generations
-  # leaves the D genome with a diversity of 0.000201, that of landraces in Niu
-  # et al. (2023).
+  # leaves the D genome with a diversity of 0.000201, the value for common
+  # wheat in Niu et al. (2023).
   wheatD = founderModel(Ne=6000, histNe=c(19.788,wildNe),
-                        histGen=c(8400,8500), bp=5.6e8, genLen=1.5,
+                        histGen=c(8400,8500), genLen=1.5,
                         mutRate=mutRate, selfing=selfing)
   # On chromosome 3B, 90 percent of crossovers are in the outer 40 percent and
   # 0.4 percent in the middle 27 percent (Saintenac et al. 2009)
@@ -644,6 +746,8 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   wheatAB$chromosomes = data.frame(bp=c(t(wheatBp[,1:2])),
                                    centromere=c(t(wheatShare[,1:2])))
   wheatD$chromosomes = data.frame(bp=wheatBp[,3L], centromere=wheatShare[,3L])
+  wheatAB$bp = round(mean(wheatBp[,1:2]))
+  wheatD$bp = round(mean(wheatBp[,3L]))
   presets$wheatLandraceAB = wheatAB
   presets$wheatLandraceD = wheatD
 
