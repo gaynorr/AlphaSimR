@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <atomic>
 #include <boost/random/poisson_distribution.hpp>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <iterator>
@@ -29,6 +30,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 #ifdef _OPENMP
@@ -48,29 +50,43 @@ struct Interrupted {};
 // Only the thread R runs on may call into R, so that thread looks for an
 // interrupt and the others read what it found. Rcpp::checkUserInterrupt()
 // raises a C++ exception rather than jumping out of the C++ code, so it can be
-// caught here and does not leave the parallel region. Once that thread has no
-// chromosomes left, an interrupt is only seen after the others finish theirs.
+// caught here and does not leave the parallel region.
 class InterruptChecker {
 public:
   void check() {
-    bool isMain = true;
-#ifdef _OPENMP
-    isMain = omp_get_thread_num() == 0;
-#endif
-    if (isMain && !found) {
-      try {
-        Rcpp::checkUserInterrupt();
-      } catch (Rcpp::internal::InterruptedException &) {
-        found = true;
-      }
+    if (isMain() && !found) {
+      poll();
     }
     if (found) {
       throw Interrupted();
     }
   }
+  // Keeps the thread R runs on looking for an interrupt while other threads
+  // are still working. It would otherwise wait for them without looking.
+  void watch(const std::atomic<arma::uword> &nLeft) {
+    while (isMain() && !found && nLeft > 0) {
+      poll();
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+  }
   bool wasFound() const { return found; }
 
 private:
+  static bool isMain() {
+#ifdef _OPENMP
+    return omp_get_thread_num() == 0;
+#else
+    return true;
+#endif
+  }
+  void poll() {
+    try {
+      Rcpp::checkUserInterrupt();
+    } catch (Rcpp::internal::InterruptedException &) {
+      found = true;
+    }
+  }
+
   std::atomic<bool> found{false};
 };
 
@@ -889,6 +905,8 @@ struct Sites {
   std::vector<double> position;      // Share of the blocks before each site
   std::vector<unsigned char> geno;   // Packed as in a MapPop
   double nMutations = 0;             // Including those that were not kept
+  double maxWeight = 1;              // Chance of being kept where the weight is
+                                     // largest, relative to the average
   std::string error;
 };
 
@@ -931,17 +949,23 @@ void sampleSites(const Ancestry &ancestry, const Chromosome &chromosome,
     nSites = std::size_t(poisson(rng));
   }
   sites.nMutations = double(nSites);
-  if (chromosome.maxSites > 0 && nSites > chromosome.maxSites) {
+  bool isLimited = chromosome.maxSites > 0 && nSites > chromosome.maxSites;
+  if (isLimited) {
     nSites = chromosome.maxSites;
   }
 
   // The number of mutations always depends on physical length. The weights
-  // only change which of them are kept.
-  bool isWeighted = !chromosome.siteWeight.empty();
+  // only change which of them are kept, so they do nothing when all are.
+  bool isWeighted = isLimited && !chromosome.siteWeight.empty();
   const std::vector<double> &scale =
       isWeighted ? chromosome.siteWeight : chromosome.length;
   if (isWeighted) {
+    // The largest weight is one, so without the genealogies this would be the
+    // inverse of the mean weight. Genealogies differ in length along the
+    // chromosome, and that changes how many mutations each part has to keep.
+    double physicalArea = totalArea / double(chromosome.nBlocks);
     totalArea = sumAreas(scale);
+    sites.maxWeight = physicalArea / totalArea;
   }
 
   // Sorting the points along the running sum finds all of their edges in one
@@ -1115,7 +1139,9 @@ Chromosome readChromosome(const Rcpp::List &input) {
 // nThreads, number of threads
 //
 // Returns the packed genotypes, the positions of the sites as shares of the
-// blocks, and the number of mutations before limiting how many are kept.
+// blocks, the number of mutations before limiting how many are kept, and how
+// much more likely than average a mutation is to be kept where the weight is
+// largest.
 // [[Rcpp::export]]
 Rcpp::List simCoalescent(Rcpp::List chromosomes, int nHap, int nSecond,
                          int nCopies, int ploidy,
@@ -1167,24 +1193,32 @@ Rcpp::List simCoalescent(Rcpp::List chromosomes, int nHap, int nSecond,
 
   std::vector<Sites> sites(nChr);
   InterruptChecker interrupt;
+  std::atomic<arma::uword> nLeft(nChr);
 #ifdef _OPENMP
-#pragma omp parallel for schedule(dynamic, 1) num_threads(nThreads)
+#pragma omp parallel num_threads(nThreads)
 #endif
-  for (arma::uword chr = 0; chr < nChr; ++chr) {
-    // An exception must not leave the parallel region, so errors are stored
-    // and raised after it
-    try {
-      Ancestry ancestry(settings[chr], history, *rngs[chr], interrupt);
-      ancestry.run(uint32_t(nHap - nSecond), uint32_t(nSecond));
-      sampleSites(ancestry, settings[chr], uint32_t(nHap), uint32_t(nCopies),
-                  *rngs[chr], interrupt, sites[chr]);
-    } catch (const Interrupted &) {
-      // Reported below
-    } catch (const std::bad_alloc &) {
-      sites[chr].error = "not enough memory for a simulation this large";
-    } catch (const std::exception &error) {
-      sites[chr].error = error.what();
+  {
+#ifdef _OPENMP
+#pragma omp for schedule(dynamic, 1) nowait
+#endif
+    for (arma::uword chr = 0; chr < nChr; ++chr) {
+      // An exception must not leave the parallel region, so errors are stored
+      // and raised after it
+      try {
+        Ancestry ancestry(settings[chr], history, *rngs[chr], interrupt);
+        ancestry.run(uint32_t(nHap - nSecond), uint32_t(nSecond));
+        sampleSites(ancestry, settings[chr], uint32_t(nHap), uint32_t(nCopies),
+                    *rngs[chr], interrupt, sites[chr]);
+      } catch (const Interrupted &) {
+        // Reported below
+      } catch (const std::bad_alloc &) {
+        sites[chr].error = "not enough memory for a simulation this large";
+      } catch (const std::exception &error) {
+        sites[chr].error = error.what();
+      }
+      --nLeft;
     }
+    interrupt.watch(nLeft);
   }
   if (interrupt.wasFound()) {
     throw Rcpp::internal::InterruptedException();
@@ -1197,7 +1231,7 @@ Rcpp::List simCoalescent(Rcpp::List chromosomes, int nHap, int nSecond,
 
   arma::uword nInd = arma::uword(nHap) * nCopies / ploidy;
   Rcpp::List geno(nChr), position(nChr);
-  Rcpp::NumericVector nMutations(nChr);
+  Rcpp::NumericVector nMutations(nChr), maxWeight(nChr);
   for (arma::uword chr = 0; chr < nChr; ++chr) {
     Rcpp::RawVector chrGeno =
         newChrGeno((sites[chr].position.size() + 7) / 8, ploidy, nInd);
@@ -1208,8 +1242,10 @@ Rcpp::List simCoalescent(Rcpp::List chromosomes, int nHap, int nSecond,
     geno[chr] = chrGeno;
     position[chr] = sites[chr].position;
     nMutations[chr] = sites[chr].nMutations;
+    maxWeight[chr] = sites[chr].maxWeight;
   }
   return Rcpp::List::create(Rcpp::Named("geno") = geno,
                             Rcpp::Named("position") = position,
-                            Rcpp::Named("nMutations") = nMutations);
+                            Rcpp::Named("nMutations") = nMutations,
+                            Rcpp::Named("maxWeight") = maxWeight);
 }

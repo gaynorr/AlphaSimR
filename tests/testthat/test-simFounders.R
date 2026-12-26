@@ -374,6 +374,58 @@ test_that("MAPWEIGHT has no effect on a uniform map or with every site kept", {
                    run(1, segSites=20, model=smallModel()))
   expect_identical(run(0, model=smallModel(recMap=endsMap)),
                    run(1, model=smallModel(recMap=endsMap)))
+  # Asking for exactly as many sites as there are keeps every one too
+  model = smallModel(recMap=endsMap)
+  model$recMap = list(endsMap)
+  nSites = run(1, model=model)@nLoci
+  expect_equal(run(1, segSites=nSites, model=model)@nLoci, nSites)
+})
+
+test_that("MAPWEIGHT cannot keep more sites than a region has", {
+  # Without recombination the genealogy is the same everywhere, so the limit
+  # is the inverse of the mean weight
+  settings = AlphaSimR:::.founderBlocks(bp=1e5, genLen=0.1, mutRate=1e-5,
+                                        selfing=0, recMap=endsMap,
+                                        centromere=0.5, segSites=10,
+                                        mapWeight=1)$settings
+  run = function(settings){
+    set.seed(15)
+    AlphaSimR:::simCoalescent(list(settings), nHap=10L, nSecond=0L,
+                              nCopies=1L, ploidy=2L, epochStart=0,
+                              epochSize=1000, epochSecondSize=1000,
+                              epochRec=1, splitTime=-1, switchTime=1000,
+                              nThreads=1L)
+  }
+  meanWeight = settings$siteWeight[length(settings$siteWeight)]
+  still = settings
+  still$recRate = 0
+  expect_equal(run(still)$maxWeight, 1/meanWeight)
+  # With recombination, the limit follows the genealogies that were simulated
+  expect_false(isTRUE(all.equal(run(settings)$maxWeight, 1/meanWeight)))
+  # Nothing is weighted when every site is kept
+  settings$maxSites = 0
+  expect_equal(run(settings)$maxWeight, 1)
+})
+
+test_that("INTERRUPT is seen while other threads finish", {
+  skip_on_cran()
+  skip_if(getNumThreads()<4)
+  # One chromosome takes far longer than the limit and three finish before it,
+  # so the thread R runs on is usually left waiting. R checks a time limit in
+  # the same place as an interrupt.
+  model = founderModel(Ne=1e5, bp=1e8, genLen=c(1,0.03,0.03,0.03))
+  on.exit(setTimeLimit())
+  outcome = NULL
+  time = system.time({
+    setTimeLimit(elapsed=1, transient=TRUE)
+    outcome = tryCatch({
+      simFounders(nInd=50, segSites=10, model=model, nThreads=4L)
+      "finished"
+    }, interrupt=function(e) "stopped", error=function(e) "stopped")
+    setTimeLimit()
+  })[["elapsed"]]
+  expect_equal(outcome, "stopped")
+  expect_lt(time, 5)
 })
 
 # 5. Agreement with theory ----

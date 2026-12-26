@@ -372,8 +372,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
     # The kept sites were sampled independently of each other, which matches
     # a weighted sample of the sites that mutated only if there are enough of
     # them where the weights are largest
-    maxWeight = vapply(sets, `[[`, 0, "maxWeight")
-    if(any(segSites*maxWeight>output$nMutations)){
+    if(any(segSites*output$maxWeight>output$nMutations)){
       stop("too few segregating sites were simulated where recombination is most frequent. ",
            "Reduce segSites or mapWeight")
     }
@@ -400,9 +399,8 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
 # Divides a chromosome into blocks for simCoalescent.
 #
 # Returns a list with the settings simCoalescent takes, the chromosome's
-# genetic length and centromere in Morgans, a function that converts positions
-# in blocks to Morgans, and how much more likely than average the most
-# weighted block is to have a site that is kept.
+# genetic length and centromere in Morgans, and a function that converts
+# positions in blocks to Morgans.
 .founderBlocks = function(bp, genLen, mutRate, selfing, recMap, centromere,
                           segSites, mapWeight){
   # Resolving single base pairs is much slower when ancient population sizes
@@ -425,7 +423,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
                   recWeight=numeric(), length=numeric(), siteWeight=numeric())
   if(is.null(recMap)){
     return(list(settings=settings, genLen=genLen, centromere=genLen*centromere,
-                toGenetic=function(x) genLen*x, maxWeight=1))
+                toGenetic=function(x) genLen*x))
   }
 
   # Blocks are evenly spaced on the average of the physical and genetic
@@ -446,20 +444,17 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
   settings$recWeight = c(recWeight, recWeight[nBlocks])-recWeight[1L]
   settings$recRate = recRate/1e9
   settings$length = edge*nBlocks
-  maxWeight = 1
   if(mapWeight>0 && !is.null(segSites)){
     width = diff(edge)
     # Relative to the highest rate, so that a large power cannot overflow
     rate = diff(toGen(edge))/width
     weight = (rate/max(rate))^mapWeight
     settings$siteWeight = cumsum(c(0, weight*width))
-    maxWeight = 1/sum(weight*width)
   }
   list(settings=settings, genLen=genLen, centromere=genLen*toGen(centromere),
        toGenetic=function(x){
          genLen*toGen(approx(seq(0,1,length.out=nBlocks+1), edge, x)$y)
-       },
-       maxWeight=maxWeight)
+       })
 }
 
 # Checks a model that may have been changed since it was made
