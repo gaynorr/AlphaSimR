@@ -211,8 +211,9 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' mutate, only which of them are kept.
 #'
 #' The last 1,000 generations are simulated with the exact coalescent
-#' \insertCite{hudson1983Properties,kelleher2016Efficient}{AlphaSimR} and
-#' earlier ones with the approximation SMC'
+#' \insertCite{hudson1983Properties}{AlphaSimR}, using the algorithm that
+#' \insertCite{kelleher2016Efficient;textual}{AlphaSimR} published for their
+#' simulator msprime, and earlier ones with the approximation SMC'
 #' \insertCite{marjoram2006Fast}{AlphaSimR}, an approach described by
 #' \insertCite{nelson2020Accounting;textual}{AlphaSimR}. When \code{segSites}
 #' is given, or recombination varies along the chromosome, crossovers happen

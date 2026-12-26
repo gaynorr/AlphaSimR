@@ -2,13 +2,18 @@
 // R/simFounders.R.
 //
 // The simulation runs backward in time from the sampled haplotypes. Recent
-// history uses the exact coalescent with recombination of Hudson (1983), with
-// the segment lists and binary indexed tree described by Kelleher, Etheridge
-// and McVean (2016). Before a given time it uses the sequentially Markov
-// coalescent SMC' of Marjoram and Wall (2006), under which two lineages can
-// only coalesce when the stretches of chromosome they span overlap or touch.
-// Without that rule, distant history has a great many coalescences between
-// lineages that share nothing, and simulating them takes most of the time.
+// history uses the exact coalescent with recombination of Hudson (1983), as
+// formulated by Kelleher, Etheridge and McVean (2016) for their simulator
+// msprime. The Ancestry class follows Algorithms H, R and C in S1 Text of that
+// paper (https://doi.org/10.1371/journal.pcbi.1004842), which is published
+// under the Creative Commons Attribution license, see LICENSE.note. Do not
+// copy code from msprime itself, which is under the GPL.
+//
+// Before a given time the simulation uses the sequentially Markov coalescent
+// SMC' of Marjoram and Wall (2006), under which two lineages can only coalesce
+// when the stretches of chromosome they span overlap or touch. Without that
+// rule, distant history has a great many coalescences between lineages that
+// share nothing, and simulating them takes most of the time.
 //
 // A chromosome is divided into blocks and recombination only happens on the
 // boundaries between them. Positions are therefore integers and the total
@@ -103,7 +108,8 @@ uint64_t sampleBelow(uint64_t n, alphasimrRng::rngEngine &rng) {
   return value < n ? value : n - 1;
 }
 
-// Binary indexed tree of the recombination rate each segment carries. It
+// Binary indexed tree (Fenwick 1994) of the recombination rate each segment
+// carries, used as in Kelleher et al. (2016). It
 // gives the total, and finds the segment at a point along the running sum, in
 // a time that grows with the logarithm of the number of segments. Items are
 // numbered from one.
@@ -169,10 +175,10 @@ private:
 //
 // A lineage spans the chromosome from its first block to its last, whatever
 // gaps it has in between, and two lineages can coalesce when their spans
-// overlap or touch. The tree is a treap ordered by where spans start. Each
-// lineage counts the earlier lineages whose spans reach it, so every pair
-// that can coalesce is counted once, by the later of the two, and the counts
-// add up to the number of pairs.
+// overlap or touch. The tree is a treap (Seidel and Aragon 1996) ordered by
+// where spans start. Each lineage counts the earlier lineages whose spans
+// reach it, so every pair that can coalesce is counted once, by the later of
+// the two, and the counts add up to the number of pairs.
 class SpanTree {
 public:
   explicit SpanTree(alphasimrRng::rngEngine &rng) : rng(rng), nodes(1) {}
@@ -467,7 +473,10 @@ struct Edge {
 // ancestral to some of the sample and the rest of the sample has not yet
 // found its common ancestor. Segments are held in one vector and refer to each
 // other by index, with zero for none, and a lineage is known by its first
-// segment.
+// segment. This representation, and the steps by which lineages split and
+// join, are those of Kelleher et al. (2016). Populations, periods with sizes
+// and recombination rates of their own, recombination maps and SMC' are
+// additions to their listing.
 class Ancestry {
 public:
   Ancestry(const Chromosome &chromosome, const History &history,
@@ -573,7 +582,8 @@ private:
   bool isMarkov = false;
   // Number of lineages that are ancestral to the sample from each position to
   // the next one listed. It becomes zero where the whole sample has found its
-  // common ancestor. The entry past the last block only marks the end.
+  // common ancestor. The entry past the last block only marks the end. This is
+  // the map S of Kelleher et al. (2016).
   std::map<uint32_t, int> depth;
   std::vector<Edge> newEdges;
 
@@ -655,7 +665,8 @@ private:
     rates.set(i, chromosome.recBefore(segment.end - 1) - from);
   }
 
-  // Splits a lineage in two at a crossover
+  // Splits a lineage in two at a crossover. Follows Algorithm R of Kelleher et
+  // al. (2016).
   void recombine() {
     uint64_t remainder;
     uint32_t cut = rates.find(sampleBelow(rates.total(), rng), remainder);
@@ -733,6 +744,7 @@ private:
 
   // Joins two lineages of a population into one. Where both are ancestral to
   // the sample they meet in a new node, and where only one is it carries on.
+  // Follows Algorithm C of Kelleher et al. (2016).
   void coalesce(int population, double time) {
     uint32_t x, y;
     if (isMarkov) {
@@ -1031,7 +1043,9 @@ void sampleSites(const Ancestry &ancestry, const Chromosome &chromosome,
 
   // Walks along the sites, keeping the genealogy at the current one as a list
   // of children for each node, and follows each mutation down to the
-  // haplotypes that carry it
+  // haplotypes that carry it. Moving between genealogies by removing the edges
+  // that end and adding those that start is Algorithm T of Kelleher et al.
+  // (2016).
   const uint32_t none = std::numeric_limits<uint32_t>::max();
   std::vector<uint32_t> firstChild(nodeTime.size(), none);
   std::vector<uint32_t> nextSibling(nodeTime.size(), none);

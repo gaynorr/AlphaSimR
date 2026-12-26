@@ -519,7 +519,8 @@ genomes, we can use the `Python` package `msprime`
 # Realistic genomes with `simFounders()`
 
 `simFounders()` simulates founders with a coalescent simulator that is
-part of `AlphaSimR`. It returns a `MapPop` like `runMacs()` does, and
+part of `AlphaSimR`. Its code is its own, but it uses the algorithm
+published for `msprime` [@kelleher2016Efficient]. It returns a `MapPop` like `runMacs()` does, and
 differs from it in three ways:
 
 - It stays fast with many founders. Simulating one `CATTLE` chromosome
