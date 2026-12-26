@@ -287,7 +287,10 @@ test_that("THEORY variance of the number of sites depends on recombination", {
   # simulated exactly, and with 5,000 nearly all of it with SMC'. That
   # approximation gives a variance about 4 percent too low here, measured
   # over 200,000 chromosomes, so it has a wider tolerance.
+  # Its chromosome is longer because SMC' counts pairs of lineages in another
+  # way on chromosomes of more than two million base pairs.
   for(Ne in c(100,5000)){
+    bp = if(Ne==100) 1e4 else 3e6
     genLen = 10/(4*Ne)
     theta = 20
     rho = 4*Ne*genLen
@@ -295,8 +298,8 @@ test_that("THEORY variance of the number of sites depends on recombination", {
     expected = theta + theta^2*integrate(covariance, 0, 1)$value
     set.seed(16)
     pop = simFounders(nInd=2, nChr=20000, inbred=TRUE, nThreads=1L,
-                      model=founderModel(Ne=Ne, bp=1e4, genLen=genLen,
-                                         mutRate=theta/(4*Ne*1e4)))
+                      model=founderModel(Ne=Ne, bp=bp, genLen=genLen,
+                                         mutRate=theta/(4*Ne*bp)))
     expect_equal(mean(pop@nLoci), theta, tolerance=0.02)
     expect_equal(var(pop@nLoci), expected, tolerance=if(Ne==100) 0.05 else 0.1)
     # Without recombination the variance would be much larger
