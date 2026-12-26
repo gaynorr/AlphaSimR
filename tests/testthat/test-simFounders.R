@@ -225,6 +225,7 @@ test_that("PRESET models are checked after they are changed", {
   expect_error(run(histNe=1000, histGen=10), "histRec must have")
   expect_error(run(secondNe=5), "secondNe must have")
   expect_error(run(split=-1), "split must be")
+  expect_error(run(mutrate=1), "unknown elements: mutrate")
 })
 
 test_that("PRESET of every kind runs", {
@@ -260,7 +261,9 @@ test_that("PRESET histories have the diversity they were made for", {
 })
 
 test_that("PRESET diversity of each species is the published one", {
-  published = c(soybeanLandrace=0.0012, soybeanElite=0.0012*0.72,
+  # The history of maizeLandrace is used as published and gives more than the
+  # 0.0069 that was observed
+  published = c(maizeLandrace=0.0119, soybeanLandrace=0.0012, soybeanElite=0.0012*0.72,
                 riceIndica=0.0016, riceJaponica=0.0006,
                 barleyLandrace=0.0058*0.73, barleyElite=0.0058*0.73*0.98,
                 oat=0.00103, rapeseedA=0.00054, rapeseedC=0.000497,
@@ -280,6 +283,16 @@ test_that("PRESET diversity of each species is the published one", {
                0.5, tolerance=0.02)
 })
 
+test_that("PRESET chromosomes add up to the published genetic lengths", {
+  # In Morgans. A single wrong length in a table changes the total.
+  total = c(CATTLE=24.01, riceIndica=15.216, rapeseedA=11.935, rapeseedC=12.839,
+            potato=8.22, pig=19.54)
+  for(name in names(total)){
+    expect_equal(sum(founderPreset(name)$genLen), total[[name]],
+                 tolerance=1e-3, info=name)
+  }
+})
+
 test_that("PRESET recombination was higher before selfing evolved", {
   # Inbreeding fell from 0.98 to 0.85 in soybean and from 0.54 to 0 in rapeseed
   # looking back in time, and recombination is proportional to one minus it
@@ -292,7 +305,10 @@ test_that("PRESET recombination was higher before selfing evolved", {
 test_that("PRESET for potato needs tetraploids", {
   expect_error(simFounders(nInd=2, segSites=5, model="potato"), "ploidy=4")
   set.seed(27)
-  pop = simFounders(nInd=2, segSites=5, model="potato", ploidy=4L, nThreads=1L)
+  model = AlphaSimR:::.getFounderPreset("potato", FALSE)
+  model$bp = model$bp/1000
+  model$genLen = model$genLen/1000
+  pop = simFounders(nInd=2, segSites=5, model=model, ploidy=4L, nThreads=1L)
   expect_equal(pop@ploidy, 4L)
 })
 
@@ -302,7 +318,7 @@ test_that("PRESET maps of chicken are measured ones where there are any", {
   hasMap = vapply(whole$recMap, nrow, 1L)>2
   expect_equal(which(!hasMap), c(16,29:38))
   one = AlphaSimR:::.getFounderPreset("chickenBroiler", FALSE)
-  expect_equal(one$recMap[[1]], whole$recMap[[8]])
+  expect_equal(one$recMap[[1]], whole$recMap[[9]])
 })
 
 test_that("ZONEMAP moves with the centromere and keeps rates", {

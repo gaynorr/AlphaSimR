@@ -228,7 +228,8 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' maize presets are the slowest, followed by cotton landraces, potato,
 #' chickenBroiler and pig. With 100 inbred lines and four threads, all
 #' ten chromosomes took about half a minute with maizeElite and two minutes
-#' with maizeLandrace, while the wheat genomes took about a second.
+#' with maizeLandrace, while the wheat genomes took about a second. The 38
+#' chromosomes of chickenBroiler took more than a minute.
 #'
 #' Results from a seed do not depend on the number of threads. As with
 #' \code{\link{runMacs}}, they can differ between platforms, so save the
@@ -464,6 +465,11 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
 # Checks a model that may have been changed since it was made
 .checkFounderModel = function(model){
   fields = names(formals(founderModel))
+  # A misspelled element would otherwise be ignored
+  unknown = setdiff(names(model), c(fields,"histRec","secondNe","split","ploidy"))
+  if(length(unknown)>0L){
+    stop("the model has unknown elements: ", paste(unknown, collapse=", "))
+  }
   output = do.call(founderModel, unclass(model)[intersect(fields, names(model))])
   nPeriods = length(output$histNe)+1L
   for(i in c("histRec","secondNe")){

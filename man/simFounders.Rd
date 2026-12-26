@@ -116,7 +116,8 @@ historical population sizes, and little with the number of founders. The
 maize presets are the slowest, followed by cotton landraces, potato,
 chickenBroiler and pig. With 100 inbred lines and four threads, all
 ten chromosomes took about half a minute with maizeElite and two minutes
-with maizeLandrace, while the wheat genomes took about a second.
+with maizeLandrace, while the wheat genomes took about a second. The 38
+chromosomes of chickenBroiler took more than a minute.
 
 Results from a seed do not depend on the number of threads. As with
 \code{\link{runMacs}}, they can differ between platforms, so save the

@@ -23,7 +23,8 @@
 #'     \insertCite{brekke2023Variation;textual}{AlphaSimR}.}
 #'   \item{maizeLandrace}{A domestication bottleneck followed by exponential
 #'     growth, as estimated by
-#'     \insertCite{beissinger2016Recent;textual}{AlphaSimR}.}
+#'     \insertCite{beissinger2016Recent;textual}{AlphaSimR}. It gives a higher
+#'     diversity than they observed, see below.}
 #'   \item{maizeElite}{The landraces followed by breeding of inbred lines, with
 #'     a shared phase of three cycles and then two heterotic groups bred apart
 #'     for six. The first group resembles Stiff Stalk and the second non-Stiff
@@ -42,10 +43,13 @@
 #'     \insertCite{kim2021Patterns;textual}{AlphaSimR} and the recombination
 #'     from \insertCite{schmutz2010Genome;textual}{AlphaSimR}. Elite soybean
 #'     loses 28 percent of its diversity
-#'     \insertCite{hyten2006Impacts}{AlphaSimR} over eight breeding cycles.}
+#'     \insertCite{hyten2006Impacts}{AlphaSimR} over eight breeding cycles. This
+#'     is a simplification, because most of the loss is thought to come from the
+#'     few landraces that were introduced to North America.}
 #'   \item{riceIndica, riceJaponica}{Domestication as described by
 #'     \insertCite{gutaker2020Genomic;textual}{AlphaSimR}, with the diversity
-#'     found by \insertCite{huang2012Map;textual}{AlphaSimR}. Japonica is
+#'     given by \insertCite{huang2012Map;textual}{AlphaSimR} and the genetic
+#'     lengths of \insertCite{harushima1998High;textual}{AlphaSimR}. Japonica is
 #'     tropical japonica.}
 #'   \item{barleyLandrace, barleyElite}{Domestication as described by
 #'     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
@@ -62,14 +66,18 @@
 #'     \insertCite{lu2019Whole;textual}{AlphaSimR} and the genetic lengths of
 #'     \insertCite{cai2014Complex;textual}{AlphaSimR}.}
 #'   \item{cottonLandraceA, cottonLandraceD, cottonEliteA, cottonEliteD}{Upland
-#'     cotton, with the history and diversity of
-#'     \insertCite{ning2026Genomic;textual}{AlphaSimR}. The subgenomes share a
+#'     cotton, with the diversity and the date of domestication from
+#'     \insertCite{ning2026Genomic;textual}{AlphaSimR} and the genetic lengths of
+#'     \insertCite{yu2012High;textual}{AlphaSimR}. The subgenomes share a
 #'     history but have chromosomes of different sizes. Elite cotton has half
-#'     the diversity of the landraces.}
+#'     the diversity of the landraces. It is lost over 720 generations, a time
+#'     tuned to linkage disequilibrium and longer than modern breeding.}
 #'   \item{potato}{Cultivated tetraploid potato, which needs
 #'     \code{ploidy=4}, with the diversity found by
-#'     \insertCite{hardigan2017Genome;textual}{AlphaSimR} and the linkage
-#'     disequilibrium found by \insertCite{vos2017Evaluation;textual}{AlphaSimR}.}
+#'     \insertCite{hardigan2017Genome;textual}{AlphaSimR}, the linkage
+#'     disequilibrium found by \insertCite{vos2017Evaluation;textual}{AlphaSimR}
+#'     and the genetic length of
+#'     \insertCite{marand2017Meiotic;textual}{AlphaSimR}.}
 #'   \item{pig}{A commercial line of European origin, with the history of
 #'     \insertCite{groenen2012Analyses;textual}{AlphaSimR}, the diversity found
 #'     by \insertCite{bosse2012Regions;textual}{AlphaSimR} and the genetic
@@ -79,9 +87,11 @@
 #'     the genetic lengths of
 #'     \insertCite{johnston2020Variants;textual}{AlphaSimR}.}
 #'   \item{chickenBroiler, chickenLayer}{Closed commercial lines with effective
-#'     sizes of 100 and 30, from
+#'     sizes of 100 and 30, chosen from the ranges in
 #'     \insertCite{andreescu2007Linkage;textual}{AlphaSimR} and
-#'     \insertCite{abasht2009Extent;textual}{AlphaSimR}. Recombination follows
+#'     \insertCite{abasht2009Extent;textual}{AlphaSimR}. The diversity of
+#'     broilers is that within lines in
+#'     \insertCite{chicken2004Genetic;textual}{AlphaSimR}. Recombination follows
 #'     the maps of \insertCite{elferink2010Regional;textual}{AlphaSimR}.}
 #' }
 #'
@@ -92,6 +102,10 @@
 #' published linkage disequilibrium. Depths of bottlenecks and numbers of
 #' breeding cycles are often assumed. Some presets miss a published value:
 #' \itemize{
+#'   \item Diversity in maizeLandrace is about 1.7 times what
+#'     \insertCite{beissinger2016Recent;textual}{AlphaSimR} observed away from
+#'     genes, 0.0119 against 0.0069, because the history they estimated is used
+#'     unchanged. The diversity of maizeElite is too high as a result.
 #'   \item The A and B genomes of the wheat landraces are about 13 percent more
 #'     diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
 #'   \item Linkage disequilibrium in maizeElite extends too far.
@@ -99,7 +113,23 @@
 #'     times as far as published.
 #'   \item Linkage disequilibrium in barleyLandrace extends more than twice as
 #'     far as in wild barley, where 1.25 times was published.
+#'   \item Linkage disequilibrium in chickenLayer extends somewhat too far.
 #' }
+#' The variant discovery behind the diversity used for potato has been debated
+#' \insertCite{huang2018Genome}{AlphaSimR}, so it may be too high.
+#'
+#' Mutation rates are from the sources of the history or diversity in maize,
+#' soybean, barley, oat and rapeseed, and otherwise from
+#' \insertCite{zhao2022Population;textual}{AlphaSimR} for wheat,
+#' \insertCite{gaut1996Substitution;textual}{AlphaSimR} for rice,
+#' \insertCite{grover2017Comparative;textual}{AlphaSimR} for cotton,
+#' \insertCite{zhang2022Revisiting;textual}{AlphaSimR} for pig,
+#' \insertCite{bergeron2023Evolution;textual}{AlphaSimR} for sheep, which is
+#' the rate of goat, and \insertCite{wang2020Genomes;textual}{AlphaSimR} for
+#' chicken. The rate for potato is assumed. So are the average genetic lengths
+#' of maize and wheat. Those of barley and oat are from
+#' \insertCite{munoz2011Improved;textual}{AlphaSimR} and
+#' \insertCite{wang2023Population;textual}{AlphaSimR}.
 #'
 #' Recombination varies along the chromosomes, except in GENERIC, CATTLE, rice,
 #' rapeseedA and sheep, where it is uniform. In wheat it follows
@@ -114,8 +144,10 @@
 #' Lengths and centromeres of the actual chromosomes are from genome
 #' assemblies
 #' \insertCite{schneider2016Inbreeding,zhao2023Centromere,garg2023Near,navratilova2022Prospects,kamal2022Mosaic,song2020Eight,hu2019Gossypium,pham2020Construction,huang2023Evolutionary}{AlphaSimR}.
-#' Centromeres whose position is not known are put in the middle, which
-#' concerns chromosomes 1 to 12 of pig and chromosome 2 of potato. Where no
+#' Some centromeres are placed by assumption. Those of chromosomes 1 to 12 of
+#' pig, 1 to 3 of sheep and 2 of potato are put in the middle. Those of all
+#' cattle chromosomes, 13 to 18 of pig, 4 to 26 of sheep, and 10 and 12 to 38 of
+#' chicken are put at the end. Where no
 #' genetic length is known for each chromosome, it is in proportion to the
 #' physical length. Chromosomes are in the order of their numbers, and those of
 #' several subgenomes in the order 1A, 1B, 2A, 2B in wheat and 1A, 1C, 1D, 2A in
@@ -136,7 +168,9 @@
 #' in two, and \code{secondNe} gives the sizes of the second population in each
 #' period. \code{histRec} and \code{secondNe} need one value for \code{Ne} and
 #' one for each value of \code{histNe}. \code{ploidy} is the only ploidy the
-#' model can be used with.
+#' model can be used with. To simulate only some of the chromosomes, take the
+#' same elements of \code{bp}, \code{genLen}, \code{centromere} and
+#' \code{recMap}, if the model has one.
 #'
 #' @return a list of class \code{founderModel}
 #'
@@ -344,7 +378,10 @@ founderPreset = function(name){
   # Maize. Beissinger et al. (2016) estimated an ancestral size of 123,000
   # that fell to 5 percent of that at domestication, 15,000 generations ago,
   # and then grew exponentially to 370,000. Growth is in steps of 250
-  # generations, each with the size at its middle.
+  # generations, each with the size at its middle. The mutation rate is theirs
+  # too. The history gives landraces a diversity of 0.0119, while they found
+  # 0.0069 away from genes. It is kept as published. The genetic length is a
+  # round number for the species.
   step = 250
   middle = seq(0, 15000-step, by=step)+step/2
   size = 370000*exp(-log(370000/6150)*middle/15000)
@@ -383,7 +420,9 @@ founderPreset = function(name){
   # inbreeding coefficient of 0.98. The ancestral size gives the diversity
   # of wild emmer, 0.00308 (Cheng et al. 2019), at the mutation rate used here.
   # The sizes of domesticated emmer and of landraces are from Thuillet et al.
-  # (2005). They leave the A and B genomes of landraces with a diversity of
+  # (2005). The mutation rate is that of Zhao et al. (2022, bioRxiv
+  # 2022.04.07.487499), and the genetic length of 1.5 Morgans is assumed. They
+  # leave the A and B genomes of landraces with a diversity of
   # 0.00152, while Cheng et al. found 0.00126 in A and 0.00143 in B.
   mutRate = 6.5e-9
   wildNe = round(0.00308/(4*mutRate))
@@ -440,7 +479,8 @@ founderPreset = function(name){
   # (2021) estimated, a decline between 15,000 and 9,000 years ago and growth
   # over the last 5,000, with its sizes multiplied by 1.4232, which was fitted
   # to the diversity of 0.0012 they found in cultivated soybean. The ancestral
-  # size gives the 0.0023 of wild soybean. The present size was tuned to
+  # size gives the 0.0023 of wild soybean. The mutation rate is also theirs. The
+  # present size was tuned to
   # linkage disequilibrium. Inbreeding is 0.98 since domestication, and 0.85
   # before it because wild soybean outcrosses more.
   mutRate = 1.5e-8
@@ -466,10 +506,13 @@ founderPreset = function(name){
                centromere=soybeanCentromere/soybeanLength))
   presets$soybeanLandrace = soybean
   # North American cultivars have 72 percent of the diversity of landraces
-  # (Hyten et al. 2006). The number of cycles is assumed.
+  # (Hyten et al. 2006). They attribute most of that to the few landraces that
+  # were introduced, so giving all of it to breeding is a simplification. The
+  # number of cycles is assumed.
   presets$soybeanElite = .addBreeding(soybean, cycles=8, loss=0.28)
 
-  # Rice, with one generation a year. Diversities are from Huang et al. (2012):
+  # Rice, with one generation a year and the mutation rate of Gaut et al. (1996)
+  # for grasses. Diversities are from Huang et al. (2012):
   # 0.003 in the wild ancestor, 0.0016 in indica and 0.0006 in japonica. The
   # times are from Gutaker et al. (2020). The sizes 15,972 and 50,769 were
   # fitted to diversity, and 3,000 and 7,000 tuned to linkage disequilibrium.
@@ -495,7 +538,8 @@ founderPreset = function(name){
                c(7000,7000,50769/75,50769/75,50769,50769,wildNe),
                mutRate=mutRate, selfing=selfing), riceChromosomes)
 
-  # Barley, with one generation a year. Wild barley has a diversity of 0.0058
+  # Barley, with one generation a year and the mutation rate used by Guo et al.
+  # (2025). Wild barley has a diversity of 0.0058
   # (Morrell and Clegg 2007), of which landraces have lost 27 percent (Russell
   # et al. 2016). The decline from 25,000 to 10,000 years ago and the
   # bottleneck 8,000 years ago are from Guo et al. (2025). The size in the
@@ -509,6 +553,7 @@ founderPreset = function(name){
   # Two thirds of each chromosome recombines little (Russell et al. 2016). The
   # shares are assumed.
   barley$zones = c(0.33, 0.47, 0.85, 0.02)
+  # The genetic length is from the 1,137.3 cM of Munoz-Amatriain et al. (2011).
   # Lengths of MorexV3, with centromeres read off Figure 4 of Navratilova et
   # al. (2022) to about 3 Mb
   barleyBp = c(516505932, 665585731, 621516506, 610333535, 588218686, 561794515,
@@ -521,7 +566,7 @@ founderPreset = function(name){
   presets$barleyElite = .addBreeding(barley, cycles=10, loss=0.02)
 
   # Hexaploid oat, with one generation a year and one history for its three
-  # subgenomes. The size since domestication, 12,657, was fitted to the
+  # subgenomes. The mutation rate is the one used by Nan et al. (2023). The size since domestication, 12,657, was fitted to the
   # diversity of 0.00103 in Nan et al. (2023). The ancestral size assumes that
   # domestication lost 11 percent, which was tuned to linkage disequilibrium
   # along with the size of 5,000 in the last 100 generations.
@@ -529,7 +574,9 @@ founderPreset = function(name){
   oat = .knotModel(c(0,100,100,4000,4000),
                    c(5000,5000,12657,12657,0.00103/0.89/(4*mutRate)),
                    mutRate=mutRate, selfing=.selfingRate(0.98))
-  # Shares of recombination are those of wheat
+  # Shares of recombination are assumed to be those of wheat. The genetic length
+  # is from the 2,688.3 cM of the consensus map in Wang et al. (2023, Frontiers
+  # in Plant Science 14:1131751).
   oat$zones = wheatAB$zones
   # Lengths of OT3098 v2, in the order 1A, 1C, 1D, 2A and so on. Centromeres
   # were read off Extended Data Figure 1b of Kamal et al. (2022), to about 2
@@ -543,7 +590,8 @@ founderPreset = function(name){
                  0.291, 0.539, 0.302, 0.459, 0.423, 0.387, 0.306, 0.604, 0.330,
                  0.661, 0.566, 0.475)))
 
-  # Rapeseed, with a history for each subgenome. Diversities are from Lu et al.
+  # Rapeseed, with a history for each subgenome. The mutation rate and
+  # diversities are from Lu et al.
   # (2019): 0.000723 and 0.000745 in relatives of the two ancestors, and
   # 0.00054 and 0.000497 in the A and C genomes of landraces, to which the
   # sizes 13,596 and 25,362 were fitted. The species is taken to be 5,000
@@ -578,8 +626,8 @@ founderPreset = function(name){
   # Shares of recombination are assumed to be those of maize
   presets$rapeseedC$zones = maize$zones
 
-  # Upland cotton, with one generation a year and one history for both
-  # subgenomes. From Ning et al. (2026) are the diversities of 0.00215 in wild
+  # Upland cotton, with one generation a year, one history for both subgenomes
+  # and the mutation rate in Grover et al. (2017). From Ning et al. (2026) are the diversities of 0.00215 in wild
   # cotton and 0.00209 in landraces, to which the size of 52,917 was fitted,
   # domestication 5,500 years ago, and inbreeding coefficients of 0.47 in wild
   # and about 0.75 in domesticated cotton.
@@ -687,7 +735,7 @@ founderPreset = function(name){
          71110528, 90320817, 78351213, 82584647, 70857294, 62707585, 55937558,
          52946817, 55669323, 68305172, 43079387, 47656618, 49387814),
     genLen=c(318.5, 284.6, 269.8, 148.4, 143.9, 140.2, 136.3, 114.1, 117.5,
-             107.7, 98.5, 110.7, 116.1, 104.0, 103.7, 94.1, 101.6, 99.9, 90.2,
+             107.7, 102.1, 110.7, 116.1, 104.0, 103.7, 94.1, 101.6, 99.9, 90.2,
              82.7, 75.2, 76.5, 87.1, 75.1, 71.0, 66.6)/100,
     centromere=rep(c(0.5,0), c(3,23))))
 
@@ -719,15 +767,15 @@ founderPreset = function(name){
     # Elferink et al. (2010). The others are given 55 cM, as is typical of the
     # small chromosomes, and uniform recombination.
     genLen = rep(55, 38)
-    genLen[c(1:15,17:28)] = c(413.5, 281.3, 225.6, 195.2, 154.4, 93.8, 103.1,
+    genLen[c(1:15,17:28)] = c(413.5, 281.3, 236.9, 195.2, 154.4, 93.8, 103.1,
                               96.6, 88.1, 80.6, 64, 69.1, 62.7, 67.4, 53.6,
                               50.9, 51.7, 52.3, 55.1, 56.9, 56.4, 52.3, 53.2,
                               57.1, 52.3, 51, 53.6)
     model = .addChromosomes(model, data.frame(bp=1e6*length, genLen=genLen/100,
                                               centromere=centromere/length))
-    # Chromosome 8 is the closest to the average in both lengths
+    # Chromosome 9 is the closest to the average in both lengths
     model$maps = "chicken"
-    model$averageMap = 8L
+    model$averageMap = 9L
     model
   }
   presets$chickenBroiler = chicken(100)
