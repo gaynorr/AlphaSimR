@@ -251,8 +251,8 @@ dominanceExample = setupOneLocus(maternal, paternal, d=2)
 GDom = gv(dominanceExample$pop)[, 1]
 ADom = agv(dominanceExample$pop, simParam=dominanceExample$SP)[, 1]
 knitr::kable(data.frame(genotype, dosage=x, GV=GDom, AGV=ADom), digits=1)
-checkValuesAreEqualAreEqual(ADom, x-1)
-checkValuesAreEqualAreEqual(ADom, fitted(lm(GDom ~ x))-mean(GDom))
+checkValuesAreEqual(ADom, x-1)
+checkValuesAreEqual(ADom, fitted(lm(GDom ~ x))-mean(GDom))
 ```
 
 ### Expected progeny, GCA, and BV
