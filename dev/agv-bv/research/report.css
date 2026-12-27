@@ -1,0 +1,15 @@
+/* Local styles; Quarto embeds these in the standalone report. */
+body { line-height: 1.6; }
+main { max-width: 960px; }
+table { font-size: 0.88em; }
+th, td { overflow-wrap: anywhere; }
+th { line-height: 1.3; }
+td { vertical-align: top; }
+pre { font-size: 0.88em; }
+.math.display { overflow-x: auto; display: block; padding: .5rem 0; }
+figure { margin-top: 1.5rem; margin-bottom: 1.5rem; }
+@media print {
+  #TOC, .quarto-code-tools { display: none; }
+  main { max-width: none; }
+  body { font-size: 10pt; }
+}

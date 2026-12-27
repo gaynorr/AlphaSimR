@@ -19,6 +19,11 @@
 * Deprecated `SP$addTraitA`, `SP$addTraitAD`, `SP$addTraitAE`, `SP$addTraitADE`, `SP$addTraitAG`, `SP$addTraitADG`, `SP$addTraitAEG` and `SP$addTraitADEG`. They still work, with a warning, and give the same results from a seed. `SP$addTraitAD(10, meanDD=0.5)` becomes `SP$addTrait(10, meanDD=0.5)`. The arguments after `var` are in a different order, so give them by name.
 * A single `varGxE` applies to every trait, so the functions that add GxE no longer need one value per trait. A `meanDD` or `varDD` with the wrong number of values is an error, where it was recycled across traits before.
 
+## Additive genetic values
+
+* New `agv` returns additive genetic values defined from regression of individuals' genetic values on their allele dosages, following Fisher. This is exactly the calculation that the `bv` used to make. `genParam` returns them as `agv` and retains `bv` as an identical compatibility alias; `bv`, `use="bv"`, additive variances and trait calibration keep their current results. TODO: return back to this when we decide on the final implementation of BV.
+* Added an article on [additive genetic values, breeding values and combining ability](https://gaynorr.github.io/AlphaSimR/articles/AGV_BV_GCA.html), with examples of how mates, centering and imprinting affect their comparison. It explains how `agv()` preserves the additive meaning of older `bv()` calls and calculates progeny-based BV explicitly as twice centered GCA while `bv()` retains its current behavior. TODO
+
 ## Imprinting
 
 * `SP$addTrait` can add imprinting, in which an allele's effect depends on the parent it came from, to a trait with any other effects. Its GxE effects do not depend on the parent. `SP$importTrait` takes imprinting effects in its new `impEff` argument. Based on work by David López-Carbonell.
@@ -67,6 +72,7 @@
 
 ## Other changes
 
+* The Quantitative Genetics article distinguishes additive genetic values from progeny-based breeding values and clarifies the genotypic parameters and reference population used by `bv` and `genParam`.
 * Removed `SP$allowEmptyPop`, which had no effect.
 * All traits are now of one class, `Trait`, which replaces `TraitA`, `TraitAD`, `TraitADG` and the other classes named after a trait's effects. The slots of effects a trait does not have are empty, so `length(trait@domEff) > 0` tells whether a trait has dominance. Code that builds a trait with `new("TraitAD", ...)` needs `new("Trait", ...)` instead, with the same slots, and code that looks at the class of a trait needs to look at its slots.
 * `getPed` returns each individual's internal ID and its parents' internal IDs, as columns `iid`, `motherIid` and `fatherIid`, after the names in `id`, `mother` and `father`. With `nGen` greater than 1, the individuals in `pop` are named as they are in `pop`, and their ancestors, whose names are not known, have `NA` names and are identified by internal ID. Before, every individual was given the name it was created with, which differs from its name in `pop` after `pedigreeCross` or after renaming.

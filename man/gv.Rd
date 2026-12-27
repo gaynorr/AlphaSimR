@@ -99,3 +99,6 @@ gv(mp1, simplify = TRUE, level = 2)
 gv(mp1, simplify = TRUE, level = 1)
 
 }
+\seealso{
+\code{\link{varG}} and \code{\link{genParam}}.
+}

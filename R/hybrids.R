@@ -891,13 +891,14 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' are for the target environment. In principle the same calculation could
 #' give GCAs for other environments, but it is not implemented.
 #'
-#' @section Breeding values:
+#' @section Additive genetic values and breeding values:
 #' For diploid traits without epistasis, twice the GCA is the breeding value
 #' that \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR} define for
 #' given mates and a given parental role. They define it as a regression of
 #' the expected values of an individual's progeny on the individual's allele
-#' dosage, which differs from \code{\link{bv}}, a regression of individuals'
-#' own genetic values on their dosage. With \code{pop} as its own mates,
+#' dosage, which differs from \code{\link{agv}}, a regression of individuals'
+#' own genetic values on their total dosage under the locus-wise reference
+#' convention of \code{\link{genParam}}. With \code{pop} as its own mates,
 #' Hardy-Weinberg genotype frequencies and the same allele frequency in both
 #' sexes, these are also the breeding values for each sex of
 #' \insertCite{spencer2002Correlation;textual}{AlphaSimR}. With epistasis, or with dominance
@@ -909,7 +910,7 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' breeding programs that do not select the sexes separately but need to allow
 #' for differences in allele frequency between groups of parents.
 #'
-#' \code{\link{bv}} instead returns the additive part of individuals' own
+#' \code{\link{agv}} instead returns the additive part of individuals' own
 #' genetic values. For diploid traits without epistasis, and with \code{pop}
 #' as its own mates:
 #' \itemize{
@@ -917,15 +918,21 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #'     \code{gca(pop, role="female") + gca(pop, role="male")}, by definition.
 #'   \item \code{gca(pop, role="female")} equals
 #'     \code{gca(pop, role="male")} when the trait has no imprinting effects.
-#'   \item \code{bv(pop)} equals \code{2*gca(pop, role="average")} for
+#'   \item \code{TODO: bv(pop)} equals \code{2*gca(pop, role="average")} for
 #'     traits with only additive effects, and otherwise when \code{pop} has
 #'     Hardy-Weinberg genotype frequencies with the two heterozygotes equally
 #'     frequent.
 #' }
-#' The last can fail outside Hardy-Weinberg proportions when there is
+#'
+#' TODO (Remove this sentence): The last can fail outside Hardy-Weinberg proportions when there is
 #' dominance, even without imprinting, because \code{bv} uses the observed
 #' genotype frequencies and \code{gca} the expected progeny of random
 #' mating.
+#' TODO: In this version, \code{\link{bv}} still returns the same AGV as
+#' \code{agv}; progeny-based BV is obtained explicitly as twice centered GCA.
+#' The \href{https://gaynorr.github.io/AlphaSimR/articles/AGV_BV_GCA.html}{AGV, BV and GCA article}
+#' demonstrates the effects of mate populations, departures from
+#' Hardy-Weinberg proportions, and parental role on these quantities.
 #'
 #' @section Quadrivalents:
 #' When \code{simParam$quadProb} is above zero, polyploids form quadrivalents
@@ -959,8 +966,8 @@ setPhenoProgTest = function(pop, testPop, nMatePerInd=1L, use="pheno",
 #' @references
 #' \insertAllCited{}
 #'
-#' @seealso \code{\link{sca}}, \code{\link{calcGCA}}, \code{\link{bv}},
-#' \code{\link{genParam}}
+#' @seealso \code{\link{sca}}, \code{\link{calcGCA}}, \code{\link{agv}},
+#' \code{\link{bv}}, and \code{\link{genParam}}.
 #'
 #' @examples
 #' #Create founder haplotypes

@@ -68,3 +68,6 @@ pop = newPop(founderPop, simParam=SP)
 varI(pop, simParam=SP)
 
 }
+\seealso{
+\code{\link{id}} and \code{\link{genParam}}.
+}

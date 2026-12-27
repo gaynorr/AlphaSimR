@@ -53,13 +53,13 @@ dominance deviations. See the section on imprinting.}
 \item{covN_L}{an nTraits vector of contributions to non-additive genetic variances
   due to linkage disequilibrium}
 \item{covAD_L}{an nTraits vector of within-trait covariances
-  between breeding values and dominance deviations}
+  between additive genetic values and dominance deviations}
 \item{covAAA_L}{an nTraits vector of within-trait covariances
-  between breeding values and additive-by-additive epistatic deviations}
+  between additive genetic values and additive-by-additive epistatic deviations}
 \item{covDAA_L}{an nTraits vector of within-trait covariances
   between dominance deviations and additive-by-additive epistatic deviations}
 \item{covAN_L}{an nTraits vector of within-trait covariances
-  between breeding values and non-additive deviations}
+  between additive genetic values and non-additive deviations}
 \item{genicCovG}{an nTraits by nTraits matrix of total genic variances
   and covariances between traits}
 \item{genicCovA}{an nTraits by nTraits matrix of additive genic variances
@@ -86,15 +86,16 @@ dominance deviations. See the section on imprinting.}
   genetic variances and covariances}
 \item{covN_LMat}{as \code{covG_LMat}, for non-additive genetic variances and covariances}
 \item{gv}{a matrix of genetic values with dimensions nInd by nTraits}
-\item{mu}{an nTraits vector of population mean of genetic values \eqn{\bar{G}} (breeding value parameterization)}
+\item{mu}{an nTraits vector of population mean of genetic values \eqn{\bar{G}} (additive value parameterization)}
 \item{mu_HW}{an nTraits vector of genetic value means expected under
   Hardy-Weinberg and linkage equilibrium at the observed allele frequencies}
 \item{mu_LE}{an nTraits vector of genetic value means expected under
   linkage equilibrium at the observed genotype frequencies of each locus}
-\item{bv}{an nInd by nTraits matrix of breeding values (breeding value parameterization)}
-\item{dd}{an nInd by nTraits matrix of dominance deviations (breeding value parameterization)}
-\item{aa}{an nInd by nTraits matrix of additive-by-additive epistatic deviations (breeding value parameterization)}
-\item{nd}{an nInd by nTraits matrix of non-additive deviations (breeding value parameterization)}
+\item{agv}{an nInd by nTraits matrix of additive genetic values (additive value parameterization)}
+\item{bv}{a compatibility alias of \code{agv}, retained for existing scripts TODO}
+\item{dd}{an nInd by nTraits matrix of dominance deviations (additive value parameterization)}
+\item{aa}{an nInd by nTraits matrix of additive-by-additive epistatic deviations (additive value parameterization)}
+\item{nd}{an nInd by nTraits matrix of non-additive deviations (additive value parameterization)}
 \item{gv_mu}{an nTraits vector of trait intercepts \eqn{\mu_0} (genotypic parameterization)}
 \item{gv_a}{an nInd by nTraits matrix of additive genotypic effect
   contributions to genetic values (genotypic parameterization)}
@@ -118,7 +119,7 @@ nTraits matrix of imprinting deviations, and the variances and covariances
 of the imprinting component, named as those of the others: \code{varI},
 \code{genicVarI}, \code{covI_HW}, \code{covI_L}, \code{genicCovI},
 \code{covI_HWMat}, \code{covI_LMat}, and its within-trait covariances
-with breeding values, dominance deviations and epistatic deviations,
+with additive genetic values, dominance deviations and epistatic deviations,
 \code{covAI_L}, \code{covDI_L} and \code{covIAA_L}.
 }
 \description{
@@ -153,39 +154,39 @@ This genotypic parameterization is also called the "functional" or "biological" 
 though it is a simplified representation of the underlying trait biology.
 
 To generate classic quantitative genetic quantities, AlphaSimR uses
-the breeding value parameterization of genetic values into
-the population mean genetic value (\code{mu}; variable),
-breeding value (\code{bv}), dominance deviation (\code{dd}), and
+the additive value parameterization of genetic values into
+the population mean genetic value (\code{mu}; can vary between populations),
+additive genetic value (\code{agv}), dominance deviation (\code{dd}), and
 additive-by-additive epistatic deviation (\code{aa}).
 For trait \code{t},
-\code{gv[, t] = mu[t] + bv[, t] + dd[, t] + aa[, t] =
-mu[t] + bv[, t] + nd[, t]}.
+\code{gv[, t] = mu[t] + agv[, t] + dd[, t] + aa[, t] =
+mu[t] + agv[, t] + nd[, t]}.
 Here, \code{nd = dd + aa}.
 With \code{splitImp = TRUE},
-\code{gv[, t] = mu[t] + bv[, t] + id[, t] + dd[, t] + aa[, t] =
-mu[t] + bv[, t] + nd[, t]} and \code{nd = id + dd + aa}.
-The breeding values and all deviations have mean zero in \code{pop}.
+\code{gv[, t] = mu[t] + agv[, t] + id[, t] + dd[, t] + aa[, t] =
+mu[t] + agv[, t] + nd[, t]} and \code{nd = id + dd + aa}.
+The additive genetic values and all deviations have mean zero in \code{pop}.
 The reference quantities are calculated from \code{pop}, so the same
-individual can have different breeding values and deviations when
+individual can have different additive genetic values and deviations when
 evaluated in different populations.
-This breeding value parameterization is also called the "statistical" model
+This additive value parameterization is also called the "statistical" model
 because it depends on statistical decomposition of genetic values.
 
-Breeding values and deviations are defined in a reference population of
+Additive genetic values and deviations are defined in a reference population of
 infinite size that has the observed genotype frequencies at each locus,
 with the genotypes at different loci independent. A locus's average
 effect is the regression of its genetic value on its own dosage under
 its own genotype frequencies, and the epistatic value of a pair of loci
 is averaged over each partner's genotype frequencies. These are the least
 squares effects of the reference population at any ploidy and any level
-of inbreeding, and in it the breeding values, dominance deviations and
+of inbreeding, and in it the additive genetic values, dominance deviations and
 epistatic deviations are uncorrelated. Variances are then taken over the
 individuals in \code{pop}, so linkage disequilibrium between loci,
 including between the two loci of an epistatic pair, appears in the
 variances and covariances rather than in the effects
 \insertCite{wang2006Models}{AlphaSimR}.
 
-The breeding values are therefore not always the least squares fit of
+The additive genetic values are therefore not always the least squares fit of
 genetic values to all dosages in \code{pop} itself. For a diploid trait
 without epistasis or imprinting they are, even with linkage
 disequilibrium, when genotypes arise from random union of gametes with
@@ -194,7 +195,7 @@ genotypes segregate at each locus, as in a backcross. They need not be
 when dominance, linkage disequilibrium and departures from Hardy-Weinberg
 proportions occur together, as after selfing a segregating population or
 in a cross between populations that differ in allele frequency:
-breeding values and dominance deviations can then be correlated in
+additive genetic values and dominance deviations can then be correlated in
 \code{pop}, which \code{covAD_L} reports, and \code{varA} can be above or
 below the additive variance of a joint fit. The difference is usually
 small, and the Quantitative Genetics article demonstrates it.
@@ -268,6 +269,13 @@ both traits treat as interacting.
 These matrices are covariances between traits within one component; the
 within-trait covariances between components, such as \code{covAD_L},
 are only given as vectors.
+
+TODO: The canonical additive component is \code{agv}.
+The former name \code{bv} is retained as an identical compatibility alias
+in the returned list, which TODO.
+The \href{https://gaynorr.github.io/AlphaSimR/articles/AGV_BV_GCA.html#calculations}{AGV, BV and GCA article}
+compares this decomposition of individuals' own genetic values with
+parental genetic merit for specified mates and roles.
 }
 \section{Imprinting}{
 
@@ -293,21 +301,22 @@ expected values of its progeny as \code{\link{gca}} gives them with
 \code{pop} as its own mates, and defines the dominance deviations as what
 those leave, so the two are correlated. In a population with Hardy-Weinberg
 genotype frequencies and the same allele frequency in mothers and fathers,
-as he assumes, the breeding values here are the means of his two, and
+as he assumes, the additive genetic values here are the means of his two, and
 \code{varA + varI} with \code{splitImp=TRUE} is the mean of his two
 additive variances.
 
 With \code{splitImp=TRUE}, the imprinting deviations (\code{id}) are
-fitted after the breeding values and before the dominance deviations, by
-regression on the paternal less the maternal dosage. The breeding values
-alone are the additive genetic values, because the average effect of a
-locus is defined by total dosage. Breeding values and imprinting deviations
+fitted after the additive genetic values and before the dominance deviations, by
+regression on the paternal less the maternal dosage after removing the part
+explained by total dosage. The additive genetic values use total dosage
+alone. Additive genetic values and imprinting deviations
 together are the origin-specific additive values of
 \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}, who fit maternal
-and paternal dosages separately. The breeding values do
+and paternal dosages separately, under the same locus-wise reference
+convention. The additive genetic values do
 not change, and the dominance deviations are those without
 \code{splitImp} less the imprinting deviations, so
-\code{gv[, t] = mu[t] + bv[, t] + id[, t] + dd[, t] + aa[, t]}.
+\code{gv[, t] = mu[t] + agv[, t] + id[, t] + dd[, t] + aa[, t]}.
 In the reference population all of these are uncorrelated.
 
 Imprinting deviations are a property of the population as well as of the
@@ -316,12 +325,12 @@ different average effects when the two heterozygotes differ in frequency, as in 
 cross between two populations, so the imprinting deviations and
 \code{varI} can then differ from zero without any imprinting effects.
 Conversely, they are zero where dosage already tells which parent an allele
-came from, as in a testcross to one inbred male, because the breeding values
+came from, as in a testcross to one inbred male, because the additive genetic values
 have then taken all of it. In founders the order of the haplotypes is
 arbitrary, and so are the imprinting deviations and the part of the
-imprinting that the breeding values take.
+imprinting that the additive genetic values take.
 
-The breeding values describe the individuals in \code{pop}. With
+The additive genetic values describe the individuals in \code{pop}. With
 imprinting, an individual's expected progeny also depend on whether it is
 used as a mother or as a father, which they do not take into account. See
 \code{\link{gca}} for values that do.

@@ -264,8 +264,8 @@ test_that("PLOIDY cases where parental origin is unknown", {
 test_that("PARTITION one locus matches theory", {
   # Every ordered genotype at allele frequency 0.6, with the values of Table
   # C2 in Lopez-Carbonell et al. (2026, doi:10.64898/2026.11.23.767970),
-  # whose additive genetic values are breeding values plus imprinting
-  # deviations
+  # whose parental-origin additive fit is the total-dosage AGV plus the
+  # imprinting deviation. The default agv() keeps the total-dosage fit.
   mat = rep(c(0, 1, 0, 1), times = c(16, 24, 24, 36))
   pat = rep(c(0, 0, 1, 1), times = c(16, 24, 24, 36))
   founders = newMapPop(list(0), list(matrix(c(rbind(mat, pat)), ncol = 1)))
@@ -277,8 +277,10 @@ test_that("PARTITION one locus matches theory", {
   take = match(c("0 0", "0 1", "1 0", "1 1"), paste(mat, pat))
   gp = genParam(pop, simParam = SP, splitImp = TRUE)
   expect_equal(unname(gv(pop)[take, 1]), c(-1, 1.25, 0.25, 1))
-  expect_equal(unname(gp$bv[take, 1]), c(-1.02, -0.17, -0.17, 0.68))
-  expect_equal(unname((gp$bv + gp$id)[take, 1]), c(-1.02, 0.33, -0.67, 0.68))
+  expect_equal(unname(gp$agv[take, 1]), c(-1.02, -0.17, -0.17, 0.68))
+  expect_identical(agv(pop, simParam = SP), gp$agv)
+  expect_identical(gp$agv, gp$bv)
+  expect_equal(unname((gp$agv + gp$id)[take, 1]), c(-1.02, 0.33, -0.67, 0.68))
   expect_equal(c(gp$alpha[[1]]), 0.85)
   expect_equal(unname(c(gp$varA, gp$varI, gp$varD)),
                c(2 * 0.24 * 0.85^2, 2 * 0.24 * 0.25, (2 * 0.24 * 0.75)^2))
@@ -333,11 +335,11 @@ test_that("PARTITION splitting imprinting only divides the dominance part", {
         expect_equal(a$genicVarD, b$genicVarD + b$genicVarI)
         expect_equal(a$covD_HW, b$covD_HW + b$covI_HW)
         expect_equal(unname(b$gv[, 1]),
-                     unname(b$mu + b$bv[, 1] + b$id[, 1] + b$dd[, 1] + b$aa[, 1]))
+                     unname(b$mu + b$agv[, 1] + b$id[, 1] + b$dd[, 1] + b$aa[, 1]))
         expect_equal(unname(b$gv[, 1]),
                      unname(b$gv_mu + b$gv_a[, 1] + b$gv_d[, 1] + b$gv_i[, 1] +
                               b$gv_aa[, 1]))
-        expect_equal(unname(colMeans(cbind(b$bv, b$id, b$dd, b$aa))), rep(0, 4))
+        expect_equal(unname(colMeans(cbind(b$agv, b$id, b$dd, b$aa))), rep(0, 4))
         expect_equal(unname(b$varG[1]),
                      unname(b$varA[1] + b$varI[1] + b$varD[1] + b$varAA[1] +
                               2 * (b$covAI_L + b$covAD_L + b$covAAA_L +
@@ -360,7 +362,7 @@ test_that("PARTITION each locus is a sequence of least squares fits", {
   for (pop in impPops(SP, founders)) {
     M = pullQtlHaplo(pop, haplo = 1, simParam = SP)
     P = pullQtlHaplo(pop, haplo = 2, simParam = SP)
-    bv = id = dd = numeric(nInd(pop))
+    agv = id = dd = numeric(nInd(pop))
     vI = vD = 0
     for (j in 1:12) {
       g = tr@addEff[j] * (M[, j] + P[, j] - 1) + tr@domEff[j] * (M[, j] != P[, j]) +
@@ -369,14 +371,14 @@ test_that("PARTITION each locus is a sequence of least squares fits", {
       s = P[, j] - M[, j]
       f1 = fitted(lm(g ~ x))
       f2 = fitted(lm(g ~ x + s))
-      bv = bv + f1 - mean(g)
+      agv = agv + f1 - mean(g)
       id = id + f2 - f1
       dd = dd + g - f2
       vI = vI + mean((f2 - f1)^2)
       vD = vD + mean((g - f2)^2)
     }
     gp = genParam(pop, simParam = SP, splitImp = TRUE)
-    expect_equal(unname(gp$bv[, 1]), unname(bv))
+    expect_equal(unname(gp$agv[, 1]), unname(agv))
     expect_equal(unname(gp$id[, 1]), unname(id))
     expect_equal(unname(gp$dd[, 1]), unname(dd))
     expect_equal(unname(gp$genicVarI + gp$covI_HW), vI)
@@ -412,7 +414,7 @@ test_that("PARTITION epistasis with imprinting is linear in the effects", {
   f1 = fitted(lm(g ~ X))
   f2 = fitted(lm(g ~ X + S))
   f3 = fitted(lm(g ~ X + S + Het))
-  expect_equal(unname(gp$bv[, 1]), unname(f1 - mean(g)))
+  expect_equal(unname(gp$agv[, 1]), unname(f1 - mean(g)))
   expect_equal(unname(gp$id[, 1]), unname(f2 - f1))
   expect_equal(unname(gp$dd[, 1]), unname(f3 - f2))
   expect_equal(unname(gp$aa[, 1]), unname(g - f3))
@@ -449,7 +451,7 @@ test_that("PARTITION genic covariances between traits", {
     SP1 = newSP(founders)
     SP1$manAddTrait(SP$traits[[4]])
     gp1 = genParam(resetPop(pop, simParam = SP1), simParam = SP1, splitImp = split)
-    for (n in c("bv", "dd", if (split) "id")) {
+    for (n in c("agv", "dd", if (split) "id")) {
       expect_equal(unname(gp[[n]][, 4]), unname(gp1[[n]][, 1]))
     }
     expect_equal(unname(gp$genicVarD[4]), unname(gp1$genicVarD))
@@ -504,7 +506,7 @@ test_that("PARTITION accessors and single individuals", {
   expect_equal(varD(pop, simParam = SP, splitImp = TRUE), b$varD)
   expect_equal(genicVarD(pop, simParam = SP, splitImp = TRUE), b$genicVarD)
   one = genParam(pop[1], simParam = SP, splitImp = TRUE)
-  expect_equal(unname(c(one$bv, one$id, one$dd)), c(0, 0, 0))
+  expect_equal(unname(c(one$agv, one$id, one$dd)), c(0, 0, 0))
 })
 
 test_that("THREADS results do not depend on nThreads", {

@@ -569,7 +569,7 @@ local({
   # https://archive.org/details/introductiontoqu0000falc/page/113
   # https://archive.org/details/introductiontoqu0000falc/page/116
   # This identity tests AlphaSimR's input-effect parameterization; it is not
-  # Falconer's population-centered breeding value parameterization G = A + D + ... (p. 126)
+  # Falconer's population-centered additive value parameterization G = A + D + ... (p. 126)
   # https://archive.org/details/introductiontoqu0000falc/page/126
   test_that("genParam: Genetic value decomposition with genotypic parameterization", {
     for (trait in 1:nTrt) {
@@ -672,21 +672,21 @@ local({
     }
   })
 
-  # ---- Genetic value decomposition with breeding value parameterization ----
+  # ---- Genetic value decomposition with additive value parameterization ----
 
   # Falconer (1961), p. 122, equation 7.8: centered G = A + D at one locus
   # https://archive.org/details/introductiontoqu0000falc/page/122
   # Multiple-locus interaction deviations extend the decomposition on p. 126
   # https://archive.org/details/introductiontoqu0000falc/page/126
   # Here gp$gv is uncentered, so restore the observed population mean:
-  # gv = mu + bv + dd + aa = mu + bv + nd for the AD/ADE traits tested here
+  # gv = mu + agv + dd + aa = mu + agv + nd for the AD/ADE traits tested here
   # mu is the population mean, not the input intercept gv_mu
-  # bv, dd and aa each have zero observed mean and depend on the reference population
+  # agv, dd and aa each have zero observed mean and depend on the reference population
 
-  test_that("genParam: Genetic value decomposition with breeding value parameterization", {
+  test_that("genParam: Genetic value decomposition with additive value parameterization", {
     for (trait in 1:nTrt) {
       expect_equal(gp$gv[, trait],
-                   gp$mu[trait] + gp$bv[, trait] + gp$dd[, trait] + gp$aa[, trait],
+                   gp$mu[trait] + gp$agv[, trait] + gp$dd[, trait] + gp$aa[, trait],
                    tolerance = 1e-6)
     }
   })
@@ -1112,7 +1112,7 @@ local({
                  unname(myAlpha[[10]] - myJointAlpha[[3]]), tolerance = 1e-6)
   })
 
-  # ---- Breeding value (idealized population) ----
+  # ---- Additive value (idealized population) ----
 
   # Falconer (1961), p. 121: sum the average effects of the alleles carried
   # https://archive.org/details/introductiontoqu0000falc/page/121
@@ -1120,90 +1120,92 @@ local({
   # Evaluate the HWE-reference effects on the actual individuals, including non-HWE traits
   # These values still have mean zero because both references use the same p
   x = sweep(geno, MARGIN = 2, STATS = 2*p, FUN = "-")
-  myBv_HW = matrix(0, nrow=nInd, ncol=nTrt)
+  myAgv_HW = matrix(0, nrow=nInd, ncol=nTrt)
 
   # Single locus traits 1-5
   for (trait in 1:5) {
     locus = singleLoci[trait]
-    myBv_HW[, trait] = x[, locus]*myAlpha_HW[[trait]][locus]
+    myAgv_HW[, trait] = x[, locus]*myAlpha_HW[[trait]][locus]
   }
 
   # Multiple locus AD traits: sum both loci using their own substitution effects
-  myBv_HW[, 6] = x[, "f"]*myAlpha_HW[[6]]["f"] + x[, "g"]*myAlpha_HW[[6]]["g"]
-  myBv_HW[, 7] = x[, "h"]*myAlpha_HW[[7]]["h"] + x[, "i"]*myAlpha_HW[[7]]["i"]
-  myBv_HW[, 8] = x[, "j"]*myAlpha_HW[[8]]["j"] + x[, "k"]*myAlpha_HW[[8]]["k"]
-  myBv_HW[, 12] = x[, "a"]*myAlpha_HW[[12]]["a"] + x[, "b"]*myAlpha_HW[[12]]["b"]
-  myBv_HW[, 14] = x[, "b"]*myAlpha_HW[[14]]["b"] + x[, "c"]*myAlpha_HW[[14]]["c"]
+  myAgv_HW[, 6] = x[, "f"]*myAlpha_HW[[6]]["f"] + x[, "g"]*myAlpha_HW[[6]]["g"]
+  myAgv_HW[, 7] = x[, "h"]*myAlpha_HW[[7]]["h"] + x[, "i"]*myAlpha_HW[[7]]["i"]
+  myAgv_HW[, 8] = x[, "j"]*myAlpha_HW[[8]]["j"] + x[, "k"]*myAlpha_HW[[8]]["k"]
+  myAgv_HW[, 12] = x[, "a"]*myAlpha_HW[[12]]["a"] + x[, "b"]*myAlpha_HW[[12]]["b"]
+  myAgv_HW[, 14] = x[, "b"]*myAlpha_HW[[14]]["b"] + x[, "c"]*myAlpha_HW[[14]]["c"]
 
   # ADE counterparts: the same dosage sums, with AA already included in alpha_HW
-  myBv_HW[, 9] = x[, "f"]*myAlpha_HW[[9]]["f"] + x[, "g"]*myAlpha_HW[[9]]["g"]
-  myBv_HW[, 10] = x[, "h"]*myAlpha_HW[[10]]["h"] + x[, "i"]*myAlpha_HW[[10]]["i"]
-  myBv_HW[, 11] = x[, "j"]*myAlpha_HW[[11]]["j"] + x[, "k"]*myAlpha_HW[[11]]["k"]
-  myBv_HW[, 13] = x[, "a"]*myAlpha_HW[[13]]["a"] + x[, "b"]*myAlpha_HW[[13]]["b"]
-  myBv_HW[, 15] = x[, "b"]*myAlpha_HW[[15]]["b"] + x[, "c"]*myAlpha_HW[[15]]["c"]
+  myAgv_HW[, 9] = x[, "f"]*myAlpha_HW[[9]]["f"] + x[, "g"]*myAlpha_HW[[9]]["g"]
+  myAgv_HW[, 10] = x[, "h"]*myAlpha_HW[[10]]["h"] + x[, "i"]*myAlpha_HW[[10]]["i"]
+  myAgv_HW[, 11] = x[, "j"]*myAlpha_HW[[11]]["j"] + x[, "k"]*myAlpha_HW[[11]]["k"]
+  myAgv_HW[, 13] = x[, "a"]*myAlpha_HW[[13]]["a"] + x[, "b"]*myAlpha_HW[[13]]["b"]
+  myAgv_HW[, 15] = x[, "b"]*myAlpha_HW[[15]]["b"] + x[, "c"]*myAlpha_HW[[15]]["c"]
 
   # Fixed locus l contributes zero centered dosage in traits 16&17
   # Trait 16 remains zero; in trait 17 AA shifts b's slope to 1.6
-  myBv_HW[, 17] = x[, "b"]*myAlpha_HW[[17]]["b"]
+  myAgv_HW[, 17] = x[, "b"]*myAlpha_HW[[17]]["b"]
 
-  myBv_HW[, 18] = myBv_HW[, 9] + myBv_HW[, 10]
+  myAgv_HW[, 18] = myAgv_HW[, 9] + myAgv_HW[, 10]
 
-  myBv_HW[, 19] = x[, c("m", "n", "o", "p")] %*% myAlpha_HW[[19]]
-  myBv_HW[, 20] = myBv_HW[, 17]
+  myAgv_HW[, 19] = x[, c("m", "n", "o", "p")] %*% myAlpha_HW[[19]]
+  myAgv_HW[, 20] = myAgv_HW[, 17]
 
-  # genParam does not return bv_HW, so construct it from its alpha_HW output
+  # genParam does not return agv_HW, so construct it from its alpha_HW output
   # Locus names in the expectations specify the column order for each trait
-  bv_HW = matrix(0, nrow=nInd, ncol=nTrt)
+  agv_HW = matrix(0, nrow=nInd, ncol=nTrt)
   for (trait in 1:nTrt) {
     loci = names(myAlpha_HW[[trait]])
-    bv_HW[, trait] = x[, loci, drop=FALSE] %*% gp$alpha_HW[[trait]]
+    agv_HW[, trait] = x[, loci, drop=FALSE] %*% gp$alpha_HW[[trait]]
   }
 
-  test_that("genParam: Breeding value (idealized population)", {
+  test_that("genParam: Additive genetic value (idealized population)", {
     for (trait in 1:nTrt) {
-      expect_equal(bv_HW[, trait], myBv_HW[, trait], tolerance=1e-6)
-      expect_equal(mean(bv_HW[, trait]), 0, tolerance=1e-6)
+      expect_equal(agv_HW[, trait], myAgv_HW[, trait], tolerance=1e-6)
+      expect_equal(mean(agv_HW[, trait]), 0, tolerance=1e-6)
     }
     # The above tests all traits; below we just test against an published example
     # Falconer (1961), p. 121, Example 7.5: values at dosage 0, 1, 2
-    expect_equal(bv_HW[match(0:2, table = geno[, "a"]), 1], c(-4.32, -1.92, 0.48), tolerance=1e-6)
-    expect_equal(bv_HW[match(0:2, table = geno[, "b"]), 2], c(-4.32, -0.72, 2.88), tolerance=1e-6)
+    expect_equal(agv_HW[match(0:2, table = geno[, "a"]), 1], c(-4.32, -1.92, 0.48), tolerance=1e-6)
+    expect_equal(agv_HW[match(0:2, table = geno[, "b"]), 2], c(-4.32, -0.72, 2.88), tolerance=1e-6)
     # Same p and HWE slope for c, despite its heterozygote deficit
-    expect_equal(bv_HW[match(0:2, table = geno[, "c"]), 3], c(-4.32, -0.72, 2.88), tolerance=1e-6)
+    expect_equal(agv_HW[match(0:2, table = geno[, "c"]), 3], c(-4.32, -0.72, 2.88), tolerance=1e-6)
     # Fully inbred e has only the two homozygotes; fixed l has no variation
-    expect_equal(bv_HW[match(c(0, 2), table = geno[, "e"]), 5], c(-4.32, 2.88), tolerance=1e-6)
-    expect_equal(bv_HW[, 16], rep(0, times = nInd), tolerance=1e-6)
+    expect_equal(agv_HW[match(c(0, 2), table = geno[, "e"]), 5], c(-4.32, 2.88), tolerance=1e-6)
+    expect_equal(agv_HW[, 16], rep(0, times = nInd), tolerance=1e-6)
   })
 
-  # ---- Breeding value (observed population) ----
+  # ---- Additive genetic value (observed population) ----
 
   # Use the observed-frequency alpha in the same centered dosage sum
   # Falconer (1985), p. 341: additive value from regression on dosage
   # https://www.cambridge.org/core/services/aop-cambridge-core/content/view/26DFA92B3BA3EA92CD76847BFA21C5C8/S0016672300022825a.pdf#page=5
   # Under non-random mating this need not have the usual progeny interpretation
-  myBv = matrix(0, nrow = nInd, ncol = nTrt)
+  myAgv = matrix(0, nrow = nInd, ncol = nTrt)
   for (trait in 1:nTrt) {
     loci = names(myAlpha[[trait]])
-    myBv[, trait] = x[, loci, drop = FALSE] %*% myAlpha[[trait]]
+    myAgv[, trait] = x[, loci, drop = FALSE] %*% myAlpha[[trait]]
   }
 
-  test_that("genParam: Breeding value (observed population)", {
-    summary = bv(pop, simParam = SP)
-    expect_equal(unname(summary), myBv, tolerance = 1e-6)
+  test_that("genParam: Additive genetic value and legacy BV (observed population)", {
+    summary = agv(pop, simParam = SP)
+    expect_equal(unname(summary), myAgv, tolerance = 1e-6)
+    expect_identical(gp$agv, gp$bv)
     expect_identical(colnames(summary), SP$traitNames)
     for (trait in 1:nTrt) {
-      expect_equal(unname(gp$bv[, trait]), myBv[, trait], tolerance=1e-6)
-      expect_equal(mean(gp$bv[, trait]), 0, tolerance=1e-6)
+      expect_equal(unname(gp$agv[, trait]), myAgv[, trait], tolerance=1e-6)
+      expect_equal(mean(gp$agv[, trait]), 0, tolerance=1e-6)
     }
   })
 
-  test_that("genParam: Breeding value (observed population) - one individual", {
+  test_that("genParam: Additive genetic value (observed population) - one individual", {
     for (case in singleCases) {
       # Centering on a single individual leaves no observed deviation.
       expected = matrix(0, 1, length(case$traits),
                         dimnames = list(NULL, case$SP$traitNames))
-      expect_equal(case$gp$bv, expected, tolerance = 1e-6)
-      expect_equal(bv(case$pop, simParam = case$SP), expected, tolerance = 1e-6)
+      expect_equal(case$gp$agv, expected, tolerance = 1e-6)
+      expect_equal(agv(case$pop, simParam = case$SP), expected, tolerance = 1e-6)
+      expect_identical(case$gp$agv, case$gp$bv)
     }
   })
 
@@ -1249,7 +1251,7 @@ local({
   test_that("genParam: Inbreeding depression load", {
     for (trait in 1:nTrt) {
       expect_equal(idl[, trait], myIdl[, trait], tolerance=1e-6)
-      expect_equal(unname(gp$bv[, trait]) - bv_HW[, trait], myIdl[, trait], tolerance=1e-6)
+      expect_equal(unname(gp$agv[, trait]) - agv_HW[, trait], myIdl[, trait], tolerance=1e-6)
       expect_equal(mean(idl[, trait]), 0, tolerance=1e-6)
     }
   })
@@ -1355,7 +1357,7 @@ local({
   # genParam does not return aa_HW, so reconstruct the remaining deviation
   aa_HW = matrix(0, nrow = nInd, ncol = nTrt)
   for (trait in 1:nTrt) {
-    aa_HW[, trait] = gp$gv[, trait] - gp$mu_HW[trait] - bv_HW[, trait] - dd_HW[, trait]
+    aa_HW[, trait] = gp$gv[, trait] - gp$mu_HW[trait] - agv_HW[, trait] - dd_HW[, trait]
   }
 
   test_that("genParam: Additive-by-additive epistatic deviation (idealized population)", {
@@ -1400,7 +1402,7 @@ local({
   myNd_HW = myDd_HW + myAa_HW
   nd_HW = matrix(0, nrow = nInd, ncol = nTrt)
   for (trait in 1:nTrt) {
-    nd_HW[, trait] = gp$gv[, trait] - gp$mu_HW[trait] - bv_HW[, trait]
+    nd_HW[, trait] = gp$gv[, trait] - gp$mu_HW[trait] - agv_HW[, trait]
   }
 
   test_that("genParam: Non-additive deviation (idealized population)", {
@@ -1423,7 +1425,7 @@ local({
       expect_equal(mean(gp$nd[, trait]), 0, tolerance = 1e-6)
       # Complete the population-centered decomposition G = mean + BV + DD + AA
       expect_equal(unname(gp$gv[, trait]),
-                   gp$mu[trait] + myBv[, trait] + myDd[, trait] + myAa[, trait], tolerance = 1e-6)
+                   gp$mu[trait] + myAgv[, trait] + myDd[, trait] + myAa[, trait], tolerance = 1e-6)
     }
   })
 
@@ -1619,12 +1621,12 @@ local({
 
   # ---- Additive genetic variance (observed population) ----
 
-  # Use the already tested breeding values, and they are centered on zero by definition
+  # Use the already tested additive genetic values, and they are centered on zero by definition
   # Mean products give population variances and covariances with denominator nInd
   myVarA = matrix(0, nrow = nTrt, ncol = nTrt)
   for (trait1 in 1:nTrt) {
     for (trait2 in 1:nTrt) {
-      myVarA[trait1, trait2] = mean(myBv[, trait1] * myBv[, trait2])
+      myVarA[trait1, trait2] = mean(myAgv[, trait1] * myAgv[, trait2])
     }
   }
 
@@ -1633,8 +1635,8 @@ local({
     expect_equal(unname(summary), myVarA, tolerance = 1e-6)
     expect_identical(dimnames(summary), list(SP$traitNames, SP$traitNames))
     expect_equal(dim(gp$varA), c(nTrt, nTrt))
-    expect_equal(rownames(gp$varA), colnames(gp$bv))
-    expect_equal(colnames(gp$varA), colnames(gp$bv))
+    expect_equal(rownames(gp$varA), colnames(gp$agv))
+    expect_equal(colnames(gp$varA), colnames(gp$agv))
     for (trait1 in 1:nTrt) {
       for (trait2 in 1:nTrt) {
         expect_equal(unname(gp$varA[trait1, trait2]), myVarA[trait1, trait2], tolerance = 1e-6)
@@ -2138,7 +2140,7 @@ local({
     }
   })
 
-  # ---- Covariance between breeding values and dominance deviations ----
+  # ---- Covariance between additive genetic values and dominance deviations ----
 
   # The already tested observed deviations have zero mean
   # Mean products give within-trait population covariances (without a factor of two)
@@ -2146,27 +2148,27 @@ local({
   # however associations between loci can give a nonzero covariance
   myCovAD_L = numeric(nTrt)
   for (trait in 1:nTrt) {
-    myCovAD_L[trait] = mean(myBv[, trait] * myDd[, trait])
+    myCovAD_L[trait] = mean(myAgv[, trait] * myDd[, trait])
   }
 
-  test_that("genParam: Covariance between breeding values and dominance deviations", {
+  test_that("genParam: Covariance between additive genetic values and dominance deviations", {
     for (trait in 1:nTrt) {
       expect_equal(unname(gp$covAD_L[trait]), myCovAD_L[trait], tolerance = 1e-6)
     }
     # Here is one example. Trait 5 has zero observed DD, but HWE-reference values
     # need not be orthogonal in the observed population.
     expect_equal(myCovAD_L[5], 0, tolerance = 1e-6)
-    expect_true(mean(myBv_HW[, 5] * (myDd_HW[, 5] - mean(myDd_HW[, 5]))) > 0)
+    expect_true(mean(myAgv_HW[, 5] * (myDd_HW[, 5] - mean(myDd_HW[, 5]))) > 0)
   })
 
-  test_that("genParam: Covariance between breeding values and dominance deviations - one individual", {
+  test_that("genParam: Covariance between additive genetic values and dominance deviations - one individual", {
     for (case in singleCases) {
       expected = setNames(numeric(length(case$traits)), case$SP$traitNames)
       expect_equal(case$gp$covAD_L, expected, tolerance = 1e-6)
     }
   })
 
-  # ---- Covariance between breeding values and additive-by-additive epistatic deviations ----
+  # ---- Covariance between additive genetic values and additive-by-additive epistatic deviations ----
 
   # The already tested observed deviations have zero mean
   # Mean products give within-trait population covariances (without a factor of two)
@@ -2174,16 +2176,16 @@ local({
   # however associations between loci can make BV and AA covary
   myCovAAA_L = numeric(nTrt)
   for (trait in 1:nTrt) {
-    myCovAAA_L[trait] = mean(myBv[, trait] * myAa[, trait])
+    myCovAAA_L[trait] = mean(myAgv[, trait] * myAa[, trait])
   }
 
-  test_that("genParam: Covariance between breeding values and additive-by-additive epistatic deviations", {
+  test_that("genParam: Covariance between additive genetic values and additive-by-additive epistatic deviations", {
     for (trait in 1:nTrt) {
       expect_equal(unname(gp$covAAA_L[trait]), myCovAAA_L[trait], tolerance = 1e-6)
     }
   })
 
-  test_that("genParam: Covariance between breeding values and additive-by-additive epistatic deviations - one individual", {
+  test_that("genParam: Covariance between additive genetic values and additive-by-additive epistatic deviations - one individual", {
     for (case in singleCases) {
       expected = setNames(numeric(length(case$traits)), case$SP$traitNames)
       expect_equal(case$gp$covAAA_L, expected, tolerance = 1e-6)
@@ -2214,23 +2216,23 @@ local({
     }
   })
 
-  # ---- Covariance between breeding values and non-additive deviations ----
+  # ---- Covariance between additive genetic values and non-additive deviations ----
 
   # The already tested observed deviations have zero mean
   # Mean products give within-trait population covariances (without a factor of two)
   # Reuse myNd = myDd + myAa to include both cross-component covariances
   myCovAN_L = numeric(nTrt)
   for (trait in 1:nTrt) {
-    myCovAN_L[trait] = mean(myBv[, trait] * myNd[, trait])
+    myCovAN_L[trait] = mean(myAgv[, trait] * myNd[, trait])
   }
 
-  test_that("genParam: Covariance between breeding values and non-additive deviations", {
+  test_that("genParam: Covariance between additive genetic values and non-additive deviations", {
     for (trait in 1:nTrt) {
       expect_equal(unname(gp$covAN_L[trait]), myCovAN_L[trait], tolerance = 1e-6)
     }
   })
 
-  test_that("genParam: Covariance between breeding values and non-additive deviations - one individual", {
+  test_that("genParam: Covariance between additive genetic values and non-additive deviations - one individual", {
     for (case in singleCases) {
       expected = setNames(numeric(length(case$traits)), case$SP$traitNames)
       expect_equal(case$gp$covAN_L, expected, tolerance = 1e-6)
@@ -2241,10 +2243,10 @@ local({
 
   # Cross-component matrices include every pair of traits, not just the diagonal
   # Cov(A_i, N_j) need not equal Cov(A_j, N_i), so use C + t(C), not 2*C
-  myCovAD = crossprod(myBv, y = myDd)/nInd
-  myCovAAA = crossprod(myBv, y = myAa)/nInd
+  myCovAD = crossprod(myAgv, y = myDd)/nInd
+  myCovAAA = crossprod(myAgv, y = myAa)/nInd
   myCovDAA = crossprod(myDd, y = myAa)/nInd
-  myCovAN = crossprod(myBv, y = myNd)/nInd
+  myCovAN = crossprod(myAgv, y = myNd)/nInd
 
   test_that("genParam: Genetic variance decomposition reconstruction", {
     expect_equal(unname(gp$varN), unname(gp$varD) + unname(gp$varAA) +
@@ -2421,8 +2423,8 @@ test_that("COVMAT matches a direct calculation from genotype frequencies", {
     gv = xa*a + xd*d
     gvMu = sum(f*gv)
     alpha = sum(f*(gv - gvMu)*(x - mu))/sum(f*(x - mu)^2)
-    bv = (x - mu)*alpha
-    list(bv=bv, dd=gv - bv - gvMu)
+    agv = (x - mu)*alpha
+    list(agv=agv, dd=gv - agv - gvMu)
   }
   eff = function(m, marker, a, d){
     i = match(m, marker)
@@ -2440,9 +2442,9 @@ test_that("COVMAT matches a direct calculation from genotype frequencies", {
     o2 = stats(f, mu, e2[1], e2[2])
     h1 = stats(fE, mu, e1[1], e1[2])
     h2 = stats(fE, mu, e2[1], e2[2])
-    expected["A"] = expected["A"] + sum(fE*h1$bv*h2$bv)
-    expected["A_HW"] = expected["A_HW"] + sum(f*o1$bv*o2$bv) -
-      sum(fE*h1$bv*h2$bv)
+    expected["A"] = expected["A"] + sum(fE*h1$agv*h2$agv)
+    expected["A_HW"] = expected["A_HW"] + sum(f*o1$agv*o2$agv) -
+      sum(fE*h1$agv*h2$agv)
     expected["D"] = expected["D"] + sum(fE*h1$dd*h2$dd)
     expected["D_HW"] = expected["D_HW"] + sum(f*o1$dd*o2$dd) -
       sum(fE*h1$dd*h2$dd)

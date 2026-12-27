@@ -84,5 +84,5 @@ meanP(mp1, simplify = TRUE, level = 1)
 
 }
 \seealso{
-\code{\link{meanPPop}}, \code{\link{pheno}}, \code{\link{setPheno}}
+\code{\link{meanPPop}}, \code{\link{pheno}}, and \code{\link{setPheno}}.
 }

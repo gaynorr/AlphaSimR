@@ -56,5 +56,5 @@ varPPop(mp, level = 1)
 
 }
 \seealso{
-\code{\link{varPPop}}
+\code{\link{varPPop}} and \code{\link{genParam}}.
 }

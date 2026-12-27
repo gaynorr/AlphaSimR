@@ -1,0 +1,26 @@
+25 checks passed with AlphaSimR 3.0.2.9023
+- AGV with pop as its own reference population equals PR 402's bv() + id() (A+D+I, A+D+E+I and A+D traits; founders, a selected line, an F1)
+- AGV has zero mean in its reference population
+- With a fixed reference population, subsetting, reordering or merging pop leaves every AGV unchanged
+- Changing the AGV reference population changes fitted effects, not only the zero
+- In an F1, full AGV differs from bv() even without imprinting effects: maternal and paternal alleles have different average effects
+- Defaults reproduce PR 402's gca() for every parental role, with and without mates
+- selfing=FALSE reproduces PR 402's gca()
+- mates= is an alias of matePop=; supplying both, a reference population without an evaluated sex, or a GCA cross plan other than "testcross" is an error
+- BV is twice GCA for the same mate and reference populations and role
+- GCA has zero mean in the reference population, within each sex for role="sex"
+- Changing the reference population adds one constant per trait and parental role
+- Changing the mate population changes more than the zero
+- With fixed mate and reference populations, subsetting, reordering or merging pop leaves every GCA unchanged
+- With the defaults, as with PR 402's gca() and bv(), subsetting pop changes the values
+- Imprinting separates female and male GCAs; without imprinting or epistasis they coincide; the average role is their mean
+- Diploid A+D+I: female and male BVs are the sum over loci of (x - 2p_R){a + d(1 - 2p_M) -/+ i}, with p_M from matePop and p_R from refPop
+- GCA matches a simulated progeny test with AlphaSimR's meiosis in each parental role, and not in the other role
+- Default reference populations reproduce PR 402's sca(), selves included
+- With separate reference populations, mean + female GCA + male GCA + SCA reconstructs every cross value G(i,j)
+- SCA has zero margins over the reference factorial
+- A single refPop serves as both the female and the male reference population
+- crossPlan, by position or by ID, selects crosses without changing their SCA
+- With fixed reference populations, each cross's SCA ignores which other crosses are evaluated
+- Changing the SCA reference populations need not add one constant
+- Tetraploid A+D+I and A+D+E+I: AGV equals bv() + id(), defaults reproduce gca() and sca(), and the SCA reconstruction holds

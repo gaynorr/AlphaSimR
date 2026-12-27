@@ -2,7 +2,7 @@
 % Please edit documentation in R/popSummary.R
 \name{bv}
 \alias{bv}
-\title{Breeding value}
+\title{Breeding value (TODO: legacy additive genetic value)}
 \usage{
 bv(pop, simParam = NULL, nThreads = NULL)
 }
@@ -20,62 +20,29 @@ If \code{NULL}, the number is obtained from \code{simParam$nThreads}.}
 An nInd by nTraits matrix.
 }
 \description{
-Returns breeding values for all traits
+Returns additive genetic values for all traits under the
+existing breeding-value name.
 }
 \details{
-Breeding values derive from the breeding value parameterization of genetic values.
-They have mean zero in \code{pop},
-which supplies the reference quantities used by \code{\link{genParam}}.
-Evaluating the same individual in a different population can therefore
-change its returned values.
+\code{bv()} is the legacy implementation of additive genetic values
+now available as \code{\link{agv}}.
 
-These are additive genetic values: the part of individuals' own genetic
-values that allele dosages explain in the reference population that
-\code{pop} defines (see \code{\link{genParam}}). They predict the values of
-progeny only for purely additive traits, or for diploid traits without
-imprinting or epistasis when \code{pop} has Hardy-Weinberg genotype
-frequencies and mates at random within itself. \code{\link{gca}} gives the expected values of
-progeny for a given population of mates in general.
-
-See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
-background theory and its demonstration.
+TODO: return back to this when we decide on the final implementation of BV.
+In this version \code{bv()} is not calculated as twice general combining ability.
+For progeny-based merit with specified mates and parental roles, see
+\code{\link{gca}}. No migration warning is issued by this function at the moment.
+The \href{https://gaynorr.github.io/AlphaSimR/articles/AGV_BV_GCA.html#using-values}{AGV, BV and GCA article}
+explains differences between these quantities.
 }
-\section{Imprinting}{
-
-For traits with imprinting, a breeding value from \code{bv} is neither an
-individual's value as a mother nor its value as a father.
-It uses total allele dosage as its predictor,
-without a separate parent-of-origin term.
-Imprinting effects can nevertheless contribute to the fitted
-dosage effects when the imprinting contribution correlates with dosage,
-as can occur when maternal and paternal allele frequencies differ.
-In founders, this contribution can depend on the arbitrary ordering of
-their haplotypes. For diploid traits without epistasis,
-the breeding value of an individual as a parent of a given role is
-\code{2*gca(pop, mates, role)}, as defined by
-\insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}, and
-\code{role="average"} gives the mean of the two roles, in which imprinting
-cancels. See \code{\link{gca}} and the
-\href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}.
-}
-
 \examples{
-#Create founder haplotypes
 founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
-
-#Set simulation parameters
 SP = SimParam$new(founderPop)
 SP$addTrait(10, meanDD=0.5)
 \dontshow{SP$nThreads = 1L}
-
-#Create population
 pop = newPop(founderPop, simParam=SP)
-bv(pop, simParam=SP)
+identical(bv(pop, simParam=SP), agv(pop, simParam=SP))
 
-}
-\references{
-\insertAllCited{}
 }
 \seealso{
-\code{\link{gca}}, \code{\link{genParam}}
+\code{\link{agv}}, \code{\link{gca}}, and \code{\link{genParam}}.
 }

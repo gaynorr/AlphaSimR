@@ -25,9 +25,11 @@ library(AlphaSimR)
 
 ## Introduction and reading guide
 
-This article explains how `AlphaSimR` constructs genetic values from genotypic effects, decomposes them into population-specific components, such as breeding values and non-additive deviations, and calculates their variances.
+This article explains how `AlphaSimR` constructs genetic values from genotypic effects, decomposes them into population-specific components, such as additive genetic values and non-additive deviations, and calculates their variances.
 
 While we try to introduce these concepts in a user-friendly way, it is expected that the reader is familiar with the background theory [@falconer1996Introduction; @lynch1998Genetics]. Also, the companion `vignette("traits")` introduces trait specification and should be read first so you understand how `AlphaSimR` generates genetic values. For an application to cross performance involving multiple populations (pools / breeds), the [Combining Ability](CombiningAbility.html) article demonstrates general and specific combining ability (GCA and SCA).
+Also, additive genetic value and breeding value are often used as synonyms, but they are not the same quantity in general.
+The companion [AGV, BV, and GCA](AGV_BV_GCA.html) article compares the additive component of an individual's own genetic value with its expected progeny performance, and explains which quantity to use when evaluating individuals or selecting parents.
 
 The article assumes that an allele has the same effect whichever parent it came from. The companion [Imprinting](Imprinting.html) article explains what changes when it does not, and how to calculate the value of individuals as parents with a given population of mates.
 
@@ -35,9 +37,10 @@ Principles of quantitative genetics are conceptually simple, but the stated and 
 
 | If you want to understand... | Start with... |
 |:-----------------------------------|:-----------------------------------|
+| Which indices identify individuals, loci, and traits | [Notation used throughout](#notation) |
 | Difference between two common parameterizations of genetic values | [Two parameterizations of genetic values](#two-parameterizations) |
 | How genotypes and trait effects determine genetic values | [Genotypic effects and genetic values](#genotypic-values) |
-| Why breeding values and non-additive deviations depend on a population | [Breeding values and non-additive deviations](#breeding-values) |
+| Why additive genetic values and non-additive deviations depend on a population | [Additive genetic values and non-additive deviations](#agv) |
 | Which reference population `AlphaSimR` uses to partition genetic values | [From one locus to a reference population](#effect-reference) |
 | How genetic variance differs from genic variance | [Genetic and genic variances](#genetic-variances) |
 | How inbreeding affects genetic variance | [Departures from Hardy-Weinberg proportions](#hardy-weinberg-departures) |
@@ -50,15 +53,31 @@ Note that the examples in this article build on earlier code: use the links to n
 
 All of the quantitative genetics quantities described below are computed by `genParam`. User-friendly functions, such as `bv`, internally call `genParam`. For a more detailed numerical walkthrough of the `genParam` function, see the `genParam` unit tests in `tests/testthat/test-genParam.R` in the `AlphaSimR` source package or git repository.
 
+### Notation used throughout {#notation}
+
+We use the same indices throughout the article:
+
+| Symbol | Meaning |
+|:---|:---|
+| $k = 1,\ldots,n_{\mathrm{I}}$ | Individual, with $n_{\mathrm{I}}$ individuals in the population |
+| $i,j = 1,\ldots,n_{\mathrm{L}}$ | Loci, with $n_{\mathrm{L}}$ quantitative trait loci (QTL) for the trait; $(i,j)$ denotes a pair of loci |
+| $x = 0,\ldots,P$ | Possible allele dosage at one locus, with ploidy $P$ |
+| $\mathcal{E}$ | Set of modeled epistatic pairs, each pair counted once |
+
+When both individual and locus are needed, $x_{k,i}$ is the dosage of individual $k$ at locus $i$, and $\mathbf{x}_k = (x_{k,1},\ldots,x_{k,n_{\mathrm{L}}})$ is its genotype vector. When describing one individual's genotype, we omit $k$ and write $x_i$ and $\mathbf{x} = (x_1,\ldots,x_{n_{\mathrm{L}}})$. Thus $G_k = G(\mathbf{x}_k)$ is an individual's total genetic value, whereas $A_i(x_i)$ is a contribution from locus $i$. A sum over $x$ or $x_i$ runs over possible dosage states; a sum over $k$ runs over individuals.
+
+Subscripts $A$, $D$, $AA$, and $N$ label genetic components. For example, $x_{A,i}$ is the scaled additive covariate at locus $i$. The upright labels $\mathrm{HW}$ and $\mathrm{L}$ refer to Hardy-Weinberg and linkage-disequilibrium quantities, respectively. Bars denote population means. We retain the dosage arguments when writing component values, such as $A_i(x_i)$ or $A(\mathbf{x})$. The $A$ in $\sigma_A^2$ or `varA` labels the additive component.
+
 ## Two parameterizations of genetic values {#two-parameterizations}
 
-There are two commonly used parameterizations of genetic values, the genotypic parameterization and breeding value parameterization, and they are a constant source of confusion. They describe the same genetic values and are hence equivalent from that point of view, but divide the genetic values into different components that differ in their meaning. The key distinction is how those components depend on the population.
+There are two commonly used parameterizations of genetic values, the genotypic parameterization and additive value parameterization [@endelman2026Revisiting], and they are a constant source of confusion. They describe the same genetic values and are hence equivalent from that point of view, but divide the genetic values into different components that differ in their meaning. The key distinction is how those components depend on the population.
 
 The *genotypic parameterization* constructs genetic values from genotypes, genotypic effects, and a trait intercept. Once the effects and intercept are specified, the genetic value assigned to a genotype does not depend on allele or genotype frequencies. This is sometimes called the "functional" or "biological" model, but note that this model is a very simplified representation of trait biology to enable mathematical analysis.
 
-The *breeding value parameterization* decomposes genetic values into a population mean, additive genetic (breeding) values, and non-additive deviations. The non-additive effects considered in this article are dominance and epistasis. These components depend on allele and genotype frequencies in a population. The same individual can therefore have different breeding values and non-additive deviations in different populations, even when their genetic value is unchanged. This is sometimes called the "statistical" model, because we obtain breeding values and deviations from fitting a statistical model to a specific population.
+The *additive value parameterization* decomposes genetic values into a population mean, additive genetic values, and non-additive deviations.
+The non-additive effects considered in this article are dominance and epistasis. These components depend on allele and genotype frequencies in a population. The same individual can therefore have different additive genetic values and non-additive deviations in different populations, even when their genetic value is unchanged. This is sometimes called the "statistical" model, because we obtain additive genetic values and deviations from fitting a statistical model to a specified reference population.
 
-Both parameterizations can be used for simulation, theoretical calculations, and estimation from data. The breeding value parameterization underlies much of quantitative genetics, evolution, and breeding theory [@falconer1996Introduction; @lynch1998Genetics] and is the main focus here. In the following, we first describe the genotypic parameterization, then derive breeding values and non-additive deviations and their corresponding variances.
+Both parameterizations can be used for simulation, theoretical calculations, and estimation from data. The additive value parameterization underlies much of quantitative genetics, evolution, and breeding theory [@falconer1996Introduction; @lynch1998Genetics] and is the main focus here. In the following, we first describe the genotypic parameterization, then derive additive genetic values and non-additive deviations and their corresponding variances.
 
 Note that ADEGI symbols can denote different quantities in the two parameterizations, so symbol definitions should be read carefully.
 
@@ -66,18 +85,18 @@ Note that ADEGI symbols can denote different quantities in the two parameterizat
 
 ### Genotype coding and the genetic value model
 
-`AlphaSimR` builds the genetic value of an individual from biallelic loci using scaled genotype dosages following the *genotypic parameterization*. For a locus with raw dosage $x$ (the number of copies of the "1" allele) in an organism of ploidy $P$, the scaled additive and dominance dosages are respectively:
+`AlphaSimR` builds the genetic value of an individual from biallelic loci using scaled genotype covariates following the *genotypic parameterization*. For a locus with raw dosage $x$ (the number of copies of the "1" allele) in an organism of ploidy $P$, the scaled additive and dominance covariates are respectively:
 
 $$x_A = \left( x - \frac{P}{2} \right)\left( \frac{2}{P} \right)
 \qquad\text{and}\qquad
-x_D = x \left( P - x \right) \left( \frac{2}{P} \right)^{2},$$
+x_D = x \left( P - x \right) \left( \frac{2}{P} \right)^{2}.$$
 
-and the genetic value of an individual is:
+For multiple loci, let $\mathbf{x} = (x_1,\ldots,x_{n_{\mathrm{L}}})$ denote the individual's genotype dosages across $n_{\mathrm{L}}$ QTL. Its genetic value is:
 
-$$G(x) = \mu_0 + \sum_i x_{A_i} a_i + \sum_i x_{D_i} d_i +
-\sum_{(i,j)} x_{A_i} x_{A_j} e_{(i,j)},$$
+$$G(\mathbf{x}) = \mu_0 + \sum_{i=1}^{n_{\mathrm{L}}} x_{A,i} a_i + \sum_{i=1}^{n_{\mathrm{L}}} x_{D,i} d_i +
+\sum_{(i,j)\in\mathcal{E}} x_{A,i} x_{A,j} e_{ij},$$
 
-where $\mu_0$ is the trait intercept, calibrated to achieve the requested founder mean and not generally equal to that mean, $a_i$ and $d_i$ are additive and dominance effects at locus $i$, and $e_{(i,j)}$ is an additive-by-additive epistatic effect between the pair of loci $i$ and $j$. The additive and dominance sums are over the causal (quantitative trait) loci (QTL), while the epistatic sum is over the *pairs* of QTL.
+where $\mu_0$ is the trait intercept, calibrated to achieve the requested founder mean and not generally equal to that mean, $a_i$ and $d_i$ are additive and dominance effect at locus $i$, and $e_{ij}$ is an additive-by-additive epistatic effect between the pair of loci $i$ and $j$. The first two sums run over the $n_{\mathrm{L}}$ QTL; the last runs over the epistatic pairs in $\mathcal{E}$.
 
 `AlphaSimR` assigns each QTL to exactly one epistatic pair, so these pairs are disjoint and the number of pairs is half the number of QTL. This means the two-locus calculations described below can be carried out one pair at a time and summed. Note that the only modeled epistasis is additive-by-additive. Additive-by-dominance or dominance-by-dominance epistasis are not supported.
 
@@ -89,13 +108,13 @@ It is useful to distinguish between the mean requested when specifying a trait f
 
 | Quantity | Symbol | R quantity |
 |:-----------------------|:-----------------------|:-----------------------|
-| Requested founder mean | $m_{\mathrm{target}}$ | `mean` argument to `addTrait*()` |
+| Requested founder mean | $m_{\mathrm{target}}$ | `mean` argument to `addTrait()` |
 | Trait intercept | $\mu_0$ | `SP$traits[[t]]@intercept` and `genParam(pop)$gv_mu[t]` for trait `t` |
 | Current population mean genetic value | $\bar{G}$ | `meanG(pop)` and `genParam(pop)$mu` |
 
-These are related in the following way. Let $C_i$ be the sum of individual $i$'s contributions from genotypic effects. Then:
+These are related in the following way. For individual $k$, write $G_k = G(\mathbf{x}_k)$ and let $C_k$ be the sum of its contributions from genotypic effects. Then:
 
-$$G_i = \mu_0 + C_i \qquad \text{and} \qquad \bar{G} = \mu_0 + \bar{C}.$$
+$$G_k = \mu_0 + C_k \qquad \text{and} \qquad \bar{G} = \mu_0 + \bar{C}.$$
 
 After scaling the effects to achieve the requested founder variance, `AlphaSimR` chooses the trait intercept as:
 
@@ -105,7 +124,7 @@ Thus the founder mean equals the requested mean, but the intercept generally dif
 
 ### Worked example: one locus
 
-We now illustrate how the intercept and genotypic effects combine to give genetic values at one locus. First we simulate founder genomes and specify a trait with one QTL, a requested founder mean of 10, and additive (default) and dominance genotypic effects.
+We now illustrate how the intercept and genotypic effects combine to give genetic values at one locus. First we simulate founder genomes and specify a trait with one QTL, a requested founder mean of 10, and additive and dominance genotypic effects.
 
 ```{r}
 # Founders and a trait
@@ -137,49 +156,55 @@ tmp = cbind(popQtlGenos, gv(pop),
             x_D, x_D * SP$traits[[1]]@domEff)
 colnames(tmp) = c("genotype", "gv", "mu0", "x_A", "x_A_a", "x_D", "x_D_d")
 head(tmp)
-# ... genetic value for the individual i
-id = 1 # change to inspect other individuals
-tmp[id, "gv"]
+# ... genetic value for individual k
+k = 1 # change to inspect other individuals
+tmp[k, "gv"]
 # ... and its genotypic parameterization
-tmp[id, "mu0"] + tmp[id, "x_A_a"] + tmp[id, "x_D_d"]
+tmp[k, "mu0"] + tmp[k, "x_A_a"] + tmp[k, "x_D_d"]
 ```
 
-## Breeding values and non-additive deviations {#breeding-values}
+## Additive genetic values and non-additive deviations {#agv}
 
-### Average effects and breeding values
+### Additive substitution effects and additive genetic values
 
-Under the *breeding value parameterization* `AlphaSimR` decomposes the genetic value of an individual with genotype $x$ into the population mean $\bar{G}$, breeding value (also known as additive genetic value) $A(x)$, and non-additive deviations $N(x)$:
+Under the *additive value parameterization* `AlphaSimR` decomposes the genetic value of an individual with genotype dosages $\mathbf{x}$ into the population mean $\bar{G}$, additive genetic value $A(\mathbf{x})$, and non-additive deviations $N(\mathbf{x})$:
 
-$$G(x) = \bar{G} + A(x) + N(x).$$
+$$G(\mathbf{x}) = \bar{G} + A(\mathbf{x}) + N(\mathbf{x}).$$
 
 Here $\bar{G}$ is the mean genetic value in the current population, rather than the fixed trait intercept $\mu_0$ introduced [above](#means-and-intercept).
 
-The breeding value summarizes the additive contribution associated with an individual's alleles in a specified population. Its usual interpretation in terms of offspring performance requires assumptions about that population and how it reproduces [@falconer1996Introduction; @falconer1985Note]. We start with the statistical definition at one locus: the least-squares projection of genetic value onto centered allele dosage. The slope is the average effect of allele substitution, usually denoted as $\alpha$.
+The additive genetic value summarizes the additive contribution associated with an individual's alleles in a specified reference population. We start with the statistical definition at one locus: the least-squares projection of genetic value onto centered allele dosage. The slope is the additive substitution effect, also called the average effect of allele substitution, usually denoted as $\alpha$.
 
-`AlphaSimR` uses observed single-locus genotype frequencies for this calculation, without requiring Hardy-Weinberg proportions. At multiple loci it uses a reference population that treats loci as independent, as explained [below](#effect-reference). Its reported breeding values therefore need not be the joint least-squares fit to all dosages in the observed population. Even an exact statistical projection need not equal twice the expected offspring-mean deviation under a different mating system [@falconer1985Note].
+`AlphaSimR` uses observed single-locus genotype frequencies for this calculation, without requiring Hardy-Weinberg proportions. At multiple loci it uses a reference population that treats loci as independent, as explained [below](#effect-reference). Its reported additive genetic values therefore need not be the joint least-squares fit to all dosages in the observed population.
 
-We now describe the $\alpha$ and breeding values in more detail and later turn attention to non-additive deviations.
+We now describe the $\alpha$ and additive genetic values in more detail and later turn attention to non-additive deviations.
 
-Consider a single locus in a population where genotype dosage $x$ occurs with frequency $f(x)$. Let $\bar{x} = \sum_x f(x)\, x$ be the mean dosage and $G(x)$ the genetic value of dosage $x$. The average effect of allele substitution is the regression coefficient of genetic value on dosage:
+Consider a single locus in a population where genotype dosage $x$ occurs with frequency $f(x)$. Here $x$ runs over the possible dosages $0,\ldots,P$. Let $\bar{x} = \sum_{x=0}^{P} f(x)\, x$ be the mean dosage and $G(x)$ the genetic value of dosage $x$. The average effect of allele substitution is the regression coefficient of genetic value on dosage:
 
-$$\alpha = \frac{\sum_x f(x)\,\big(G(x) - \bar{G}\big)\big(x -
-\bar{x}\big)}{\sum_x f(x)\,\big(x - \bar{x}\big)^{2}},$$
+$$\alpha = \frac{\sum_{x=0}^{P} f(x)\,\big(G(x) - \bar{G}\big)\big(x -
+\bar{x}\big)}{\sum_{x=0}^{P} f(x)\,\big(x - \bar{x}\big)^{2}},$$
 
-and the breeding value of an individual with dosage $x$ is:
+and the additive genetic value of an individual with dosage $x$ is:
 
 $$A(x) = \big(x - \bar{x}\big)\, \alpha .$$
 
-A breeding value of an individual for a trait is the sum of $A(x)$ over all QTL.
+Here $A(x)$ is the **AGV evaluated at dosage $x$**. With multiple loci, the contribution from locus $i$ and the total additive genetic value are:
 
-Three features of this definition deserve emphasis. First, $\alpha$ and hence also $A(x)$ are not a property of the locus alone. They depend on allele and genotype frequencies in a population and are hence population specific. Second, when there are no non-additive genotypic effects, $G(x)$ is linear in $x$ and the regression is exact. With the scaled dosage defined above, the slope on raw dosage is $\alpha = 2a/P$, which equals the additive genotypic effect $a$ for diploids. Breeding values then account for all of the genetic variation. Third, breeding values are centered on the population mean by construction, since $\sum_x f(x)(x - \bar{x}) = 0$.
+$$A_i(x_i) = (x_i - \bar{x}_i)\alpha_i
+\qquad\text{and}\qquad
+A(\mathbf{x}) = \sum_{i=1}^{n_{\mathrm{L}}} A_i(x_i).$$
+
+The locus-specific effects $\alpha_i$ are defined using the reference population described [below](#effect-reference). We similarly use $D_i(x_i)$ for a locus's dominance deviation, $D(\mathbf{x}) = \sum_{i=1}^{n_{\mathrm{L}}} D_i(x_i)$ for the total dominance deviation, and $AA_{ij}(x_i,x_j)$ for an epistatic pair's deviation, with $AA(\mathbf{x}) = \sum_{(i,j)\in\mathcal{E}} AA_{ij}(x_i,x_j)$.
+
+Three features of this definition deserve emphasis. First, $\alpha$ and hence also $A(x)$ are not a property of the locus alone. They depend on allele and genotype frequencies in a population and are hence population specific. Second, when there are no non-additive genotypic effects, $G(x)$ is linear in $x$ and the regression is exact. With the scaled dosage defined above, the slope on raw dosage is $\alpha = 2a/P$, which equals the additive effect $a$ for diploids. Additive genetic values then account for all of the genetic variation. Third, additive genetic values are centered on the population mean by construction, since $\sum_{x=0}^{P} f(x)(x - \bar{x}) = 0$.
 
 `AlphaSimR` computes two versions of $\alpha$ for every locus using `genParam` function. The first uses the genotype frequencies actually observed in the population and is returned as `alpha`. The second uses the genotype frequencies expected under Hardy-Weinberg equilibrium at the observed allele frequency, and is returned as `alpha_HW`. Writing $p = \bar{x}/P$ for the allele frequency, the Hardy-Weinberg genotype frequencies for ploidy $P$ are:
 
-$$f_{HW}(x) = \binom{P}{x} p^{x} (1-p)^{P-x},$$
+$$f_{\mathrm{HW}}(x) = \binom{P}{x} p^{x} (1-p)^{P-x},$$
 
-which is the familiar binomial expansion. For $P = 2$ we obtain the usual genotype frequencies of $p^2$, $2pq$, and $q^2$. The two versions of $\alpha$ can differ when the population departs from Hardy-Weinberg proportions, for example through inbreeding or non-random mating. The variance that this departure accounts for is what `AlphaSimR` reports as the non-random-mating components of variance.
+which is the familiar binomial expansion. For $P = 2$ and $q = 1-p$, dosages $x = 0,1,2$ have frequencies $q^2$, $2pq$, and $p^2$, respectively. The two versions of $\alpha$ can differ when the population departs from Hardy-Weinberg proportions, for example through inbreeding or non-random mating. The variance that this departure accounts for is what `AlphaSimR` reports as the non-random-mating components of variance.
 
-We now return to demonstration. We first demonstrate genotype and allele frequencies, followed by $\alpha$ and *breeding value parameterization of genetic values*. For comparison we also show *genotypic parameterization of genetic values*. All these quantities can be obtained using `genParam`. We will return to theory of non-additive deviations after this demonstration.
+We now return to demonstration. We first demonstrate genotype and allele frequencies, followed by $\alpha$ and *additive value parameterization of genetic values*. For comparison we also show *genotypic parameterization of genetic values*. All these quantities can be obtained using `genParam`. We will return to theory of non-additive deviations after this demonstration.
 
 ```{r}
 # Observed genotype frequencies
@@ -204,7 +229,7 @@ head(ans$alpha_HW[[1]]) # Hardy-Weinberg frequencies
 ```{r}
 # Quantities from
 # genotypic parameterization of genetic values and
-# breeding value parameterization of genetic values
+# additive value parameterization of genetic values
 tmp = cbind(popQtlGenos, ans$gv[, 1],
             ans$gv_mu[1], ans$gv_a[, 1], ans$gv_d[, 1],
             ans$mu[1], ans$bv[, 1], ans$dd[, 1])
@@ -212,13 +237,13 @@ colnames(tmp) = c("genotype", "gv",
                   "mu0", "x_A_a", "x_D_d",
                   "meanGv", "bv", "dd")
 head(tmp)
-# ... genetic value for the individual i
-id = 2 # change to inspect other individuals
-tmp[id, "gv"]
-# ... and its breeding value parameterization
-tmp[id, "meanGv"] + tmp[id, "bv"] + tmp[id, "dd"]
+# ... genetic value for individual k
+k = 2 # change to inspect other individuals
+tmp[k, "gv"]
+# ... and its additive value parameterization
+tmp[k, "meanGv"] + tmp[k, "bv"] + tmp[k, "dd"]
 
-# Mean of breeding values and deviations is (numerical) zero
+# Mean of additive genetic values and deviations is (numerical) zero
 mean(ans$bv)
 mean(ans$dd)
 # ... while this is not the case for genotypic parameterization
@@ -226,9 +251,9 @@ mean(ans$gv_a)
 mean(ans$gv_d)
 ```
 
-### Visualizing breeding values at one locus
+### Visualizing additive genetic values at one locus {#visualizing-agv-at-one-locus}
 
-We now have all the ingredients to reproduce the well-known figure of breeding value parameterization of genetic values from @falconer1996Introduction. We will mirror `AlphaSimR` calculation by showing the projection of genetic values onto dosages.
+We now have all the ingredients to reproduce the well-known figure of additive value parameterization of genetic values from @falconer1996Introduction. We will mirror `AlphaSimR` calculation by showing the projection of genetic values onto dosages.
 
 First, prepare all the ingredients.
 
@@ -262,9 +287,9 @@ plot(gvs ~ dosage,
      ylim = rangeY, pch = 21, bg = "black")
 # ... least-squares line
 abline(a = meanGv - ans$alpha[[1]] * meanDosage, b = ans$alpha[[1]])
-# ... breeding values (white dots on the line)
+# ... additive genetic values (white dots on the line)
 points(meanGv + bvs ~ dosage, pch = 21, bg = "white")
-# ... deviations between genetic values and breeding values
+# ... deviations between genetic values and additive genetic values
 segments(x0 = dosage, x1 = dosage,
          y0 = gvs, y1 = meanGv + bvs)
 # ... mean of genetic values and dosages (plus symbol)
@@ -302,7 +327,7 @@ head(ans$alpha[[1]])    # Observed frequencies
 head(ans$alpha_HW[[1]]) # Hardy-Weinberg frequencies
 
 # Quantities from
-# breeding value parameterization of genetic values and
+# additive value parameterization of genetic values and
 # genotypic parameterization of genetic values
 tmp = cbind(ans$gv[, 1],
             ans$gv_mu[1], ans$gv_a[, 1], ans$gv_d[, 1],
@@ -317,46 +342,46 @@ head(tmp)
 
 The multilocus calculation needs one additional assumption. `AlphaSimR` defines the effects in a hypothetical population with the observed genotype frequencies at each locus, but with independent loci. This is the *linkage-equilibrium reference population*. It allows each locus, or each epistatic pair, to be processed independently. However, it does not assume Hardy-Weinberg equilibrium. We will discuss this assumption and other reference populations in more detail [below](#reference-populations).
 
-The resulting effects are then applied to the individuals. Their breeding values and deviations can be correlated because their genotypes need not follow the reference distribution. Thus `AlphaSimR` uses observed frequencies to define the reference population, but does not fit a joint regression to the observed multilocus genotypes. The distinction matters with non-additive effects and linkage disequilibrium (LD), including dominance with partial inbreeding. We explain the consequences after introducing both kinds of non-additive deviation.
+The resulting effects are then applied to the individuals. Their additive genetic values and deviations can be correlated because their genotypes need not follow the reference distribution. Thus `AlphaSimR` uses observed frequencies to define the reference population, but does not fit a joint regression to the observed multilocus genotypes. The distinction matters with non-additive effects and linkage disequilibrium (LD), including dominance with partial inbreeding. We explain the consequences after introducing both kinds of non-additive deviation.
 
 ### Dominance deviations
 
-Once the breeding value has absorbed everything that can be explained by a linear regression on dosage, whatever is left over at that locus is the non-additive deviation. It is simply defined as a lack of fit. In the demonstration above the dominance deviation is obtained as:
+Once the breeding value has absorbed everything that can be explained by a linear regression on dosage at each locus, whatever is left of the genetic value at that locus is the non-additive deviation. It is simply defined as a lack of fit. In the single locus demonstration above with dosage $x$ the dominance deviation is obtained as:
 
 $$D(x) = G(x) - A(x) - \bar{G},$$
 
-so that $G(x) = \bar{G} + A(x) + D(x)$ exactly. Because $A(x)$ is a least-squares projection, the dominance deviations are uncorrelated with the breeding values within a locus, and they have mean zero over the population.
+so that $G(x) = \bar{G} + A(x) + D(x)$ exactly. Because $A(x)$ is a least-squares projection, the dominance deviations are uncorrelated with the additive genetic values within a locus, and they have mean zero over the population.
 
-These dominance deviations are often referred to as dominance values. Critically, these deviations $D(x)$ are not the dominance genotypic effects $d$ or their contributions to genetic values $x_D d$! The same holds for breeding values $A(x)$ - they are not additive genotypic effects $a$ or their contributions to genetic values $x_A a$! This is a constant source of confusion [@hill2008Data; @hivert2021Gene]. Breeding values $A(x)$ are a linear projection of genetic values $G(x)$ onto dosages $x$ (capturing additive and partly also non-additive genotypic effects), while dominance deviations $D(x)$ are residuals of this projection (capturing the remainder of genetic values when only additive and dominance effects exist). These residuals can be non-zero when there are non-zero non-additive genotypic effects as these effects make $G(x)$ non-linear in $x$.
+For diploids, these dominance deviations are also called dominance values. Distinguish the parameters $a$ and $d$, their contributions $x_A a$ and $x_D d$, and the statistical components $A(x)$ and $D(x)$ [@hill2008Data; @hivert2021Gene]. The additive genetic value $A(x)$ is a linear projection of genetic value $G(x)$ onto dosage $x$, so it can capture part of the dominance contribution as well as the dosage contribution. The dominance deviation $D(x)$ is the residual of this projection. A non-zero dominance parameter can produce non-zero residuals when the genetic values of the genotypes present do not lie on a straight line.
 
 ### Epistatic deviations {#epistasis}
 
-Epistatic deviations $AA(x)$ follow the same lack-of-fit logic, applied to a pair of loci rather than to a single locus. The calculation proceeds in two stages.
+Epistatic deviations $AA_{ij}(x_i,x_j)$ follow the same lack-of-fit logic, applied to a pair of loci rather than to a single locus. The calculation proceeds in two stages.
 
 #### Stage 1: marginal genetic values
 
-For the pair $(i,j)$, the marginal genetic value of dosage $x_i$ at the locus $i$ is its genetic value averaged over the distribution of dosages at the locus $j$:
+For an epistatic pair $(i,j)\in\mathcal{E}$, let $G_{ij}(x_i,x_j)$ be its contribution to genetic value, including the genotypic effects at both loci and their interaction. Its marginal genetic value at locus $i$ is obtained by holding $x_i$ fixed and averaging over the dosage states $x_j = 0,\ldots,P$, weighted by their frequencies $f_j(x_j)$ at locus $j$:
 
-$$G(x_i) = \sum_{x_j} f(x_j) \, G(x_i, x_j),$$
+$$G_i^{\mathrm{marg}}(x_i) = \sum_{x_j=0}^{P} f_j(x_j) \, G_{ij}(x_i, x_j),$$
 
-and symmetrically for the locus $j$. Because the epistatic contribution to genetic value is $x_{A_i} x_{A_j} e_{(i,j)}$, the average over the locus $j$ contributes $x_{A_i} \bar{x}_{A_j} e_{(i,j)}$, which is linear in $x_{A_i}$. The epistatic effect therefore shifts the marginal genetic value at the first locus ($i$) in a way that depends on the allele frequency at the second locus $(j)$. Note that this is the mechanism by which epistasis contributes to breeding values and their variance (additive genetic variance) and changes in allele frequencies can thereby "convert" epistatic into additive variance [@hill2017Conversion].
+and symmetrically for locus $j$, averaging over $x_i$. Because the epistatic contribution to genetic value is $x_{A,i} x_{A,j} e_{ij}$, the average over the locus $j$ contributes $x_{A,i} \bar{x}_{A,j} e_{ij}$, which is linear in $x_{A,i}$. The epistatic effect therefore shifts the marginal genetic value at the first locus ($i$) in a way that depends on the allele frequency at the second locus ($j$). Note that this is the mechanism by which epistasis contributes to additive genetic values and their variance (additive genetic variance) and changes in allele frequencies can thereby "convert" epistatic into additive variance [@hill2017Conversion].
 
-The average effect $\alpha_i$ and breeding values $A(x)_i$ for locus $i$ are then obtained from the marginal genetic values exactly as in the single-locus case with linear regression shown above, and the dominance deviations $D(x)_i$ are residuals from that regression. Because the marginalized epistatic contribution is linear in $x_{A_i}$, it is absorbed entirely by the linear regression for breeding values and leaves the dominance deviations untouched. In this reference-population decomposition, the modeled epistasis effects therefore contribute to additive and epistatic variance, but not to dominance variance. This is a property of this specific decomposition.
+The average effect $\alpha_i$ and additive genetic values $A_i(x_i)$ for locus $i$ are then obtained from the marginal genetic values exactly as in the single-locus case with linear regression shown above, and the dominance deviations $D_i(x_i)$ are residuals from that regression. Because the marginalized epistatic contribution is linear in $x_{A,i}$, it is absorbed entirely by the linear regression for additive genetic values and leaves the dominance deviations untouched. In this reference-population decomposition, the modeled epistasis effects therefore contribute to additive and epistatic variance, but not to dominance variance. This is a property of this specific decomposition.
 
 #### Stage 2: epistatic deviations
 
-The two-locus breeding values and dominance deviations are the sums of the single-locus quantities:
+The two-locus additive genetic values and dominance deviations are the sums of the single-locus quantities:
 
-$$A(x_i, x_j) = A(x_i) + A(x_j) \qquad \text{and} \qquad
-D(x_i, x_j) = D(x_i) + D(x_j),$$
+$$A_{ij}(x_i, x_j) = A_i(x_i) + A_j(x_j) \qquad \text{and} \qquad
+D_{ij}(x_i, x_j) = D_i(x_i) + D_j(x_j).$$
 
-and the epistatic deviation is what remains:
+Let $\bar{G}_{ij}$ be the mean of the pair contribution in the observed population. The reported epistatic deviation is what remains:
 
-$$AA(x_i, x_j) = G(x_i, x_j) - A(x_i, x_j) - D(x_i, x_j) - \bar{G}.$$
+$$AA_{ij}(x_i, x_j) = G_{ij}(x_i, x_j) - A_{ij}(x_i, x_j) - D_{ij}(x_i, x_j) - \bar{G}_{ij}.$$
 
-Summing over the pairs gives the individual's epistatic deviation for the trait. As with the other components it has mean zero over the population, so that for every individual the following holds exactly:
+Summing over the pairs gives the individual's epistatic deviation $AA(\mathbf{x})$ for the trait. Subtracting the observed pair means centers these deviations even when loci are in LD; the locus components $A_i(x_i)$ and $D_i(x_i)$ still come from the linkage-equilibrium reference population. The total has mean zero over the observed population, and for every individual the following holds exactly:
 
-$$G(x) = \bar{G} + A(x) + D(x) + AA(x).$$
+$$G(\mathbf{x}) = \bar{G} + A(\mathbf{x}) + D(\mathbf{x}) + AA(\mathbf{x}).$$
 
 Let's demonstrate this.
 
@@ -381,7 +406,7 @@ max(abs(resid)) # numerical zero for every individual
 
 #### Interpretation under linkage disequilibrium {#epistatic-ld}
 
-The marginalization above weights the partner locus by its own marginal genotype frequencies, which treats the two loci of a pair as independent. When they are in LD, this approach need not equal the least-squares projection in the observed population, and some of the epistatic contribution can enter the additive component in a least-squares fit of the pair's epistatic value to both dosages jointly, under the pair's observed joint genotype frequencies [@hill2015Expected]. Moreover, an interaction between loci 1 and 2 can even affect the joint regression coefficient of locus 3 through LD, although locus 3 has no epistatic interaction of its own. Under LD, additive-by-additive effects can also induce a marginal dominance component, which a parameterization built on the joint two-locus genotype frequencies reports as dominance variance [@alvarezcastro2019Orthogonal]. `AlphaSimR` does not refit the pair. Because the marginalization makes the epistatic contribution exactly linear in a locus's own dosage, a trait with no dominance effects has dominance deviations of exactly zero however strong the disequilibrium. The resulting non-additive remainder is assigned to the epistatic deviation. The difference can affect **breeding values and additive variance** as well as the dominance/epistasis split. The genetic values and their variance are however unaffected, because $G(x) = \bar{G} + A(x) + D(x) + AA(x)$ as shown above. This is one of the reasons why `AlphaSimR` also reports the sum of all non-additive deviations, $G(x) = \bar{G} + A(x) + N(x)$, as shown below.
+The marginalization above weights the partner locus by its own marginal genotype frequencies, which treats the two loci of a pair as independent. When they are in LD, this approach need not equal the least-squares projection in the observed population, and some of the epistatic contribution can enter the additive component in a least-squares fit of the pair's epistatic value to both dosages jointly, under the pair's observed joint genotype frequencies [@hill2015Expected]. Moreover, an interaction between loci 1 and 2 can even affect the joint regression coefficient of locus 3 through LD, although locus 3 has no epistatic interaction of its own. Under LD, additive-by-additive effects can also induce a marginal dominance component, which a parameterization built on the joint two-locus genotype frequencies reports as dominance variance [@alvarezcastro2019Orthogonal]. `AlphaSimR` does not refit the pair. Because the marginalization makes the epistatic contribution exactly linear in a locus's own dosage, a trait with no dominance effects has dominance deviations of exactly zero however strong the disequilibrium. The resulting non-additive remainder is assigned to the epistatic deviation. The difference can affect **additive genetic values and additive variance** as well as the dominance/epistasis split. The genetic values and their variance are however unaffected, because $G(\mathbf{x}) = \bar{G} + A(\mathbf{x}) + D(\mathbf{x}) + AA(\mathbf{x})$ as shown above. This is one of the reasons why `AlphaSimR` also reports the sum of all non-additive deviations, $G(\mathbf{x}) = \bar{G} + A(\mathbf{x}) + N(\mathbf{x})$, as shown below.
 
 The demonstration below pairs neighboring loci of `runMacs` founders, which are in strong LD, for a trait without dominance effects. For comparison, it also fits the genetic values to all dosages jointly by least squares.
 
@@ -415,11 +440,16 @@ c(mu = unname(ansLD$mu), mu_LE = unname(ansLD$mu_LE),
   difference = unname(ansLD$mu - ansLD$mu_LE), sumOfPairs = sum(pairCov))
 ```
 
-How much this matters depends on the genotype frequencies, effects, and LD. The `addTrait` functions assign epistatic QTL pairs by a random permutation across the genome, so interacting pairs are not preferentially tightly linked. Pairs given to `importTrait` are chosen by the user and may be tightly linked. Recombination erodes LD between loosely linked loci, while drift, selection, and population structure can generate new LD. There are special cases: in the theoretical distribution of an unselected diploid F2 from two inbred parents, symmetry makes the modeled additive-by-additive contribution uncorrelated with additive dosages even with LD. This preserves the additive projection, but need not make the dominance and epistatic components uncorrelated.
+How much this matters depends on the genotype frequencies, effects, and LD. `addTrait()` assigns epistatic QTL pairs by a random permutation across the genome, so interacting pairs are not preferentially tightly linked. Pairs given to `importTrait` are chosen by the user and may be tightly linked. Recombination erodes LD between loosely linked loci, while drift, selection, and population structure can generate new LD. There are special cases: in the theoretical distribution of an unselected diploid F2 from two inbred parents, symmetry makes the modeled additive-by-additive contribution uncorrelated with additive dosages even with LD. This preserves the additive projection, but need not make the dominance and epistatic components uncorrelated.
 
 ### Total non-additive deviations
 
-`AlphaSimR` also reports the total non-additive deviation as $N = D + AA = G - \bar{G} - A$, available through `nd(pop)` or `genParam(pop)$nd`. It has population mean zero because its components have mean zero. For traits without epistasis it equals the dominance deviation; without dominance it equals the epistatic deviation; and for purely additive traits it is zero.
+`AlphaSimR` also reports the total non-additive deviation:
+
+$$N(\mathbf{x}) = D(\mathbf{x}) + AA(\mathbf{x})
+= G(\mathbf{x}) - \bar{G} - A(\mathbf{x}).$$
+
+This is available through `nd(pop)` or `genParam(pop)$nd`. It has population mean zero because its components have mean zero. For traits without epistasis it equals the dominance deviation; without dominance it equals the epistatic deviation; and for purely additive traits it is zero.
 
 ```{r}
 tmp = cbind(ans$gv[, 1],
@@ -435,7 +465,7 @@ resid = (ans$dd[, 1] + ans$aa[, 1]) - ans$nd[, 1]
 max(abs(resid)) # numerical zero for every individual
 ```
 
-This is a quantity from the breeding value parameterization, distinct from `genParam(pop)$gv_n`, the contribution of non-additive genotypic effects to genetic values. Combining the deviations as $N$ avoids relying on the finer dominance/epistasis split, but does not remove the reference dependence of $A$ or make $A$ and $N$ uncorrelated in the observed population.
+This is a quantity from the additive value parameterization, distinct from `genParam(pop)$gv_n`, the contribution of non-additive genotypic effects to genetic values. Combining the deviations as $N(\mathbf{x})$ avoids relying on the finer dominance/epistasis split, but does not remove the reference dependence of $A(\mathbf{x})$ or make $A(\mathbf{x})$ and $N(\mathbf{x})$ uncorrelated in the observed population.
 
 ## Genetic and genic variances {#genetic-variances}
 
@@ -443,16 +473,16 @@ This is a quantity from the breeding value parameterization, distinct from `genP
 
 Having decomposed genetic values of individuals, we can also decompose genetic variance of their population. The genetic variance is defined simply as variance of genetic values in a population:
 
-$$\sigma^2_G = \frac{\sum_i \big(G_i - \bar{G}\big)^2}{n},$$
+$$\sigma^2_G = \frac{1}{n_{\mathrm{I}}}\sum_{k=1}^{n_{\mathrm{I}}} \big(G_k - \bar{G}\big)^2,$$
 
-where summation is across individuals $(i)$ of a population with size $n$. Note that `AlphaSimR` reports population variance, where we divide by $n$, instead of sample variance, where we divide by $n-1$. This leads to only a small difference for large populations, but can be substantial for small populations.
+where $G_k = G(\mathbf{x}_k)$ and $\bar{G} = n_{\mathrm{I}}^{-1}\sum_{k=1}^{n_{\mathrm{I}}} G_k$. This sum is across individuals $k$, rather than loci $i$ or dosage states $x_i$. Note that `AlphaSimR` reports population variance, where we divide by $n_{\mathrm{I}}$, instead of sample variance, where we divide by $n_{\mathrm{I}}-1$. This leads to only a small difference for large populations, but can be substantial for small populations.
 
 ```{r}
 # Genetic variance
 # = variance of genetic values
 varG(pop)
-k = (nInd(pop) - 1) / nInd(pop)
-# also var(gv(pop)) * k
+sampleToPopulation = (nInd(pop) - 1) / nInd(pop)
+# also var(gv(pop)) * sampleToPopulation
 # also popVar(gv(pop))
 # also ans$varG
 
@@ -468,7 +498,7 @@ var(gv(pop[1:nSmall]))
 
 ### Three reference populations {#reference-populations}
 
-Having access to breeding values and non-additive deviations, we can calculate their variances and covariances in the same way. `AlphaSimR` does this for three different "reference" populations (observed population, linkage-equilibrium population, and idealized population) and understanding these is the key to understanding the output of `genParam`.
+Having access to additive genetic values and non-additive deviations, we can calculate their variances and covariances in the same way. `AlphaSimR` does this for three different "reference" populations (observed population, linkage-equilibrium population, and idealized population) and understanding these is the key to understanding the output of `genParam`.
 
 As described in the sections on [effects reference](#effect-reference) and [epistasis](#epistasis), allele substitution effects are defined with respect to an infinite reference population using observed single-locus genotype frequencies, allowing for departures from Hardy-Weinberg equilibrium, but assuming linkage equilibrium between loci, and considering epistatic pairs. Applying these effects to the observed individuals introduces LD contributions to variance components through `covX_L` and covariances between components.
 
@@ -476,30 +506,30 @@ The **observed population** is the set of individuals in a population and uses t
 
 ```{r}
 # Additive genetic variance
-# = variance of additive genetic (breeding) values
+# = variance of additive genetic values
 varA(pop)
-# also var(bv(pop)) * k
+# also var(bv(pop)) * sampleToPopulation
 # also popVar(bv(pop))
 # also ans$varA
 
 # Dominance genetic variance
 # = variance of dominance deviations
 varD(pop)
-# also var(dd(pop)) * k
+# also var(dd(pop)) * sampleToPopulation
 # also popVar(dd(pop))
 # also ans$varD
 
 # Epistatic genetic variance
 # = variance of epistatic deviations
 varAA(pop)
-# also var(aa(pop)) * k
+# also var(aa(pop)) * sampleToPopulation
 # also popVar(aa(pop))
 # also ans$varAA
 
 # Non-additive genetic variance
 # = variance of non-additive deviations
 varN(pop)
-# also var(nd(pop)) * k
+# also var(nd(pop)) * sampleToPopulation
 # also popVar(nd(pop))
 # also ans$varN
 
@@ -507,10 +537,10 @@ varN(pop)
 # Because G = A + D + ... = A + N then
 # varG = varA + varD + 2covAD + ... = varA + varN + 2covAN
 (tmp = popVar(cbind(bv(pop), dd(pop), aa(pop), nd(pop))))
-# also cov(bv(pop), dd(pop)) * k
-# also cov(bv(pop), aa(pop)) * k
-# also cov(dd(pop), aa(pop)) * k
-# also cov(bv(pop), nd(pop)) * k
+# also cov(bv(pop), dd(pop)) * sampleToPopulation
+# also cov(bv(pop), aa(pop)) * sampleToPopulation
+# also cov(dd(pop), aa(pop)) * sampleToPopulation
+# also cov(bv(pop), nd(pop)) * sampleToPopulation
 varG(pop)
 sum(tmp[1:3, 1:3]) # varA + varD + 2covAD + ...
 sum(tmp[c(1,4), c(1,4)]) # varA + varN + 2covAN
@@ -520,17 +550,17 @@ The **linkage-equilibrium population** has the same genotype frequencies at each
 
 The **idealized population** has the same *allele* frequencies as the observed population, but genotype frequencies at Hardy-Weinberg proportions and loci in linkage equilibrium. These variances are the *genic* variances: `genicVarG` for $\sigma^{2}_{G,\text{genic}}$, `genicVarA` for $\sigma^{2}_{A,\text{genic}}$, etc. The genic variance is the variance the population would have at the same allele frequencies under Hardy-Weinberg and linkage equilibrium. We will demonstrate the idealized population variances below.
 
-The genic variances are computed as exact theoretical expectations over the frequency distribution rather than variances over observed individuals. For the additive component, let $A_{HW}(x_i) = (x_i - \bar{x}_i)\alpha_{HW,i}$, then we have:
+The genic variances are computed as exact theoretical expectations over the frequency distribution rather than variances over observed individuals. For the additive component at locus $i$, let $A_{i,\mathrm{HW}}(x_i) = (x_i - \bar{x}_i)\alpha_{i,\mathrm{HW}}$, where the label $\mathrm{HW}$ indicates the Hardy-Weinberg calculation. Then:
 
-$$\sigma^{2}_{A,\text{genic}} = \sum_i \sum_x f_{HW}(x_i)\, A_{HW}(x_i)^{2}$$
+$$\sigma^{2}_{A,\text{genic}} = \sum_{i=1}^{n_{\mathrm{L}}} \sum_{x_i=0}^{P} f_{i,\mathrm{HW}}(x_i)\, A_{i,\mathrm{HW}}(x_i)^{2}.$$
 
-and similarly for other components. Because breeding values and deviations have mean zero, these sums of squares are variances. The total genic variance is then sum of the component genic variances.
+The outer sum is over loci $i$ and the inner sum is over possible dosages $x_i$ at that locus, weighted by their Hardy-Weinberg frequencies $f_{i,\mathrm{HW}}(x_i)$. Other components are handled similarly. Because additive genetic values and deviations have mean zero, these sums of squares are variances. The total genic variance is then sum of the component genic variances.
 
 Following the distinction between Hardy-Weinberg and linkage disequilibrium contributions described by @bulmer1976Effect, `AlphaSimR` expresses genetic variance as genic variance plus two additional terms. For additive genetic variance we have:
 
-$$\sigma^{2}_{A} = \sigma^{2}_{A,\text{genic}} + \sigma_{A,HW} + \sigma_{A,L}.$$
+$$\sigma^{2}_{A} = \sigma^{2}_{A,\text{genic}} + \sigma_{A,\mathrm{HW}} + \sigma_{A,\mathrm{L}}.$$
 
-Here, $\sigma^{2}_{A,\text{genic}}$ (`genParam(pop)$genicVarA`) is the variance in the idealized population. The first addition, $\sigma_{A,HW}$ (`genParam(pop)$covA_HW`), is the variance in the linkage-equilibrium population minus that in the idealized population. It measures the change caused by replacing Hardy-Weinberg genotype frequencies with observed frequencies while keeping loci independent. The second addition, $\sigma_{A,L}$ (`genParam(pop)$covA_L`), is the variance in the observed population minus that in the linkage-equilibrium population. It accounts for linkage disequilibrium (LD) between loci. Thus, adding both terms gives the full $\sigma^{2}_{A}$ (`genParam(pop)$varA`).
+Here, $\sigma^{2}_{A,\text{genic}}$ (`genParam(pop)$genicVarA`) is the variance in the idealized population. The first addition, $\sigma_{A,\mathrm{HW}}$ (`genParam(pop)$covA_HW`), is the variance in the linkage-equilibrium population minus that in the idealized population. It measures the change caused by replacing Hardy-Weinberg genotype frequencies with observed frequencies while keeping loci independent. The second addition, $\sigma_{A,\mathrm{L}}$ (`genParam(pop)$covA_L`), is the variance in the observed population minus that in the linkage-equilibrium population. It accounts for linkage disequilibrium (LD) between loci. Thus, adding both terms gives the full $\sigma^{2}_{A}$ (`genParam(pop)$varA`).
 
 The same partition applies to the additive, dominance, epistatic, total non-additive components, and total genetic variance. Non-random mating, drift, and selection can change these terms through changes in genotype frequencies and linkage disequilibrium between loci, even when allele frequencies change little. We demonstrate departures from Hardy-Weinberg and linkage equilibrium in the following. For a more comprehensive study see @lara2022Temporal.
 
@@ -572,15 +602,15 @@ round(rbind(HWE = referenceSummary(popHWE),
             inbred = referenceSummary(popInbred)), 4)
 ```
 
-The allele frequency, `alpha_HW`, and genic variances are identical in the two rows. However, `alpha` changes: under Hardy-Weinberg equilibrium it is $\alpha_{HW} = a + (1 - 2p)d = a + 0.6d$, whereas in the fully inbred population it is $\alpha = a$, because only the two homozygotes remain. Their genetic values have not changed; the regression defining the breeding values has changed.
+The allele frequency, `alpha_HW`, and genic variances are identical in the two rows. However, `alpha` changes: under Hardy-Weinberg equilibrium it is $\alpha_{\mathrm{HW}} = a + (1 - 2p)d = a + 0.6d$, whereas in the fully inbred population it is $\alpha = a$, because only the two homozygotes remain. Their genetic values have not changed; the regression defining the additive genetic values has changed.
 
-In the Hardy-Weinberg equilibrium row, `HW_adjustment` is zero. In the inbred row, `observed_frequency_VarG` includes the adjustment and equals `observed_VarG`. `LD_adjustment` is zero in both rows since we are working with one QTL. The inbred population also has zero observed dominance variance, despite non-zero dominance genotypic effect and positive genic dominance variance: its Hardy-Weinberg equilibrium reference includes heterozygotes, while the observed population contains none.
+In the Hardy-Weinberg equilibrium row, `HW_adjustment` is zero. In the inbred row, `observed_frequency_VarG` includes the adjustment and equals `observed_VarG`. `LD_adjustment` is zero in both rows since we are working with one QTL. The inbred population also has zero observed dominance variance, despite a non-zero dominance effect and positive genic dominance variance: its Hardy-Weinberg equilibrium reference includes heterozygotes, while the observed population contains none.
 
 For a purely additive one-locus trait, full inbreeding at fixed allele frequency doubles variance, from $2p(1-p)a^2$ to $4p(1-p)a^2$. With dominance or epistasis, a doubling of total genetic variance is not a general expectation.
 
 ### Linkage disequilibrium and the Bulmer effect {#disequilibrium}
 
-After accounting for genotype frequencies at each locus, the remaining additional term $\sigma_{A,L}$ (`genParam(pop)$covA_L`), measures the difference between the observed and linkage-equilibrium populations. For additive variance, `covA_L` is the covariance contribution between loci arising from LD. It is obtained by subtracting `genicVarA` and `covA_HW` from the observed additive variance `varA`.
+After accounting for genotype frequencies at each locus, the remaining additional term $\sigma_{A,\mathrm{L}}$ (`genParam(pop)$covA_L`), measures the difference between the observed and linkage-equilibrium populations. For additive variance, `covA_L` is the covariance contribution between loci arising from LD. It is obtained by subtracting `genicVarA` and `covA_HW` from the observed additive variance `varA`.
 
 The change in additive genetic variance caused by selection-induced LD is known as the Bulmer effect [-@bulmer1971Effect]. Directional or stabilizing selection can generate a negative LD contribution, whereas disruptive selection can generate a positive contribution. Recombination reduces these associations and can therefore reveal some of the variance masked by negative LD.
 
@@ -626,21 +656,30 @@ Thus, to retain departures from Hardy-Weinberg equilibrium but remove LD, use `a
 
 ### Covariances between genetic components {#component-covariances}
 
-Returning to the population with dominance and epistasis used earlier, we can also examine covariances between its genetic components. Because the total genetic value is a sum of multiple components, the total genetic variance also includes covariances *between* these components. These are reported separately as `covAD_L`, `covAAA_L`, `covDAA_L`, and `covAN_L`, respectively the covariances between breeding values and dominance deviations, between breeding values and epistatic deviations, between dominance and epistatic deviations, and between breeding values and non-additive deviations. All these are zero in the independent-locus reference population, and can be non-zero in the observed population. The complete identity is:
+Returning to the population with dominance and epistasis used earlier, we can also examine covariances between its genetic components. Because the total genetic value is a sum of multiple components, the total genetic variance also includes covariances *between* these components. These are reported separately as `covAD_L`, `covAAA_L`, `covDAA_L`, and `covAN_L`, respectively the covariances between additive genetic values and dominance deviations, between additive genetic values and epistatic deviations, between dominance and epistatic deviations, and between additive genetic values and non-additive deviations. All these are zero in the independent-locus reference population, and can be non-zero in the observed population. The complete identity is:
 
 $$
 \begin{aligned}
 \sigma^{2}_{G}
 & = \sigma^{2}_{A} + \sigma^{2}_{D} + \sigma^{2}_{AA}
-    + 2\,\sigma_{A\cdot D,L}
-    + 2\,\sigma_{A\cdot AA,L}
-    + 2\,\sigma_{D\cdot AA,L}, \\
+    + 2\,\sigma_{A\cdot D,\mathrm{L}}
+    + 2\,\sigma_{A\cdot AA,\mathrm{L}}
+    + 2\,\sigma_{D\cdot AA,\mathrm{L}}, \\
 & = \sigma^{2}_{A} + \sigma^{2}_{N}
-    + 2\,\sigma_{A\cdot N,L},
+    + 2\,\sigma_{A\cdot N,\mathrm{L}},
 \end{aligned}
 $$
 
-which follows directly from $G = \bar{G} + A + D + AA = \bar{G} + A + N$ and evaluating $Var(G)$.
+which follows from the decomposition
+
+$$
+\begin{aligned}
+G(\mathbf{x}) &= \bar{G} + A(\mathbf{x}) + D(\mathbf{x}) + AA(\mathbf{x}) \\
+              &= \bar{G} + A(\mathbf{x}) + N(\mathbf{x})
+\end{aligned}
+$$
+
+and evaluating $\mathrm{Var}\big(G(\mathbf{x})\big)$ across individuals. Here $\sigma_A^2 = \mathrm{Var}\big(A(\mathbf{x})\big)$, and the other variance and covariance subscripts likewise label components evaluated across individuals.
 
 ```{r}
 # The full variance identity
@@ -683,11 +722,11 @@ all.equal(ans2$genicCovA + ans2$covA_HWMat + ans2$covA_LMat, ans2$varA)
 
 We have so far calculated allele substitution effects in a reference population with independent loci, and then applied these effects to the observed individuals. We now examine how this calculation differs from fitting genetic values to all QTL dosages simultaneously in the observed population.
 
-We have already seen that the two calculations can differ with [epistasis and LD](#epistatic-ld). Here we demonstrate that they can also differ with dominance, partial inbreeding, and LD, even without epistasis. The difference concerns the allele substitution effects themselves, and hence all downstream quantities, such as breeding values, deviations, and variances.
+We have already seen that the two calculations can differ with [epistasis and LD](#epistatic-ld). Here we demonstrate that they can also differ with dominance, partial inbreeding, and LD, even without epistasis. The difference concerns the allele substitution effects themselves, and hence all downstream quantities, such as additive genetic values, deviations, and variances.
 
 ### Dominance with partial inbreeding and LD
 
-Recall the single-locus regression introduced [above](#breeding-values). The fitted line gives the population mean plus the breeding values, and the lack of fit gives the dominance deviations. Because the line is fitted by least squares, these deviations are uncorrelated with the dosage at that locus.
+Recall the single-locus regression introduced [above](#agv). The fitted line gives the population mean plus the additive genetic values, and the lack of fit gives the dominance deviations. Because the line is fitted by least squares, these deviations are uncorrelated with the dosage at that locus.
 
 With several loci, a dominance deviation at one locus can nevertheless be correlated with the dosage at another locus. The single-locus regressions do not use this association, while a joint regression can use it to explain some of the remaining genetic variation. The single-locus and joint regressions can therefore give different allele substitution effects.
 
@@ -709,7 +748,7 @@ BC1S1 = self(BC1, simParam = SPBC)
 BC1S2 = self(BC1S1, simParam = SPBC)
 ```
 
-We now compare additive, dominance, and total genetic variances from `genParam` using single-locus regressions with those from a joint regression. For the latter, we subtract the mean of the fitted values when calculating the variance, as elsewhere in this article. We also report `covAD_L`, the covariance between breeding values and dominance deviations from `genParam`, while this is zero by definition in the joint regression. With only five QTL and 3,000 individuals, this example has far fewer regression coefficients than individuals.
+We now compare additive, dominance, and total genetic variances from `genParam` using single-locus regressions with those from a joint regression. For the latter, we subtract the mean of the fitted values when calculating the variance, as elsewhere in this article. We also report `covAD_L`, the covariance between additive genetic values and dominance deviations from `genParam`, while this is zero by definition in the joint regression. With only five QTL and 3,000 individuals, this example has far fewer regression coefficients than individuals.
 
 ```{r}
 compareFits = function(pop) {
@@ -730,19 +769,19 @@ round(rbind(BC1 = compareFits(BC1),
             BC1S2 = compareFits(BC1S2)), 4)
 ```
 
-In the backcross, each locus has at most two genotypes: a homozygote matching the recurrent parent and a heterozygote, or just one genotype if the parents carry the same allele. A straight line can fit the genetic values of two genotypes exactly. There is therefore no lack of fit at a locus, even though its dominance genotypic effect can be non-zero. Consequently, the single-locus and joint regressions give the same breeding values and variances, and `covAD_L` is zero.
+In the backcross, each locus has at most two genotypes: a homozygote matching the recurrent parent and a heterozygote, or just one genotype if the parents carry the same allele. A straight line can fit the genetic values of two genotypes exactly. There is therefore no lack of fit at a locus, even though its dominance effect can be nonzero. Consequently, the single-locus and joint regressions give the same additive genetic values and variances, and `covAD_L` is zero.
 
-After selfing, all three genotypes can occur at a locus, so the single-locus regressions can leave non-zero dominance deviations. With partial inbreeding and LD, these deviations can be associated with dosages at other loci. The two calculations can now give different allele substitution effects, breeding values, dominance deviations, and variances, while `covAD_L` can be non-zero. The genetic values and their total variance are however still exact. As shown [above](#component-covariances), we recover the total genetic variance from additive and dominance variances and twice their covariance.
+After selfing, all three genotypes can occur at a locus, so the single-locus regressions can leave non-zero dominance deviations. With partial inbreeding and LD, these deviations can be associated with dosages at other loci. The two calculations can now give different allele substitution effects, additive genetic values, dominance deviations, and variances, while `covAD_L` can be non-zero. The genetic values and their total variance are however still exact. As shown [above](#component-covariances), we recover the total genetic variance from additive and dominance variances and twice their covariance.
 
 ### When do the calculations agree?
 
-For a purely additive trait, the genetic value is already a linear function of dosages, so the two calculations give the same additive values regardless of LD. For diploid traits with dominance but without epistasis or imprinting, we can express agreement in terms of the dominance deviations. Let $D_i$ denote the dominance deviation at locus $i$ calculated by `AlphaSimR`, and $D = \sum_i D_i$ the total dominance deviation. The two calculations give the same additive values exactly when $D$ is uncorrelated with the dosage $x_j$ at every locus $j$ in the observed population:
+For a purely additive trait, the genetic value is already a linear function of dosages, so the two calculations give the same additive values regardless of LD. For diploid traits with dominance but without epistasis or imprinting, we can express agreement in terms of the dominance deviations. Let $D_i(x_i)$ denote the dominance deviation at locus $i$ calculated by `AlphaSimR`, and $D(\mathbf{x}) = \sum_{i=1}^{n_{\mathrm{L}}} D_i(x_i)$ the total dominance deviation. The two calculations give the same additive values exactly when $D(\mathbf{x})$ is uncorrelated with the dosage $x_j$ at every locus $j$ in the observed population. The covariances below are across individuals: $i$ and $j$ still index loci, and the individual index $k$ is omitted from the dosages.
 
-$$\mathrm{Cov}(x_j, D)
-= \sum_i \mathrm{Cov}(x_j, D_i)
-= 0 \qquad \text{for every locus } j.$$
+$$\mathrm{Cov}\big(x_j, D(\mathbf{x})\big)
+= \sum_{i=1}^{n_{\mathrm{L}}} \mathrm{Cov}\big(x_j, D_i(x_i)\big)
+= 0 \qquad \text{for every locus } j=1,\ldots,n_{\mathrm{L}}.$$
 
-Recall that the single-locus regression already makes $\mathrm{Cov}(x_j, D_j) = 0$. Agreement therefore requires the covariances with deviations at other loci to sum to zero for every dosage. This is stronger than requiring `covAD_L` to be zero: the combined additive value can be uncorrelated with $D$ even when some individual dosages are correlated with it.
+Recall that the single-locus regression already makes $\mathrm{Cov}\big(x_j, D_j(x_j)\big) = 0$. Agreement therefore requires the covariances with deviations at other loci to sum to zero for every dosage. This is stronger than requiring `covAD_L` to be zero: the combined additive value can be uncorrelated with $D(\mathbf{x})$ even when some individual dosages are correlated with it.
 
 The following cases satisfy the condition for agreement:
 
@@ -754,11 +793,11 @@ The following cases satisfy the condition for agreement:
 
 The first case is the reference population used by `AlphaSimR`: departures from Hardy-Weinberg proportions do not prevent an orthogonal decomposition when loci are independent [@vitezica2017Orthogonal]. Using observed genotype frequencies does not, however, guarantee orthogonality under LD.
 
-The second case is consistent with the variance formula of @avery1979Variance for linked loci with dominance under random union of gametes. It combines per-locus average effects and LD terms, with no covariance term between breeding values and dominance deviations.
+The second case is consistent with the variance formula of @avery1979Variance for linked loci with dominance under random union of gametes. It combines per-locus average effects and LD terms, with no covariance term between additive genetic values and dominance deviations.
 
 The distinction between departures from Hardy-Weinberg proportions and LD also matters when interpreting the literature. @wang1998Effect derived the per-locus average effect using observed genotype frequencies, but analyzed departures from Hardy-Weinberg proportions with independent loci and LD under Hardy-Weinberg proportions separately. Their analysis therefore does not establish agreement when both departures occur together.
 
-The selfed generations in our example combine partial inbreeding with LD. In this setting, dominance can make the single-locus and joint regressions give different allele substitution effects. The breeding values and dominance deviations obtained by summing these single-locus contributions can be correlated in the observed population, as reported by `covAD_L`. The reported `varA` can be either higher or lower than the additive variance of a joint fit.
+The selfed generations in our example combine partial inbreeding with LD. In this setting, dominance can make the single-locus and joint regressions give different allele substitution effects. The additive genetic values and dominance deviations obtained by summing these single-locus contributions can be correlated in the observed population, as reported by `covAD_L`. The reported `varA` can be either higher or lower than the additive variance of a joint fit.
 
 Independence in the reference population concerns the genotypes across loci. Inbreeding can also create associations between identity by descent at different loci, including unlinked loci. These associations are called *identity disequilibrium* and can affect genetic variances [@tachida1989Effects]. They are absent from the independent-locus reference population, although their consequences can appear in the variances and covariances calculated from the observed individuals.
 
@@ -772,7 +811,7 @@ The restriction to diploids also matters. In diploids, each gamete contributes o
 
 The joint regression was useful for the example above where we had a few QTL and many individuals. However, we can have situations where we have more QTL than individuals. As we add more and more additive dosage covariates into the joint regression, it can fit the observed genetic values more closely, including non-additive variation associated with those dosages.
 
-In the extreme, a centered dosage matrix with rank $n-1$ for $n$ individuals can fit every centered genetic value exactly. All observed genetic variance would then be called additive, even though the trait has non-additive genotypic effects. The relevant condition is the number of linearly independent predictors, not simply the number of QTL. Such a fit describes the individuals present, but need not describe their offspring, in which the associations can change.
+In the extreme, a centered dosage matrix with rank $n_{\mathrm{I}}-1$ for $n_{\mathrm{I}}$ individuals can fit every centered genetic value exactly. All observed genetic variance would then be called additive, even though the trait has non-additive genotypic effects. The relevant condition is the number of linearly independent predictors, not simply the number of QTL. Such a fit describes the individuals present, but need not describe their offspring, in which the associations can change.
 
 `AlphaSimR` instead uses the known genotypic effects and the genotype frequencies at each locus to define the reference population. This calculation remains practical with many QTL and different ploidy levels, while retaining the limitations demonstrated above. A decomposition using multilocus genotype frequencies has been proposed [@alvarezcastro2019Orthogonal], derived in full for two loci, but fitting the observed individuals exactly does not by itself solve the problem of predicting performance in the next generation. For that purpose, we also need to consider which population the effects refer to and how it reproduces.
 
@@ -780,11 +819,11 @@ In the extreme, a centered dosage matrix with rank $n-1$ for $n$ individuals can
 
 ### Genotype coding and model limitations
 
-`AlphaSimR` uses one dominance genotypic effect $d$ per locus. For diploids, this describes the departure of the heterozygote's genetic value from the midpoint of the two homozygotes. An autotetraploid locus has three heterozygous genotypes, with dosages 1, 2, and 3. Describing their departures independently requires three dominance parameters, conventionally expressed as digenic, trigenic, and quadrigenic effects, respectively involving two, three, and four alleles at the locus [@gallais2003Quantitative].
+`AlphaSimR` uses one dominance effect $d$ per locus. For diploids, this describes the departure of the heterozygote's genetic value from the midpoint of the two homozygotes. An autotetraploid locus has three heterozygous genotypes, with dosages 1, 2, and 3. Describing their departures independently requires three dominance parameters, conventionally expressed as digenic, trigenic, and quadrigenic effects, respectively involving two, three, and four alleles at the locus [@gallais2003Quantitative].
 
 `AlphaSimR` models only digenic dominance. Its scaled dominance dosage, $x_D = x(P-x)(2/P)^2$, is proportional to the number of heterozygous allele pairs: each of the $x$ copies of the "1" allele pairs with each of the $P-x$ copies of the "0" allele. The dominance contribution $x_D d$ therefore follows a fixed pattern across genotypes rather than allowing a separate effect for each heterozygote. The scaled dosages $x_A$ and $x_D$ for diploids and autotetraploids are illustrated in `vignette("traits")`.
 
-This restriction concerns the assumed genotypic model, not the completeness of its decomposition. The identity $G = \bar{G} + A + D + AA$ still holds for polyploids, with dominance deviations calculated from the modeled genetic values. `AlphaSimR` does not represent trigenic or quadrigenic dominance genotypic effects, so its reported dominance variance reflects only the digenic dominance included in the model.
+This restriction concerns the assumed genotypic model, not the completeness of its decomposition. The identity $G(\mathbf{x}) = \bar{G} + A(\mathbf{x}) + D(\mathbf{x}) + AA(\mathbf{x})$ still holds for polyploids, with dominance deviations calculated from the modeled genetic values. `AlphaSimR` does not represent trigenic or quadrigenic dominance genotypic effects, so its reported dominance variance reflects only the digenic dominance included in the model.
 
 ### Hardy-Weinberg reference and double reduction
 
@@ -792,7 +831,7 @@ There is a second polyploid-specific caveat. This one concerns the Hardy-Weinber
 
 ## Relationship to classical theory {#classical-theory}
 
-The decomposition of genetic variance goes back to @fisher1919Correlation, who connected Mendelian inheritance to the resemblance between relatives. Fisher separated genetic values at many loci by least squares into additive effects and dominance deviations, and noted that interactions between loci leave a further remainder. @cockerham1954Extension and @kempthorne1954Correlation extended the partition to epistatic components and gave their contributions to covariances between relatives. These partitions connect variance components to covariances between relatives, heritability, and selection response under their stated assumptions. The additive-by-additive contrast used by `AlphaSimR` is the product of the two single-locus additive contrasts, which is the standard construction and the one that makes the components orthogonal when loci are independent. In the terminology of the natural and orthogonal interactions framework of @alvarezcastro2007Unified, `AlphaSimR` computes the breeding value parameterization against the observed single-locus genotype frequencies, which is what makes `alpha` and `alpha_HW` differ.
+The decomposition of genetic variance goes back to @fisher1919Correlation, who connected Mendelian inheritance to the resemblance between relatives. Fisher separated genetic values at many loci by least squares into additive effects and dominance deviations, and noted that interactions between loci leave a further remainder. @cockerham1954Extension and @kempthorne1954Correlation extended the partition to epistatic components and gave their contributions to covariances between relatives. These partitions connect variance components to covariances between relatives, heritability, and selection response under their stated assumptions. The additive-by-additive contrast used by `AlphaSimR` is the product of the two single-locus additive contrasts, which is the standard construction and the one that makes the components orthogonal when loci are independent. In the terminology of the natural and orthogonal interactions framework of @alvarezcastro2007Unified, `AlphaSimR` computes the additive value parameterization against the observed single-locus genotype frequencies, which is what makes `alpha` and `alpha_HW` differ.
 
 Orthogonality of the components holds in the LE reference population, as well as in the idealized population with HWE and LE. In an observed population the components can be correlated. The cross-component covariances are reported explicitly as `covAD_L`, `covAAA_L`, and `covDAA_L`, rather than being assumed zero. Consequently, recovering `varG` from `varA`, `varD`, and `varAA` generally requires the cross-component covariance terms.
 

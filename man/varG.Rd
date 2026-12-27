@@ -62,5 +62,5 @@ varGPop(mp, level = 1)
 
 }
 \seealso{
-\code{\link{varGPop}}
+\code{\link{gv}}, \code{\link{varGPop}}, and \code{\link{genParam}}.
 }

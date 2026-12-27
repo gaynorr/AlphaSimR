@@ -757,11 +757,11 @@ SimParam = R6Class(
                                effects,
                                list(intercept=0, name=name[i])))
         tmp = .calcGenParam(trait, self$founderPop, self, nThreads)
-        # Without other effects breeding values are genetic values, so both
-        # variances are the one requested
+        # Without other effects additive genetic values are centered genetic
+        # values, so both variances are the one requested.
         isAdditive = !(hasD || hasE || hasI)
         if(useVarA || isAdditive){
-          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
+          scale = sqrt(var[i])/sqrt(popVar(tmp$agv)[1])
         }else{
           scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
         }
@@ -783,7 +783,7 @@ SimParam = R6Class(
         }else if(useVarA){
           private$.addTrait(trait,var[i],popVar(tmp$gv*scale)[1])
         }else{
-          private$.addTrait(trait,popVar(tmp$bv*scale)[1],var[i])
+          private$.addTrait(trait,popVar(tmp$agv*scale)[1],var[i])
         }
       }
       invisible(self)
@@ -946,7 +946,7 @@ SimParam = R6Class(
       stopifnot("lociMap must be a LociMap, such as a Trait object"=
                   is(lociMap,"LociMap"))
       tmp = .calcGenParam(lociMap, self$founderPop, self, nThreads)
-      varA = popVar(tmp$bv)[1]
+      varA = popVar(tmp$agv)[1]
       varG = popVar(tmp$gv)[1]
       private$.addTrait(lociMap,varA,varG,varE)
       invisible(self)
@@ -1172,7 +1172,7 @@ SimParam = R6Class(
                   traitPos<=self$nTraits && traitPos>0)
       tmp = .calcGenParam(lociMap, self$founderPop, self, nThreads)
       private$.traits[[traitPos]] = lociMap
-      private$.varA[traitPos] = popVar(tmp$bv)[1]
+      private$.varA[traitPos] = popVar(tmp$agv)[1]
       private$.varG[traitPos] = popVar(tmp$gv)[1]
       if(is.matrix(private$.varE)){
         warning("Error correlations have been removed, use setVarE to reinstate")
@@ -1336,7 +1336,7 @@ SimParam = R6Class(
                            self$founderPop, self,
                            nThreads)
         if(useVarA){
-          scale = sqrt(var[i])/sqrt(popVar(tmp$bv)[1])
+          scale = sqrt(var[i])/sqrt(popVar(tmp$agv)[1])
         }else{
           scale = sqrt(var[i])/sqrt(popVar(tmp$gv)[1])
         }
@@ -1381,7 +1381,7 @@ SimParam = R6Class(
             trait@envVar = varEnv[i]
           }
         }
-        private$.varA[i] = popVar(tmp$bv*scale)[1]
+        private$.varA[i] = popVar(tmp$agv*scale)[1]
         private$.varG[i] = popVar(tmp$gv*scale)[1]
         private$.traits[[i]] = trait
       }

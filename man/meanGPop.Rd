@@ -60,5 +60,5 @@ meanGPop(mp, level = 0)
 
 }
 \seealso{
-\code{\link{meanG}}, \code{\link{gv}}, \code{\link{calcPopSummary}}
+\code{\link{meanG}}, \code{\link{gv}}, and \code{\link{calcPopSummary}}.
 }

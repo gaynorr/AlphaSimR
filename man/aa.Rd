@@ -24,7 +24,7 @@ Returns additive-by-additive epistatic
 deviations for all traits
 }
 \details{
-Additive-by-additive epistatic deviations derive from the breeding value parameterization of genetic values.
+Additive-by-additive epistatic deviations derive from the additive value parameterization of genetic values.
 They have mean zero in \code{pop},
 which supplies the reference quantities used by \code{\link{genParam}}.
 Evaluating the same individual in a different population can therefore
@@ -46,4 +46,7 @@ SP$addTrait(10, meanDD=0.5, relAA=0.2)
 pop = newPop(founderPop, simParam=SP)
 aa(pop, simParam=SP)
 
+}
+\seealso{
+\code{\link{varAA}} and \code{\link{genParam}}.
 }

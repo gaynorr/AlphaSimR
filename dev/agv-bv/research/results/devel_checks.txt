@@ -1,0 +1,36 @@
+AlphaSimR 3.0.3.9001, 35 checks passed
+- Table C1: agv() + id() gives every additive genetic value
+- Table C1: 2*gca() gives every breeding value
+- Table C1: so does the default role on females and males together
+- Table C2: agv() + id() gives every additive genetic value
+- Table C2: 2*gca() gives every breeding value
+- Table C2: so does the default role on females and males together
+- Table C2: agv() alone gives the values of Table C1, without the origin part
+- In a random mating population the AGV slope is a + d(q-p)(1-F)/(1+F)
+- In a random mating population 2*gca() is centered dosage times alpha_HW
+- In a selfed population the AGV slope is a + d(q-p)(1-F)/(1+F)
+- In a selfed population 2*gca() is centered dosage times alpha_HW
+- In a doubled haploid population the AGV slope is a + d(q-p)(1-F)/(1+F)
+- In a doubled haploid population 2*gca() is centered dosage times alpha_HW
+- Dominance does not enter the AGV of fully inbred lines, but does enter their BV
+- Additive trait: planned bv() is agv() plus one constant per sex, 2*sum(a*(p - p_sex))
+- Additive trait: with role="average" planned bv() equals agv()
+- Response to selection equals the paper's Price equation, with imprinting and dominance
+- A population of one sex works with agv(), and needs mates for the planned bv()
+- A mix of "H" with "F" and "M" works with agv(), and needs a role for the planned bv()
+- An odd ploidy works with agv() and is an error for the planned bv()
+- Today use="bv" accepts mates and role and silently ignores them
+- gca() does not use random numbers
+- Additive and dominance effects: setEBV(targetPop=) on a trait's own effects gives its AGV relative to another population
+- With epistasis or imprinting it does not, because setEBV() has neither effect
+- Own records of two pools' progeny: RRBLUP() estimates their AGV, whose slope averages the BV slopes of mothers and fathers, weighted by p(1-p)
+- Testcross means: the same call estimates GCA, under the same column name, est_GV_
+- So their variance, the planned varEst(), is that of the GCAs, and less than a third of varA()
+- With a trait's own effects as the solution, setEBV() gives gv(), agv() (as value="bv") and, up to a constant, gca()
+- Own and progeny records: pedBLUP() estimates 0.29 times the own record (AGV) plus 0.83 times the progeny mean (half the BV)
+- Table C1's pools: varA() is 0.71 among females and 0.03 among males, and varB() is 0.07 and 0.30
+- Additive trait, both sexes: varB() is the variance within the sexes, to which varA() adds the variance between them
+- Complete factorial: varGCA() of the females, varGCA() of the males and the variance of sca() add up to the variance among crosses, also with epistasis
+- meanB() and meanGCA() are zero in every role; with center=FALSE, meanGCA() is the mean of all crosses
+- Half the mean BV of selected parents is a difference between two meanGCA(center=FALSE); over both sexes, plus the mean SCA of their crosses, it is the response, also with epistasis
+- With imprinting, varA() is the variance of agv(), and not of agv() + id()

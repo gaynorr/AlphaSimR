@@ -184,10 +184,10 @@ test_that("THREADS genetic values do not depend on the thread count", {
 
 # ---- 3. Genetic parameters ----
 
-# Breeding values and dominance deviations worked out in R from the QTL
+# Additive genetic values and dominance deviations worked out in R from the QTL
 # dosages and the observed genotype frequencies at each locus, following the
 # definitions calcGenParam documents
-refBvDd = function(pop, simParam, trait) {
+refAgvDd = function(pop, simParam, trait) {
   tr = simParam$traits[[trait]]
   X = unname(pullQtlGeno(pop, trait = trait, simParam = simParam))
   P = pop@ploidy
@@ -195,7 +195,7 @@ refBvDd = function(pop, simParam, trait) {
   xa = (x - P / 2) * (2 / P)
   xd = x * (P - x) * (2 / P)^2
   d = if (AlphaSimR:::.hasEffect(tr, "domEff")) tr@domEff else rep(0, ncol(X))
-  bv = dd = numeric(nrow(X))
+  agv = dd = numeric(nrow(X))
   alpha = numeric(ncol(X))
   for (i in seq_len(ncol(X))) {
     freq = tabulate(X[, i] + 1, nbins = P + 1) / nrow(X)
@@ -205,18 +205,18 @@ refBvDd = function(pop, simParam, trait) {
     alpha[i] = sum(freq * (g - gvMu) * (x - genoMu)) / sum(freq * (x - genoMu)^2)
     if (!is.finite(alpha[i])) alpha[i] = 0
     b = (x - genoMu) * alpha[i]
-    bv = bv + b[X[, i] + 1]
+    agv = agv + b[X[, i] + 1]
     dd = dd + (g - b - gvMu)[X[, i] + 1]
   }
-  list(bv = bv, dd = dd, alpha = alpha)
+  list(agv = agv, dd = dd, alpha = alpha)
 }
 
 # The same for a trait with epistasis, following calcGenParamE: each pair's
 # joint genotype frequencies give each locus a marginal genetic value that
-# averages over its partner, the breeding value and dominance deviation come
+# averages over its partner, the additive genetic value and dominance deviation come
 # from those marginal values, and the epistatic deviation is what is left of
 # the pair's genetic value
-refBvDdAa = function(pop, simParam, trait) {
+refAgvDdAa = function(pop, simParam, trait) {
   tr = simParam$traits[[trait]]
   X = unname(pullQtlGeno(pop, trait = trait, simParam = simParam))
   P = pop@ploidy
@@ -225,7 +225,7 @@ refBvDdAa = function(pop, simParam, trait) {
   xd = x * (P - x) * (2 / P)^2
   d = if (AlphaSimR:::.hasEffect(tr, "domEff")) tr@domEff else rep(0, ncol(X))
   E = tr@epiEff
-  bv = dd = aa = numeric(nrow(X))
+  agv = dd = aa = numeric(nrow(X))
   alpha = numeric(ncol(X))
   for (i in seq_len(nrow(E))) {
     l = E[i, 1:2]
@@ -251,29 +251,29 @@ refBvDdAa = function(pop, simParam, trait) {
     AA = GV - outer(b[[1]], b[[2]], "+") - outer(dev[[1]], dev[[2]], "+") - sum(joint * GV)
     u = X[, l[1]] + 1
     v = X[, l[2]] + 1
-    bv = bv + b[[1]][u] + b[[2]][v]
+    agv = agv + b[[1]][u] + b[[2]][v]
     dd = dd + dev[[1]][u] + dev[[2]][v]
     aa = aa + AA[cbind(u, v)]
   }
-  list(bv = bv, dd = dd, aa = aa, alpha = alpha)
+  list(agv = agv, dd = dd, aa = aa, alpha = alpha)
 }
 
 expectGenParamMatchesRef = function(pop, simParam) {
   gp = genParam(pop, simParam = simParam)
   for (i in seq_len(simParam$nTraits)) {
     if (AlphaSimR:::.hasEffect(simParam$traits[[i]], "epiEff")) {
-      ref = refBvDdAa(pop, simParam, i)
+      ref = refAgvDdAa(pop, simParam, i)
       expect_equal(unname(gp$aa[, i]), ref$aa)
     } else {
-      ref = refBvDd(pop, simParam, i)
+      ref = refAgvDd(pop, simParam, i)
     }
-    expect_equal(unname(gp$bv[, i]), ref$bv)
+    expect_equal(unname(gp$agv[, i]), ref$agv)
     expect_equal(unname(gp$dd[, i]), ref$dd)
     expect_equal(as.vector(gp$alpha[[i]]), ref$alpha)
   }
 }
 
-test_that("MATCH breeding values and dominance deviations", {
+test_that("MATCH additive genetic values and dominance deviations", {
   # Dense and sparse traits, and a correlated group, so lookup tables and
   # dosages are both used, alone and for traits worked out together
   set.seed(301)
@@ -288,7 +288,7 @@ test_that("MATCH breeding values and dominance deviations", {
   expectGenParamMatchesRef(pop, SP)
 })
 
-test_that("MATCH breeding values for polyploids and monomorphic loci", {
+test_that("MATCH additive genetic values for polyploids and monomorphic loci", {
   set.seed(302)
   founderPop = quickHaplo(nInd = 20, nChr = 2, segSites = 40, ploidy = 4)
   SP = SimParam$new(founderPop)
@@ -309,7 +309,7 @@ test_that("MATCH breeding values for polyploids and monomorphic loci", {
   expectGenParamMatchesRef(pop, SP)
 })
 
-test_that("MATCH breeding values and deviations for epistatic traits", {
+test_that("MATCH additive genetic values and deviations for epistatic traits", {
   # Dense enough for the dosage buffer, sparse enough for direct reads, a
   # tetraploid, and few founders so that some loci are fixed
   set.seed(306)
@@ -394,17 +394,17 @@ test_that("CONTINUITY a zero epistatic effect gives the trait without epistasis"
   noEpi@epiEff = matrix(numeric(), 0, 3)
   withEpi = AlphaSimR:::calcGenParam(epi, pop, 1L)
   without = AlphaSimR:::calcGenParam(noEpi, pop, 1L)
-  expect_equal(as.vector(withEpi$bv), as.vector(without$bv), tolerance = 1e-10)
+  expect_equal(as.vector(withEpi$agv), as.vector(without$agv), tolerance = 1e-10)
   expect_equal(as.vector(withEpi$dd), as.vector(without$dd), tolerance = 1e-10)
   expect_equal(as.vector(withEpi$alpha), as.vector(without$alpha), tolerance = 1e-10)
   expect_equal(as.vector(withEpi$aa), rep(0, nInd(pop)), tolerance = 1e-10)
 })
 
-test_that("LEASTSQUARES per-locus breeding values and a joint fit to all dosages", {
-  # Breeding values are sums of per-locus regressions. With two genotypes
+test_that("LEASTSQUARES per-locus additive genetic values and a joint fit to all dosages", {
+  # Additive genetic values are sums of per-locus regressions. With two genotypes
   # per locus, as in a backcross, they are also the least squares fit of
   # genetic values to all dosages jointly, whatever the LD. With dominance,
-  # LD and inbreeding together they are not, and breeding values and
+  # LD and inbreeding together they are not, and additive genetic values and
   # dominance deviations are correlated, as genParam documents.
   set.seed(316)
   founderPop = runMacs(nInd = 2, nChr = 1, segSites = 1000, inbred = TRUE)
@@ -419,15 +419,15 @@ test_that("LEASTSQUARES per-locus breeding values and a joint fit to all dosages
     g = gv(pop)[, 1]
     mean((fitted(lm(g ~ X)) - mean(g))^2)
   }
-  covBvDd = function(gp) {
-    mean((gp$bv[, 1] - mean(gp$bv[, 1])) * (gp$dd[, 1] - mean(gp$dd[, 1])))
+  covAgvDd = function(gp) {
+    mean((gp$agv[, 1] - mean(gp$agv[, 1])) * (gp$dd[, 1] - mean(gp$dd[, 1])))
   }
   gp = genParam(BC1, simParam = SP)
   expect_equal(gp$varA[1, 1], jointVarA(BC1), tolerance = 1e-10)
   expect_equal(unname(gp$covAD_L), 0, tolerance = 1e-10)
   BC1S1 = self(BC1, simParam = SP)
   gp = genParam(BC1S1, simParam = SP)
-  expect_equal(unname(gp$covAD_L), covBvDd(gp), tolerance = 1e-10)
+  expect_equal(unname(gp$covAD_L), covAgvDd(gp), tolerance = 1e-10)
   expect_gt(abs(unname(gp$covAD_L)), 1e-4)
   expect_gt(abs(gp$varA[1, 1] - jointVarA(BC1S1)), 1e-4)
 })
@@ -442,7 +442,7 @@ test_that("THREADS genParam for epistatic traits does not depend on the thread c
     SP$addTrait(50, relAA = 0.5)
     SP$addTrait(50, meanDD = 0.3, relAA = 0.5)
     pop = newPop(founderPop, simParam = SP)
-    genParam(pop, simParam = SP)[c("bv", "dd", "aa", "alpha", "varA", "varD", "varAA")]
+    genParam(pop, simParam = SP)[c("agv", "dd", "aa", "alpha", "varA", "varD", "varAA")]
   })
   expect_identical(values[[1]], values[[2]])
 })
@@ -465,7 +465,7 @@ test_that("GROUP traits sharing loci keep the statistics they have alone", {
                 "mu", "mu_HWE", "alpha", "alpha_HW")) {
       expect_identical(grouped[[i]][[k]], alone[[k]])
     }
-    for (k in c("gv", "bv", "dd", "gv_a", "gv_d")) {
+    for (k in c("gv", "agv", "dd", "gv_a", "gv_d")) {
       expect_equal(grouped[[i]][[k]], alone[[k]])
     }
   }
