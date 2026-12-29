@@ -166,7 +166,7 @@ test_that("MODEL sets each chromosome's length, centromere and map", {
 
 test_that("PRESET names work in any case and set the genome", {
   presets = AlphaSimR:::.founderPresets
-  nChr = c(GENERIC=1, CATTLE=29, maizeLandrace=10, maizeElite=10,
+  nChr = c(generic=1, cattle=29, maizeLandrace=10, maizeElite=10,
            wheatLandraceAB=14, wheatLandraceD=7, wheatEliteAB=14,
            wheatEliteD=7, soybeanLandrace=20, soybeanElite=20, riceIndica=12,
            riceJaponica=12, barleyLandrace=7, barleyElite=7, oat=21,
@@ -179,12 +179,9 @@ test_that("PRESET names work in any case and set the genome", {
     one = AlphaSimR:::.getFounderPreset(names(presets)[i], FALSE)
     expect_length(whole$bp, nChr[i])
     expect_length(one$bp, 1)
-    # The one chromosome is the average of the others. CATTLE keeps the lengths
-    # it has in runMacs.
-    if(names(presets)[i]!="CATTLE"){
-      expect_equal(one$bp, mean(whole$bp), tolerance=1e-6)
-      expect_equal(one$genLen, mean(whole$genLen), tolerance=1e-6)
-    }
+    # The one chromosome is the average of the others
+    expect_equal(one$bp, mean(whole$bp), tolerance=1e-6)
+    expect_equal(one$genLen, mean(whole$genLen), tolerance=1e-6)
     expect_true(all(whole$centromere>=0 & whole$centromere<=1))
     # A typing error in a length would give an unusual recombination rate. The
     # range is that of these species, in Morgans per base pair.
@@ -204,7 +201,7 @@ test_that("PRESET chromosomes are alike unless founderPreset is used", {
   set.seed(24)
   run = function(...) simFounders(nInd=4, inbred=TRUE, nThreads=1L, ...)
   pop = run(nChr=7, segSites=5, model="wheatEliteD")
-  expect_equal(pop@genLen, rep(1.5,7))
+  expect_equal(pop@genLen, rep(11.485/7,7))
   expect_equal(pop@nLoci, rep(5L,7))
   expect_equal(run(segSites=5, model="wheatEliteD")@nChr, 1L)
   model = founderPreset("wheatEliteD")
@@ -267,7 +264,8 @@ test_that("PRESET diversity of each species is the published one", {
                 riceIndica=0.0016, riceJaponica=0.0006,
                 barleyLandrace=0.0058*0.73, barleyElite=0.0058*0.73*0.98,
                 oat=0.00103, rapeseedA=0.00054, rapeseedC=0.000497,
-                cottonLandraceA=0.00209, cottonLandraceD=0.00209, pig=0.00165,
+                cottonLandraceA=0.00209, cottonLandraceD=0.00209,
+                cottonEliteA=0.00103, cottonEliteD=0.00103, pig=0.00165,
                 sheep=0.00105, chickenBroiler=0.004)
   for(name in names(published)){
     m = founderPreset(name)
@@ -276,17 +274,16 @@ test_that("PRESET diversity of each species is the published one", {
   }
   # A population of tetraploids has twice the chromosome copies
   m = founderPreset("potato")
-  expect_equal(2*m$mutRate*meanPairTime(2*m$Ne, 2*m$histNe, m$histGen), 0.0105,
+  expect_equal(2*m$mutRate*meanPairTime(2*m$Ne, 2*m$histNe, m$histGen), 0.018,
                tolerance=0.01)
-  # Half of the diversity, apart from a little that mutation restores
-  expect_equal(presetDiversity("cottonEliteA")/presetDiversity("cottonLandraceA"),
-               0.5, tolerance=0.02)
 })
 
 test_that("PRESET chromosomes add up to the published genetic lengths", {
   # In Morgans. A single wrong length in a table changes the total.
-  total = c(CATTLE=24.01, riceIndica=15.216, rapeseedA=11.935, rapeseedC=12.839,
-            potato=8.22, pig=19.54)
+  total = c(cattle=24.01, maizeLandrace=14.76, wheatEliteAB=23.578,
+            wheatEliteD=11.485, soybeanElite=25.467, riceIndica=14.308,
+            barleyElite=11.373, oat=26.883, rapeseedA=11.935, rapeseedC=12.839,
+            cottonEliteA=17.268, cottonEliteD=16.531, potato=8.22, pig=19.54)
   for(name in names(total)){
     expect_equal(sum(founderPreset(name)$genLen), total[[name]],
                  tolerance=1e-3, info=name)
@@ -299,7 +296,12 @@ test_that("PRESET recombination was higher before selfing evolved", {
   m = founderPreset("soybeanLandrace")
   expect_equal(m$histRec, ifelse(c(0,m$histGen)>=15000, 0.15/0.02, 1))
   m = founderPreset("rapeseedA")
-  expect_equal(m$histRec, c(1, 1, 1/0.46))
+  expect_equal(m$histRec, c(1, 1, 1, 1/0.46))
+})
+
+test_that("PRESET chromosome 2 of potato recombines only away from its start", {
+  map = founderPreset("potato")$recMap[[2]]
+  expect_lt(approx(map$phys, map$gen, 0.3)$y, 0.01)
 })
 
 test_that("PRESET for potato needs tetraploids", {
@@ -312,13 +314,36 @@ test_that("PRESET for potato needs tetraploids", {
   expect_equal(pop@ploidy, 4L)
 })
 
-test_that("PRESET maps of chicken are measured ones where there are any", {
-  whole = founderPreset("chickenBroiler")
-  expect_length(whole$recMap, 38)
-  hasMap = vapply(whole$recMap, nrow, 1L)>2
-  expect_equal(which(!hasMap), c(16,29:38))
-  one = AlphaSimR:::.getFounderPreset("chickenBroiler", FALSE)
-  expect_equal(one$recMap[[1]], whole$recMap[[9]])
+test_that("PRESET recombination of livestock is lowest in the middle", {
+  rates = function(x) diff(x$gen)/diff(x$phys)
+  for(name in c("cattle","pig","sheep","chickenBroiler","chickenLayer")){
+    whole = founderPreset(name)
+    expect_length(whole$recMap, length(whole$bp))
+    one = AlphaSimR:::.getFounderPreset(name, FALSE)
+    # The same at both ends, although most centromeres are at one of them
+    expect_equal(one$recMap[[1]], whole$recMap[[1]])
+    r = rates(whole$recMap[[1]])
+    expect_equal(r, rev(r))
+    expect_true(r[1]>r[2] && r[2]>r[3])
+  }
+  # Only the large chromosomes of chicken have this pattern
+  isUniform = vapply(whole$recMap, nrow, 1L)==2
+  expect_equal(which(!isUniform), 1:9)
+})
+
+test_that("PRESET recombination of plants is lowest at the centromeres", {
+  for(name in c("maizeElite","wheatEliteAB","wheatEliteD","soybeanElite",
+                "riceIndica","riceJaponica","barleyElite","oat","rapeseedA",
+                "rapeseedC","cottonEliteA","cottonEliteD","potato")){
+    model = founderPreset(name)
+    for(i in seq_along(model$bp)){
+      map = model$recMap[[i]]
+      central = which.min(diff(map$gen)/diff(map$phys))
+      inside = model$centromere[i]
+      expect_true(map$phys[central]<=inside && inside<=map$phys[central+1],
+                  info=paste(name, i))
+    }
+  }
 })
 
 test_that("ZONEMAP moves with the centromere and keeps rates", {
@@ -666,8 +691,8 @@ test_that("ERRORS for invalid arguments", {
   expect_error(run(nChr=3, model=smallModel(bp=c(1e6,2e6))), "describes 2")
   expect_error(run(model=list(Ne=100)), "model must be")
   expect_error(simFounders(4, nThreads=0), "nThreads must be")
-  expect_error(run(model="barley"), "the presets are GENERIC")
-  expect_error(run(model=c("GENERIC","CATTLE")), "the presets are GENERIC")
+  expect_error(run(model="barley"), "the presets are generic")
+  expect_error(run(model=c("generic","cattle")), "the presets are generic")
   expect_error(run(model="WHEAT"), "wheatEliteAB")
   expect_error(run(model="maize"), "maizeElite")
 })

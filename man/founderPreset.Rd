@@ -22,14 +22,16 @@ A preset given to \code{\link{simFounders}} by name describes one
 chromosome with the average length for the species. \code{founderPreset}
 returns the same history with every chromosome of the genome, each with its
 own length and centromere. For cattle, sheep and chicken these are the
-autosomes. GENERIC has no chromosomes of its own and stays the same.
+autosomes. The generic model has no chromosomes of its own and stays the same.
 
 \describe{
-  \item{GENERIC}{The same model as in \code{\link{runMacs}}, for when no
-    particular species is wanted.}
-  \item{CATTLE}{The same model as in \code{\link{runMacs}}, from
-    \insertCite{macleod2013Inferring;textual}{AlphaSimR}. Genetic lengths of
-    the actual chromosomes are from
+  \item{generic}{The same model as GENERIC in \code{\link{runMacs}}, for when
+    no particular species is wanted.}
+  \item{cattle}{The history and mutation rate that
+    \insertCite{macleod2013Inferring;textual}{AlphaSimR} estimated in
+    Holsteins, as in CATTLE of \code{\link{runMacs}}. The chromosomes differ
+    from that model: their lengths are those of the genome assembly, and their
+    recombination follows
     \insertCite{brekke2023Variation;textual}{AlphaSimR}.}
   \item{maizeLandrace}{A domestication bottleneck followed by exponential
     growth, as estimated by
@@ -50,16 +52,15 @@ autosomes. GENERIC has no chromosomes of its own and stays the same.
     cultivars from the United States
     \insertCite{niu2023Whole}{AlphaSimR}.}
   \item{soybeanLandrace, soybeanElite}{The history and diversity are from
-    \insertCite{kim2021Patterns;textual}{AlphaSimR} and the recombination
-    from \insertCite{schmutz2010Genome;textual}{AlphaSimR}. Elite soybean
-    loses 28 percent of its diversity
+    \insertCite{kim2021Patterns;textual}{AlphaSimR}. Elite soybean loses
+    28 percent of its diversity
     \insertCite{hyten2006Impacts}{AlphaSimR} over eight breeding cycles. This
     is a simplification, because most of the loss is thought to come from the
     few landraces that were introduced to North America.}
   \item{riceIndica, riceJaponica}{Domestication as described by
     \insertCite{gutaker2020Genomic;textual}{AlphaSimR}, with the diversity
     given by \insertCite{huang2012Map;textual}{AlphaSimR} and the genetic
-    lengths of \insertCite{harushima1998High;textual}{AlphaSimR}. Japonica is
+    lengths of \insertCite{fragoso2017Genetic;textual}{AlphaSimR}. Japonica is
     tropical japonica.}
   \item{barleyLandrace, barleyElite}{Domestication as described by
     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
@@ -72,21 +73,24 @@ autosomes. GENERIC has no chromosomes of its own and stays the same.
     \insertCite{peng2022Reference;textual}{AlphaSimR}. The three subgenomes
     share one history, so 21 chromosomes make a whole genome.}
   \item{rapeseedA, rapeseedC}{Landraces of oilseed rape, one preset for each
-    subgenome, with the diversity found by
-    \insertCite{lu2019Whole;textual}{AlphaSimR} and the genetic lengths of
+    subgenome, with the diversity, linkage disequilibrium and shape of the
+    history found by \insertCite{lu2019Whole;textual}{AlphaSimR}, which has a
+    bottleneck when the species formed, and the genetic lengths of
     \insertCite{cai2014Complex;textual}{AlphaSimR}.}
   \item{cottonLandraceA, cottonLandraceD, cottonEliteA, cottonEliteD}{Upland
     cotton, with the diversity and the date of domestication from
     \insertCite{ning2026Genomic;textual}{AlphaSimR} and the genetic lengths of
     \insertCite{yu2012High;textual}{AlphaSimR}. The subgenomes share a
     history but have chromosomes of different sizes. Elite cotton has half
-    the diversity of the landraces. It is lost over 720 generations, a time
-    tuned to linkage disequilibrium and longer than modern breeding.}
+    the diversity of the landraces. It is lost in a bottleneck 450 to 1,700
+    years ago and in 150 years of breeding, with the times read from the
+    history estimated by \insertCite{xu2026Genomic;textual}{AlphaSimR}.}
   \item{potato}{Cultivated tetraploid potato, which needs
     \code{ploidy=4}, with the diversity found by
-    \insertCite{hardigan2017Genome;textual}{AlphaSimR}, the linkage
-    disequilibrium found by \insertCite{vos2017Evaluation;textual}{AlphaSimR}
-    and the genetic length of
+    \insertCite{sun2025Phased;textual}{AlphaSimR} in ten European cultivars,
+    the linkage disequilibrium found by
+    \insertCite{vos2017Evaluation;textual}{AlphaSimR}
+    and the genetic lengths of
     \insertCite{marand2017Meiotic;textual}{AlphaSimR}.}
   \item{pig}{A commercial line of European origin, with the history of
     \insertCite{groenen2012Analyses;textual}{AlphaSimR}, the diversity found
@@ -94,18 +98,18 @@ autosomes. GENERIC has no chromosomes of its own and stays the same.
     lengths of \insertCite{tortereau2012High;textual}{AlphaSimR}.}
   \item{sheep}{A European breed, with the diversity and linkage
     disequilibrium found by \insertCite{li2020Whole;textual}{AlphaSimR} and
-    the genetic lengths of
+    the recombination of
     \insertCite{johnston2020Variants;textual}{AlphaSimR}.}
   \item{chickenBroiler, chickenLayer}{Closed commercial lines with effective
     sizes of 100 and 30, chosen from the ranges in
     \insertCite{andreescu2007Linkage;textual}{AlphaSimR} and
     \insertCite{abasht2009Extent;textual}{AlphaSimR}. The diversity of
     broilers is that within lines in
-    \insertCite{chicken2004Genetic;textual}{AlphaSimR}. Recombination follows
-    the maps of \insertCite{elferink2010Regional;textual}{AlphaSimR}.}
+    \insertCite{chicken2004Genetic;textual}{AlphaSimR}. Recombination is from
+    \insertCite{elferink2010Regional;textual}{AlphaSimR}.}
 }
 
-Apart from GENERIC and CATTLE, the presets are approximations that combine
+Apart from generic and cattle, the presets are approximations that combine
 published estimates with assumptions. They are plausible examples rather
 than models fitted to data. In most of the species, one ancient size was
 set to give a published diversity and one recent size was tuned by hand to
@@ -118,15 +122,18 @@ breeding cycles are often assumed. Some presets miss a published value:
     unchanged. The diversity of maizeElite is too high as a result.
   \item The A and B genomes of the wheat landraces are about 13 percent more
     diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
+  \item Linkage disequilibrium in the A and B genomes of the wheat landraces
+    extends a little under half as far as published.
   \item Linkage disequilibrium in maizeElite extends too far.
-  \item Linkage disequilibrium in soybeanLandrace extends about 1.4 to 2.2
-    times as far as published.
   \item Linkage disequilibrium in barleyLandrace extends more than twice as
     far as in wild barley, where 1.25 times was published.
-  \item Linkage disequilibrium in chickenLayer extends somewhat too far.
+  \item Linkage disequilibrium in cottonEliteA and cottonEliteD extends two to
+    three times as far as published.
+  \item Linkage disequilibrium in rapeseedA is as published up to about 30 kb
+    but extends too far beyond that.
 }
-The variant discovery behind the diversity used for potato has been debated
-\insertCite{huang2018Genome}{AlphaSimR}, so it may be too high.
+The diversity of potato comes partly from crosses with wild species. Gene
+flow is not simulated, so a large ancient population stands in for it.
 
 Mutation rates are from the sources of the history or diversity in maize,
 soybean, barley, oat and rapeseed, and otherwise from
@@ -136,30 +143,48 @@ soybean, barley, oat and rapeseed, and otherwise from
 \insertCite{zhang2022Revisiting;textual}{AlphaSimR} for pig,
 \insertCite{bergeron2023Evolution;textual}{AlphaSimR} for sheep, which is
 the rate of goat, and \insertCite{wang2020Genomes;textual}{AlphaSimR} for
-chicken. The rate for potato is assumed. So are the average genetic lengths
-of maize and wheat. Those of barley and oat are from
-\insertCite{munoz2011Improved;textual}{AlphaSimR} and
-\insertCite{wang2023Population;textual}{AlphaSimR}.
+chicken. The rate for potato is assumed.
 
-Recombination varies along the chromosomes, except in GENERIC, CATTLE, rice,
-rapeseedA and sheep, where it is uniform. In wheat it follows
-\insertCite{saintenac2009Detailed;textual}{AlphaSimR}, in soybean
-\insertCite{schmutz2010Genome;textual}{AlphaSimR} and in chicken a measured
-map. In the other species it is concentrated toward the ends of the
-chromosomes, as in maize
-\insertCite{rodgersmelnick2015Recombination}{AlphaSimR}, but how much is
-assumed. Uniform recombination is a simplification in cattle, rapeseedA and
-sheep.
+Every chromosome has a genetic length measured in the species, except for 11
+small ones in chicken that are given 55 centimorgans. The sources not named
+above are \insertCite{bauer2013Intraspecific;textual}{AlphaSimR}
+for maize, \insertCite{shaltoukirizi2026Mapping;textual}{AlphaSimR} for
+wheat, \insertCite{song2016Construction;textual}{AlphaSimR} for soybean,
+\insertCite{munoz2011Improved;textual}{AlphaSimR} for barley and
+\insertCite{wang2023Population;textual}{AlphaSimR} for oat.
+
+Recombination varies along the chromosomes, except in generic, where it is
+uniform. Each chromosome has two outer zones, a central zone and the parts
+between them, with a constant rate in each. This gives the average shape for
+the species and not the peaks and valleys of a particular chromosome. How much
+recombination the zones have comes from data in each species:
+\itemize{
+  \item In maize, wheat, soybean, rice, barley, oat, rapeseed, cotton and
+    potato, the zones were fitted to where crossovers happened in the mapping
+    populations of
+    \insertCite{bauer2013Intraspecific;textual}{AlphaSimR},
+    \insertCite{shaltoukirizi2026Mapping;textual}{AlphaSimR},
+    \insertCite{song2016Construction;textual}{AlphaSimR},
+    \insertCite{yu2011Gains;textual}{AlphaSimR},
+    \insertCite{casale2022Genomic;textual}{AlphaSimR},
+    \insertCite{tinker2022Genome;textual}{AlphaSimR},
+    \insertCite{yan2023Dissecting;textual}{AlphaSimR},
+    \insertCite{shen2017Genome;textual}{AlphaSimR} and
+    \insertCite{jiang2023Genomic;textual}{AlphaSimR}. For barley, cotton and
+    potato they were read from a figure.
+  \item In cattle, pig, sheep and chromosomes 1 to 9 of chicken, the zones were
+    fitted to the average of the published maps named above. Recombination is
+    somewhat more frequent toward both ends than in the middle, wherever the
+    centromere is. It is uniform on the smaller chromosomes of chicken.
+}
 
 Lengths and centromeres of the actual chromosomes are from genome
 assemblies
 \insertCite{schneider2016Inbreeding,zhao2023Centromere,garg2023Near,navratilova2022Prospects,kamal2022Mosaic,song2020Eight,hu2019Gossypium,pham2020Construction,huang2023Evolutionary}{AlphaSimR}.
 Some centromeres are placed by assumption. Those of chromosomes 1 to 12 of
-pig, 1 to 3 of sheep and 2 of potato are put in the middle. Those of all
-cattle chromosomes, 13 to 18 of pig, 4 to 26 of sheep, and 10 and 12 to 38 of
-chicken are put at the end. Where no
-genetic length is known for each chromosome, it is in proportion to the
-physical length. Chromosomes are in the order of their numbers, and those of
+pig and 1 to 3 of sheep are put in the middle. Those of all cattle
+chromosomes, 13 to 18 of pig, 4 to 26 of sheep, 2 of potato, and 10 and 12 to
+38 of chicken are put at the end. Chromosomes are in the order of their numbers, and those of
 several subgenomes in the order 1A, 1B, 2A, 2B in wheat and 1A, 1C, 1D, 2A in
 oat. The average chromosome always has its centromere in the middle.
 

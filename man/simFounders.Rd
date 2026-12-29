@@ -9,7 +9,7 @@ simFounders(
   nChr = NULL,
   segSites = NULL,
   inbred = FALSE,
-  model = "GENERIC",
+  model = "generic",
   split = NULL,
   ploidy = 2L,
   mapWeight = 1,
@@ -64,15 +64,15 @@ purpose as \code{\link{runMacs}}, is faster for all but small numbers of
 founders, and can simulate recombination rates that vary along the genome.
 }
 \details{
-The names of the presets, which are not case sensitive, are GENERIC, CATTLE,
+The names of the presets, which are not case sensitive, are generic, cattle,
 maizeLandrace, maizeElite, wheatLandraceAB, wheatLandraceD, wheatEliteAB,
 wheatEliteD, soybeanLandrace, soybeanElite, riceIndica, riceJaponica,
 barleyLandrace, barleyElite, oat, rapeseedA, rapeseedC, cottonLandraceA,
 cottonLandraceD, cottonEliteA, cottonEliteD, potato, pig, sheep,
 chickenBroiler and chickenLayer. The help page of \code{\link{founderPreset}}
-describes them and gives their sources. GENERIC and CATTLE are the models of
-\code{\link{runMacs}}. The others are approximations that combine published
-estimates with assumptions. The WHEAT and MAIZE models of
+describes them and gives their sources. The generic model is GENERIC of
+\code{\link{runMacs}}, and cattle has the history of its CATTLE model. The
+others are approximations that combine published estimates with assumptions. The WHEAT and MAIZE models of
 \code{\link{runMacs}} do not represent those species well and are not
 available here.
 

@@ -20,9 +20,11 @@
 #' animal breeding programs via scripting in the R software environment. Such
 #' simulations can be used to evaluate overall breeding program performance and
 #' conduct research into breeding program design, such as implementation of
-#' genomic selection. Included is the 'Markovian Coalescent Simulator' ('MaCS')
-#' for fast simulation of biallelic sequences according to a population
-#' demographic history [Chen et al. (2009) <doi:10.1101/gr.083634.108>].
+#' genomic selection. Founder genomes can be simulated from the demographic
+#' history of a population with a built-in coalescent simulator, which uses the
+#' algorithm of Kelleher et al. (2016) <doi:10.1371/journal.pcbi.1004842>, or
+#' with the included 'Markovian Coalescent Simulator' ('MaCS')
+#' [Chen et al. (2009) <doi:10.1101/gr.083634.108>].
 #'
 #' Please see the introductory vignette for instructions for using this package.
 #' The vignette can be viewed using the following command:

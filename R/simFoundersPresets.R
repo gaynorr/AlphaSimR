@@ -12,14 +12,16 @@
 #' chromosome with the average length for the species. \code{founderPreset}
 #' returns the same history with every chromosome of the genome, each with its
 #' own length and centromere. For cattle, sheep and chicken these are the
-#' autosomes. GENERIC has no chromosomes of its own and stays the same.
+#' autosomes. The generic model has no chromosomes of its own and stays the same.
 #'
 #' \describe{
-#'   \item{GENERIC}{The same model as in \code{\link{runMacs}}, for when no
-#'     particular species is wanted.}
-#'   \item{CATTLE}{The same model as in \code{\link{runMacs}}, from
-#'     \insertCite{macleod2013Inferring;textual}{AlphaSimR}. Genetic lengths of
-#'     the actual chromosomes are from
+#'   \item{generic}{The same model as GENERIC in \code{\link{runMacs}}, for when
+#'     no particular species is wanted.}
+#'   \item{cattle}{The history and mutation rate that
+#'     \insertCite{macleod2013Inferring;textual}{AlphaSimR} estimated in
+#'     Holsteins, as in CATTLE of \code{\link{runMacs}}. The chromosomes differ
+#'     from that model: their lengths are those of the genome assembly, and their
+#'     recombination follows
 #'     \insertCite{brekke2023Variation;textual}{AlphaSimR}.}
 #'   \item{maizeLandrace}{A domestication bottleneck followed by exponential
 #'     growth, as estimated by
@@ -40,16 +42,15 @@
 #'     cultivars from the United States
 #'     \insertCite{niu2023Whole}{AlphaSimR}.}
 #'   \item{soybeanLandrace, soybeanElite}{The history and diversity are from
-#'     \insertCite{kim2021Patterns;textual}{AlphaSimR} and the recombination
-#'     from \insertCite{schmutz2010Genome;textual}{AlphaSimR}. Elite soybean
-#'     loses 28 percent of its diversity
+#'     \insertCite{kim2021Patterns;textual}{AlphaSimR}. Elite soybean loses
+#'     28 percent of its diversity
 #'     \insertCite{hyten2006Impacts}{AlphaSimR} over eight breeding cycles. This
 #'     is a simplification, because most of the loss is thought to come from the
 #'     few landraces that were introduced to North America.}
 #'   \item{riceIndica, riceJaponica}{Domestication as described by
 #'     \insertCite{gutaker2020Genomic;textual}{AlphaSimR}, with the diversity
 #'     given by \insertCite{huang2012Map;textual}{AlphaSimR} and the genetic
-#'     lengths of \insertCite{harushima1998High;textual}{AlphaSimR}. Japonica is
+#'     lengths of \insertCite{fragoso2017Genetic;textual}{AlphaSimR}. Japonica is
 #'     tropical japonica.}
 #'   \item{barleyLandrace, barleyElite}{Domestication as described by
 #'     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
@@ -62,21 +63,24 @@
 #'     \insertCite{peng2022Reference;textual}{AlphaSimR}. The three subgenomes
 #'     share one history, so 21 chromosomes make a whole genome.}
 #'   \item{rapeseedA, rapeseedC}{Landraces of oilseed rape, one preset for each
-#'     subgenome, with the diversity found by
-#'     \insertCite{lu2019Whole;textual}{AlphaSimR} and the genetic lengths of
+#'     subgenome, with the diversity, linkage disequilibrium and shape of the
+#'     history found by \insertCite{lu2019Whole;textual}{AlphaSimR}, which has a
+#'     bottleneck when the species formed, and the genetic lengths of
 #'     \insertCite{cai2014Complex;textual}{AlphaSimR}.}
 #'   \item{cottonLandraceA, cottonLandraceD, cottonEliteA, cottonEliteD}{Upland
 #'     cotton, with the diversity and the date of domestication from
 #'     \insertCite{ning2026Genomic;textual}{AlphaSimR} and the genetic lengths of
 #'     \insertCite{yu2012High;textual}{AlphaSimR}. The subgenomes share a
 #'     history but have chromosomes of different sizes. Elite cotton has half
-#'     the diversity of the landraces. It is lost over 720 generations, a time
-#'     tuned to linkage disequilibrium and longer than modern breeding.}
+#'     the diversity of the landraces. It is lost in a bottleneck 450 to 1,700
+#'     years ago and in 150 years of breeding, with the times read from the
+#'     history estimated by \insertCite{xu2026Genomic;textual}{AlphaSimR}.}
 #'   \item{potato}{Cultivated tetraploid potato, which needs
 #'     \code{ploidy=4}, with the diversity found by
-#'     \insertCite{hardigan2017Genome;textual}{AlphaSimR}, the linkage
-#'     disequilibrium found by \insertCite{vos2017Evaluation;textual}{AlphaSimR}
-#'     and the genetic length of
+#'     \insertCite{sun2025Phased;textual}{AlphaSimR} in ten European cultivars,
+#'     the linkage disequilibrium found by
+#'     \insertCite{vos2017Evaluation;textual}{AlphaSimR}
+#'     and the genetic lengths of
 #'     \insertCite{marand2017Meiotic;textual}{AlphaSimR}.}
 #'   \item{pig}{A commercial line of European origin, with the history of
 #'     \insertCite{groenen2012Analyses;textual}{AlphaSimR}, the diversity found
@@ -84,18 +88,18 @@
 #'     lengths of \insertCite{tortereau2012High;textual}{AlphaSimR}.}
 #'   \item{sheep}{A European breed, with the diversity and linkage
 #'     disequilibrium found by \insertCite{li2020Whole;textual}{AlphaSimR} and
-#'     the genetic lengths of
+#'     the recombination of
 #'     \insertCite{johnston2020Variants;textual}{AlphaSimR}.}
 #'   \item{chickenBroiler, chickenLayer}{Closed commercial lines with effective
 #'     sizes of 100 and 30, chosen from the ranges in
 #'     \insertCite{andreescu2007Linkage;textual}{AlphaSimR} and
 #'     \insertCite{abasht2009Extent;textual}{AlphaSimR}. The diversity of
 #'     broilers is that within lines in
-#'     \insertCite{chicken2004Genetic;textual}{AlphaSimR}. Recombination follows
-#'     the maps of \insertCite{elferink2010Regional;textual}{AlphaSimR}.}
+#'     \insertCite{chicken2004Genetic;textual}{AlphaSimR}. Recombination is from
+#'     \insertCite{elferink2010Regional;textual}{AlphaSimR}.}
 #' }
 #'
-#' Apart from GENERIC and CATTLE, the presets are approximations that combine
+#' Apart from generic and cattle, the presets are approximations that combine
 #' published estimates with assumptions. They are plausible examples rather
 #' than models fitted to data. In most of the species, one ancient size was
 #' set to give a published diversity and one recent size was tuned by hand to
@@ -108,15 +112,18 @@
 #'     unchanged. The diversity of maizeElite is too high as a result.
 #'   \item The A and B genomes of the wheat landraces are about 13 percent more
 #'     diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
+#'   \item Linkage disequilibrium in the A and B genomes of the wheat landraces
+#'     extends a little under half as far as published.
 #'   \item Linkage disequilibrium in maizeElite extends too far.
-#'   \item Linkage disequilibrium in soybeanLandrace extends about 1.4 to 2.2
-#'     times as far as published.
 #'   \item Linkage disequilibrium in barleyLandrace extends more than twice as
 #'     far as in wild barley, where 1.25 times was published.
-#'   \item Linkage disequilibrium in chickenLayer extends somewhat too far.
+#'   \item Linkage disequilibrium in cottonEliteA and cottonEliteD extends two to
+#'     three times as far as published.
+#'   \item Linkage disequilibrium in rapeseedA is as published up to about 30 kb
+#'     but extends too far beyond that.
 #' }
-#' The variant discovery behind the diversity used for potato has been debated
-#' \insertCite{huang2018Genome}{AlphaSimR}, so it may be too high.
+#' The diversity of potato comes partly from crosses with wild species. Gene
+#' flow is not simulated, so a large ancient population stands in for it.
 #'
 #' Mutation rates are from the sources of the history or diversity in maize,
 #' soybean, barley, oat and rapeseed, and otherwise from
@@ -126,30 +133,48 @@
 #' \insertCite{zhang2022Revisiting;textual}{AlphaSimR} for pig,
 #' \insertCite{bergeron2023Evolution;textual}{AlphaSimR} for sheep, which is
 #' the rate of goat, and \insertCite{wang2020Genomes;textual}{AlphaSimR} for
-#' chicken. The rate for potato is assumed. So are the average genetic lengths
-#' of maize and wheat. Those of barley and oat are from
-#' \insertCite{munoz2011Improved;textual}{AlphaSimR} and
-#' \insertCite{wang2023Population;textual}{AlphaSimR}.
+#' chicken. The rate for potato is assumed.
 #'
-#' Recombination varies along the chromosomes, except in GENERIC, CATTLE, rice,
-#' rapeseedA and sheep, where it is uniform. In wheat it follows
-#' \insertCite{saintenac2009Detailed;textual}{AlphaSimR}, in soybean
-#' \insertCite{schmutz2010Genome;textual}{AlphaSimR} and in chicken a measured
-#' map. In the other species it is concentrated toward the ends of the
-#' chromosomes, as in maize
-#' \insertCite{rodgersmelnick2015Recombination}{AlphaSimR}, but how much is
-#' assumed. Uniform recombination is a simplification in cattle, rapeseedA and
-#' sheep.
+#' Every chromosome has a genetic length measured in the species, except for 11
+#' small ones in chicken that are given 55 centimorgans. The sources not named
+#' above are \insertCite{bauer2013Intraspecific;textual}{AlphaSimR}
+#' for maize, \insertCite{shaltoukirizi2026Mapping;textual}{AlphaSimR} for
+#' wheat, \insertCite{song2016Construction;textual}{AlphaSimR} for soybean,
+#' \insertCite{munoz2011Improved;textual}{AlphaSimR} for barley and
+#' \insertCite{wang2023Population;textual}{AlphaSimR} for oat.
+#'
+#' Recombination varies along the chromosomes, except in generic, where it is
+#' uniform. Each chromosome has two outer zones, a central zone and the parts
+#' between them, with a constant rate in each. This gives the average shape for
+#' the species and not the peaks and valleys of a particular chromosome. How much
+#' recombination the zones have comes from data in each species:
+#' \itemize{
+#'   \item In maize, wheat, soybean, rice, barley, oat, rapeseed, cotton and
+#'     potato, the zones were fitted to where crossovers happened in the mapping
+#'     populations of
+#'     \insertCite{bauer2013Intraspecific;textual}{AlphaSimR},
+#'     \insertCite{shaltoukirizi2026Mapping;textual}{AlphaSimR},
+#'     \insertCite{song2016Construction;textual}{AlphaSimR},
+#'     \insertCite{yu2011Gains;textual}{AlphaSimR},
+#'     \insertCite{casale2022Genomic;textual}{AlphaSimR},
+#'     \insertCite{tinker2022Genome;textual}{AlphaSimR},
+#'     \insertCite{yan2023Dissecting;textual}{AlphaSimR},
+#'     \insertCite{shen2017Genome;textual}{AlphaSimR} and
+#'     \insertCite{jiang2023Genomic;textual}{AlphaSimR}. For barley, cotton and
+#'     potato they were read from a figure.
+#'   \item In cattle, pig, sheep and chromosomes 1 to 9 of chicken, the zones were
+#'     fitted to the average of the published maps named above. Recombination is
+#'     somewhat more frequent toward both ends than in the middle, wherever the
+#'     centromere is. It is uniform on the smaller chromosomes of chicken.
+#' }
 #'
 #' Lengths and centromeres of the actual chromosomes are from genome
 #' assemblies
 #' \insertCite{schneider2016Inbreeding,zhao2023Centromere,garg2023Near,navratilova2022Prospects,kamal2022Mosaic,song2020Eight,hu2019Gossypium,pham2020Construction,huang2023Evolutionary}{AlphaSimR}.
 #' Some centromeres are placed by assumption. Those of chromosomes 1 to 12 of
-#' pig, 1 to 3 of sheep and 2 of potato are put in the middle. Those of all
-#' cattle chromosomes, 13 to 18 of pig, 4 to 26 of sheep, and 10 and 12 to 38 of
-#' chicken are put at the end. Where no
-#' genetic length is known for each chromosome, it is in proportion to the
-#' physical length. Chromosomes are in the order of their numbers, and those of
+#' pig and 1 to 3 of sheep are put in the middle. Those of all cattle
+#' chromosomes, 13 to 18 of pig, 4 to 26 of sheep, 2 of potato, and 10 and 12 to
+#' 38 of chicken are put at the end. Chromosomes are in the order of their numbers, and those of
 #' several subgenomes in the order 1A, 1B, 2A, 2B in wheat and 1A, 1C, 1D, 2A in
 #' oat. The average chromosome always has its centromere in the middle.
 #'
@@ -221,18 +246,11 @@ founderPreset = function(name){
   model = presets[[i]]
   zones = model$zones
   chromosomes = model$chromosomes
-  maps = if(!is.null(model$maps)) .founderMaps[[model$maps]]
-  averageMap = model$averageMap
+  zoneChr = model$zoneChr
   moveZones = !isFALSE(model$moveZones)
-  model[c("zones","chromosomes","maps","averageMap","moveZones")] = NULL
+  model[c("zones","chromosomes","zoneChr","moveZones")] = NULL
   if(wholeGenome && !is.null(chromosomes)){
-    # Without known genetic lengths, every chromosome has the genome's average
-    # of Morgans per base pair
-    model$genLen = if(is.null(chromosomes$genLen)){
-      model$genLen*chromosomes$bp/model$bp
-    }else{
-      chromosomes$genLen
-    }
+    model$genLen = chromosomes$genLen
     model$bp = chromosomes$bp
     model$centromere = chromosomes$centromere
   }
@@ -240,13 +258,10 @@ founderPreset = function(name){
     model$recMap = lapply(model$centromere, function(x){
       do.call(.zoneMap, c(as.list(zones), centromere=if(moveZones) x else 0.5))
     })
-  }
-  if(!is.null(maps)){
-    # Chromosomes without a measured map get a uniform one
-    chr = if(length(model$bp)>1L) seq_along(model$bp) else averageMap
-    model$recMap = lapply(as.character(chr), function(x){
-      if(is.null(maps[[x]])) data.frame(phys=c(0,1), gen=c(0,1)) else maps[[x]]
-    })
+    # The average chromosome always has the zones
+    if(length(model$bp)>1L && !is.null(zoneChr)){
+      model$recMap[-zoneChr] = list(data.frame(phys=c(0,1), gen=c(0,1)))
+    }
   }
   model
 }
@@ -311,10 +326,10 @@ founderPreset = function(name){
 }
 
 # Gives a model a table of chromosomes and makes its own chromosome their
-# average. A table without genetic lengths needs their average as genLen.
-.addChromosomes = function(model, chromosomes, genLen=mean(chromosomes$genLen)){
+# average
+.addChromosomes = function(model, chromosomes){
   model$bp = round(mean(chromosomes$bp))
-  model$genLen = genLen
+  model$genLen = mean(chromosomes$genLen)
   model$chromosomes = chromosomes
   model
 }
@@ -339,32 +354,37 @@ founderPreset = function(name){
 #  histRec, recombination in each period relative to the rate selfing leaves
 #  zones, the first four arguments of .zoneMap
 #  moveZones, FALSE if the zones do not follow the centromere
-#  maps and averageMap, the name of a set of measured maps in .founderMaps and
-#   the chromosome whose map the average chromosome gets
+#  zoneChr, the chromosomes that have the zones, if the others are uniform
 #  ploidy, the only ploidy the preset is for
 #  chromosomes, the length and centromere of every chromosome, and its genetic
 #   length if known
-# The bp of a preset with a table of chromosomes is their average length, except
-# in CATTLE. Sizes described as fitted give the diversity named beside them.
+# The bp of a preset with a table of chromosomes is their average length. Sizes
+# described as fitted give the diversity named beside them.
 .founderPresets = local({
   presets = list()
 
-  presets$GENERIC = founderModel(
+  presets$generic = founderModel(
     Ne=100,
     histNe=c(500, 1500, 6000, 12000, 100000),
     histGen=c(100, 1000, 10000, 100000, 1000000))
 
-  # MacLeod et al. (2013), as in runMacs
-  presets$CATTLE = founderModel(
+  # Cattle, with the history and mutation rate of MacLeod et al. (2013), as in
+  # runMacs. Linkage disequilibrium between sites 50 kb apart is 0.2, as
+  # Bohmanova et al. (2010) found in North American Holsteins.
+  cattle = founderModel(
     Ne=90,
     histNe=c(120, 250, 350, 1000, 1500, 2000, 2500, 3500, 7000, 10000, 17000,
              62000),
     histGen=c(3, 6, 12, 18, 24, 154, 454, 654, 1754, 2354, 3354, 33154),
-    bp=round(2.8e9/30), genLen=9.26e-9*round(2.8e9/30), mutRate=9.4e-9)
-  # Only founderPreset uses this table, so CATTLE stays the model of runMacs.
+    mutRate=9.4e-9)
+  # The zones were fitted to the mean over the 29 autosomes, and over both
+  # directions, of the sex-averaged map of Norwegian Red (Brekke et al. 2023),
+  # with positions as shares of the length of a chromosome
+  cattle$zones = c(0.37, 0.38, 0.42, 0.32)
+  cattle$moveZones = FALSE
   # Lengths of the 29 autosomes in ARS-UCD1.2, and their sex-averaged genetic
-  # lengths in Norwegian Red (Brekke et al. 2023). All are acrocentric.
-  presets$CATTLE$chromosomes = data.frame(
+  # lengths from the same map. All are acrocentric.
+  presets$cattle = .addChromosomes(cattle, data.frame(
     bp=c(158534110, 136231102, 121005158, 120000601, 120089316, 117806340,
          110682743, 113319770, 105454467, 103308737, 106982474, 87216183,
          83472345, 82403003, 85007780, 81013979, 73167244, 65820629, 63449741,
@@ -373,25 +393,23 @@ founderPreset = function(name){
     genLen=c(126.1, 112.9, 107.2, 106.3, 105.7, 101.9, 104.9, 99.1, 91.3, 98,
              95.9, 82.7, 87.2, 80.3, 82.3, 81, 72.9, 74.8, 80.5, 66.2, 71.2,
              69.5, 60.5, 61.5, 57.5, 56.9, 55.2, 54.9, 56.5)/100,
-    centromere=0)
+    centromere=0))
 
   # Maize. Beissinger et al. (2016) estimated an ancestral size of 123,000
   # that fell to 5 percent of that at domestication, 15,000 generations ago,
   # and then grew exponentially to 370,000. Growth is in steps of 250
   # generations, each with the size at its middle. The mutation rate is theirs
   # too. The history gives landraces a diversity of 0.0119, while they found
-  # 0.0069 away from genes. It is kept as published. The genetic length is a
-  # round number for the species.
+  # 0.0069 away from genes. It is kept as published.
   step = 250
   middle = seq(0, 15000-step, by=step)+step/2
   size = 370000*exp(-log(370000/6150)*middle/15000)
   maize = founderModel(Ne=size[1L], histNe=c(size[-1L],123000),
                        histGen=seq(step, 15000, by=step),
-                       genLen=2, mutRate=3e-8)
-  # Recombination is suppressed over about the middle half of a chromosome
-  # and most frequent near its ends (Rodgers-Melnick et al. 2015). The shares
-  # of crossovers are assumed.
-  maize$zones = c(0.3, 0.5, 0.6, 0.05)
+                       genLen=1.476, mutRate=3e-8)
+  # Fitted to the mean of the 23 maps of Bauer et al. (2013, Table S3). The
+  # genetic lengths are also the mean of these maps.
+  maize$zones = c(0.13, 0.47, 0.5, 0.12)
   # Lengths of the B73 reference and the centers of its functional centromeres
   # in megabases (Schneider et al. 2016, Table S2), on RefGen_v2 for
   # chromosomes 1 to 9 and RefGen_v3 for chromosome 10
@@ -400,6 +418,8 @@ founderPreset = function(name){
   maizeCentromere = c(134.95, 93.75, 86.15, 105.55, 102.9, 49.95, 55.3, 50.1,
                       52.05, 50.95)
   maize$chromosomes = data.frame(bp=maizeBp,
+                                 genLen=c(2.13, 1.63, 1.56, 1.5, 1.58, 1.27,
+                                          1.41, 1.35, 1.24, 1.09),
                                  centromere=1e6*maizeCentromere/maizeBp)
   maize$bp = round(mean(maizeBp))
   presets$maizeLandrace = maize
@@ -421,24 +441,24 @@ founderPreset = function(name){
   # of wild emmer, 0.00308 (Cheng et al. 2019), at the mutation rate used here.
   # The sizes of domesticated emmer and of landraces are from Thuillet et al.
   # (2005). The mutation rate is that of Zhao et al. (2022, bioRxiv
-  # 2022.04.07.487499), and the genetic length of 1.5 Morgans is assumed. They
+  # 2022.04.07.487499). They
   # leave the A and B genomes of landraces with a diversity of
   # 0.00152, while Cheng et al. found 0.00126 in A and 0.00143 in B.
   mutRate = 6.5e-9
   wildNe = round(0.00308/(4*mutRate))
   selfing = 2*0.98/(1+0.98)
   wheatAB = founderModel(Ne=6000, histNe=c(12000,wildNe),
-                         histGen=c(8400,10000), genLen=1.5,
+                         histGen=c(8400,10000),
                          mutRate=mutRate, selfing=selfing)
   # Bread wheat formed from few plants. A size of 19.788 for 100 generations
   # leaves the D genome with a diversity of 0.000201, the value for common
   # wheat in Niu et al. (2023).
   wheatD = founderModel(Ne=6000, histNe=c(19.788,wildNe),
-                        histGen=c(8400,8500), genLen=1.5,
+                        histGen=c(8400,8500),
                         mutRate=mutRate, selfing=selfing)
-  # On chromosome 3B, 90 percent of crossovers are in the outer 40 percent and
-  # 0.4 percent in the middle 27 percent (Saintenac et al. 2009)
-  wheatAB$zones = c(0.4, 0.27, 0.9, 0.004)
+  # Fitted to the map of all 21 chromosomes in Shaltouki-Rizi et al. (2026,
+  # Supplementary File 1), which also gives the genetic lengths below
+  wheatAB$zones = c(0.24, 0.39, 0.67, 0.07)
   wheatD$zones = wheatAB$zones
   # Lengths of the Chinese Spring reference, IWGSC RefSeq v1.0, and its
   # centromeres in megabases (Zhao et al. 2023, Supplemental Table 8). The
@@ -460,12 +480,20 @@ founderPreset = function(name){
                              362.1, 309.55, 339.2),
                            ncol=3L, byrow=TRUE)
   wheatShare = 1e6*wheatCentromere/wheatBp
+  wheatGenLen = matrix(c(145.3, 171.1, 133.3,
+                         165.9, 201.4, 144.2,
+                         200.0, 198.2, 195.7,
+                         160.7, 122.1, 70.2,
+                         226.3, 169.0, 216.0,
+                         126.7, 123.9, 164.3,
+                         204.8, 142.4, 224.8)/100,
+                       ncol=3L, byrow=TRUE)
   # In the order 1A, 1B, 2A, 2B and so on
-  wheatAB$chromosomes = data.frame(bp=c(t(wheatBp[,1:2])),
-                                   centromere=c(t(wheatShare[,1:2])))
-  wheatD$chromosomes = data.frame(bp=wheatBp[,3L], centromere=wheatShare[,3L])
-  wheatAB$bp = round(mean(wheatBp[,1:2]))
-  wheatD$bp = round(mean(wheatBp[,3L]))
+  wheatAB = .addChromosomes(wheatAB, data.frame(
+    bp=c(t(wheatBp[,1:2])), genLen=c(t(wheatGenLen[,1:2])),
+    centromere=c(t(wheatShare[,1:2]))))
+  wheatD = .addChromosomes(wheatD, data.frame(
+    bp=wheatBp[,3L], genLen=wheatGenLen[,3L], centromere=wheatShare[,3L]))
   presets$wheatLandraceAB = wheatAB
   presets$wheatLandraceD = wheatD
 
@@ -480,8 +508,7 @@ founderPreset = function(name){
   # over the last 5,000, with its sizes multiplied by 1.4232, which was fitted
   # to the diversity of 0.0012 they found in cultivated soybean. The ancestral
   # size gives the 0.0023 of wild soybean. The mutation rate is also theirs. The
-  # present size was tuned to
-  # linkage disequilibrium. Inbreeding is 0.98 since domestication, and 0.85
+  # present size was tuned to linkage disequilibrium. Inbreeding is 0.98 since domestication, and 0.85
   # before it because wild soybean outcrosses more.
   mutRate = 1.5e-8
   wildNe = 0.0023/(4*mutRate)
@@ -489,20 +516,22 @@ founderPreset = function(name){
                        c(100000, 1.4232*c(3500,3500,9000), wildNe),
                        mutRate=mutRate, selfing=.selfingRate(0.98))
   soybean = .setOlderSelfing(soybean, 15000, .selfingRate(0.85))
-  # Schmutz et al. (2010) found one centimorgan in 197 kb over 43 percent of
-  # the genome and in 3.5 Mb over the rest, which is about 1.2 Morgans per
-  # chromosome with 93 percent of it in the 43 percent. How the rest is divided
-  # is assumed.
-  soybean$zones = c(0.43, 0.37, 0.93, 0.03)
+  # Fitted to the two maps in Song et al. (2016, Additional file 1), with equal
+  # weight and positions on the Wm82.a2 assembly
+  soybean$zones = c(0.35, 0.48, 0.73, 0.1)
   # Lengths and centromeres of Williams 82, read off Figure 1 of Garg et al.
-  # (2023) to about 0.3 Mb. A megabase is 14.76 units.
+  # (2023) to about 0.3 Mb. A megabase is 14.76 units. Genetic lengths are the
+  # mean of the two maps in Song et al. (2016).
   soybeanLength = c(880, 823, 738, 833, 668, 805, 705, 755, 770, 832, 615, 655,
                     693, 788, 828, 608, 655, 918, 805, 765)
   soybeanCentromere = c(232, 341, 207, 432, 321, 501, 358, 460, 361, 355, 398,
                         337, 83, 510, 614, 278, 414, 496, 386, 229)
   soybean = .addChromosomes(
-    soybean, genLen=1.2,
+    soybean,
     data.frame(bp=round(1e6*soybeanLength/14.76),
+               genLen=c(114.7, 150.2, 120.9, 127.7, 124.5, 160.4, 141.2, 153,
+                        133.1, 145, 122, 116.8, 142.4, 86.5, 121, 98.8, 122.3,
+                        116.8, 117.3, 132.7)/100,
                centromere=soybeanCentromere/soybeanLength))
   presets$soybeanLandrace = soybean
   # North American cultivars have 72 percent of the diversity of landraces
@@ -520,16 +549,19 @@ founderPreset = function(name){
   wildNe = 0.003/(4*mutRate)
   selfing = .selfingRate(0.98)
   # Lengths and centromeres in megabases from release 7 of the MSU Rice Genome
-  # Annotation Project. The 1,521.6 cM of Harushima et al. (1998) are divided
-  # in proportion to length. They found little suppression of recombination
-  # around the centromeres, so it is uniform.
+  # Annotation Project. Genetic lengths are the mean over the ten populations of
+  # Fragoso et al. (2017, Supplementary Table 2).
   riceLength = c(43.27, 35.94, 36.41, 35.50, 29.96, 31.25, 29.70, 28.44, 23.01,
                  23.21, 29.02, 27.53)
   riceCentromere = c(16.7, 13.6, 19.4, 9.7, 12.4, 15.3, 12.1, 12.9, 2.8, 8.2,
                      12.0, 11.9)
   riceChromosomes = data.frame(bp=1e6*riceLength,
-                               genLen=15.216*riceLength/sum(riceLength),
+                               genLen=c(190, 158.4, 163.5, 122.7, 118.2, 121.5,
+                                        113.1, 103.7, 79.8, 76.7, 97,
+                                        86.3)/100,
                                centromere=riceCentromere/riceLength)
+  # Fitted to the map of 1,619 bins in Yu et al. (2011, Table S2)
+  riceZones = c(0.67, 0.17, 0.87, 0.03)
   presets$riceIndica = .addChromosomes(
     .knotModel(c(0,3500,3500,6000,6000), c(3000,3000,15972,15972,wildNe),
                mutRate=mutRate, selfing=selfing), riceChromosomes)
@@ -537,6 +569,8 @@ founderPreset = function(name){
     .knotModel(c(0,2500,2500,4500,4500,9000,9000),
                c(7000,7000,50769/75,50769/75,50769,50769,wildNe),
                mutRate=mutRate, selfing=selfing), riceChromosomes)
+  presets$riceIndica$zones = riceZones
+  presets$riceJaponica$zones = riceZones
 
   # Barley, with one generation a year and the mutation rate used by Guo et al.
   # (2025). Wild barley has a diversity of 0.0058
@@ -550,17 +584,19 @@ founderPreset = function(name){
   barley = .knotModel(c(0,8000,8000,10000,25000),
                       c(100000,100000,9651,9651,0.0058/(4*mutRate)),
                       mutRate=mutRate, selfing=.selfingRate(0.98))
-  # Two thirds of each chromosome recombines little (Russell et al. 2016). The
-  # shares are assumed.
-  barley$zones = c(0.33, 0.47, 0.85, 0.02)
-  # The genetic length is from the 1,137.3 cM of Munoz-Amatriain et al. (2011).
+  # Fitted to the mean rates over 45 populations in Figure 3c of Casale et al.
+  # (2022)
+  barley$zones = c(0.19, 0.52, 0.73, 0.05)
+  # The genetic lengths are from the consensus map of Munoz-Amatriain et al.
+  # (2011, Table 2).
   # Lengths of MorexV3, with centromeres read off Figure 4 of Navratilova et
   # al. (2022) to about 3 Mb
   barleyBp = c(516505932, 665585731, 621516506, 610333535, 588218686, 561794515,
                632540561)
   barley = .addChromosomes(
-    barley, genLen=1.62,
+    barley,
     data.frame(bp=barleyBp,
+               genLen=c(143.2, 172.9, 180.1, 146.5, 189.9, 142.2, 162.5)/100,
                centromere=1e6*c(206, 301, 268, 276, 205, 257, 328)/barleyBp))
   presets$barleyLandrace = barley
   presets$barleyElite = .addBreeding(barley, cycles=10, loss=0.02)
@@ -574,37 +610,46 @@ founderPreset = function(name){
   oat = .knotModel(c(0,100,100,4000,4000),
                    c(5000,5000,12657,12657,0.00103/0.89/(4*mutRate)),
                    mutRate=mutRate, selfing=.selfingRate(0.98))
-  # Shares of recombination are assumed to be those of wheat. The genetic length
-  # is from the 2,688.3 cM of the consensus map in Wang et al. (2023, Frontiers
-  # in Plant Science 14:1131751).
-  oat$zones = wheatAB$zones
+  # The zones were fitted to the crossovers in the imputed genotypes of the five
+  # populations of Tinker et al. (2022, Supplementary Data 4), without runs of
+  # fewer than three markers, which are likely to be errors. The genetic lengths
+  # are those of the consensus map in Wang et al. (2023, Frontiers in Plant
+  # Science 14:1131751, Table 1). Its linkage groups, such as Mrg18, were matched
+  # to chromosomes with Extended Data Figure 1b of Kamal et al. (2022).
+  oat$zones = c(0.14, 0.5, 0.54, 0.07)
   # Lengths of OT3098 v2, in the order 1A, 1C, 1D, 2A and so on. Centromeres
   # were read off Extended Data Figure 1b of Kamal et al. (2022), to about 2
   # percent of a chromosome. They are those of another cultivar, Sang.
-  presets$oat = .addChromosomes(oat, genLen=1.28, data.frame(
+  presets$oat = .addChromosomes(oat, data.frame(
     bp=c(540897063, 462796039, 484215583, 449127287, 589118817, 532103454,
          425675180, 638425132, 480949782, 463192880, 716105986, 455353809,
          485323027, 613160974, 499214392, 448461343, 626220839, 298028472,
          493511962, 551718542, 528225653),
+    genLen=c(90, 95.6, 143.3, 124.8, 119.2, 186.4, 101.9, 88.2, 78.5, 251.1,
+             108.6, 212.1, 95.3, 167.8, 146.8, 154.5, 114.5, 61.1, 107.9, 129,
+             111.7)/100,
     centromere=c(0.266, 0.572, 0.311, 0.328, 0.418, 0.711, 0.553, 0.626, 0.424,
                  0.291, 0.539, 0.302, 0.459, 0.423, 0.387, 0.306, 0.604, 0.330,
                  0.661, 0.566, 0.475)))
 
   # Rapeseed, with a history for each subgenome. The mutation rate and
-  # diversities are from Lu et al.
-  # (2019): 0.000723 and 0.000745 in relatives of the two ancestors, and
-  # 0.00054 and 0.000497 in the A and C genomes of landraces, to which the
-  # sizes 13,596 and 25,362 were fitted. The species is taken to be 5,000
-  # years old. Its ancestors outcross and it has an inbreeding coefficient of
-  # 0.54, from about 70 percent selfing. The sizes for the last 60 generations
-  # were tuned to linkage disequilibrium. That they differ between subgenomes
-  # stands in for crosses with Brassica rapa, which the model does not have.
+  # diversities are from Lu et al. (2019): 0.000723 and 0.000745 in relatives of
+  # the two ancestors, and 0.00054 and 0.000497 in the A and C genomes of
+  # landraces. So is the shape of the history, read off their Supplementary
+  # Figure 10a: a size of 2,700 from 7,500 to 1,800 years ago and of 20,000
+  # after it. Both were multiplied by a number fitted to diversity, 4.04 in A
+  # and 3.87 in C. The ancestors outcross and rapeseed has an inbreeding
+  # coefficient of 0.54, from about 70 percent selfing. The sizes for the last
+  # 60 generations were tuned to linkage disequilibrium in landraces, in the
+  # same paper. That they differ between subgenomes stands in for crosses with
+  # Brassica rapa, which the model does not have.
   mutRate = 1.5e-8
-  rapeseed = function(recent, size, ancestral, chromosomes){
-    model = founderModel(Ne=recent, histNe=c(size, ancestral/(4*mutRate)),
-                         histGen=c(60,5000), mutRate=mutRate,
+  rapeseed = function(recent, scale, ancestral, chromosomes){
+    model = founderModel(Ne=recent,
+                         histNe=c(scale*c(20000,2700), ancestral/(4*mutRate)),
+                         histGen=c(60,1800,7500), mutRate=mutRate,
                          selfing=.selfingRate(0.54))
-    .addChromosomes(.setOlderSelfing(model, 5000, 0), chromosomes)
+    .addChromosomes(.setOlderSelfing(model, 7500, 0), chromosomes)
   }
   # Lengths and centromeres of ZS11 (Song et al. 2020) and genetic lengths from
   # Cai et al. (2014)
@@ -612,19 +657,21 @@ founderPreset = function(name){
                   32302721, 28329074, 65862748, 26592803)
   rapeseedCBp = c(57880920, 65293782, 79061710, 71179181, 59550008, 52512057,
                   60986212, 53660391, 68416614)
-  presets$rapeseedA = rapeseed(95, 13596, 0.000723, data.frame(
+  presets$rapeseedA = rapeseed(90, 4.04, 0.000723, data.frame(
     bp=rapeseedABp,
     genLen=c(105.1, 144.8, 233.2, 69.5, 83.5, 87.4, 155.9, 79.9, 143.9,
              90.3)/100,
     centromere=1e6*c(19.79, 21.61, 37.97, 8.84, 26.84, 16.27, 8.21, 9.50, 40.53,
                      9.79)/rapeseedABp))
-  presets$rapeseedC = rapeseed(60, 25362, 0.000745, data.frame(
+  presets$rapeseedC = rapeseed(70, 3.87, 0.000745, data.frame(
     bp=rapeseedCBp,
     genLen=c(190.1, 127.1, 110.4, 200.2, 186.9, 100.7, 93.7, 172.3, 102.5)/100,
     centromere=1e6*c(31.35, 41.71, 49.14, 25.61, 32.83, 2.08, 15.37, 16.06,
                      35.69)/rapeseedCBp))
-  # Shares of recombination are assumed to be those of maize
-  presets$rapeseedC$zones = maize$zones
+  # Fitted to the crossovers in Yan et al. (2023, Table S3), without those less
+  # than 3 Mb from another in the same line, which are likely to be errors
+  presets$rapeseedA$zones = c(0.48, 0.3, 0.76, 0.07)
+  presets$rapeseedC$zones = c(0.27, 0.4, 0.51, 0.15)
 
   # Upland cotton, with one generation a year, one history for both subgenomes
   # and the mutation rate in Grover et al. (2017). From Ning et al. (2026) are the diversities of 0.00215 in wild
@@ -635,31 +682,41 @@ founderPreset = function(name){
   cotton = founderModel(Ne=52917, histNe=0.00215/(4*mutRate), histGen=5500,
                         mutRate=mutRate, selfing=.selfingRate(0.75))
   cotton = .setOlderSelfing(cotton, 5500, .selfingRate(0.47))
-  # Shares of recombination are assumed to be those of maize
-  cotton$zones = maize$zones
-  # Lengths and centromeres of TM-1 in megabases (Hu et al. 2019), and average
-  # genetic lengths from Yu et al. (2012)
-  cottonTable = function(length, centromere){
-    data.frame(bp=1e6*length, centromere=centromere/length)
+  # Lengths and centromeres of TM-1 in megabases (Hu et al. 2019), and genetic
+  # lengths in centimorgans from Yu et al. (2012, Table 2)
+  cottonTable = function(length, centromere, genLen){
+    data.frame(bp=1e6*length, genLen=genLen/100, centromere=centromere/length)
   }
-  cottonA = .addChromosomes(cotton, genLen=1.33, cottonTable(
+  cottonA = .addChromosomes(cotton, cottonTable(
     c(118.0, 108.9, 112.3, 88.3, 109.8, 126.9, 96.6, 125.5, 83.8, 116.1, 122.5,
       108.1, 111.7),
     c(66.8, 70.61, 40.42, 34.52, 55.74, 55.93, 60.3, 52.15, 20.09, 47.74, 71.39,
-      35.09, 34.81)))
-  cottonD = .addChromosomes(cotton, genLen=1.27, cottonTable(
+      35.09, 34.81),
+    c(144.4, 118.4, 116.4, 101.6, 199.2, 131, 128.9, 140, 139.4, 109, 166.5,
+      122.8, 109.3)))
+  cottonD = .addChromosomes(cotton, cottonTable(
     c(65.5, 71.1, 54.0, 58.2, 65.6, 66.0, 59.4, 69.8, 53.1, 67.9, 72.2, 62.5,
       64.7),
     c(35.9, 33.44, 27.94, 27.01, 41.24, 35.35, 41.12, 26.97, 20.18, 38.82,
-      43.81, 19.29, 29.97)))
-  # Cultivars have half the diversity of landraces (Ning et al. 2026). It is
-  # lost over 720 generations, which was tuned to linkage disequilibrium and is
-  # too long to be modern breeding only, so this is not counted in cycles.
+      43.81, 19.29, 29.97),
+    c(118, 114.6, 126.4, 77.9, 227.2, 126.9, 124.4, 118.8, 146, 119, 136.8,
+      112.3, 104.8)))
+  # The zones were fitted to the maps in Figure 2 of Shen et al. (2017), without
+  # chromosomes A07, A09, D07 and D10, whose maps change direction
+  cottonA$zones = c(0.15, 0.52, 0.62, 0.11)
+  cottonD$zones = c(0.2, 0.39, 0.63, 0.07)
+  # Cultivars have a diversity of 0.00103 (Ning et al. 2026), half that of
+  # landraces. The times are read off Fig. S2 of Xu et al. (2026): cultivars
+  # separated 150 years ago and have had a size of about 250 since, and there
+  # was a bottleneck from 1,700 to 450 years ago. Its size of 1,477 was fitted
+  # to diversity. Theirs is far smaller, as is the one they estimated for the
+  # time since domestication, but such sizes would leave the landraces with much
+  # less diversity than they have.
   addLoss = function(model){
-    model$histNe = c(model$Ne, model$histNe)
-    model$histGen = c(720, model$histGen)
-    model$histRec = c(1, model$histRec)
-    model$Ne = -720/(2*log(0.5))
+    model$histNe = c(model$Ne, 1477, model$Ne, model$histNe)
+    model$histGen = c(150, 450, 1700, model$histGen)
+    model$histRec = c(1, 1, 1, model$histRec)
+    model$Ne = 250
     model
   }
   presets$cottonLandraceA = cottonA
@@ -668,26 +725,32 @@ founderPreset = function(name){
   presets$cottonEliteD = addLoss(cottonD)
 
   # Potato, an autotetraploid, with one generation a year. The ancestral size
-  # of 160,285 plants was fitted to the diversity of 0.0105 in cultivars
-  # (Hardigan et al. 2017). The mutation rate and a halving of the size at
-  # domestication 8,000 years ago are assumed. The base of 20 plants for 15
-  # generations was tuned to the linkage disequilibrium in Vos et al. (2017).
+  # of 273,450 plants was fitted to the diversity of 0.018 between the 40
+  # haplotypes of ten cultivars (Sun et al. 2025). The mutation rate and a
+  # halving of the size at domestication 8,000 years ago are assumed. The base
+  # of 20 plants for 15 generations was tuned to the linkage disequilibrium in
+  # Vos et al. (2017). It also gives about 8 distinct haplotypes in 10 kb, and
+  # 18 percent of pairs alike, where Sun et al. found 9 and 21.5 percent.
   potato = .knotModel(c(0,15,15,8000,8000),
-                      c(20,20,160285/2,160285/2,160285), mutRate=1e-8)
+                      c(20,20,273450/2,273450/2,273450), mutRate=1e-8)
   potato$ploidy = 4L
-  # Crossovers are suppressed around the centromeres (Marand et al. 2017). The
-  # shares are assumed to be those of maize.
-  potato$zones = maize$zones
+  # Fitted to the crossovers of the Upotato 1 population in Figure 2 of Jiang et
+  # al. (2023). They show hardly any in the central zone, for which 0.5 percent
+  # is assumed.
+  potato$zones = c(0.44, 0.33, 0.9, 0.005)
   # Lengths and centromeres of DM v6.1 (Pham et al. 2020), where the centromere
-  # of chromosome 2 is not known and is put in the middle. The mean of the two
-  # maps of Marand et al. (2017), 822 cM, is divided in proportion to length.
+  # of chromosome 2 is not known. It is put at the start, because that is where
+  # Jiang et al. found no crossovers. The mean of the two
+  # maps of Marand et al. (2017), 822 cM, is divided in proportion to the
+  # numbers of crossovers in the larger one (their Table S4).
   potatoBp = c(88591686, 46102915, 60707570, 69236331, 55599697, 59091578,
                57639317, 59226000, 67600300, 61044151, 46777387, 59670755)
-  potatoCentromere = 1e6*c(33.15, NA, 12.05, 27.0, 27.25, 16.15, 17.15, 18.65,
+  potatoCentromere = 1e6*c(33.15, 0, 12.05, 27.0, 27.25, 16.15, 17.15, 18.65,
                            19.3, 24.8, 21.8, 18.9)/potatoBp
-  potatoCentromere[2L] = 0.5
   presets$potato = .addChromosomes(potato, data.frame(
-    bp=potatoBp, genLen=8.22*potatoBp/sum(potatoBp),
+    bp=potatoBp,
+    genLen=c(96.5, 61.4, 62.3, 76.3, 55.3, 70.2, 71.1, 76.3, 71.9, 57, 50,
+             73.7)/100,
     centromere=potatoCentromere))
 
   # Pig, a commercial line of European origin, with three years a generation
@@ -702,8 +765,9 @@ founderPreset = function(name){
                    c(75,75,250,250,size/4,size/4,size/2,size/2,size/10,size/10,
                      size), mutRate=3.6e-9)
   # Recombination is most frequent near the ends of the chromosomes, wherever
-  # the centromere is (Tortereau et al. 2012). The shares are assumed.
-  pig$zones = c(0.3, 0.4, 0.55, 0.1)
+  # the centromere is. The zones were fitted to the mean rates over four
+  # pedigrees in Additional file 1 of Tortereau et al. (2012).
+  pig$zones = c(0.33, 0.37, 0.56, 0.18)
   pig$moveZones = FALSE
   # Lengths of the 18 autosomes in Sscrofa10.2, and the mean of the four maps in
   # Tortereau et al. (2012). Chromosomes 13 to 18 are acrocentric. The
@@ -726,6 +790,10 @@ founderPreset = function(name){
   sheep = .knotModel(c(0,50,50,200,200,3370,3370,3670,3670,6700,6700,13300,13300),
                      c(155,155,300,300,size/2,size/2,size/10,size/10,size/2,
                        size/2,size/4,size/4,size), mutRate=5.87e-9)
+  # Fitted to the sex-averaged map of Soay sheep (Johnston et al. 2020) in the
+  # same way as in cattle
+  sheep$zones = c(0.44, 0.23, 0.53, 0.17)
+  sheep$moveZones = FALSE
   # Lengths of the 26 autosomes in Oar_rambouillet_v1.0, and sex-averaged
   # genetic lengths in Soay sheep (Johnston et al. 2020). The first three are
   # metacentric and the others acrocentric.
@@ -763,9 +831,9 @@ founderPreset = function(name){
                3.355600, 2.448051, 3.669724)
     centromere = c(76.7, 52.2, 2.75, 18.8, 3.3, 0.25, 7.4, 10.7, 0.15, 0, 2.9,
                    rep(0,27))
-    # Genetic lengths and maps of chromosomes 1 to 15 and 17 to 28 are from
-    # Elferink et al. (2010). The others are given 55 cM, as is typical of the
-    # small chromosomes, and uniform recombination.
+    # Genetic lengths of chromosomes 1 to 15 and 17 to 28 are from Elferink et
+    # al. (2010). The others are given 55 cM, as is typical of the small
+    # chromosomes.
     genLen = rep(55, 38)
     genLen[c(1:15,17:28)] = c(413.5, 281.3, 236.9, 195.2, 154.4, 93.8, 103.1,
                               96.6, 88.1, 80.6, 64, 69.1, 62.7, 67.4, 53.6,
@@ -773,9 +841,12 @@ founderPreset = function(name){
                               57.1, 52.3, 51, 53.6)
     model = .addChromosomes(model, data.frame(bp=1e6*length, genLen=genLen/100,
                                               centromere=centromere/length))
-    # Chromosome 9 is the closest to the average in both lengths
-    model$maps = "chicken"
-    model$averageMap = 9L
+    # Fitted to chromosomes 1 to 9 of the sex-averaged map in Elferink et al.
+    # (2010) in the same way as in cattle. The smaller chromosomes have no such
+    # pattern. The average chromosome is about as long as chromosome 9.
+    model$zones = c(0.33, 0.25, 0.43, 0.16)
+    model$moveZones = FALSE
+    model$zoneChr = 1:9
     model
   }
   presets$chickenBroiler = chicken(100)

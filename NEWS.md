@@ -9,10 +9,10 @@
 
 ## Founder genomes
 
-* New `simFounders` simulates founder haplotypes from a demographic history, as `runMacs` does. It is much faster with many founders, and its recombination can vary along the chromosomes. It has presets for maize, wheat, soybean, rice, barley, oat, rapeseed, cotton, potato, pig, sheep and chicken, along with the GENERIC and CATTLE models of `runMacs`.
+* New `simFounders` simulates founder haplotypes from a demographic history, as `runMacs` does. It is much faster with many founders, and its recombination can vary along the chromosomes. It has presets for maize, wheat, soybean, rice, barley, oat, rapeseed, cotton, potato, pig, sheep and chicken, along with the generic model of `runMacs`. It is now recommended over `runMacs`, which stays available and unchanged.
 * New `founderModel` describes other histories and genomes for `simFounders`, including a history of selfing.
 * New `founderPreset` returns a preset with the actual chromosomes of the species, each with its own length and centromere, for use in `simFounders`. Its help page describes the presets and their sources.
-* Added a section on `simFounders` to the article on [demographic models](https://gaynorr.github.io/AlphaSimR/articles/DemographicModels.html).
+* The article on [demographic models](https://gaynorr.github.io/AlphaSimR/articles/DemographicModels.html) now starts with `simFounders`.
 
 ## Genotype storage
 

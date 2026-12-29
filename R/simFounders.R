@@ -176,15 +176,15 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' automatically detected.
 #'
 #' @details
-#' The names of the presets, which are not case sensitive, are GENERIC, CATTLE,
+#' The names of the presets, which are not case sensitive, are generic, cattle,
 #' maizeLandrace, maizeElite, wheatLandraceAB, wheatLandraceD, wheatEliteAB,
 #' wheatEliteD, soybeanLandrace, soybeanElite, riceIndica, riceJaponica,
 #' barleyLandrace, barleyElite, oat, rapeseedA, rapeseedC, cottonLandraceA,
 #' cottonLandraceD, cottonEliteA, cottonEliteD, potato, pig, sheep,
 #' chickenBroiler and chickenLayer. The help page of \code{\link{founderPreset}}
-#' describes them and gives their sources. GENERIC and CATTLE are the models of
-#' \code{\link{runMacs}}. The others are approximations that combine published
-#' estimates with assumptions. The WHEAT and MAIZE models of
+#' describes them and gives their sources. The generic model is GENERIC of
+#' \code{\link{runMacs}}, and cattle has the history of its CATTLE model. The
+#' others are approximations that combine published estimates with assumptions. The WHEAT and MAIZE models of
 #' \code{\link{runMacs}} do not represent those species well and are not
 #' available here.
 #'
@@ -264,7 +264,7 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' }
 #' @export
 simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
-                       model="GENERIC", split=NULL, ploidy=2L, mapWeight=1,
+                       model="generic", split=NULL, ploidy=2L, mapWeight=1,
                        nThreads=NULL){
   if(!.isWhole(nInd) || length(nInd)!=1L){
     stop("nInd must be a whole number of at least 1")

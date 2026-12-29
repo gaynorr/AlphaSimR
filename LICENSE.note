@@ -113,26 +113,3 @@ recombination, recombination maps, the approximation SMC' for distant
 history, and the sampling of sites. The authors' own implementation, msprime,
 is released under the GNU General Public License. The code was compared with
 the source code of msprime in December 2026, and no copied code was found.
-
-================================================================================
-Recombination maps of chicken
-================================================================================
-
-Files:      R/sysdata.rda
-
-Copyright:  2010 Elferink et al; licensee BioMed Central Ltd.
-
-Source:     Additional file 5 of the reference
-
-Reference:  Elferink MG, van As P, Veenendaal T, Crooijmans RPMA, Groenen MAM
-            (2010) Regional differences in recombination hotspots between two
-            chicken populations. BMC Genetics 11:11.
-            https://doi.org/10.1186/1471-2156-11-11
-
-License:    Creative Commons Attribution 2.0 Generic,
-            https://creativecommons.org/licenses/by/2.0/
-
-The data have been modified. Recombination was averaged over the two
-populations and both sexes and summed along each chromosome, positions were
-converted to shares of the chromosome's physical and genetic length, and five
-percent of each map was spread evenly along the chromosome.

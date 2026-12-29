@@ -67,7 +67,9 @@ an object of \code{\link{MapPop-class}}
 }
 \description{
 Uses the `MaCS` software to produce founder haplotypes
-\insertCite{chen2009Fast}{AlphaSimR}.
+\insertCite{chen2009Fast}{AlphaSimR}. \code{\link{simFounders}} is the newer
+function for this and is recommended for new simulations. It is faster with
+many founders and has presets for more species.
 }
 \details{
 There are currently four demographic models available:

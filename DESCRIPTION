@@ -29,7 +29,8 @@ Authors@R: c(person("Chris", "Gaynor", email = "gaynor.robert@hotmail.com",
   person("Chen-Yang", "Su", role = "ctb"),
   person("Joash Joshua", "Ayo", role = "ctb",
   comment = c(ORCID = "0009-0007-1642-0172")),
-  person("David", "López-Carbonell", role = "ctb"),
+  person("David", "López-Carbonell", role = "ctb",
+  comment = c(ORCID = "0000-0003-0964-9212")),
   person("Gary", "Chen", role = c("ctb", "cph"),
   comment = "Author of the bundled MaCS software, see LICENSE.note"))
 Description: The successor to the 'AlphaSim' software for breeding program
@@ -41,9 +42,11 @@ Description: The successor to the 'AlphaSim' software for breeding program
   animal breeding programs via scripting in the R software environment. Such
   simulations can be used to evaluate overall breeding program performance and
   conduct research into breeding program design, such as implementation of
-  genomic selection. Included is the 'Markovian Coalescent Simulator' ('MaCS')
-  for fast simulation of biallelic sequences according to a population
-  demographic history [Chen et al. (2009) <doi:10.1101/gr.083634.108>].
+  genomic selection. Founder genomes can be simulated from the demographic
+  history of a population with a built-in coalescent simulator, which uses the
+  algorithm of Kelleher et al. (2016) <doi:10.1371/journal.pcbi.1004842>, or
+  with the included 'Markovian Coalescent Simulator' ('MaCS')
+  [Chen et al. (2009) <doi:10.1101/gr.083634.108>].
 License: MIT + file LICENSE
 URL: https://github.com/gaynorr/AlphaSimR,
     https://gaynorr.github.io/AlphaSimR/,

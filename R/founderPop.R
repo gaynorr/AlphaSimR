@@ -166,7 +166,9 @@ checkMacsSplit = function(split){
 #' @title Create founder haplotypes using MaCS
 #'
 #' @description Uses the `MaCS` software to produce founder haplotypes
-#' \insertCite{chen2009Fast}{AlphaSimR}.
+#' \insertCite{chen2009Fast}{AlphaSimR}. \code{\link{simFounders}} is the newer
+#' function for this and is recommended for new simulations. It is faster with
+#' many founders and has presets for more species.
 #'
 #' @param nInd number of individuals to simulate.
 #' @param nChr number of chromosomes to simulate (using independent simulations)

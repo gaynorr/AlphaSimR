@@ -14,8 +14,8 @@ individual. You write the breeding program as an R script, one step at a
 time, so a simulation can be as simple or as detailed as the question
 needs.
 
-- **Founder genomes** simulated from a demographic history with the
-  bundled coalescent simulator MaCS, generated quickly at random, or
+- **Founder genomes** simulated from a demographic history, with presets
+  for many crop and livestock species, generated quickly at random, or
   imported from real haplotypes and genetic maps.
 - **Traits** with additive, dominance, epistatic and
   genotype-by-environment effects, any number of them, genetically
