@@ -24,7 +24,7 @@ Returns non-additive deviations for all traits
   (includes dominance, imprinting and epistatic deviations)
 }
 \details{
-Non-additive deviations derive from the breeding value parameterization of genetic values.
+Non-additive deviations derive from the additive value parameterization of genetic values.
 They have mean zero in \code{pop},
 which supplies the reference quantities used by \code{\link{genParam}}.
 Evaluating the same individual in a different population can therefore
@@ -49,4 +49,7 @@ cbind(dd(pop, simParam=SP),
       aa(pop, simParam=SP),
       nd(pop, simParam=SP))
 
+}
+\seealso{
+\code{\link{varN}} and \code{\link{genParam}}.
 }

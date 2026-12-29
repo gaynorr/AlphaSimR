@@ -1,0 +1,31 @@
+30 checks passed with AlphaSimR 3.0.2.9023
+- Ex1: the imported trait gives 0|0, 0|1, 1|0 and 1|1 the genetic values -a, d + i, d - i and a
+- Ex1: on AlphaSimR populations, AGV and female and male BV reproduce the working document's enumeration
+- Ex1: AGV equals PR 402's bv() + id()
+- Ex1: SCA reproduces the enumeration and the closed form -d/2 (x_i - 2p)(x_j - 2p): imprinting cancels
+- Ex1: agvProto(), bvProto() and PR 402's bv() reproduce the paper's Table C2 on AlphaSimR populations
+- Ex1: SCA between the paper's pools is -d/2 (x_i - 2p_f)(x_j - 2p_m)
+- Ex2: the shuffled and homozygous pools keep the mates' allele frequencies but not their LD or heterozygosity
+- Ex2: BV is unchanged when the mates' genotypes are reshuffled or made homozygous at the same allele frequencies: diploid A+D, A+D+I and A+D+E+I, tetraploid A+D and A+D+E+I, both parental roles
+- Ex2: BV changes when the mates' allele frequencies change
+- Ex2: SCA is unchanged when its reference populations are replaced by populations with the same allele frequencies
+- Ex2: as BV's reference population, a pool with the mates' allele frequencies leaves diploid A+D and A+D+I values unchanged but shifts diploid A+D+E+I and tetraploid values by one constant per trait
+- Ex2: AGV changes when its reference population's genotype structure changes at the same allele frequencies
+- Ex3: BV/2 = GCA agrees with the simulated progeny test within Monte Carlo error in every case and role
+- Ex3: for the diploid A+D trait, in founders near Hardy-Weinberg proportions that are their own mates, PR 402's bv()/2 is close to the simulated progeny test
+- Ex3: with imprinting, epistasis or tetraploid dominance, PR 402's bv()/2 and full AGV/2 both miss the simulated progeny test
+- Ex3: with imprinting the same candidates have different GCAs as mothers and as fathers
+- Ex4: changing the mate population or the parental role re-ranks the same individuals and changes the top 20
+- Ex4: every A x B cross value is the mean plus female GCA plus male GCA plus SCA
+- Ex4: over the reference factorial, the cross-value variance is the sum of the two GCA variances and the SCA variance
+- Ex4: imprinting cancels from SCA: it is -sum d/2 (x_i - 2p_A)(x_j - 2p_B) in the exact engine too
+- Ex5: PR 402's bv() and the proposed defaults average zero in every generation, hiding the trend
+- Ex5: with generation 0 as mate and reference population, BV averages zero in generation 0 and shows the trend
+- Ex5: with each generation's own members as mates, the trend in BV is smaller
+- Ex5: generation 0 is near Hardy-Weinberg proportions, so AGV fitted in it nearly coincides with BV with generation 0 as mate and reference population
+- Ex5: changing the reference population from generation 0 to 3 subtracts one constant from every value in every generation
+- Ex5: with fixed mate and reference populations, Mendelian sampling averages close to zero
+- Ex5: with each generation's own members as mates, parents and progeny are valued with different mates, and Mendelian sampling is biased
+- Ex5: with PR 402's bv(), recentered in every generation, parents and progeny do not share a zero
+- Ex6: changing the reference population changes the bias, not the correlation or slope
+- Ex6: changing the mate population changes the correlation too

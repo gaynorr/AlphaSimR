@@ -45,3 +45,6 @@ pop = newPop(founderPop, simParam=SP)
 varAA(pop, simParam=SP)
 
 }
+\seealso{
+\code{\link{aa}} and \code{\link{genParam}}.
+}

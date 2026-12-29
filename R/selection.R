@@ -36,7 +36,7 @@ getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,
         if(is(pop,"HybridPop")){
           stop("Use='bv' is not a valid option for HybridPop")
         }
-        response = genParam(pop,simParam=simParam,nThreads=nThreads)$bv
+        response = genParam(pop,simParam=simParam,nThreads=nThreads)$agv
         response = trait(response,...)
       }else{
         stop(paste0("Use=",use," is not an option"))
@@ -71,7 +71,7 @@ getResponse = function(pop,trait,use,simParam=NULL,nThreads=NULL,
           stop("Use='bv' is not a valid option for HybridPop")
         }
         response = genParam(pop,simParam=simParam,
-                            nThreads=nThreads)$bv[,trait,drop=FALSE]
+                            nThreads=nThreads)$agv[,trait,drop=FALSE]
       }else{
         stop(paste0("Use=",use," is not an option"))
       }

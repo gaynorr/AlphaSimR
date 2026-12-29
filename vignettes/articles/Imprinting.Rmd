@@ -23,7 +23,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 With genomic imprinting, the effect of an allele depends on whether it was inherited from the mother or the father. This article shows how to simulate traits with imprinting in `AlphaSimR`, how imprinting enters the decomposition of genetic values and variances, and how to calculate the value of an individual as a mother or as a father with given mates.
 
-The trait model is defined in `vignette("traits")`, and the [Quantitative Genetics](QuanGen.html) article explains breeding values, dominance deviations and the reference populations used below. The theory follows @lopezcarbonell2026Breeding and builds on @obrien2019Evolutionary.
+The trait model is defined in `vignette("traits")`, and the [Quantitative Genetics](QuanGen.html) article explains additive genetic values, dominance deviations and the reference populations used below. The companion [AGV, BV, and GCA](AGV_BV_GCA.html) article compares individuals' own additive genetic values with their merit as parents, using worked examples of dominance, imprinting, and epistasis. The theory follows @lopezcarbonell2026Breeding and builds on @obrien2019Evolutionary.
 
 ## Simulating a trait {#simulating}
 
@@ -76,9 +76,9 @@ Three points about parental origin are worth remembering:
 
 ## Decomposing genetic values {#decomposition}
 
-`genParam()` decomposes genetic values into breeding values and deviations in a reference population with the observed genotype frequencies at each locus, assuming the loci are independent. With imprinting, the genotypes and their values are those in the table above, with the two heterozygotes counted separately. At each locus, the genetic values are regressed on these covariates in turn:
+`genParam()` decomposes genetic values into additive genetic values and deviations in a reference population with the observed genotype frequencies at each locus, assuming the loci are independent. With imprinting, the genotypes and their values are those in the table above, with the two heterozygotes counted separately. At each locus, the genetic values are regressed on these covariates in turn:
 
-1.  **Additive.** The regression on allele dosage gives the breeding value, as it does without imprinting.
+1.  **Additive.** The regression on allele dosage gives the additive genetic value, as it does without imprinting.
 2.  **Imprinting.** The regression on the paternal less the maternal dosage, after accounting for allele dosage, gives the imprinting deviation.
 3.  **Dominance.** What is left at the locus is the dominance deviation.
 
@@ -102,7 +102,7 @@ round(rbind(default = partition(default, FALSE),
             splitImp = partition(split, TRUE)), 3)
 
 # The components add up to the genetic values
-all.equal(split$gv, split$mu + split$bv + split$id + split$dd,
+all.equal(split$gv, split$mu + split$agv + split$id + split$dd,
           check.attributes = FALSE)
 # Splitting only divides the dominance deviations
 all.equal(default$dd, split$dd + split$id)
@@ -135,7 +135,7 @@ c(varG = varG(popEx)[1],
 
 ### Consistency with traits without imprinting
 
-The breeding value is a regression on allele dosage. When the imprinting effects are zero, the two heterozygotes have the same genetic value, so it does not matter how frequent each of them is, and the default partitioning gives exactly the results of a trait without imprinting.
+The additive genetic value is a regression on allele dosage. When the imprinting effects are zero, the two heterozygotes have the same genetic value, so it does not matter how frequent each of them is, and the default partitioning gives exactly the results of a trait without imprinting.
 
 ```{r consistency}
 zeroTrait = SP$traits[[1]]
@@ -148,7 +148,7 @@ SPzero$manAddTrait(noImpTrait)    # AD with the same effects
 
 popZero = resetPop(pop, simParam = SPzero)
 zero = genParam(popZero, simParam = SPzero)
-all.equal(zero$bv[, 1], zero$bv[, 2])
+all.equal(zero$agv[, 1], zero$agv[, 2])
 all.equal(zero$dd[, 1], zero$dd[, 2])
 ```
 
@@ -225,7 +225,7 @@ round(cbind(random = components(random), poolCross = components(poolCross)), 4)
 
 Here `varI_genic` and `varD_genic` are variances under Hardy-Weinberg and linkage equilibrium, and `varI_LE` and `varD_LE` variances under linkage equilibrium; see the [Quantitative Genetics](QuanGen.html) article on these variance partitions. Since this trait has no imprinting effects, the genic imprinting variance is zero in both populations. The genic variance refers to Hardy-Weinberg genotype frequencies at the allele frequency of both parents together, so its reciprocal heterozygotes are equally frequent and only imprinting effects can contribute. The imprinting variance `varI`, however, is close to zero in the randomly mated population, where reciprocal heterozygotes are about equally frequent, and larger in the cross between pools, where they are not.
 
-The opposite also occurs. In a testcross to one inbred male, all individuals receive the same paternal alleles. Allele dosage then says everything about the maternal alleles, the breeding values take all of the variation, and the imprinting and dominance variances are zero even though the trait has imprinting and dominance effects.
+The opposite also occurs. In a testcross to one inbred male, all individuals receive the same paternal alleles. Allele dosage then says everything about the maternal alleles, the additive genetic values take all of the variation, and the imprinting and dominance variances are zero even though the trait has imprinting and dominance effects.
 
 ```{r testcross}
 testcross = makeCross2(lines[2:200], lines[1], cbind(1:199, 1))
@@ -236,13 +236,13 @@ round(c(varA = tc$varA[1], varI = tc$varI[1], varD = tc$varD[1],
 
 ## Values of parents {#parents}
 
-The breeding values above describe the individuals in a population: they are the additive part of the individuals' own genetic values. For a diploid trait without imprinting or epistasis, they also predict progeny when the population mates at random within itself and has Hardy-Weinberg genotype frequencies. In general, what an individual's progeny are worth depends on two further things: the population it is crossed to and, with imprinting, whether the individual's role is maternal or paternal.
+The values returned by `genParam(pop)$agv` and `agv(pop)` are additive genetic values (AGV), the additive part of the individuals' own genetic values. For a diploid trait without imprinting or epistasis, they also predict progeny when the population mates at random within itself and has Hardy-Weinberg genotype frequencies. In general, what an individual's progeny are worth depends on at least two further things: the population it is crossed to and, with imprinting, whether the individual's role is maternal or paternal. See more on this topic in the [AGV, BV, and GCA article](AGV_BV_GCA.html).
 
 This genetic merit of an individual as a parent is its general combining ability (GCA) with those mates, which `gca()` calculates. It is the deviation of the individual's expected progeny from the mean of all progeny of the same kind of crosses. For a diploid locus without epistasis, the GCA of an individual with dosage $x$ is
 
 $$\left(\frac{x}{2} - p\right)\big(a + d(1 - 2p_{mates}) - i\big)$$
 
-when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value for such a locus, to distinguish it from the additive genetic value, which describes the individual's own genetic value. Their additive genetic value fits maternal and paternal dosages separately, so with imprinting it corresponds to `bv() + id()`, whereas `bv()` alone uses total dosage. With a population as its own mates in Hardy-Weinberg proportions, these are also the breeding values for each sex of @spencer2002Correlation.
+when it is used as a mother, with $+ i$ in place of $- i$ when it is used as a father. Here $p$ is the allele frequency among the candidate parents and $p_{mates}$ that among their mates. @lopezcarbonell2026Breeding define the breeding value of an individual with given mates and in a given role as twice this value for such a locus, to distinguish it from the additive genetic value, which describes the individual's own genetic value. Their additive genetic value fits maternal and paternal dosages separately, so with imprinting it corresponds to `bv() + id()`, whereas `agv()` alone uses total dosage. With a population as its own mates in Hardy-Weinberg proportions, these are also the breeding values for each sex of @spencer2002Correlation.
 
 We check this with a complete factorial of inbred lines.
 
@@ -267,11 +267,13 @@ With `role = "average"`, `gca()` returns the mean of an individual's values as a
 | `2 * gca(pop, role = "average")` equals `gca(pop, role = "female") + gca(pop, role = "male")` | Always, by definition |
 | `gca(pop, role = "female")` equals `gca(pop, role = "male")` | Without imprinting effects |
 | `bv(pop)` equals `2 * gca(pop, role = "average")` | For purely additive traits, or with Hardy-Weinberg genotype frequencies and equally frequent reciprocal heterozygotes |
+TODO: return back to this when we decide on the final implementation of BV.
 
 The last does not hold in general, because `bv()` uses the observed genotype frequencies and `gca()` the expected progeny of random mating. Outside Hardy-Weinberg proportions they can differ when there is dominance, even without imprinting.
 
 ### Breeding values for each sex {#spencer}
 
+TODO: Was Spencer working with AGV or BV!?
 @spencer2002Correlation gives each sex its own breeding values, defined from the expected values of its progeny, and defines dominance deviations as the remainder of genetic values after fitting these sex-specific breeding values. He assumes Hardy-Weinberg genotype frequencies with the same allele frequency in mothers and fathers. We reproduce his Figure 2, which has an allele frequency of 0.75, $a = 1$, a value of $-0.25$ for heterozygotes with a maternal 1 allele and $0.75$ for those with a paternal 1 allele. In the notation above, these are $d = 0.25$ and $i = 0.5$.
 
 ```{r spencer}
@@ -301,6 +303,7 @@ rbind(Spencer = c(alphaF = alphaF, alphaM = alphaM,
                     popVar(bvFemale), popVar(bvMale), popVar(domFemale)))
 ```
 
+TODO: Was Spencer working with AGV or BV!?
 His breeding values are twice the GCAs with the population as its own mates. His partition is not the one `genParam()` makes, however: his breeding values and dominance deviations are correlated, and his dominance variance is not the `varD` of either partitioning above. Under his assumptions, the two are related through the means over the sexes:
 
 ```{r spencerRelation}
@@ -315,6 +318,7 @@ all.equal(bv(popS, simParam = SPs)[, 1], (bvFemale + bvMale) / 2,
 
 Parents can be selected on these values by giving a selection function a function for `use`. With `role = "sex"`, the default, every individual is evaluated as a parent of its own sex with the individuals of the opposite sex as its mates. We compare the progeny of parents selected this way with those of parents selected on `bv()`, which ignores the parental role.
 
+TODO: return back to this when we decide on the final implementation of BV.
 ```{r selection}
 byRole = function(x, trait, ...) {
   gca(x, role = "sex")[, trait, drop = FALSE]
@@ -328,6 +332,7 @@ response = function(use) {
 c(bv = unname(response("bv")), gca = unname(response(byRole)))
 ```
 
+TODO: return back to this when we decide on the final implementation of BV.
 Imprinting lets the two sexes be selected for different alleles: an allele with a favorable effect when it comes from the father need not have one when it comes from the mother. Breeding values that ignore the role average the two effects.
 
 ## Limitations {#limitations}
@@ -335,7 +340,7 @@ Imprinting lets the two sexes be selected for different alleles: an allele with 
 -   Imprinting does not extend to genotype-by-environment effects. In a trait with both, an allele's effect on the response to the environment is the same whichever parent it came from.
 -   Imprinting effects are not part of the additive-by-additive epistasis. An epistatic pair uses allele dosage alone, whichever parent the alleles came from.
 -   Parents of a cross need the same, even ploidy level. Imprinting has no effect in haploids.
--   The additive variance used to scale a trait and to calculate narrow-sense heritability in `SP$setVarE` is that of breeding values. It includes imprinting only to the extent that maternal and paternal allele frequencies differ or, in polyploids, that maternal and paternal dosages differ in variance, which in founders depends on the arbitrary order of their haplotypes.
+-   The additive variance used to scale a trait and to calculate narrow-sense heritability in `SP$setVarE` is that of additive genetic values. It includes imprinting only to the extent that maternal and paternal allele frequencies differ or, in polyploids, that maternal and paternal dosages differ in variance, which in founders depends on the arbitrary order of their haplotypes.
 -   The genomic selection models do not have an imprinting term. `RRBLUP_GCA` and `RRBLUP_SCA` fit separate effects for maternal and paternal alleles and are the closest to one.
 -   `gca()` and `sca()` are exact expectations. In polyploids simulated with quadrivalents, double reduction and the joint inheritance of linked loci are calculated numerically, to an accuracy of about 0.001; their help pages describe this.
 

@@ -23,7 +23,8 @@ An nTraits by nTraits matrix of variances and covariances between traits.
 Returns additive genetic variance for all traits
 }
 \details{
-This is the variance of additive genetic (breeding) values in \code{pop}.
+This is the variance of additive genetic values from \code{\link{agv}}
+in \code{pop}.
 Variances and covariances use the population divisor \code{nInd},
 rather than the sample divisor \code{nInd - 1} (see \code{\link{popVar}}).
 
@@ -43,4 +44,7 @@ SP$addTrait(10, meanDD=0.5)
 pop = newPop(founderPop, simParam=SP)
 varA(pop, simParam=SP)
 
+}
+\seealso{
+\code{\link{agv}} and \code{\link{genParam}}.
 }

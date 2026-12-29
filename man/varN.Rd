@@ -61,3 +61,6 @@ varAA(pop, simParam=SP)
 varN(pop, simParam=SP)
 
 }
+\seealso{
+\code{\link{nd}} and \code{\link{genParam}}.
+}

@@ -5,6 +5,7 @@
 ^\.git$
 ^_pkgdown\.yml$
 ^docs$
+^dev$
 ^vignettes/articles$
 ^\.positai$
 ^\.claude$

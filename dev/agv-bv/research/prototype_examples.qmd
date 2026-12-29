@@ -1,0 +1,377 @@
+---
+title: "Worked examples on AlphaSimR populations"
+subtitle: "The proposed agv(), bv(), gca(), and sca() with mate and reference populations, prototyped on PR 402"
+date: "2026-12-20"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+    code-fold: true
+    code-tools: true
+    css: report.css
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+library(knitr)
+source("prototype_examples.R")
+res = buildExamples()
+e1 = res$ex1; e2 = res$ex2; e3 = res$ex3
+e4 = res$ex4; e5 = res$ex5; e6 = res$ex6
+f = function(x, d=2) formatC(x, digits=d, format="f")
+big = function(x) format(x, big.mark=",")
+options(knitr.kable.NA="–")
+```
+
+These examples run the prototypes in `prototype_merit.R` on simulated
+AlphaSimR populations, on top of
+[PR 402](https://github.com/gaynorr/AlphaSimR/pull/402) (AlphaSimR
+`r res$version`). They follow the definitions of the
+[working document](working_document.html): full AGV over both parental
+origins, BV = 2·GCA from exact expected progeny, and SCA
+over a reference factorial, with parental roles and imprinting.
+`agvProto()`, `bvProto()`, `gcaProto()`, and `scaProto()` stand for the
+proposed `agv()`, `bv()`, `gca()`, and `sca()`; `bv()`, `id()`, `gca()`, and
+`sca()` without the suffix are PR 402's. PR 402's `bv()` is the total-dosage
+part of AGV, which AlphaSimR now calls the breeding value.
+
+Terms follow the working document's
+[population roles](working_document.html#sec-roles): the evaluated
+population (`pop`), the mate population (`matePop`), the reference
+population (`refPop`), which sets the zero and, for AGV, the fitted
+effects, and the parental role (`role`). A prediction model's
+estimation/training population is never called a reference population. The `r length(res$checks)` checks listed at
+the end assert every claim made below about the numbers.
+
+## The working document's one-locus examples on AlphaSimR populations {#sec-ex1}
+
+The working document computes its one-locus examples by enumeration in base
+R. Here the same locus, $a=1$, $d=0.75$, and $i=0.5$, imported with PR 402's
+`importTrait(impEff=)`, sits in AlphaSimR founders with exact ordered
+genotype counts (maternal allele first). The document's population, with
+ordered genotype frequencies 0.4, 0.1, 0.3, and 0.2, is the evaluated, mate,
+and reference population:
+
+```{r}
+d = e1$tabDoc
+kable(data.frame(Genotype=d$genotype, Frequency=d$frequency, G=d$G,
+                 `PR 402 bv()`=d$currentBv, `PR 402 id()`=d$id,
+                 AGV=d$agv, `BV as mother`=d$bvFemale,
+                 `BV as father`=d$bvMale, check.names=FALSE),
+      digits=3)
+```
+
+These are the document's numbers. AGV equals PR 402's `bv() + id()`, the BVs
+as mother and as father match gamete enumeration, and `scaProto()` returns
+the document's SCA, $-\tfrac{d}{2}(x_i-2p)(x_j-2p)$, from which imprinting
+cancels.
+
+The paper's Table C2 uses Hardy–Weinberg female and male pools at $p_f=0.3$
+and $p_m=0.9$. Each pool is the reference population for its own members and
+the mate population for the other pool: for females,
+`agvProto(females, refPop=females)` and
+`bvProto(females, matePop=males, refPop=females, role="female")`.
+
+```{r}
+d = e1$tabC2
+kable(data.frame(Pool=d$pool, Genotype=d$genotype,
+                 `PR 402 bv()`=d$currentBv, AGV=d$agv, BV=d$bv,
+                 check.names=FALSE),
+      digits=2)
+```
+
+## What BV and AGV depend on {#sec-ex2}
+
+Thirty candidates are evaluated against 60 mates that descend from six
+founders, so the mates' loci are in linkage disequilibrium (LD). Three pools
+are derived from the mates. **Shuffled** permutes alleles among haplotypes,
+independently at each locus, which removes LD and pairs alleles into
+genotypes at random. **Homozygous** turns every haplotype into a homozygous
+individual. Both keep the mates' allele frequencies exactly. **Top 10**, the
+ten mates with the highest genetic value, changes them. Each pool serves as
+the mate population for BV, with the candidates as reference population, in
+both parental roles; as the reference population for BV, with the mates
+fixed; and as the reference population for AGV, and for the SCA of ten
+candidates crossed with ten others. Tetraploids repeat the design.
+
+```{r}
+small = function(x){
+  ifelse(x == 0, "0",
+         ifelse(abs(x) < 1e-10, formatC(x, format="e", digits=0), f(x)))
+}
+changeCol = function(x){
+  out = small(x)
+  out[1] = "–"
+  out
+}
+tab2 = function(x, ploidy){
+  data.frame(Ploidy=c(ploidy, rep("", 3)), Pool=x$desc$pool,
+             n=x$desc$nInd, `Max |Δp|`=f(x$desc$maxDp),
+             `Heterozygosity obs/exp`=f(x$desc$het),
+             `Mean r²`=f(x$desc$ld, 3),
+             `BV change, as mates`=changeCol(vapply(x$bv, max, numeric(1))),
+             `SCA change`=changeCol(vapply(x$sca, max, numeric(1))),
+             `AGV change`=changeCol(vapply(x$agv, max, numeric(1))),
+             check.names=FALSE, row.names=NULL)
+}
+kable(rbind(tab2(e2$dip, "Diploid"), tab2(e2$tet, "Tetraploid")),
+      align="llrrrrrrr", row.names=FALSE,
+      caption=paste("Largest change in any value from the value with the",
+                    "mates themselves, over the traits (diploid: A+D, A+D+I,",
+                    "and A+D+E+I; tetraploid: A+D and A+D+E+I) and, for BV,",
+                    "both parental roles. r² is between loci on the same",
+                    "chromosome."))
+```
+
+- BV does not change when the mates' genotypes are reshuffled or made
+  homozygous at the same allele frequencies: not with dominance, imprinting,
+  or epistasis, not in either role, and not in tetraploids. It changes when
+  the allele frequencies do.
+- SCA likewise depends on its reference populations only through their allele
+  frequencies.
+- AGV, fitted in its reference population, changes with that population's
+  genotype structure even at equal allele frequencies.
+
+As BV's reference population, with the mates fixed, each pool moves every
+value by one constant per trait. The pools with the mates' allele
+frequencies leave diploid A+D and A+D+I values unchanged, but not values
+with epistasis or tetraploid dominance:
+
+```{r}
+shiftRows = function(x, ploidy, traits){
+  data.frame(Ploidy=c(ploidy, rep("", length(traits) - 1)), Trait=traits,
+             Shuffled=small(x$bvRefShift[["Shuffled"]]),
+             Homozygous=small(x$bvRefShift[["Homozygous"]]),
+             `Top 10`=small(x$bvRefShift[["Top 10"]]),
+             check.names=FALSE, row.names=NULL)
+}
+kable(rbind(shiftRows(e2$dip, "Diploid", c("A+D", "A+D+I", "A+D+E+I")),
+            shiftRows(e2$tet, "Tetraploid", c("A+D", "A+D+E+I"))),
+      align="llrrr", row.names=FALSE,
+      caption=paste("Shift of the BV zero when the pool replaces the mates",
+                    "as reference population, for candidates as mothers."))
+```
+
+The reason is general. AlphaSimR's trait models (additive, dominance,
+additive-by-additive epistatic, and imprinting effects) are, at any ploidy,
+at most bilinear in what the two parents transmit. A term that involves both
+parents multiplies one dosage from each parent's gamete; the remaining terms
+involve one parent's gamete alone, such as its own epistatic pairs or
+dominance within a tetraploid gamete. Averaging over mates therefore uses
+only the mean dosage of their gametes, which is their allele frequency, and
+SCA's margins use only its reference populations' allele frequencies. The
+zero of GCA and BV, the reference population's mean expected progeny,
+includes the one-gamete terms, so it needs the reference population's
+genotypes once a trait has such terms. The working document's
+[provenance section](working_document.html#sec-provenance) states this
+result, and its [prepared contexts](working_document.html#sec-prepared) use
+it: allele frequencies can stand for a mate population, with selfing allowed,
+for every trait model.
+With `selfing=FALSE`, each candidate's mates are the mate population without
+itself, so one set of allele frequencies no longer serves all candidates.
+
+## A simulated progeny test {#sec-ex3}
+
+Each of `r e3$nCand` founders is crossed with each of them, itself
+included, with `r e3$nProgeny` progeny per cross by AlphaSimR's meiosis
+(`makeCross2()`): `r big(e3$nCand*e3$nProgeny)` progeny per parent. The
+founders are thus the mate and the reference population, as in the defaults.
+Grouping the progeny by mother gives each founder's GCA as a mother; by
+father, as a father. The imprinting trait has strong imprinting (imprinting
+degrees with variance 1), the epistatic pairs may be linked, and the
+tetraploid trait has dominance.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6.25
+#| fig-cap: "Each point is a founder: its value predicted from its genotype (vertical) against the mean of its simulated progeny (horizontal), as a deviation from the founders' average."
+plotEx3(e3)
+```
+
+```{r}
+s = e3$summ
+kable(data.frame(Case=s$case, `BV/2`=s$rmseGca,
+                 `PR 402 bv()/2`=s$rmseCurrent, `AGV/2`=s$rmseAgv,
+                 `Largest |z|, BV/2`=s$maxZ, check.names=FALSE),
+      digits=3,
+      caption=paste("Root mean square difference from the simulated progeny",
+                    "test, and the largest standardized difference for BV/2."))
+```
+
+- BV/2 = GCA matches the progeny test within Monte Carlo error in every case
+  and role (largest |z| = `r f(max(s$maxZ))`).
+- PR 402's `bv()/2` comes close only for the diploid A+D trait, where the
+  founders are near Hardy–Weinberg proportions and are their own mates. It
+  ignores the parental role, misses the transmitted part of epistatic pairs,
+  and misses the dominance transmitted within tetraploid gametes. In those
+  cases full AGV/2, `(bv() + id())/2`, misses too: an individual's own origin
+  effects are not transmitted as such.
+
+## Two lines: mates, parental roles, and the cross decomposition {#sec-ex4}
+
+Two lines of 200 founders each, with sexes, are selected for eight
+generations on phenotype ($h^2=0.3$; ten mothers and ten fathers, 200
+progeny per generation). The trait has dominance and moderate imprinting
+(imprinting degrees with variance 0.1). The lines' QTL allele frequencies
+now differ by `r f(e4$freqDiff)` on average. All `r e4$nA` line A
+individuals are evaluated with line A as the reference population. Explicit
+roles ignore recorded sex, so each individual gets a value as a mother and as
+a father; with `role="sex"`, line A females would get their values as mothers
+and males as fathers.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.8
+#| fig-cap: "Line A individuals, with line A as the reference population. Left: as mothers, with line A or line B mates. Right: with line B mates, as mothers or as fathers."
+plotEx4(e4)
+```
+
+```{r}
+kable(data.frame(Comparison=e4$comp$comparison, Correlation=e4$comp$cor,
+                 `Shared top 20`=e4$comp$top20, check.names=FALSE),
+      digits=2)
+```
+
+- Changing the mate population from line A to line B re-ranks line A:
+  purebred and crossbred BV differ.
+- With imprinting, the same individuals also rank differently as mothers and
+  as fathers of line B progeny, so reciprocal crossbreeding schemes would
+  select different line A parents.
+
+Crossing all `r e4$nAf` line A females with all `r e4$nBm` line B males
+gives the reference factorial of the working document's
+[SCA definition](working_document.html#sec-sca), with line A females and
+line B males as the reference populations. Every cross value is the mean plus
+the female GCA, the male GCA, and the SCA, and the population variances add
+([Variance and covariance summaries](working_document.html#sec-variances)):
+
+```{r}
+v = e4$vc
+kable(data.frame(Component=c("Cross values", "Female GCA (line A)",
+                             "Male GCA (line B)", "SCA"),
+                 Variance=v, Share=v/v[["cross"]], row.names=NULL),
+      digits=3)
+```
+
+Imprinting cancels from SCA: the exact engine's SCA equals
+$-\sum_k\tfrac{d_k}{2}(x_{ik}-2p_{A,k})(x_{jk}-2p_{B,k})$, with $p_A$ and
+$p_B$ from line A females and line B males.
+
+## Across generations: fix the mates and the reference population {#sec-ex5}
+
+A population of 500 founders is selected on phenotype for `r e5$nGen`
+generations ($h^2=0.3$; 50 parents and 500 progeny per generation), for a
+trait with dominance. Values are expressed with several mate and reference
+populations.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.5
+#| fig-cap: "Left: mean value of each generation. Right: within each generation, the correlation between BV with generation 0 mates and BV with the generation's own members as mates, both with generation 0 as the reference population."
+plotEx5(e5)
+```
+
+```{r}
+d = e5$trend
+kable(data.frame(Generation=d$gen, `Change in G`=d$dG,
+                 `BV, gen. 0 mates`=d$fixed, `BV, own mates`=d$curMates,
+                 `AGV, gen. 0 reference`=d$agvFixed,
+                 `PR 402 bv()`=d$current,
+                 `MS, gen. 0 mates`=d$msFixed, `MS, own mates`=d$msCurMates,
+                 `MS, PR 402 bv()`=d$msCurrent, check.names=FALSE),
+      digits=3,
+      caption=paste("Generation means. BV and AGV columns use generation 0",
+                    "as the reference population. MS is mean Mendelian",
+                    "sampling: progeny value less the average of its",
+                    "parents' values, each from its own generation's",
+                    "evaluation."))
+```
+
+- PR 402's `bv()` and the proposed defaults recenter each generation on
+  itself, so every cohort mean is zero and the genetic trend disappears.
+  With generation 0 as the mate and reference population, $(N_t-2p_0)\alpha_0$
+  in the whiteboard notation of the working document's
+  [generation examples](working_document.html#sec-generations), the trend
+  shows. With each generation's own members as mates, $(N_t-2p_0)\alpha_t$,
+  it is smaller, because with dominance BV depends on the mates' allele
+  frequencies. AGV with effects
+  fitted in generation 0 nearly coincides with BV with generation 0 mates:
+  generation 0, near Hardy–Weinberg proportions, is both the mate and the
+  reference population, Falconer's setting.
+- Changing the reference population from generation 0 to generation 3
+  subtracts one constant, `r f(e5$shift)`, from every value in every
+  generation: the reference population only sets the zero.
+- Mendelian sampling averages close to zero only when parents and progeny
+  share the mate and the reference population: at most
+  `r f(max(abs(d$msFixed), na.rm=TRUE), 3)` in absolute value, against a BV
+  standard deviation of `r f(e5$sdFixed)`. With each generation's own mates it
+  averages between `r f(min(d$msCurMates, na.rm=TRUE))` and
+  `r f(max(d$msCurMates, na.rm=TRUE))`, and with PR 402's `bv()` between
+  `r f(min(d$msCurrent, na.rm=TRUE))` and `r f(max(d$msCurrent, na.rm=TRUE))`.
+  For this trait, BV with fixed mate and reference populations is a linear
+  score of dosage, so the parent-average identity holds; for a nonlinear BV,
+  as with epistasis or polyploid dominance, it need not
+  ([Parent averages and Mendelian sampling](working_document.html#sec-models)).
+
+## Assessing a genomic prediction against declared targets {#sec-ex6}
+
+RR-BLUP (`RRBLUP()`, `r big(e6$nSnp)` SNPs) is trained on the phenotypes of
+generations 5 and 6, an estimation/training population of
+`r big(e6$nTrain)` individuals, and predicts the `r e6$nCand` candidates of
+generation 7. Each target states its mate and reference population. The
+estimates (EBV) are put on each target's zero by subtracting their mean in
+the target's reference population: the candidates or generation 0.
+
+```{r}
+a = e6$assess
+kable(data.frame(Target=a$target, `EBV zero`=a$ebvZero,
+                 Correlation=a$cor, Slope=a$slope,
+                 `Mean target`=a$meanTarget, `Mean EBV`=a$meanEbv,
+                 Bias=a$bias, check.names=FALSE),
+      digits=3,
+      caption=paste("Slope of the target regressed on EBV; bias is the mean",
+                    "target less the mean EBV."))
+```
+
+- The second and third targets differ only in the reference population.
+  Correlation and slope are identical, and only the bias differs: measured
+  from generation 0, the estimates put the candidates `r f(a$meanEbv[3])`
+  above generation 0, against a true `r f(a$meanTarget[3])`. That bias shows
+  only on a reference population common to both generations.
+- Changing the mate population changes the target itself, and with it the
+  correlation (`r f(a$cor[3])` with the candidates as mates, `r f(a$cor[4])`
+  with generation 0).
+- To compare true and estimated values, choose the reference population to
+  correspond to the model's estimation base
+  ([Alignment with estimation models](working_document.html#sec-models)).
+
+## Reproduction {#sec-reproduce}
+
+The examples need AlphaSimR from PR 402; `README.md` says how to install it
+into a separate library. From this directory:
+
+```sh
+R_LIBS=$HOME/R/AlphaSimR-pr402 Rscript --vanilla prototype_examples.R
+R_LIBS=$HOME/R/AlphaSimR-pr402 quarto render prototype_examples.qmd
+```
+
+The script writes the checks to `results/prototype_examples.txt` and the
+figures to `results/`; `prototype_checks.R` checks the prototypes against
+PR 402 itself.
+
+::: {.callout-note collapse="true"}
+## The `r length(res$checks)` checks
+
+```{r}
+#| results: asis
+cat(paste0("- ", res$checks), sep="\n")
+```
+:::

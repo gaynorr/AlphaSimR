@@ -34,10 +34,12 @@ This article uses a small, complete factorial crossing design between
 two sets of inbred diploid parents. It distinguishes the cross means
 returned by `AlphaSimR` from centered GCA effects and SCA deviations.
 The companion `vignette("traits")` introduces trait specification, the
-[Quantitative Genetics](QuanGen.html) article explains genetic values
-and their variances, and the [Genetic
+[Quantitative Genetics](QuanGen.html) article explains genetic value
+decomposition and associated variances, the [Genetic
 Recombination](GeneticRecombination.html) article explains inheritance
-during crossing.
+during crossing, while the [AGV, BV, and GCA](AGV_BV_GCA.html) article compares
+additive genetic values with breeding values and GCA defined by progeny
+performance through worked examples of dominance, imprinting, and epistasis.
 
 | If you want to understand... | Start with... |
 |:---|:---|
@@ -77,23 +79,24 @@ cross performs better than predicted by the two GCA effects; it does not
 necessarily mean that the cross has the highest genetic value.
 
 This is a decomposition across crosses, whereas `genParam()` decomposes
-the genetic values of individuals into breeding values and dominance
-deviations. The two are closely related. In a factorial between two sets
-of parents, $g_{F_i} + g_{M_j}$ corresponds to the hybrid's
-breeding value and $s_{ij}$ to its dominance deviation, and in large
-designs `bv()` and `dd()` of the hybrids are close to them. They need
-not agree exactly, because they are calculated differently. `genParam()`
-estimates an average effect for each locus separately, by regression on
-allele dosage in the hybrid population, and gives an allele the same
-effect whichever parent it came from. The GCA effects average over the
-crosses actually made. They are therefore a regression on parental
-identity rather than on loci, and they also absorb differences in allele
-frequency between the two parental sets and linkage disequilibrium among
-the loci carried by a small number of parents. Nor are GCA effects the
-`bv()` of the parents within their own populations, which refer to
-random mating within that population rather than crossing to the other
-set. The [comparison with genParam](#genparam) below checks how close
-the two are for the example.
+the genetic values of individuals into additive genetic values (AGV) and
+non-additive deviations. In this diploid example with dominance, the GCA
+sum $g_{F_i} + g_{M_j}$ describes the additive contribution of parents
+and $s_{ij}$ the cross-specific deviation. These can be close to
+`agv()` and `dd()` of the hybrids, but they need not agree exactly.
+`genParam()` estimates an average effect for each locus separately, by
+regression on total allele dosage in the hybrid population, giving an
+allele the same effect whichever parent it came from. GCA effects instead
+average over the crosses actually made. Their decomposition can reflect
+differences in allele frequency between the two parental sets and linkage
+disequilibrium among the loci carried by a small number of parents.
+
+Nor are GCA effects the `agv()` of the parents within their own populations:
+those describe the parents' own genetic values, using each population as
+its reference. GCA describes their progeny with specified mates. The
+[comparison with genParam](#genparam) below checks the hybrid decomposition
+for this example; the [dominance example in the AGV, BV, and GCA article](AGV_BV_GCA.html#dominance)
+shows how changing mates can reverse parental rankings while leaving AGV unchanged.
 
 ## A complete crossing example {#crossing}
 
@@ -284,8 +287,8 @@ statistical model and an informative design.
 
 ### Comparison with genParam {#genparam}
 
-To compare the decomposition across crosses with the breeding values and
-dominance deviations of individuals, make the same crosses again with
+To compare the decomposition across crosses with individuals' additive
+genetic values and dominance deviations, make the same crosses again with
 their genotypes retained, so that `genParam()` can be applied to them.
 Each cross has a single genotype, so its genetic value is the same as in
 `M`.
@@ -303,7 +306,7 @@ stopifnot(isTRUE(all.equal(gv(hybridGenotypes)[, 1],
 
 gcaSum = gcaFemale[rowIndex] + gcaMale[colIndex]
 scaDeviation = sca[cbind(rowIndex, colIndex)]
-round(c(GCAwithBV=cor(gcaSum, hybridParam$bv[, 1]),
+round(c(GCAwithAGV=cor(gcaSum, hybridParam$agv[, 1]),
         SCAwithDD=cor(scaDeviation, hybridParam$dd[, 1])), 3)
 round(rbind(
   combiningAbility=c(additive=sum(components[c("femaleGCA", "maleGCA")]),
@@ -313,10 +316,12 @@ round(rbind(
 ), 3)
 ```
 
-The GCA sum and SCA deviation are highly correlated with `bv()` and
+The GCA sum and SCA deviation are highly correlated with `agv()` and
 `dd()` of the hybrids, and their variances are similar to `varA` and
 `varD`, but with six parents on each side they are not equal. The
-agreement improves as more parents are crossed.
+agreement improves as more parents from the same founder population are
+crossed. This comparison concerns the hybrids' own AGV, not their value
+as future parents.
 
 ## True GCA and SCA without making crosses {#true-gca}
 
@@ -362,6 +367,10 @@ quadrivalents (`SP$quadProb` above zero), both include double reduction
 and the way quadrivalents change the joint inheritance of linked loci,
 under the model of meiosis described in the [Genetic
 Recombination](GeneticRecombination.html) article.
+
+The [two-locus epistasis example in the AGV, BV, and GCA article](AGV_BV_GCA.html#epistasis)
+shows how the mates' genetic background changes parental merit and why
+twice GCA can include interaction terms beyond a linear progeny regression.
 
 ## Selection and prediction {#selection}
 

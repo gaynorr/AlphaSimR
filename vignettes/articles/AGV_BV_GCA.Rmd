@@ -1,0 +1,782 @@
+---
+title: "Additive genetic values, breeding values, and general combining ability"
+author: "Gregor Gorjanc, David López-Carbonell, and Chris Gaynor"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+# Pandoc reads the path as Markdown, which would turn -- into a dash, so its
+# punctuation is escaped, with any quote doubled for YAML.
+bibliography: '`r gsub("\x27", "\x27\x27", gsub("([[:punct:]])", "\\\\\\1", normalizePath(if (file.exists("../../inst/REFERENCES.bib")) "../../inst/REFERENCES.bib" else system.file("REFERENCES.bib", package = "AlphaSimR", mustWork = TRUE), winslash = "/", mustWork = TRUE)))`'
+vignette: >
+  %\VignetteIndexEntry{Additive genetic values, breeding values and general combining ability}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+
+library(AlphaSimR)
+set.seed(405)
+checkValuesAreEqual = function(observed, expected){
+  stopifnot(isTRUE(all.equal(as.vector(observed), as.vector(expected),
+                            tolerance=1e-12)))
+}
+```
+
+## Introduction and reading guide
+
+In quantitative genetics and selective breeding
+an individual's own genetic value and the genetic values of its offspring
+are quantities of great importance.
+The theory of [Quantitative Genetics](QuanGen.html)
+is based on the decomposition of genetic values
+into additive genetic values and non-additive deviations
+[@fisher1919Correlation; @falconer1996Introduction; @lynch1998Genetics].
+In selective breeding identifying parents of the next generation
+with high expected genetic value of their offspring is a key goal and
+several quantities have been developed over time to describe this genetic merit.
+These quantities include additive genetic value (AGV), breeding value (BV), and
+general combining ability (GCA)
+[@fisher1919Correlation; @lush1935progeny; @sprague1942General; @falconer1996Introduction; @lynch1998Genetics].
+
+While AGV and BV are described as synonyms through much of the literature,
+@lopezcarbonell2026Breeding have shown that they are not the same quantity in general and
+are in fact answers to different questions.
+These questions have not been clearly distinguished in the literature
+or the conditions under which the AGV and BV coincide have not been clearly stated.
+@lopezcarbonell2026Breeding re-interpret @fisher1919Correlation and @lush1935progeny
+as two different regression problems, one within a generation and one between generations,
+clearing the definitions of AGV and BV.
+**Additive genetic value (AGV)**
+describes the part of individual's own genetic value explained by allele dosage
+obtained by within-generation regression of genetic values on allele dosage.
+**Breeding value (BV)**
+describes the expected genetic value of an individual's offspring
+obtained by between-generation regression of offspring genetic values on parental allele dosage.
+To obtain the expected genetic value of an individual's offspring,
+one needs to specify the mates and the parental role of the individual,
+meaning that the BV depends on theses, while AGV does not.
+This definition of BV is directly related to
+the concept of [GCA](CombiningAbility.html) [@sprague1942General],
+with relationship `BV = 2 * GCA`.
+Under the classical single-locus model with additive and dominance effects,
+Hardy–Weinberg genotype frequencies, Mendelian inheritance, random mating, and
+a common allele frequency in the reference and mate populations,
+AGV and BV coincide in the absence of imprinting.
+When these conditions are not met, AGV and BV can differ and lead to different conclusions.
+See [Imprinting](Imprinting.html) article on how imprinting differentiates AGV and BV,
+but note that there are other conditions that can differentiate them as well.
+
+AGV and BV can differ under other genetic, reproductive, and mating conditions.
+These include epistasis,
+non-random mating and inbreeding,
+sex-linked inheritance,
+cytoplasmic inheritance through mitochondrial or chloroplast genomes,
+and non-Mendelian transmission such as segregation distortion.
+The distinction may be further extended to maternal, paternal, and other indirect genetic effects,
+where an individual's genes influence the phenotypes of its offspring or other individuals
+beyond the genes it transmits to them.
+Genotype-by-environment interactions and transgenerational epigenetic effects
+can also make expected progeny performance dependent on the conditions
+under which offspring develop and genetic or epigenetic information is transmitted.
+Not all these mechanisms necessarily cause AGV and BV to differ,
+but they highlight the importance of specifying the reference population,
+mate population, parental role, transmission process, and target trait when defining genetic merit.
+Fundamentally, AGV and BV are different statistical projections,
+regardless of whether they happen to coincide numerically or
+which proves more useful for selection over a particular time horizon.
+
+The aim of this article is to summarise how
+AGV, BV, and GCA are calculated in AlphaSimR and
+then to demonstrate with three examples
+how they can differ under different genetic and mating conditions.
+
+| Question | Section |
+|:---|:---|
+| How are AGV, BV, and GCA calculated? | [Calculations used in the examples](#calculations) |
+| How does dominance make parental merit depend on mates? | [1. Dominance with differentiated mate populations](#dominance) |
+| Does matching allele frequency guarantee agreement? | [Same allele frequencies, different genotype frequencies](#dominance-hwe) |
+| How can parental role matter with identical mate populations? | [2. Imprinting with undifferentiated mate populations](#imprinting) |
+| How do interactions between loci change parental merit? | [3. Epistasis with differentiated mate populations](#epistasis) |
+| Which AlphaSimR function should I use? | [Using these quantities](#using-values) |
+
+## Calculations used in the examples {#calculations}
+
+Each example below follows the same steps:
+specify the candidates and their genetic values,
+calculate AGV, and
+then calculate expected progeny means, GCA, and BV for specified mates and parental roles.
+All examples are diploid, with known effects and Mendelian inheritance.
+We calculate expectations directly,
+so there is no sampling error from simulating a finite number of offspring.
+Run the code in order, because later examples use the earlier helper functions.
+
+Write $G_k$ for candidate $k$'s own genetic value and $x_k$ for its allele-1
+dosage at one locus. The within-generation regression gives:
+
+$$
+\alpha = \frac{\operatorname{Cov}(G,x)}{\operatorname{Var}(x)},
+\qquad A_k = (x_k-\bar{x})\alpha.
+$$
+
+Here $A_k$ is AGV, centered on the member of the reference population, the candidates.
+With multiple loci,
+`agv()` sums locus-wise additive contributions
+using the reference population convention of `genParam()`.
+Our two-locus example below has independent loci,
+so this also equals the centered joint regression of own GV on the two dosages.
+This equivalence need not hold with linkage disequilibrium; see
+[the reference used for genetic effects](QuanGen.html#effect-reference).
+
+To quantify genetic merit of a parent,
+let $G_{\mathrm{offspring},k}$ be the genetic value of a random offspring of candidate $k$.
+Its expectation, $\operatorname{E}(G_{\mathrm{offspring},k})$,
+averages over allele transmission and the choice of mate from a specified population,
+for a specified parental role.
+Using the same mates and role for each of the $n$ candidates, and
+giving every candidate and mate equal weight, we calculate:
+
+$$
+C_k = \operatorname{E}(G_{\mathrm{offspring},k})
+ -\frac{1}{n}\sum_{j=1}^{n}\operatorname{E}(G_{\mathrm{offspring},j}),
+\qquad B_k = 2C_k,
+$$
+
+where $C_k$ is GCA and $B_k$ expresses full expected progeny merit on the BV scale.
+In the first two examples shown below, $\operatorname{E}(G_{\mathrm{offspring},k})$ is
+linear in parental dosage, so $B_k$ also equals twice the centered fit from
+the between-generation regression.
+With epistasis, this equivalence can fail: we calculate both the full
+$2\,\mathrm{GCA}$ and the linear progeny-regression BV in the third example.
+
+| Quantity | Calculation in AlphaSimR | Interpretation |
+|:---|:---|:---|
+| GV | `gv(pop)` | Candidate's own genetic value |
+| AGV | `agv(pop)` | Additive component of own GV, centered on `pop` |
+| Expected progeny mean | `gca(pop, mates, role, center=FALSE)` | $\operatorname{E}(G_{\mathrm{offspring},k})$, including the cross-population baseline |
+| GCA | `gca(pop, mates, role, center=TRUE)` | $C_k$, centered on the candidates for these mates and role |
+| BV on the progeny-deviation scale | Twice centered `gca()` | $B_k=2C_k$; includes nonlinear contributions when present |
+
+In this version of AlphaSimR, `bv()` still returns the same values as
+`agv()`. We therefore calculate progeny-based BV explicitly rather than
+calling `bv()`. Twice an **uncentered** progeny mean is not BV.
+TODO: return back to this when we decide on the final implementation of BV.
+
+### Constructing the one-locus examples
+
+Alleles are coded 0 and 1, and an ordered genotype such as
+`01` has maternal allele 0 and paternal allele 1.
+Following the `vignette("traits")`,
+the genetic value with maternal allele $M$, paternal allele $P$, and
+total dosage $x=M+P$ is:
+
+$$
+G = b + a(x-1) + d\,\mathbf{1}_{x=1} + i(P-M),
+$$
+
+where $b$ is the trait intercept, and $a$, $d$, and $i$ respectively
+specify additive, dominance, and imprinting genotypic effects.
+`SP$importTrait()` below imports these values
+without rescaling them to a requested variance.
+Each example has its own `SimParam`.
+
+```{r population-helper}
+setupOneLocus = function(maternal, paternal, a=1, d=0, i=NULL, intercept=0){
+  haplotypes = matrix(as.vector(rbind(maternal, paternal)), ncol=1)
+  founders = newMapPop(genMap=list(c(QTL=0)), haplotypes=list(haplotypes))
+  SP = SimParam$new(founders)
+  SP$nThreads = 1L
+  SP$importTrait(markerNames="QTL", addEff=a, domEff=d, impEff=i,
+                 intercept=intercept, varE=0, name="example")
+  list(pop=newPop(founders, simParam=SP), SP=SP)
+}
+
+maternal = c(0, 0, 1, 1)
+paternal = c(0, 1, 0, 1)
+genotype = paste0(maternal, paternal)
+x = maternal+paternal
+```
+
+These four equally frequent ordered genotypes give allele frequency $p=0.5$ and
+Hardy–Weinberg proportions: one `00`, two heterozygotes, and one `11`.
+We use these candidates for the first dominance comparison and the imprinting example.
+
+For an independent check of `gca()`,
+we enumerate the four possible ordered offspring genotypes.
+A candidate transmits allele 1 with probability $x/2$;
+a randomly chosen mate transmits it with probability $p_m$,
+the mate population's allele frequency.
+
+```{r progeny-expectation}
+expectedMean = function(x, pMate, a=1, d=0, i=0, role="female", intercept=0){
+  offspring = expand.grid(maternal=0:1, paternal=0:1)
+  G = with(offspring,
+           intercept + a*(maternal+paternal-1) +
+           d*(maternal != paternal) + i*(paternal-maternal))
+  vapply(x/2, function(pCandidate){
+    pMaternal = if(role=="female") pCandidate else pMate
+    pPaternal = if(role=="female") pMate else pCandidate
+    probability = dbinom(offspring$maternal, 1, pMaternal) *
+                  dbinom(offspring$paternal, 1, pPaternal)
+    sum(probability * G)
+  }, numeric(1))
+}
+```
+
+We use explicit parental roles and `selfing=TRUE`.
+This gives every candidate the same mate distribution even when a mate is also a candidate.
+Excluding selfing would remove a different mate for different candidates.
+Centering is across the full candidate set in every comparison.
+
+## 1. Dominance with differentiated mate populations {#dominance}
+
+Let $a=1$, $d=2$, and $i=0$.
+The heterozygote has genetic value 2,
+exceeding both homozygotes, whose values are $-1$ and 1.
+This is overdominance;
+the large dominance effect makes a change in ranking easy to see.
+
+### Own genetic value and AGV
+
+For a population in Hardy–Weinberg proportions, $\alpha=a+d(1-2p)$.
+Our candidates have $p=0.5$, so $\alpha=1$ and $A_k=x_k-1.$
+
+```{r dominance-agv}
+dominanceExample = setupOneLocus(maternal, paternal, d=2)
+GDom = gv(dominanceExample$pop)[, 1]
+ADom = agv(dominanceExample$pop, simParam=dominanceExample$SP)[, 1]
+knitr::kable(data.frame(genotype, dosage=x, GV=GDom, AGV=ADom), digits=1)
+checkValuesAreEqual(ADom, x-1)
+checkValuesAreEqual(ADom, fitted(lm(GDom ~ x))-mean(GDom))
+```
+
+### Expected progeny, GCA, and BV
+
+Now hold the candidates fixed and use either `00` mates ($p_m=0$) or `11` mates ($p_m=1$).
+The candidates act as mothers; without imprinting the paternal role gives the same values here.
+
+For candidate $k$, the expected offspring dosage is $x_k/2+p_m$, and
+the probability of a heterozygous offspring is $(x_k/2)(1-p_m)+(1-x_k/2)p_m$.
+Therefore,
+
+$$
+\operatorname{E}(G_{\mathrm{offspring},k})
+ =a\left(\frac{x_k}{2}+p_m-1\right)
+ +d\left[\frac{x_k}{2}(1-p_m)+\left(1-\frac{x_k}{2}\right)p_m\right].
+$$
+
+Centering across candidates, whose mean dosage is 1, gives:
+
+$$
+C_k=\frac{x_k-1}{2}\left[a+d(1-2p_m)\right],
+\qquad B_k=(x_k-1)\left[a+d(1-2p_m)\right].
+$$
+
+The AGV slope is 1, while the BV slope is 3 with `00` mates and $-1$ with `11` mates.
+The following code calculates both comparisons.
+
+```{r dominance-mates}
+dominanceExample = setupOneLocus(maternal, paternal, d=2)
+domMates = list(`00`=dominanceExample$pop[1], `11`=dominanceExample$pop[4])
+domResults = lapply(names(domMates), function(mate){
+  mu = gca(dominanceExample$pop, mates=domMates[[mate]], role="female",
+           center=FALSE, selfing=TRUE, simParam=dominanceExample$SP)[, 1]
+  C = gca(dominanceExample$pop, mates=domMates[[mate]], role="female",
+          center=TRUE, selfing=TRUE, simParam=dominanceExample$SP)[, 1]
+  data.frame(mates=mate, genotype, GV=GDom, AGV=ADom, progenyMean=mu, GCA=C, BV=2*C)
+})
+names(domResults) = names(domMates)
+knitr::kable(do.call(rbind, domResults), row.names=FALSE, digits=1)
+```
+
+With `00` mates,
+a `11` candidate produces only the superior heterozygotes and has the highest BV.
+With `11` mates,
+a `00` candidate does so instead.
+The ranking reverses while the candidates, their GVs, and their AGVs stay unchanged.
+Also, the overall progeny mean is 0.5 with `00` mates and 1.5 with `11` mates.
+Centered values alone do not show this difference in the cross-population baseline.
+
+```{r dominance-checks, include=FALSE}
+checkValuesAreEqual(GDom, c(-1, 2, 2, 1))
+for(j in seq_along(domResults)){
+  result = domResults[[j]]
+  pMate = j-1
+  checkValuesAreEqual(result$progenyMean, expectedMean(x, pMate=pMate, d=2))
+  checkValuesAreEqual(result$GCA, result$progenyMean-mean(result$progenyMean))
+  checkValuesAreEqual(result$BV, (x-1)*(1+2*(1-2*pMate)))
+  fit = fitted(lm(progenyMean ~ x, data=result))
+  checkValuesAreEqual(result$BV, 2*(fit-mean(fit)))
+}
+checkValuesAreEqual(agv(dominanceExample$pop, simParam=dominanceExample$SP), ADom)
+stopifnot(domResults[[1]]$BV[4] > domResults[[1]]$BV[1],
+          domResults[[2]]$BV[4] < domResults[[2]]$BV[1])
+```
+
+```{r dominance-rankings, echo=FALSE, fig.width=6.5, fig.height=4, dev.args=list(bg="white"), fig.alt="AGV increases with allele dosage. BV increases more steeply with 00 mates and decreases with 11 mates, reversing the ranking of candidates."}
+take = c(1, 2, 4)
+matplot(x[take], cbind(ADom, domResults[[1]]$BV, domResults[[2]]$BV)[take, ],
+        type="b", pch=c(16, 17, 15), lty=c(1, 2, 3),
+        col=c("#333333", "#0072B2", "#D55E00"),
+        xlab="Candidate allele dosage", ylab="Centered genetic value", xaxt="n")
+axis(1, at=0:2)
+legend("topleft", c("AGV", "BV with 00 mates", "BV with 11 mates"),
+       col=c("#333333", "#0072B2", "#D55E00"), pch=c(16, 17, 15),
+       lty=c(1, 2, 3), bty="n")
+```
+
+As a check on the classical agreement,
+use the whole candidate population as mates.
+Then $p_m=p=0.5$, the BV slope returns to 1, and BV equals AGV.
+
+```{r dominance-matched-mates}
+BMatched = 2*gca(dominanceExample$pop, mates=dominanceExample$pop, role="female",
+                  center=TRUE, selfing=TRUE, simParam=dominanceExample$SP)[, 1]
+checkValuesAreEqual(BMatched, ADom)
+```
+
+Thus dominance can separate AGV and BV through mate differentiation alone,
+without imprinting or a departure from Hardy–Weinberg proportions among
+the candidates.
+
+### Same allele frequencies, different genotype frequencies {#dominance-hwe}
+
+Matching allele frequencies does not guarantee agreement either.
+To isolate the role of genotype frequencies, set $a=0.5$, $d=1.5$, and intercept $b=0.5$,
+giving $G=(0,2,1)$ for dosages $x=(0,1,2)$.
+Compare two populations of 32 candidates,
+both with allele frequency $p=0.75$ and mean dosage 1.5.
+
+| Reference population | Number with dosage 0 | Number with dosage 1 | Number with dosage 2 | $F$ |
+|:---|---:|---:|---:|---:|
+| Hardy–Weinberg proportions | 2 | 12 | 18 | 0 |
+| Inbred proportions | 5 | 6 | 21 | 0.5 |
+
+Here $F$ describes the heterozygote deficit:
+genotype frequencies are $q^2+Fpq$, $2pq(1-F)$, and $p^2+Fpq$, where $q=1-p$.
+For these frequencies, the within-generation regression slope is:
+
+$$
+\alpha_{\mathrm{AGV}}=a+d(1-2p)\frac{1-F}{1+F}.
+$$
+
+It changes from $-0.25$ at $F=0$ to $+0.25$ at $F=0.5$.
+Thus changing the reference genotype frequencies
+reverses the AGV ranking of the three genotypes,
+even though their GVs and the allele frequency are unchanged.
+
+For parental genetic merit, each population supplies its own mates,
+used at random with selfing allowed.
+Random mating describes these forthcoming crosses;
+the current candidates can already have a heterozygote deficit.
+Both mate populations transmit allele 1 with probability $p_m=0.75$,
+so the expected progeny mean of candidate $k$ with dosage $x_k$ is the same in both:
+
+$$
+\begin{aligned}
+\operatorname{E}(G_{\mathrm{offspring},k})
+ &=0.5+0.5\left(\frac{x_k}{2}+0.75-1\right)\\
+ &\quad+1.5\left[\frac{x_k}{2}(1-0.75)
+       +\left(1-\frac{x_k}{2}\right)0.75\right]\\
+ &=1.5-0.125x_k.
+\end{aligned}
+$$
+
+The progeny means for dosages 0, 1, and 2 are 1.5, 1.375, and 1.25.
+Because both candidate populations have mean dosage 1.5,
+the overall progeny mean is also unchanged, at 1.3125.
+Therefore:
+
+$$
+C_k=-0.125(x_k-1.5), \qquad B_k=-0.25(x_k-1.5)
+$$
+
+in both populations.
+The following calculation shows one row per dosage in each reference population,
+while evaluating and centering over all 32 candidates with their actual frequencies.
+
+```{r dominance-hwe-comparison}
+genotypeCounts = list(HWE=c(2, 12, 18), Inbred=c(5, 6, 21))
+hweResults = lapply(names(genotypeCounts), function(reference){
+  dosage = rep(0:2, times=genotypeCounts[[reference]])
+  example = setupOneLocus(maternal=dosage %/% 2,
+                          paternal=dosage-dosage %/% 2,
+                          a=0.5, d=1.5, intercept=0.5)
+  G = gv(example$pop)[, 1]
+  A = agv(example$pop, simParam=example$SP)[, 1]
+  mu = gca(example$pop, mates=example$pop, role="female",
+           center=FALSE, selfing=TRUE, simParam=example$SP)[, 1]
+  C = gca(example$pop, mates=example$pop, role="female",
+          center=TRUE, selfing=TRUE, simParam=example$SP)[, 1]
+  data.frame(reference, dosage, GV=G, AGV=A, progenyMean=mu, GCA=C, BV=2*C)
+})
+names(hweResults) = names(genotypeCounts)
+hweDisplay = do.call(rbind, lapply(hweResults, function(result){
+  result[match(0:2, result$dosage), ]
+}))
+knitr::kable(hweDisplay, row.names=FALSE, digits=4)
+```
+
+```{r dominance-hwe-checks, include=FALSE}
+for(reference in names(hweResults)){
+  result = hweResults[[reference]]
+  dosage = result$dosage
+  p = mean(dosage)/2
+  F = 1-mean(dosage==1)/(2*p*(1-p))
+  alpha = 0.5+1.5*(1-2*p)*(1-F)/(1+F)
+  checkValuesAreEqual(p, 0.75)
+  checkValuesAreEqual(F, if(reference=="HWE") 0 else 0.5)
+  checkValuesAreEqual(result$GV, c(0, 2, 1)[dosage+1])
+  checkValuesAreEqual(cov(result$GV, dosage)/var(dosage), alpha)
+  checkValuesAreEqual(result$AGV, (dosage-1.5)*alpha)
+  checkValuesAreEqual(result$AGV, fitted(lm(GV ~ dosage, data=result))-mean(result$GV))
+  checkValuesAreEqual(result$progenyMean,
+              expectedMean(dosage, pMate=0.75, a=0.5, d=1.5, intercept=0.5))
+  checkValuesAreEqual(result$progenyMean, c(1.5, 1.375, 1.25)[dosage+1])
+  checkValuesAreEqual(mean(result$progenyMean), 1.3125)
+  checkValuesAreEqual(result$GCA, result$progenyMean-mean(result$progenyMean))
+  checkValuesAreEqual(result$BV, -0.25*(dosage-1.5))
+  fit = fitted(lm(progenyMean ~ dosage, data=result))
+  checkValuesAreEqual(result$BV, 2*(fit-mean(fit)))
+}
+checkValuesAreEqual(hweResults$HWE$AGV, hweResults$HWE$BV)
+checkValuesAreEqual(hweResults$Inbred$AGV, -hweResults$Inbred$BV)
+```
+
+AGV equals BV in the Hardy–Weinberg population and
+is its negative in the inbred population.
+This reversal reflects how genotype frequencies affect the additive description of own GV;
+parental merit for each genotype has stayed the same.
+Under dominance, agreement therefore depends on both the candidates' genotype frequencies and
+the allele frequencies supplied by their mates.
+
+## 2. Imprinting with undifferentiated mate populations {#imprinting}
+
+We now return to the original four balanced candidates, remove dominance,
+and use $a=1$, $d=0$, and $i=0.5$, with intercept zero.
+Use the whole population as mates in both parental roles.
+Candidates and mates therefore have the same allele frequency,
+$p=p_m=0.5$, and the same ordered-genotype frequencies.
+
+### Own genetic value and AGV
+
+The genetic value is:
+
+$$G=(x-1)+0.5(P-M).$$
+
+The reciprocal heterozygotes `01` and `10` respectively have genetic values 0.5 and $-0.5$.
+Their total dosage is identical.
+In this balanced population the origin contrast $P-M$ is uncorrelated with total dosage,
+so the regression slope remains $\alpha=1$ and AGV is again $x-1$.
+
+```{r imprinting-agv}
+imprintingExample = setupOneLocus(maternal, paternal, i=0.5)
+GImp = gv(imprintingExample$pop)[, 1]
+AImp = agv(imprintingExample$pop, simParam=imprintingExample$SP)[, 1]
+knitr::kable(data.frame(genotype, dosage=x, GV=GImp, AGV=AImp), digits=1)
+checkValuesAreEqual(AImp, x-1)
+checkValuesAreEqual(AImp, fitted(lm(GImp ~ x))-mean(GImp))
+```
+
+`agv()` uses total dosage, without a separate parent-of-origin predictor.
+Imprinting can contribute to AGV in an unbalanced population
+if its contribution to GV correlates with dosage.
+Its zero contribution here follows from the balanced frequencies,
+rather than from excluding imprinting when calculating AGV.
+
+### Expected progeny, GCA, and BV
+
+For candidate $k$ used as a mother,
+the expected imprinting contribution to offspring GV is $i(p_m-x_k/2)$.
+For the same candidate used as a father,
+it is $i(x_k/2-p_m)$.
+With $p_m=0.5$, both overall progeny means are zero.
+Writing the candidate's parental role explicitly in the expectation gives:
+
+$$
+\begin{aligned}
+\operatorname{E}(G_{\mathrm{offspring},k}\mid\mathrm{role}=\mathrm{female})
+  &=C_{\mathrm{female},k}\\
+  &=\frac{x_k-1}{2}(a-i)=0.25(x_k-1),\\[4pt]
+\operatorname{E}(G_{\mathrm{offspring},k}\mid\mathrm{role}=\mathrm{male})
+  &=C_{\mathrm{male},k}\\
+  &=\frac{x_k-1}{2}(a+i)=0.75(x_k-1).
+\end{aligned}
+$$
+
+Consequently, the BV slope is 0.5 as a mother and 1.5 as a father,
+despite the identical mate populations.
+
+```{r imprinting-roles}
+impResults = lapply(c("female", "male"), function(role){
+  mu = gca(imprintingExample$pop, mates=imprintingExample$pop, role=role,
+           center=FALSE, selfing=TRUE, simParam=imprintingExample$SP)[, 1]
+  C = gca(imprintingExample$pop, mates=imprintingExample$pop, role=role,
+          center=TRUE, selfing=TRUE, simParam=imprintingExample$SP)[, 1]
+  data.frame(role, genotype, GV=GImp, AGV=AImp, progenyMean=mu, GCA=C, BV=2*C)
+})
+names(impResults) = c("female", "male")
+knitr::kable(do.call(rbind, impResults), row.names=FALSE, digits=3)
+```
+
+The two reciprocal heterozygotes have different own GVs
+but the same BV within either future parental role.
+Both transmit allele 1 with probability one half.
+Its origin in the candidate affects the candidate's own GV;
+the candidate's future role determines its origin in the offspring.
+
+```{r imprinting-checks, include=FALSE}
+checkValuesAreEqual(GImp, c(-1, 0.5, -0.5, 1))
+for(role in names(impResults)){
+  result = impResults[[role]]
+  checkValuesAreEqual(result$progenyMean,
+              expectedMean(x, pMate=0.5, i=0.5, role=role))
+  checkValuesAreEqual(result$GCA, result$progenyMean-mean(result$progenyMean))
+  slope = if(role=="female") 0.5 else 1.5
+  checkValuesAreEqual(result$BV, slope*(x-1))
+  fit = fitted(lm(progenyMean ~ x, data=result))
+  checkValuesAreEqual(result$BV, 2*(fit-mean(fit)))
+  checkValuesAreEqual(result$BV[2], result$BV[3])
+}
+```
+
+Averaging the two parental roles cancels imprinting and recovers AGV in this example.
+That average describes equal use in both roles; it does not describe either role separately.
+
+```{r imprinting-average}
+BAverage = 2*gca(imprintingExample$pop, mates=imprintingExample$pop, role="average",
+                  center=TRUE, selfing=TRUE, simParam=imprintingExample$SP)[, 1]
+checkValuesAreEqual(BAverage, AImp)
+checkValuesAreEqual(BAverage, (impResults$female$BV+impResults$male$BV)/2)
+```
+
+We have deliberately assigned the maternal and paternal haplotypes in these founders.
+The [Imprinting article](Imprinting.html) explains this ordering and
+the fuller decomposition of imprinting effects.
+
+## 3. Epistasis with differentiated mate populations {#epistasis}
+
+Dominance makes the effect of an allele depend on the other allele at the same locus.
+Epistasis makes it depend on alleles at another locus.
+To isolate this change, use two loci on separate chromosomes,
+with additive effects $a_1=a_2=1$, an additive-by-additive interaction $e=4$, and
+no dominance or imprinting.
+Write $z_1=x_1-1$ and $z_2=x_2-1$, giving:
+
+$$G=z_1+z_2+4z_1z_2.$$
+
+### Own genetic value and AGV
+
+Our 16 candidates contain every combination of the four ordered genotypes at each locus, once each.
+Thus both loci have Hardy–Weinberg proportions at $p_1=p_2=0.5$, and they are independent.
+The interaction $z_1z_2$ is uncorrelated with either dosage.
+Both additive regression coefficients are therefore 1, and
+
+$$A_k=z_{k,1}+z_{k,2}.$$
+
+```{r epistasis-population}
+ordered = expand.grid(maternal=0:1, paternal=0:1)
+pair = expand.grid(locus1=1:4, locus2=1:4)
+haplotypes = lapply(pair, function(index){
+  matrix(as.vector(rbind(ordered$maternal[index], ordered$paternal[index])),
+         ncol=1)
+})
+foundersEpi = newMapPop(genMap=list(c(Q1=0), c(Q2=0)), haplotypes=haplotypes)
+SPEpi = SimParam$new(foundersEpi)
+SPEpi$nThreads = 1L
+SPEpi$importTrait(markerNames=c("Q1", "Q2"), addEff=c(1, 1),
+                   epiPairs=matrix(c("Q1", "Q2"), nrow=1), epiEff=4,
+                   intercept=0, varE=0, name="epistasis")
+popEpi = newPop(foundersEpi, simParam=SPEpi)
+X = pullQtlGeno(popEpi, simParam=SPEpi)
+z1 = X[, 1]-1
+z2 = X[, 2]-1
+GEpi = gv(popEpi)[, 1]
+AEpi = agv(popEpi, simParam=SPEpi)[, 1]
+checkValuesAreEqual(GEpi, z1+z2+4*z1*z2)
+checkValuesAreEqual(AEpi, z1+z2)
+checkValuesAreEqual(AEpi, fitted(lm(GEpi ~ z1+z2))-mean(GEpi))
+```
+
+### Change the mates' background at the interacting locus
+
+Both mate populations have allele frequency $p_{m,1}=0.5$ at locus 1.
+They differ only at locus 2: one is fixed for allele 0 and the other for allele 1.
+Construct them by taking the appropriate subsets of candidates.
+
+```{r epistasis-mates}
+epiMates = list(`0`=popEpi[which(X[, 2]==0)],
+                `1`=popEpi[which(X[, 2]==2)])
+knitr::kable(do.call(rbind, lapply(epiMates, function(mates){
+  colMeans(pullQtlGeno(mates, simParam=SPEpi))/2
+})), col.names=c("Frequency at Q1", "Frequency at Q2"))
+```
+
+For candidate $k$ with dosages $x_{k,1},x_{k,2}$,
+expected offspring contrasts are $r_{k,1}=x_{k,1}/2+p_{m,1}-1$ and $r_{k,2}=x_{k,2}/2+p_{m,2}-1$.
+Transmission at the two loci is independent within each parent,
+and the mate populations have no association between loci,
+so the expected product of offspring contrasts is $r_{k,1}r_{k,2}$.
+Hence:
+
+$$
+\operatorname{E}(G_{\mathrm{offspring},k})
+ =r_{k,1}+r_{k,2}+4r_{k,1}r_{k,2}.
+$$
+
+Let $t=p_{m,2}-0.5$.
+Since $p_{m,1}=0.5$, we have $r_{k,1}=z_{k,1}/2$ and $r_{k,2}=z_{k,2}/2+t$.
+The overall progeny mean is $t$. Subtracting it and doubling gives:
+
+$$
+\begin{aligned}
+C_k &= \tfrac12\left[(1+4t)z_{k,1}+z_{k,2}+2z_{k,1}z_{k,2}\right],\\
+B_k=2C_k &= (1+4t)z_{k,1}+z_{k,2}+2z_{k,1}z_{k,2}.
+\end{aligned}
+$$
+
+The coefficient of $z_1$ changes
+from $-1$ with allele-0 mates at locus 2 to 3 with allele-1 mates there.
+An allele's contribution to parental merit has changed
+because of the **mate population's background at another locus**,
+while mate allele frequency at its own locus stays fixed.
+
+```{r epistasis-values}
+epiResults = lapply(names(epiMates), function(background){
+  mu = gca(popEpi, mates=epiMates[[background]], role="female",
+           center=FALSE, selfing=TRUE, simParam=SPEpi)[, 1]
+  C = gca(popEpi, mates=epiMates[[background]], role="female",
+          center=TRUE, selfing=TRUE, simParam=SPEpi)[, 1]
+  data.frame(x1=X[, 1], x2=X[, 2], AGV=AEpi,
+             progenyMean=mu, GCA=C, BV=2*C)
+})
+names(epiResults) = names(epiMates)
+
+# Reciprocal heterozygotes have identical values here; show each dosage pair once.
+take = which(!duplicated(as.data.frame(X)))
+take = take[order(X[take, 1], X[take, 2])]
+knitr::kable(data.frame(
+  x1=X[take, 1], x2=X[take, 2], AGV=AEpi[take],
+  GCA0=epiResults[[1]]$GCA[take], BV0=epiResults[[1]]$BV[take],
+  GCA1=epiResults[[2]]$GCA[take], BV1=epiResults[[2]]$BV[take]
+), row.names=FALSE, digits=3)
+```
+
+The suffixes 0 and 1 identify the allele fixed in the mates at locus 2.
+For example, compare candidates with $x_2=1$.
+Increasing $x_1$ from 0 to 2 raises AGV from $-1$ to 1.
+With background 0 it lowers BV from 1 to $-1$;
+with background 1 it raises BV from $-3$ to 3.
+The same pair of candidates is ranked differently depending on the mate population.
+
+```{r epistasis-checks, include=FALSE}
+for(j in seq_along(epiResults)){
+  result = epiResults[[j]]
+  pMate2 = j-1
+  t = pMate2-0.5
+  checkValuesAreEqual(colMeans(pullQtlGeno(epiMates[[j]], simParam=SPEpi))/2,
+              c(0.5, pMate2))
+  r1 = X[, 1]/2-0.5
+  r2 = X[, 2]/2+pMate2-1
+  checkValuesAreEqual(result$progenyMean, r1+r2+4*r1*r2)
+  checkValuesAreEqual(mean(result$progenyMean), t)
+  checkValuesAreEqual(result$GCA, result$progenyMean-mean(result$progenyMean))
+  checkValuesAreEqual(result$BV, (1+4*t)*z1+z2+2*z1*z2)
+
+  # Independently enumerate the transmitted alleles at both unlinked loci.
+  offspring = expand.grid(m1=0:1, p1=0:1, m2=0:1, p2=0:1)
+  offspringG = with(offspring, (m1+p1-1)+(m2+p2-1)+
+                     4*(m1+p1-1)*(m2+p2-1))
+  enumerated = vapply(seq_len(nrow(X)), function(k){
+    probability = with(offspring,
+      dbinom(m1, 1, X[k, 1]/2)*dbinom(p1, 1, 0.5)*
+      dbinom(m2, 1, X[k, 2]/2)*dbinom(p2, 1, pMate2))
+    sum(probability*offspringG)
+  }, numeric(1))
+  checkValuesAreEqual(result$progenyMean, enumerated)
+}
+checkValuesAreEqual(agv(popEpi, simParam=SPEpi), AEpi)
+```
+
+### Linear progeny-regression BV and twice GCA
+
+The interaction $2z_1z_2$ in $B_k$ introduces an additional distinction.
+Regressing offspring GV on parental dosages alone captures only the linear part.
+With equally weighted families,
+fitting their exact expected means gives the same population regression.
+Its centered fit, multiplied by two, is:
+
+$$B_{\mathrm{linear},k}=(1+4t)z_{k,1}+z_{k,2}.$$
+
+```{r epistasis-linear-bv}
+linearBV = lapply(epiResults, function(result){
+  fit = fitted(lm(progenyMean ~ x1+x2, data=result))
+  2*(fit-mean(fit))
+})
+checkValuesAreEqual(linearBV[[1]], -z1+z2)
+checkValuesAreEqual(linearBV[[2]], 3*z1+z2)
+checkValuesAreEqual(epiResults[[1]]$BV-linearBV[[1]], 2*z1*z2)
+checkValuesAreEqual(epiResults[[2]]$BV-linearBV[[2]], 2*z1*z2)
+```
+
+Thus AGV, linear progeny-regression BV, and twice GCA
+are three distinct quantities in this example.
+Mate differentiation changes the linear coefficients,
+while the interaction between alleles transmitted
+by the candidate contributes additional progeny merit that `gca()` includes.
+The relation $B=2\,\mathrm{GCA}$ continues to define the full progeny-deviation scale used in our tables,
+but it is no longer an identity for a BV defined strictly by a linear regression on dosages.
+Specifying which meaning is intended matters once epistasis is present.
+
+Even with matched mates at $p_{m,1}=p_{m,2}=0.5$,
+the linear BV would equal AGV here,
+while twice GCA would still contain $2z_1z_2$.
+Differentiated mates are therefore one source of the distinction,
+not a requirement for every difference under epistasis.
+
+```{r epistasis-matched-check, include=FALSE}
+matched = 2*gca(popEpi, mates=popEpi, role="female", center=TRUE,
+                selfing=TRUE, simParam=SPEpi)[, 1]
+checkValuesAreEqual(matched, AEpi+2*z1*z2)
+```
+
+## Using these quantities {#using-values}
+
+Dominance makes parental genetic merit depend
+on the alleles supplied by mates at the same locus.
+It also makes AGV depend on the candidates' genotype frequencies:
+with identical allele frequencies, a departure from Hardy–Weinberg proportions
+can reverse AGV rankings while leaving parental genetic merit unchanged.
+Imprinting makes parental genetic merit depend on the parental role
+even with identical mate populations.
+Epistasis extends the dependence to the background supplied at other loci
+and can introduce non-linear contributions to progeny merit.
+
+Use `agv()` for the additive component of individuals' own GV
+and `varA()` for its variance.
+Use centered `gca()` for expected progeny deviations with specified mates and roles,
+and multiply by two for the progeny-based BV scale used here.
+With epistasis, distinguish that full quantity from a linear progeny-regression BV.
+Use `gca(..., center=FALSE)` when comparing absolute progeny means across mate populations.
+
+In this version, replacing an older `bv()` call with `agv()` preserves its
+existing additive meaning. The legacy `genParam()$bv` field and
+`use="bv"` selection also retain that meaning; they do not calculate the
+progeny-based values shown here.
+TODO: return back to this when we decide on the final implementation of BV.
+
+Both AGV and centered GCA depend on their reference.
+Recomputing them after subsetting candidates can change their values.
+To retain an evaluation, calculate it for the full candidate set
+and then subset the resulting matrix.
+Likewise, `role="sex"` centers GCA separately within sexes;
+our explicit roles avoid changing the centering between comparisons.
+For linked loci, polyploid inheritance, and other supported mating settings,
+consult `gca()` and the [Combining Ability article](CombiningAbility.html).
+
+## References

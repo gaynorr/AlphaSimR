@@ -1,0 +1,1003 @@
+---
+title: "Genetic values across populations in AlphaSimR"
+subtitle: "Definitions, reference populations, and a migration from current bv() to AGV and reproductive BV"
+date: "2026-12-20"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+    code-fold: true
+    code-tools: true
+    css: report.css
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+## Proposed direction
+
+**Current AlphaSimR, including PR 402, calls an own-value additive quantity
+`bv()`. The proposal separates that quantity from reproductive merit and
+expresses every genetic merit relative to a chosen reference population.**
+
+| Quantity | Current PR 402 | Proposal |
+|---|---|---|
+| Additive genetic value (AGV) | `bv` is the total-dosage component; the paper's full AGV is `bv + id` with `splitImp=TRUE`. Both use `pop` as the reference population. | `agv(pop, refPop=...)` |
+| General combining ability (GCA) | `gca()` computes expected progeny deviations; `pop` is the reference population and, by default, the mate population. | `gca(pop, matePop=..., refPop=..., role=...)` |
+| Breeding value (BV) | Current `bv()` does not generally predict progeny. | `bv(...) = 2*gca(...)` with the same mate and reference populations and parental role |
+| Specific combining ability (SCA) | `sca()` uses the evaluated females and males as reference populations, each the other's mates. | `sca(..., refPop=list(female=Rf, male=Rm))` |
+
+The paper's example shows why one name cannot serve: the same 0|1 female has
+current `bv()` +0.52 (total dosage only), AGV +1.02 (both parental origins),
+and BV −0.04 as a mother of progeny by the male pool (@sec-paper-example).
+Add `varB()`, `varGCA()`, and `varSCA()`; align `varA()` with full AGV.
+Universal `BV=2*GCA` extends the paper's linear definition, and a cross plan
+makes GCA plan-conditional (@sec-crossplan-gca).
+
+A reference population, `refPop`, makes AGV, BV, GCA, and SCA comparable
+across populations in AlphaSimR's sense: `Pop` objects such as generations,
+cohorts, sexes, lines, or breeds. Each value is now defined relative to the
+evaluated `Pop`, which doubles as the reference population, so values from
+different `Pop` objects differ in their zero (for AGV, in fitted effects too),
+and the same individual can score differently in each. Every genetic-merit
+function should therefore accept a reference population; with a common mate
+population for BV and GCA, values expressed against it are directly
+comparable. This is essential for comparison with estimation models, which
+often fit an estimation/training population spanning several such
+populations and express estimates relative to an estimation base that each
+model sets in its own way: pedigree founders, allele frequencies used to
+center genotypes, or metafounders. Choosing `refPop` to correspond to the
+estimation base puts true and estimated values on one basis (@sec-models).
+What `refPop` determines depends on the quantity (@sec-provenance).
+
+This is a design proposal, not an implementation. “BV” below means the proposed
+reproductive quantity unless explicitly labeled current or legacy, and
+“reference population” always means `refPop` (@sec-roles).
+
+## Source review and immediate documentation changes
+
+### PR 402
+
+This review uses [PR 402](https://github.com/gaynorr/AlphaSimR/pull/402) at
+commit [`6339df2`](https://github.com/gaynorr/AlphaSimR/commit/6339df22a81ca5043214f3af57e383f082f8955b)
+(December 19, 2026); the only later commit as of December 20, `284fd32`,
+changes no package code, only CI and `AGENTS.md`. The PR supplies the
+required expectation engine:
+
+| Existing behavior | Extension needed |
+|---|---|
+| Origin-aware trait effects and an optional `id` component | Expose full AGV without confusing it with the current dosage-only `bv`. |
+| Deterministic GCA/SCA from known effects and meiosis | Separate the evaluated population from the reference population. |
+| `role="sex"`, `"female"`, `"male"`, or `"average"` | Retain these parental roles and define their reference populations. |
+| `mates=NULL` makes `pop` the mate population; `selfing=FALSE` excludes matching IDs | Keep these rules, applying them to reference-population evaluations too. |
+| Linked epistasis, sex-specific maps, polyploids and quadrivalents | Reuse the engine rather than the earlier restricted prototype. |
+
+`center=FALSE` gives absolute progeny or cross means. Quadrivalent
+probabilities are computed numerically, to about 0.001. Parents need even
+ploidy, and equal ploidy for imprinting traits; values refer to the target
+environment, and founder origin labels are conventional.
+[Expectation engine and limits](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/R/hybrids.R#L791),
+[ploidy checks](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/src/progenyMean.cpp#L114)
+
+### Terminology and changes suitable for PR 402 {#sec-pr402-now}
+
+[Issue 405](https://github.com/gaynorr/AlphaSimR/issues/405) calls for an AGV/BV
+terminology audit. Endelman and Dawson formalize additive value as centered
+dosage times regression substitution effects, including outside HWE. They do
+not provide mate- and role-specific BV, GCA, or SCA definitions.
+[Endelman and Dawson (2026)](https://academic.oup.com/g3journal/article/16/8/jkag139/8712880)
+
+Before changing behavior, PR 402 could describe current `bv()` as the
+total-dosage additive component, explain that full paper AGV is `bv + id`,
+replace “breeding value parameterization” with “additive value
+parameterization” in the help for `genParam()`, `bv()`, `dd()`, `id()`,
+`aa()`, and `nd()`, state which population is the reference population (and,
+for `gca()`, the mate population), and link to `gca()` for reproductive
+merit. A same-population `agv()` accessor could be added now or in the first
+migration step. The package-wide audit would follow: search the source and
+help for every “breeding”, “bv”, “additive value”, “reference”, and “base”,
+and check each against the current and proposed definitions and the terms in
+@sec-roles.
+[Current bv documentation](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/R/popSummary.R#L1771),
+[AGV identification](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/R/popSummary.R#L1098)
+
+The definitions and paper example follow
+[López-Carbonell et al., bioRxiv v1](https://www.biorxiv.org/content/10.64898/2026.11.23.767970v1),
+equations 2–11, Appendix B, and Tables C1–C2.
+
+## Definitions and population roles {#sec-roles}
+
+Each term below names one role and is used only for it:
+
+| Term | Argument | Meaning |
+|---|---|---|
+| Evaluated population | `pop`; `females`, `males` for SCA | The individuals (candidates, for GCA and BV), or crosses for SCA, whose values are returned. |
+| Mate population | `matePop` | The mates whose expected progeny define GCA and BV; the paper's mate pool. |
+| Reference population | `refPop` | Sets the zero: its average member scores zero for AGV and, with a common mate population, for GCA and BV; SCA has zero margins over a female and a male reference population. AGV also fits its effects in it. Cross plans need their own convention (@sec-crossplan-gca). |
+| Parental role | `role` | Female, male, their average, or by recorded sex. |
+| Estimation base | None | How an estimation model fixes the base of its estimates: pedigree founders, allele frequencies used to center genotypes, or metafounders. |
+| Estimation/training population | None | The records an estimation model is fitted on, which genomic-selection literature often calls the reference population. |
+
+“Reference population” here always means `refPop`, the reference intended in
+this work, never an estimation/training population; “base” always means an
+estimation base. One `Pop` may fill several roles: by default `pop` is also
+the mate and reference population, as in current AlphaSimR. The roles stay
+distinct; @sec-provenance shows what each supplies to each quantity.
+
+### What each population supplies: the whiteboard's N, α, and p {#sec-provenance}
+
+The whiteboard photographed on November 11
+([overview photo](whiteboard_overview.jpg),
+[detail photo](whiteboard_detail.jpg)) labels three ingredients of its
+“SOLUTION”,
+`bv(gen5, "αPop"=gen0, "centrePop"=gen0)`: **N**, the genotypes evaluated;
+**α**, the substitution effects; and **p** (marked P), the allele frequencies
+that center N. The solution is thus $(N_5-2p_0)\alpha_0$; the detail photo's
+$(N_5-2p_5)\alpha_0$ keeps those effects but centers on the evaluated
+generation. Allele frequencies therefore enter twice, in the slope and in the
+zero, and the two need not come from one population. The trait parameters
+$a,d,i,\ldots$ are neither: they come from `simParam`, never from a
+population argument.
+
+| Function | Genotypes (N) | Slopes or expectations (α) | Zero (p) |
+|---|---|---|---|
+| `agv(pop, refPop=R)` | `pop`'s dosages, by parental origin | Regression of locus genetic values on origin dosages in **R**, given its ordered genotype frequencies | **R**'s mean origin dosages; in total, $2p_R$ |
+| `gca(pop, matePop=M, refPop=R)` and `bv() = 2*gca()` | `pop`'s genotypes | Expected progeny with **M**, which enters only through its allele frequencies (selfing allowed); for diploid A/D/I, these and the parental role set one slope | The same expectation averaged over **R**: its allele frequencies for diploid A/D/I, its genotypes once within-gamete terms exist |
+| `sca(females, males, refPop=list(female=Rf, male=Rm))` | Both parents' genotypes | Cross values from the trait model, less their margins against **Rm** (for females) and **Rf** (for males); no fitted α | **Rf** and **Rm**, through their allele frequencies only; their factorial sets the grand mean |
+
+For one diploid A/D/I locus with a common mate population and selfing
+allowed:
+
+$$
+\begin{aligned}
+x_i&=X(\texttt{pop}_i), &
+p_M&=\tfrac12 E_{\texttt{matePop}}X, &
+p_R&=\tfrac12 E_{\texttt{refPop}}X,\\
+\alpha_M^{r}&=a+d(1-2p_M)+s_r i, &
+B_{M,R}^{r}(i)&=(x_i-2p_R)\alpha_M^{r}, &
+\mathrm{GCA}_{M,R}^{r}(i)&=\tfrac12 B_{M,R}^{r}(i),
+\end{aligned}
+$$
+
+where $s_f=-1$ and $s_m=+1$. Thus `pop` supplies $x_i$, `matePop` the
+frequency in the slope, and `refPop` the centering frequency. Falconer's
+breeding value takes both frequencies from the individual's own population;
+the paper, and this design, separate them. The slope is **derived** from the
+trait parameters and $p_M$, not fitted by regressing anyone's own values, and
+needs no HWE. AGV, by contrast, is a regression in R: R's allele frequencies
+alone do not generally determine its slopes, and with imprinting the fit also
+needs R's parental-origin frequencies and their association (@sec-agv).
+
+With A×A epistasis or polyploid dominance, GCA and BV are no longer one slope
+times a centered dosage: a candidate's own within-gamete terms, such as
+epistatic pairs on one gamete or dominance within a polyploid gamete, enter
+too (@sec-gca). The mate population still enters only through its allele
+frequencies, for every AlphaSimR trait model at any ploidy: terms involving
+both parents are linear in each parent's gamete dosages, and terms involving
+the mates alone are common to all candidates and cancel on centering. The
+zero, $E_{u\sim R}m_M(u)$, averages the within-gamete terms of R's members, so
+it needs R's genotypes. With `selfing=FALSE` or a cross plan, mates differ
+between candidates (@sec-crossplan-gca).
+
+At a diploid A/D/I locus, SCA is $-\tfrac d2(x_i-2p_{R_f})(x_j-2p_{R_m})$ for
+female $i$ and male $j$: `females` and `males` supply the genotypes, the
+reference populations the centering frequencies, and `simParam` the
+coefficient. The GCAs it removes take the opposite reference population as
+their mates (@sec-sca). For every AlphaSimR trait model, within-gamete terms
+cancel from SCA, so it depends on $R_f$ and $R_m$ only through their allele
+frequencies. [Example 2](prototype_examples.html#sec-ex2) of the prototype
+examples confirms these statements on simulated diploid and tetraploid
+populations.
+
+### Translating the whiteboard's generation examples {#sec-generations}
+
+For one parental role at diploid A/D/I loci, let $\alpha_t$ be the BV slope
+derived with generation $t$ as mates. The whiteboard's alternatives become:
+
+| Expression | On the whiteboard | Proposed call |
+|---|---|---|
+| $(N_5-2p_0)\alpha_0$ | The “SOLUTION”, circled as the “Henderson focus” on the reference population | `bv(gen5, matePop=gen0, refPop=gen0, ...)` |
+| $(N_5-2p_5)\alpha_0$ | The detail photo; the “Falconer focus” on the evaluated (“target”) population | `bv(gen5, matePop=gen0, refPop=gen5, ...)` |
+| $(N_5-2p_0)\alpha_5$ | — | `bv(gen5, matePop=gen5, refPop=gen0, ...)` |
+
+The first two differ only in the zero, by one constant per trait and parental
+role (@sec-gca): in generation 0, where pedigree BLUP with generation-0
+founders puts its estimation base (@sec-models), or in the evaluated
+generation, as in Falconer's breeding value. The first and third differ in
+the mates, and so possibly in rankings. GCA takes the same arguments and is
+half as large. The subscript on $\alpha$ names the mate population, not the
+evaluated or the reference population.
+[Example 5](prototype_examples.html#sec-ex5) of the prototype examples follows
+these choices over six generations of selection.
+
+AGV has no mate population, and its `refPop` supplies both slopes and zero:
+`agv(gen5, refPop=gen0)` fits effects in generation 0 and centers there,
+whereas `agv(gen5, refPop=gen5)` refits them in generation 5. The AGV
+analogue of the second row, effects from generation 0 and zero in generation
+5, is $A_0(i)-E_{u\sim\mathrm{gen5}}A_0(u)$: the zero-only change that a
+future `centerPop` could provide (@sec-agv).
+
+### Fixed mate and reference populations make values independent of the batch {#sec-fixed}
+
+Once the mate and reference populations are supplied explicitly, rather than
+taken from `pop`, each value depends only on its own individual (for SCA, its
+own cross) and those supplied populations, not on which other individuals are
+evaluated with it. Evaluating `pop` whole, in parts, or in another order then
+gives each individual the same value: for any index vector `k`,
+`bv(pop[k], matePop=M, refPop=R)` equals `bv(pop, matePop=M, refPop=R)[k, ]`,
+and `bv(c(pop1, pop2), matePop=M, refPop=R)` stacks the values of `pop1` and
+`pop2` evaluated separately. This is what makes values comparable across `Pop`
+objects. The defaults lack this property: they take the mate and reference
+populations from `pop`, so adding or dropping individuals changes the mates and
+the zero, and with them everyone's values. Current `bv()` behaves this way: it
+calls `genParam(pop)`, which fits effects in `pop` and centers on it. For SCA,
+supply the female and male reference populations; for a GCA/BV cross plan,
+match plan rows to candidates by ID (@sec-crossplan-gca). Variance summaries
+differ by design: they describe the evaluated population, so they change
+whenever it does.
+
+### AGV: own genetic value {#sec-agv}
+
+For a non-epistatic locus with raw dosage $X$ and genetic contribution $g$,
+the dosage-only additive value in reference population $R$ is
+
+$$
+\alpha_R^w=\frac{\operatorname{Cov}_R(X,g)}{\operatorname{Var}_R(X)},
+\qquad A_R(x)=(x-E_R X)\alpha_R^w.
+$$
+
+For full origin-aware AGV, jointly regress on maternal and paternal dosages
+$H=(H_m,H_p)^T$:
+
+$$
+\beta_R=\operatorname{Var}_R(H)^{-1}\operatorname{Cov}_R(H,g),
+\qquad A_R(h)=(h-E_R H)^T\beta_R,
+$$
+
+when the covariance matrix is nonsingular. Separate marginal regressions are
+not equivalent when the two predictors are correlated. Reciprocal
+heterozygotes can therefore have different AGVs while transmitting identically
+at that diploid locus in the same future parental role.
+
+PR 402 obtains this fit sequentially: current `bv` regresses on total dosage;
+`id` fits the additional origin contrast after removing its dosage-associated
+part. Their sum is full AGV. The origin component can be nonzero even without
+biological imprinting effects, so inclusion must not depend only on trait type.
+[Regression implementation](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/src/calcGenParam.cpp#L68)
+
+Retain the existing locus-wise convention: observed ordered genotype
+frequencies within loci, independent loci for fitting effects, and epistatic
+partners averaged over their marginal distributions. Observed LD affects
+component summaries and covariances. This is neither genome-wide joint
+regression nor marginal regression of total genetic value on every locus.
+[Multilocus convention](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/src/calcGenParam.cpp#L116)
+
+Because the reference population also sets AGV's effects, changing `refPop`
+can change effects and rankings. A zero-only change instead holds the
+projection fixed and reports $A_R(i)-E_C A_R$ for a centering population $C$
+(a possible future `centerPop`). Singular reference populations require an
+extrapolation policy (@sec-prepared).
+
+### GCA and BV: expected progeny {#sec-gca}
+
+Let $G(i,j)$ be the expected genetic value of progeny of female $i$ and male
+$j$, under the trait and meiosis models. With mate population $M$ and reference
+population $R$, both common to all evaluated parents,
+
+$$
+\begin{aligned}
+m_M^f(i)&=E_{j\sim M}G(i,j), &m_M^m(i)&=E_{j\sim M}G(j,i),\\
+\mathrm{GCA}_{M,R}^{r}(i)&=m_M^r(i)-E_{u\sim R}m_M^r(u),
+&\mathrm{BV}_{M,R}^{r}(i)&=2\mathrm{GCA}_{M,R}^{r}(i).
+\end{aligned}
+$$
+
+GCA compares an evaluated parent's expected progeny with those of an average
+member of the reference population mated to the same mate population.
+This agrees with the paper's linear BV for diploid traits without epistasis
+under a common mate population. With epistasis or polyploid dominance,
+`BV=2*GCA` deliberately retains nonlinear transmitted contributions too.
+
+Explicit female/male parental roles ignore recorded sex; `"average"` averages
+the two roles with the same mate and reference populations. `"sex"` takes each
+sex's reference population from the same sex and its mate population from the
+opposite sex. All-H candidates use the average role; mixed H/F/M
+candidates and missing required groups raise errors. Role-specific recombination
+can matter with epistasis as well as imprinting.
+
+With a common mate population, changing the reference population adds one
+constant per trait and parental role. Mixed-role comparisons can change because
+the constants differ. With `selfing=FALSE`, apply the same ID-exclusion rule
+when evaluating members of the reference population;
+centering remains defined, but common-mate allele-frequency formulas may fail.
+Arbitrary plan-conditional scores use a different baseline convention
+(@sec-crossplan-gca).
+
+### SCA: female and male reference populations {#sec-sca}
+
+For female and male reference populations $R_f$ and $R_m$, each serving as the
+other's mates,
+
+$$
+\begin{aligned}
+\mu_{R_f\times R_m}&=E_{u\sim R_f,v\sim R_m}G(u,v),\\
+S_{R_f,R_m}(i,j)&=G(i,j)-E_{v\sim R_m}G(i,v)
+                         -E_{u\sim R_f}G(u,j)+\mu_{R_f\times R_m},\\
+G(i,j)&=\mu_{R_f\times R_m}+\mathrm{GCA}_{R_m,R_f}^{f}(i)
+ +\mathrm{GCA}_{R_f,R_m}^{m}(j)+S_{R_f,R_m}(i,j).
+\end{aligned}
+$$
+
+SCA has zero margins over the reference populations, not necessarily over the
+evaluated females and males. Changing the reference populations can change
+individual SCAs differently.
+`crossPlan` selects reported crosses without redefining that factorial.
+
+The displayed GCAs take the opposite reference population as their mate
+population. If the actual mate populations $F,M$ are kept while the zeros move
+to $R_f,R_m$, keeping ordinary
+$S_{F,M}$ requires intercept
+$\mu^*=E_{R_f,M}G+E_{F,R_m}G-E_{F,M}G$, not $\mu_{R_f\times R_m}$.
+Do not mix these decompositions.
+
+The reference factorial $R_f\times R_m$ includes selves when IDs overlap. Substituting
+self-excluding GCAs would change the design and break the stated identity.
+
+## Diploid examples
+
+With maternal and paternal indicators $h_m,h_p\in\{0,1\}$ and $x=h_m+h_p$,
+
+$$
+\begin{aligned}
+g(h_m,h_p)&=a(x-1)+d\,x(2-x)+i(h_p-h_m),\\
+B_{M,R}^f(x)&=(x-2p_R)\{a+d(1-2p_M)-i\},\\
+B_{M,R}^m(x)&=(x-2p_R)\{a+d(1-2p_M)+i\}.
+\end{aligned}
+$$
+
+As in @sec-provenance, $p_M$ sets the BV slope and $p_R$ its zero. The formulas
+assume a common mate population with selfing allowed. Sum them over
+non-epistatic loci: allele frequencies suffice, without HWE or LE. The matching
+SCA is
+
+$$
+S_{R_f,R_m}(i,j)=-\sum_k\frac{d_k}{2}
+(x_{ik}-2p_{R_f,k})(x_{jk}-2p_{R_m,k}).
+$$
+
+Imprinting changes GCA but cancels from this SCA; AGV still depends on ordered
+genotype frequencies.
+
+### Own value and transmission outside HWE
+
+Use $a=1$, $d=0.75$, $i=0.5$, and one population, with ordered genotype
+frequencies $(00,01,10,11)=(0.4,0.1,0.3,0.2)$ (maternal digit first), as both
+the reference and the mate population. The code fits joint AGV and
+independently enumerates gametes.
+
+```{r}
+#| label: definitions-example
+states = data.frame(hm=c(0,0,1,1), hp=c(0,1,0,1))
+x = with(states,hm+hp)
+w = c(0.4,0.1,0.3,0.2)
+a = 1; d = 0.75; imp = 0.5
+g = function(hm,hp) a*(hm+hp-1)+d*(hm+hp)*(2-hm-hp)+imp*(hp-hm)
+own = with(states,g(hm,hp))
+H = as.matrix(states)
+Z = sweep(H,2,colSums(H*w))
+beta = solve(crossprod(Z,Z*w),crossprod(Z,w*own))
+AGV = as.vector(Z%*%beta)
+residual = own-sum(w*own)-AGV
+cross = outer(x/2,x/2,Vectorize(function(tf,tm){
+  sum(c((1-tf)*(1-tm),(1-tf)*tm,tf*(1-tm),tf*tm)*own)
+}))
+rawF = as.vector(cross%*%w)
+rawM = as.vector(t(cross)%*%w)
+mu = as.numeric(t(w)%*%cross%*%w)
+gcaF = rawF-mu; gcaM = rawM-mu
+SCA = cross-outer(rawF,rawM,"+")+mu
+
+# Sequential current bv + id decomposition.
+xc = x-sum(w*x)
+z = with(states,hp-hm); zc = z-sum(w*z)
+alpha = sum(w*xc*own)/sum(w*xc^2)
+lambda = sum(w*xc*zc)/sum(w*xc^2)
+s = zc-lambda*xc
+gamma = sum(w*s*own)/sum(w*s^2)
+legacyBV = alpha*xc
+idComponent = gamma*s
+pM = sum(w*x)/2
+check = function(ok,label){
+  if(!isTRUE(ok)) stop(label)
+  label
+}
+near = function(a,b) max(abs(as.numeric(a)-as.numeric(b)))<1e-12
+checks = c(
+  check(near(beta,c(0.83,1.35)),"Joint origin-dosage slopes match hand calculation"),
+  check(near(AGV,legacyBV+idComponent),"Paper AGV equals current bv plus id"),
+  check(near(crossprod(Z,w*residual),c(0,0)),"AGV residual is orthogonal to both origin predictors"),
+  check(near(sum(w*AGV),0),"AGV has zero mean in the reference population"),
+  check(near(2*gcaF,xc*(a+d*(1-2*pM)-imp)),"Female BV matches gamete enumeration"),
+  check(near(2*gcaM,xc*(a+d*(1-2*pM)+imp)),"Male BV matches gamete enumeration"),
+  check(near(cross,mu+outer(gcaF,gcaM,"+")+SCA),"Mean plus GCAs plus SCA reconstructs every cross"),
+  check(near(SCA,-d/2*outer(xc,xc)),"ADI SCA matches the closed form"),
+  check(near(c(SCA%*%w,t(SCA)%*%w),rep(0,8)),"SCA has zero margins over the reference populations")
+)
+knitr::kable(data.frame(Genotype=c("0|0","0|1","1|0","1|1"),Frequency=w,
+  Own_G=own,Current_bv=legacyBV,Current_id=idComponent,
+  AGV=AGV,Female_BV=2*gcaF,Male_BV=2*gcaM),digits=3)
+```
+
+The AGV slopes are 0.83 and 1.35. Reciprocal heterozygotes have different AGVs
+but identical BVs within each parental role.
+
+### Changing the reference population
+
+Keep the mate population fixed and replace the reference population by one
+with equally frequent ordered genotypes. BV changes by a constant; AGV is
+refitted in the new reference population and need not do so. SCA's reference
+populations are also its mates, so for SCA both change.
+
+```{r}
+w2 = rep(0.25,4)
+Z2 = sweep(H,2,colSums(H*w2))
+beta2 = solve(crossprod(Z2,Z2*w2),crossprod(Z2,w2*own))
+AGV2 = as.vector(Z2%*%beta2)
+BV2 = 2*(rawF-sum(w2*rawF))
+SCA2 = cross-outer(as.vector(cross%*%w2),as.vector(t(cross)%*%w2),"+")+
+  as.numeric(t(w2)%*%cross%*%w2)
+checks = c(checks,
+  check(near(diff(BV2-2*gcaF),rep(0,3)),"Changing the BV reference population adds one constant at a fixed mate population and role"),
+  check(!near(diff(AGV2-AGV),rep(0,3)),"Changing the AGV reference population can change fitted effects"),
+  check(diff(range(SCA2-SCA))>1e-12,"Changing SCA reference populations need not add one constant")
+)
+knitr::kable(data.frame(Genotype=c("0|0","0|1","1|0","1|1"),
+  AGV_original=AGV,AGV_new_reference=AGV2,
+  Female_BV_original=2*gcaF,Female_BV_new_reference=BV2),digits=3)
+```
+
+### The paper's differentiated pools {#sec-paper-example}
+
+Table C2 uses this trait with HWE female and male pools at $p_f=0.3$ and
+$p_m=0.9$. Each pool is the reference population for its own members and the
+mate population for the other pool. For females, this means `agv(females, refPop=females)` and
+`bv(females, matePop=males, refPop=females, role="female")`.
+
+```{r}
+#| label: paper-example
+hwe = function(p) c((1-p)^2,(1-p)*p,p*(1-p),p^2)
+jointAGV = function(w){
+  Zw = sweep(H,2,colSums(H*w))
+  as.vector(Zw%*%solve(crossprod(Zw,Zw*w),crossprod(Zw,w*own)))
+}
+dosageOnly = function(w){
+  xw = x-sum(w*x)
+  xw*sum(w*xw*own)/sum(w*xw^2)
+}
+wF = hwe(0.3); wM = hwe(0.9)
+progenyF = as.vector(cross%*%wM)    # mothers mated to the male pool
+progenyM = as.vector(t(cross)%*%wF) # fathers mated to the female pool
+paperTable = data.frame(
+  Pool=rep(c("Female","Male"),each=4),
+  Genotype=rep(c("0|0","0|1","1|0","1|1"),2),
+  Current_bv=c(dosageOnly(wF),dosageOnly(wM)),
+  AGV=c(jointAGV(wF),jointAGV(wM)),
+  BV=c(2*(progenyF-sum(wF*progenyF)),2*(progenyM-sum(wM*progenyM))))
+checks = c(checks,
+  check(near(paperTable$AGV,c(-0.78,1.02,0.02,1.82,-0.72,0.18,-0.82,0.08)),
+        "AGV reproduces the paper's Table C2"),
+  check(near(paperTable$BV,c(0.06,-0.04,-0.04,-0.14,-3.24,-1.44,-1.44,0.36)),
+        "BV from gamete enumeration reproduces the paper's Table C2"),
+  check(near(paperTable$Current_bv,
+             c(-0.78,0.52,0.52,1.82,-0.72,-0.32,-0.32,0.08)),
+        "Current bv() gives the paper's values without imprinting (Table C1)")
+)
+knitr::kable(paperTable,digits=2,row.names=FALSE)
+```
+
+For a 0|1 female, current `bv()` is +0.52, full AGV +1.02, and reproductive BV
+−0.04. Equal origin frequencies make the imprinting contrast uncorrelated
+with total dosage, so current `bv()` misses it. The maternal BV slope is
+$a+d(1-2p_m)-i=-0.10$: BV ranks 0|0 females highest, whereas AGV ranks 1|1
+highest. This is why renaming the current accessor alone is insufficient.
+
+## Reference populations and proposed interfaces {#sec-api}
+
+### Reference populations throughout AlphaSimR {#sec-refpop}
+
+Every genetic-merit path should accept a reference population, directly or
+through a supplied merit function; what it determines depends on the quantity
+(@sec-provenance). It is **not** an estimation/training population, and help pages,
+`setEBV()`'s above all, must say so.
+
+| Function group | Reference-population contract |
+|---|---|
+| `gv()`, `meanG()` | Optional reporting shift $G_i-E_R G$; keep `refPop=NULL` for today's absolute values. Stored genetic values and trait intercepts stay unchanged. |
+| `agv()`; legacy total-dosage component and `id()` | Fit effects in the reference population, then evaluate `pop` without refitting. `id` is part of full AGV. |
+| `genParam()`, `dd()`, `aa()`, `nd()` | Decompose relative to one reference population. Full AGV requires split dominance in $G_i=\mu_R+\mathrm{AGV}_R(i)+DD_{\mathrm{split},R}(i)+AA_R(i)$; unsplit `dd` and `nd` include `id`, so a residual after full AGV must exclude it. |
+| Component variance accessors | Population covariances of reference-defined values in the evaluated population. Absolute `varG()` is unaffected by a zero shift. |
+| `genicVar*()` | Take effects from the reference population and single-locus distributions from the evaluated population; do not infer this contract from individual variances. |
+| GCA/BV and their variances | Contrasts with members of the reference population under the same mate population, parental role, and plan. |
+| SCA and its variance | Female and male reference populations and a stated distribution of evaluated crosses. |
+| `calcGCA()` | Estimate cross means from offspring records, then form GCA/SCA contrasts over specified female and male reference parents; preserve legacy absolute summaries (@sec-calcgca). |
+| `setEBV()`, `pedBLUP()` | Model-specific estimation bases and constraints; audit fitted-value conversions separately (@sec-models). |
+| Selection/training `use=`; parental summaries | Propagate the mate and reference populations; retain only valid transmission identities. |
+
+Functions computing true values take a reference population, or a female/male
+list for SCA. Matching a pedigree model's estimation base may instead need
+model metadata and constraints, not genotypes of a base that was never
+simulated. Defaults preserve existing behavior where the definition is
+unchanged; changes to `bv()`, full AGV summaries, and component labels need an
+announced boundary.
+
+Keep the name `refPop`: it matches the paper's reference population and
+existing AlphaSimR usage (`SP$addSnpChip(refPop=)`). Genomic-selection
+literature calls an estimation/training population a “reference population”,
+so help pages must state the difference. Reserve `centerPop` for a future
+zero-only AGV operation; `basePop` would collide with estimation bases.
+
+### Value accessors
+
+Append new arguments, preserve `bv(pop, SP)` positioning, and retain `mates=`
+as an alias while preferring `matePop`. The signatures below include the
+proposed plan extension; non-testcross plans require @sec-crossplan-gca's
+contract before release.
+
+```{r}
+#| eval: false
+#| echo: true
+# Proposed signatures; these arguments are not yet implemented.
+agv(pop, simParam=NULL, nThreads=NULL, refPop=pop)
+bv(pop, simParam=NULL, nThreads=NULL, matePop=pop, refPop=pop,
+   role=c("sex","female","male","average"), selfing=TRUE,
+   crossPlan="testcross")
+
+# Preserve PR 402 positions; append refPop, the preferred matePop alias,
+# and crossPlan.
+gca(pop, mates=NULL, role=c("sex","female","male","average"),
+    center=TRUE, selfing=TRUE, simParam=NULL, nThreads=NULL,
+    refPop=pop, matePop=NULL, crossPlan="testcross")
+sca(females, males, crossPlan="testcross", center=TRUE,
+    simParam=NULL, nThreads=NULL,
+    refPop=list(female=females,male=males))
+```
+
+Reject simultaneous `mates` and `matePop`; if neither is supplied, `pop` is
+also the mate population.
+Future `bv()` delegates to centered GCA and doubles it, without a
+`center=FALSE` mode. GCA/SCA with `center=FALSE` return absolute expectations
+and ignore `refPop`.
+
+For SCA, `refPop=R` makes $R$ both the female and the male reference
+population; a named list supplies distinct ones. Keep existing cross ordering
+and nCross-by-nTraits output. Examples:
+
+```{r}
+#| eval: false
+#| echo: true
+# ref: a reference population, such as the founders when matching a
+# pedigree model's estimation base.
+agv(generation5, refPop=ref, simParam=SP)
+bv(generation5, matePop=currentTesters, refPop=ref,
+   role="female", simParam=SP)
+
+# Compatible components of a reference-based cross decomposition:
+# each reference population is the other's mate population.
+gf = gca(females, matePop=refM, refPop=refF,
+         role="female", simParam=SP)
+gm = gca(males, matePop=refF, refPop=refM,
+         role="male", simParam=SP)
+s = sca(females, males, refPop=list(female=refF,male=refM),simParam=SP)
+```
+
+### Combining ability estimated from records {#sec-calcgca}
+
+Include `calcGCA()` in the reference-population migration. Its `pop` contains
+offspring records, whereas `gca()` evaluates candidate parents and `sca()`
+evaluates prospective crosses. Currently `calcGCA(pop, use="pheno")` returns
+`GCAf` and `GCAm` as parent means or least-squares means on the record scale,
+and `$SCA` as the entire cross mean, including both parental contributions.
+These are absolute summaries, not the centered quantities returned by default
+by `gca()` and `sca()`. There is no separate `calcSCA()`.
+[Current output contract](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/R/hybrids.R#L346)
+
+Preserve existing calls and add an explicit opt-in to reference-defined
+estimates. A proposed interface is:
+
+```{r}
+#| eval: false
+#| echo: true
+calcGCA(pop, use="pheno", refPop=NULL, center=FALSE)
+
+# Proposed centered estimates; refF/refM identify reference parents.
+calcGCA(progeny, use="gv", refPop=list(female=refF, male=refM),
+        center=TRUE)
+```
+
+`center=FALSE` retains the legacy outputs and does not apply `refPop`.
+With `center=TRUE`, `refPop` names the female and male reference parents,
+matched to the fitted parental levels by ID; `NULL` uses all distinct mothers
+and fathers represented in the records. As for `sca()`, a single reference
+population can stand for both roles when supported by the data. Reference
+parents are weighted equally by default. Their weights define the reported
+quantity and are separate from offspring replication or precision weights
+used to estimate cross means.
+
+Apply @sec-sca's decomposition to one estimated cross-mean surface
+$\widehat G(i,j)$: average it over the opposite reference parents for each
+parental mean, subtract the reference grand mean for GCA, and remove both
+parental means and add the grand mean for SCA. Each reference population is
+therefore also the other's mate population. For a complete balanced factorial,
+this gives `SCA = crossMean - femaleMean - maleMean + grandMean`.
+For unbalanced data, do not obtain this decomposition by simply subtracting
+the current least-squares GCA summaries from the legacy cross means.
+The centered result should expose the reference grand mean and distinguish
+absolute cross means from SCA deviations; settle its result schema before
+release without silently changing the legacy `$SCA` field.
+
+Changing `refPop` changes reporting contrasts, not the records or fitted
+model. Selecting reported parents or crosses should reuse that fit and its
+reference populations; removing records can legitimately change the estimates.
+Unbalanced or disconnected designs, missing values, and reference parents
+absent from the records require trait-specific estimability checks. Parent
+genotypes alone cannot identify missing cross means in this record-based analysis. A connected
+parental main-effects model can identify GCA contrasts without identifying
+unobserved SCA; do not substitute zero for an unidentified interaction.
+Require the requested reference contrasts to be estimable,
+or report the affected contrasts as unavailable. Any extrapolation model must
+be explicit, and missing records must not silently change reference weights.
+Compare these estimates with `gca()`/`sca()` only under matching reference
+parents, mates, roles, response scale, and weighting.
+Even `use="gv"` retains progeny-sampling variation for segregating crosses.
+
+### Selection and training through `use=` {#sec-use}
+
+Seventeen functions accept `use="bv"` through `getResponse()`: `selectInd()`,
+`selectFam()`, `selectWithinFam()`, `selectOP()`, `selectCross()`,
+`selectOC()`, `usefulness()`, the eight `RRBLUP*()` functions, `pedBLUP()`,
+and `writePlink()`. Changing `use="bv"` therefore changes both
+selection criteria and the responses models are trained on, and **we must decide how these
+functions get the new `bv()` arguments**. Adding them to every signature, or
+forwarding them through `...` where names can collide, is the costly route.
+
+**Recommendation:** strings use the accessor's defaults, in which `pop` is also
+the mate and reference population. Explicit mate and reference populations go
+through `use=function(pop, trait, ...)`, which `getResponse()` already
+accepts, ideally built by a reusable context helper. Add `use="agv"` first and
+migrate the BV string with the accessor.
+
+```{r}
+#| eval: false
+#| echo: true
+# Hypothetical helper; its name is open.
+femaleBV = meritFun("bv", matePop=males, refPop=ref, role="female",
+                    simParam=SP)
+selectInd(pop, nInd=10, sex="F", use=femaleBV, simParam=SP)
+# trainPop is an estimation/training population, not a reference population.
+RRBLUP(trainPop, use=femaleBV, simParam=SP)
+```
+
+The helper must support the existing callback forms, preserve trait/matrix
+shape, and validate or freeze its captured context. `use="gca"` is optional
+for convenience: with identical contexts it is `bv()/2`, giving the same
+rankings but a different training-response scale.
+
+### Cross plans for GCA and BV {#sec-crossplan-gca}
+
+**`gca()` and `bv()` accept `crossPlan`, for completeness with `sca()`**, but
+its role differs: in SCA it selects outputs; in GCA/BV it assigns mates and so
+changes the quantity itself.
+For GCA/BV, `"testcross"` means all combinations eligible under the sex and
+selfing rules; SCA retains its complete female-by-male factorial.
+A possible `mateWeights` argument would express unequal tester use common to
+all candidates, distinct from weights on evaluated individuals in a variance.
+
+An arbitrary plan gives each candidate its own weighted mate population. With normalized
+weights $w_{ij}$ for female candidate $i$, define
+
+$$
+\begin{aligned}
+m_i&=\sum_j w_{ij}G(i,j),\\
+\mathrm{GCA}_{i\mid\mathrm{plan},R}
+ &=\sum_j w_{ij}\{G(i,j)-E_{r\sim R}G(r,j)\},\\
+\mathrm{BV}_{i\mid\mathrm{plan},R}&=2\mathrm{GCA}_{i\mid\mathrm{plan},R}.
+\end{aligned}
+$$
+
+`center=FALSE` returns $m_i$, equivalent to averaging the parent's absolute
+cross means from `sca(..., center=FALSE)`. Centered output compares the candidate
+with members of the reference population substituted into its tester
+allocation. It removes mate
+main effects while retaining advantages with those testers.
+
+Centering raw plan means instead would credit mates to candidates: at a purely
+additive locus ($a=1$), identical heterozygous mothers crossed to dosage-0 and
+dosage-2 fathers have progeny means −0.5 and +0.5.
+
+Equal mate weights across candidates recover GCA with a common mate population.
+Otherwise, changing the reference population can shift candidates differently,
+alter rankings and variances, and leave a nonzero mean across members of the
+reference population given different allocations.
+`varB=4*varGCA` still holds for matching evaluations.
+
+Before accepting explicit plans, settle orientation for male/sex/average roles,
+substituted reference-population members that would form prohibited crosses,
+and parents with no mates.
+Match plan rows to candidates by ID, not position, so that subsetting or
+reordering `pop` keeps each candidate's mates (@sec-fixed). A plan lists its own
+selves: decide whether `selfing=FALSE` rejects such rows rather than silently
+changing the plan. Row repetitions can encode offspring-number weights; keep
+parental-use frequencies separate from merit.
+
+### Prepared contexts and incomplete reference populations {#sec-prepared}
+
+Internally, separate building quantities from the reference population,
+evaluating `pop`, and summarizing.
+A prepared context should freeze:
+
+| Quantity | Required information |
+|---|---|
+| AGV | Effects, locus/origin means, predictor rank/support, and locus/pair convention, all from the reference population. |
+| GCA/BV | Mate-population allele frequencies (enough for centered values with selfing allowed), role/selfing/plan rules, and reference-population baselines. |
+| SCA | Allele frequencies of both reference populations, enough for SCA itself; the grand cross mean and the GCAs of its decomposition also need their genotypes once within-gamete terms exist. |
+| All | QTL identity/order, allele coding, ploidy, effects/intercepts, weights, and model version. |
+
+Meiosis-dependent values also need maps, recombination and quadrivalent
+settings, and centromeres. A mutable `SimParam` pointer is not a frozen context.
+Allele frequencies suffice more often than the linear model suggests
+(@sec-provenance). Under every AlphaSimR trait model, they can stand for the
+mate population of centered GCA/BV with selfing allowed, and for SCA's
+reference populations. A GCA/BV reference population needs only allele
+frequencies for diploid A/D/I, but its genotypes once within-gamete terms
+exist; AGV always needs ordered genotype frequencies. A bare `refPop=0.5`
+thus defines SCA and diploid A/D/I GCA/BV, but neither AGV nor GCA/BV with
+within-gamete terms: it specifies no HWE, LD, origin association, or gamete
+distribution.
+
+A singular AGV reference population identifies fitted values on its support, but not
+necessarily outside it. Distinguish unidentified effects from defined zero
+slopes. Proposed release policy: record rank, accept identified evaluations,
+and require an explicit convention for unidentified extensions. Keep the
+current fallback unchanged during the initial compatibility refactor.
+An all-heterozygote reference population, such as an F1, meets this problem as soon as
+its progeny segregate.
+
+## Variance and covariance summaries {#sec-variances}
+
+Define `varA`, `varB`, `varGCA`, and `varSCA` as population covariance matrices
+of their corresponding evaluated values. For rows $Y_i$,
+
+$$
+\overline Y_P=\frac1n\sum_iY_i,\qquad
+V_P(Y)=\frac1n\sum_i(Y_i-\overline Y_P)(Y_i-\overline Y_P)^T.
+$$
+
+Use divisor $n$, matching
+[`popVar()`](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/R/misc.R#L1058),
+and return nTraits-by-nTraits matrices. A singleton gives zeros; empty inputs
+raise an error. Variance centers on the **mean of the evaluated population**,
+not on the reference population's zero. For identical evaluated, mate, and
+reference populations, parental roles, plans, and weights,
+
+$$
+\boxed{\operatorname{varB}=4\operatorname{varGCA}}.
+$$
+
+```{r}
+#| eval: false
+#| echo: true
+# New summary interfaces; all return trait-by-trait covariance matrices.
+varB(pop, simParam=NULL, nThreads=NULL, matePop=pop, refPop=pop,
+     role=c("sex","female","male","average"), selfing=TRUE,
+     crossPlan="testcross")
+varGCA(pop, simParam=NULL, nThreads=NULL, matePop=pop, refPop=pop,
+       role=c("sex","female","male","average"), selfing=TRUE,
+       crossPlan="testcross")
+varSCA(females, males, crossPlan="testcross", simParam=NULL,
+       nThreads=NULL, refPop=list(female=females,male=males))
+
+# Contract once varA() covers full AGV:
+varA(pop, simParam=NULL, nThreads=NULL, refPop=pop)
+```
+
+A common zero shift leaves within-role GCA/BV variance unchanged; mixed roles
+and plan-conditional baselines need not. `varB()`, `varGCA()`, and `varSCA()`
+summarize expected parent or cross values, excluding within-cross segregation,
+so `varSCA()` is not in general individual dominance variance. `varSCA()` uses
+the full factorial or the supplied plan rows, counting repetitions as repeated
+use: a plan changes the summary distribution, not the reference-defined SCA.
+For absolute expected cross means, use `popVar(sca(..., center=FALSE))`.
+
+When the evaluated crosses are the reference factorial itself,
+
+$$
+V_{R_f\times R_m}(G)=V_{R_f}(\mathrm{GCA}^f)
+ +V_{R_m}(\mathrm{GCA}^m)+V_{R_f\times R_m}(S).
+$$
+
+Other plans or evaluated crosses require component cross-covariances.
+For full AGV, with current dosage component $U$ and origin component $I$,
+
+$$
+V(U+I)=V(U)+V(I)+\operatorname{Cov}(U,I)+\operatorname{Cov}(I,U).
+$$
+
+Locus-wise orthogonality does not guarantee zero cross-component covariance
+under LD or when the evaluated population differs from the reference
+population. For one trait, with `pop` as its own reference population as in
+PR 402, this is `varA + varI + 2*covAI_L`; cross-trait entries require the
+full covariance matrices. Thus `varA()` must migrate with full AGV rather than
+be renamed `varB()` or simply added to `varI()`.
+
+```{r}
+populationCov = function(Y,weights=rep(1,nrow(as.matrix(Y)))){
+  Y = as.matrix(Y)
+  weights = weights/sum(weights)
+  centered = sweep(Y,2,colSums(Y*weights))
+  crossprod(centered,centered*weights)
+}
+vGCAf = populationCov(gcaF,w)
+vGCAm = populationCov(gcaM,w)
+vBf = populationCov(2*gcaF,w)
+crossWeights = as.vector(outer(w,w))
+vSCA = populationCov(as.vector(SCA),crossWeights)
+vCross = populationCov(as.vector(cross),crossWeights)
+
+# A selected plan deliberately changes the distribution of crosses.
+plan = cbind(c(1,1,4),c(1,4,4))
+planComponents = cbind(gcaF[plan[,1]],gcaM[plan[,2]],SCA[plan])
+planCov = populationCov(planComponents)
+checks = c(checks,
+  check(near(vBf,4*vGCAf),"BV population variance is four times GCA variance"),
+  check(near(vBf,populationCov(BV2,w)),"BV variance is invariant to a common change of zero"),
+  check(near(vCross,vGCAf+vGCAm+vSCA),"Matched reference factorial has additive cross-mean variance components"),
+  check(near(populationCov(cross[plan]),sum(planCov)),"Selected-plan cross-mean variance includes all component covariances"),
+  check(!near(populationCov(cross[plan]),sum(diag(planCov))),"Selected-plan component variances alone need not add up"),
+  check(!near(vSCA,populationCov(as.vector(SCA2),crossWeights)),"SCA variance can change with its reference populations")
+)
+knitr::kable(data.frame(
+  Quantity=c("Female BV","Female GCA","Male GCA","SCA","Expected cross mean"),
+  Population_variance=c(vBf,vGCAf,vGCAm,vSCA,vCross)),digits=5)
+```
+
+## Alignment with estimation models {#sec-models}
+
+An estimation model's estimation base combines a covariance base (pedigree
+founders or metafounders), genotype centering, and intercept constraints; its
+estimation/training population is a separate choice. Choose `refPop` to
+correspond to the estimation base. It coincides with the estimation/training
+population only when the model sets its base there. For own-performance
+estimates, match the AGV's reference population; for progeny estimates, also
+match the mate population, parental role, plan, and scale; for cross
+prediction, use a compatible mean/GCA/SCA decomposition. Genetic trends and
+mean bias need one reference population, and for BV one mate population,
+across all cohorts.
+
+Within one parental role and mate population, changing the reference
+population only shifts the zero, preserving correlation and regression slope
+with an intercept. Changing the AGV reference population or the mate
+population can change both. Centering at $p=0.5$ alone does not reproduce a metafounder
+model's relationships, scaling, or constraints.
+
+`setEBV()` needs a **path-specific audit**. At the reviewed PR head, genomic
+`value="bv", targetPop=R` fits a dosage slope from the fitted locus effects
+and $R$'s observed genotype moments, so `targetPop` acts as the reference
+population. The female/male branches instead compute expected progeny by
+role-specific meiosis, with `targetPop` as both the mate and the reference
+population. Without `targetPop`, the estimation/training population takes
+that place: stored solution effects are used, and `pedBLUP()` values are
+centered on it. These quantities cannot all be renamed together. Define
+`value="agv"` for each supported model rather than making it an automatic
+alias, and split `targetPop` into `matePop` and `refPop`. State what each
+model can represent: changing the reference population cannot recover an
+origin effect absent from the fitted model.
+[PR 402's target-value conversion](https://github.com/gaynorr/AlphaSimR/blob/6339df22a81ca5043214f3af57e383f082f8955b/R/GS.R#L3111)
+
+### Parent averages and Mendelian sampling
+
+For a fixed linear dosage score $L(x)=\sum_k\alpha_k(x_k-c_k)$, ordinary
+Mendelian transmission at equal ploidy gives
+
+$$
+E[L(\mathrm{child})\mid f,m]=\tfrac12\{L(f)+L(m)\}.
+$$
+
+Nonlinear reproductive BV need not obey this identity. Origin-aware AGV also
+requires care because origin labels reset in progeny. Adding `refPop` alone
+therefore does not justify restoring mean-zero Mendelian sampling from
+`parentAverage(use="bv")`. Resolve the problem recorded in
+[issue 291](https://github.com/gaynorr/AlphaSimR/issues/291) using a declared
+linear score and transmission model, or use absolute expected cross values.
+
+## Implementation and decisions {#sec-impl}
+
+1. **Clarify terminology and add AGV.** Apply @sec-pr402-now; add full AGV
+   without changing existing `genParam(pop)` results.
+2. **Separate the reference population from the evaluated population.** Reuse
+   `calcGenParam`'s locus/pair and origin regressions for AGV and consistent
+   component accessors. Keep `pop` as its own reference population by default
+   during refactoring.
+3. **Extend progeny values.** Reuse `.decodedPop`, `.expectedProgeny`,
+   `.meiosisTerms`, and `.quadTerms` for GCA reference populations. Combine `.crossValues`
+   with the reference populations' marginal and grand means for SCA. Extend
+   `calcGCA()` with the corresponding estimated contrasts and estimability
+   checks, retaining its legacy absolute outputs (@sec-calcgca). Release
+   non-testcross plans only after @sec-crossplan-gca's contract is settled.
+4. **Migrate public meanings together.** Announce the `bv=2*gca` boundary,
+   preserve positional calls, add `use="agv"`, and update `use="bv"` callers
+   consistently. Keep `genParam()$bv` as a documented legacy component until
+   its result schema is explicitly migrated. Audit `setEBV()` independently;
+   it does not automatically follow the `getResponse()` change.
+5. **Add summaries and reusable contexts.** Implement the variance contract,
+   align `varA` and split/unsplit residual labels, and add validated contexts
+   and weighting. Extend `refPop` to the remaining paths in stages, preserving
+   absolute-value defaults and specifying genic/model summaries separately.
+
+Existing PR tests cover enumeration, factorials, simulated progeny, roles,
+selfing, thread invariance, and quadrivalents. The document's checks do not
+replace compiled package validation. Required additions are:
+
+| Area | Checks |
+|---|---|
+| AGV/components | Joint-origin fits, reconstruction, non-HWE and unequal origin frequencies, LD conventions, rank-deficient reference populations. |
+| Fixed contexts | With fixed mate and reference populations, the same value for each individual whether `pop` is evaluated whole, in batches, subset, reordered, or merged with another `Pop` (@sec-fixed); singleton evaluations; model compatibility. |
+| GCA/BV | `BV=2*GCA`, reference-population means and offsets with a common mate population, sex/selfing rules; distinct plan-conditional behavior. |
+| SCA/plans | Cross reconstruction, zero margins over the reference populations, selected plans and weights; planned absolute parent means match aggregated cross means. |
+| `calcGCA()` | Unchanged legacy outputs; balanced-factorial conversion, cross reconstruction and reference-weighted zero margins; unchanged fitted cross means when only `refPop` changes; fixed-fit reporting subsets, unequal replication, missing records, and disconnected or unsupported reference parents. |
+| Variances | Population divisor, full trait covariances, `varB=4*varGCA`, empty/singleton inputs, covariance terms under unmatched plans. |
+| State/numerics | No RNG consumption or mutation of `SimParam`; thread invariance and appropriate quadrivalent/simulation tolerances. |
+
+**Open decisions:**
+
+- the release boundary for the new `bv()` and `use="bv"`;
+- how `use=` callers receive merit contexts (@sec-use);
+- whether PR 402 takes the wording changes, and `agv()`, before merging;
+- plan orientation and exclusions (@sec-crossplan-gca);
+- `calcGCA()`'s centered result schema, cross-mean model for incomplete designs,
+  and policy for non-estimable reference contrasts (@sec-calcgca);
+- external AGV extrapolation and prepared-context/weighting interfaces
+  (@sec-prepared);
+- whether a reference population frozen in `SimParam` should ever become the
+  default.
+
+A separately named linear progeny projection and `use="gca"` are optional
+later conveniences. The AGV/BV distinction does not depend on those choices.
+
+## Reproduction and earlier work {#sec-reproduce}
+
+From this directory, run:
+
+```sh
+quarto render working_document.qmd
+```
+
+The base-R/`knitr` examples perform `r length(checks)` deterministic checks,
+including the paper's Table C2. They require neither PR 402 nor the proposed
+APIs to be installed.
+
+::: {.callout-note collapse="true"}
+## Numerical checks
+
+```{r}
+#| results: asis
+cat(paste0("- ",checks),sep="\n")
+```
+:::
+
+`prototype_merit.R` prototypes the proposed `agv()`, `bv()`, `gca()`, and
+`sca()` with `matePop`, `refPop`, `role`, and imprinting on top of PR 402, as
+`agvProto()`, `bvProto()`, `gcaProto()`, and `scaProto()`.
+`prototype_checks.R` checks them on simulated diploid and tetraploid
+populations against PR 402 and a simulated progeny test.
+[`prototype_examples.html`](prototype_examples.html) (source
+`prototype_examples.qmd`, with `prototype_examples.R`) works through six
+examples on AlphaSimR populations: this document's one-locus examples, what BV
+and AGV depend on, a simulated progeny test, two lines, generations under
+selection, and an RR-BLUP assessment. `README.md` says how to install PR 402
+for them; this document sources none of these files. The longer draft
+before this condensation is in `archive/2026-12-19_before_condensation/`.

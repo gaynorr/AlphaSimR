@@ -136,9 +136,6 @@ meanG = function(pop, simplify = FALSE, level = 1L){
 #' Simplified output includes a \code{"source"} attribute. This is a data frame
 #' with columns \code{level1}, \code{level2}, etc., indicating the name (or
 #' index) of the source population for each row at each retained nesting level.
-#' 
-#' @seealso
-#' \code{\link{meanPPop}}, \code{\link{pheno}}, \code{\link{setPheno}}
 #'
 #' @return
 #' If \code{pop} is a \code{\link{Pop-class}} or \code{\link{HybridPop-class}},
@@ -151,6 +148,9 @@ meanG = function(pop, simplify = FALSE, level = 1L){
 #' \code{Pop} results with \code{\link{rbind}}: rows correspond to populations
 #' and columns to traits and a \code{"source"} attribute records row origins.
 #' If \code{level=1} the whole structure is simplified to a numeric matrix.
+#'
+#' @seealso
+#' \code{\link{meanPPop}}, \code{\link{pheno}}, and \code{\link{setPheno}}.
 #'
 #' @examples
 #' # Create founder haplotypes
@@ -322,9 +322,6 @@ meanEBV = function(pop, simplify = FALSE, level = 1L){
 #' - When \code{level=0}, the function returns a numeric vector giving the
 #'   overall mean-of-means across all branches for each trait.
 #'
-#' @seealso
-#' \code{\link{meanG}}, \code{\link{gv}}, \code{\link{calcPopSummary}}
-#'
 #' @return
 #' If \code{x} is a \code{\link{Pop-class}} object, or if \code{level=0}, a
 #' numeric vector of mean genetic values for each trait.
@@ -332,6 +329,9 @@ meanEBV = function(pop, simplify = FALSE, level = 1L){
 #' If \code{x} is a \code{\link{MultiPop-class}} object and \code{level>0}, a
 #' numeric matrix of (possibly aggregated) mean genetic values for each trait.
 #' The origin of each row is described by the \code{"source"} attribute.
+#'
+#' @seealso
+#' \code{\link{meanG}}, \code{\link{gv}}, and \code{\link{calcPopSummary}}.
 #'
 #' @examples
 #' founderPop = quickHaplo(nInd = 16, nChr = 1, segSites = 10)
@@ -449,8 +449,6 @@ meanPPop = function(x, level = 0) {
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
-#'
-#' @seealso \code{\link{varGPop}}
 #' 
 #' @return
 #' If \code{pop} is a \code{\link{Pop-class}} or \code{\link{HybridPop-class}},
@@ -459,6 +457,8 @@ meanPPop = function(x, level = 0) {
 #' If \code{pop} is a \code{\link{MultiPop-class}}, returns a nested list
 #' matching the \code{MultiPop} structure, with one variance-covariance matrix
 #' per \code{Pop} object.
+#'
+#' @seealso \code{\link{gv}}, \code{\link{varGPop}}, and \code{\link{genParam}}.
 #'
 #' @examples
 #' # Create founder haplotypes
@@ -513,8 +513,6 @@ varG = function(pop) {
 #' A variance-covariance matrix of phenotype values is computed for each 
 #' \code{Pop} across traits.
 #' 
-#' @seealso \code{\link{varPPop}}
-#' 
 #' @return
 #' If \code{pop} is a \code{\link{Pop-class}} or \code{\link{HybridPop-class}},
 #' returns a variance-covariance matrix of phenotype values across traits.
@@ -522,6 +520,8 @@ varG = function(pop) {
 #' If \code{pop} is a \code{\link{MultiPop-class}}, returns a nested list
 #' matching the \code{MultiPop} structure, with one variance-covariance matrix
 #' per \code{Pop} object.
+#'
+#' @seealso \code{\link{varPPop}} and \code{\link{genParam}}.
 #'
 #' @examples
 #' # Create founder haplotypes
@@ -850,7 +850,7 @@ varPPop = function(x, level = 1L) {
     hwe = crossAll(lapply(seq_len(nTraits), spread, name=nameE), c(freqE))
     list(genic=hwe, hw=obs-hwe)
   }
-  covA = covPair("bv", "bvE")
+  covA = covPair("agv", "agvE")
   covD = covPair("dd", "ddE")
   covI = covPair("id", "idE")
 
@@ -954,39 +954,39 @@ varPPop = function(x, level = 1L) {
 #' though it is a simplified representation of the underlying trait biology.
 #'
 #' To generate classic quantitative genetic quantities, AlphaSimR uses
-#' the breeding value parameterization of genetic values into
-#' the population mean genetic value (\code{mu}; variable),
-#' breeding value (\code{bv}), dominance deviation (\code{dd}), and
+#' the additive value parameterization of genetic values into
+#' the population mean genetic value (\code{mu}; can vary between populations),
+#' additive genetic value (\code{agv}), dominance deviation (\code{dd}), and
 #' additive-by-additive epistatic deviation (\code{aa}).
 #' For trait \code{t},
-#' \code{gv[, t] = mu[t] + bv[, t] + dd[, t] + aa[, t] =
-#' mu[t] + bv[, t] + nd[, t]}.
+#' \code{gv[, t] = mu[t] + agv[, t] + dd[, t] + aa[, t] =
+#' mu[t] + agv[, t] + nd[, t]}.
 #' Here, \code{nd = dd + aa}.
 #' With \code{splitImp = TRUE},
-#' \code{gv[, t] = mu[t] + bv[, t] + id[, t] + dd[, t] + aa[, t] =
-#' mu[t] + bv[, t] + nd[, t]} and \code{nd = id + dd + aa}.
-#' The breeding values and all deviations have mean zero in \code{pop}.
+#' \code{gv[, t] = mu[t] + agv[, t] + id[, t] + dd[, t] + aa[, t] =
+#' mu[t] + agv[, t] + nd[, t]} and \code{nd = id + dd + aa}.
+#' The additive genetic values and all deviations have mean zero in \code{pop}.
 #' The reference quantities are calculated from \code{pop}, so the same
-#' individual can have different breeding values and deviations when
+#' individual can have different additive genetic values and deviations when
 #' evaluated in different populations.
-#' This breeding value parameterization is also called the "statistical" model
+#' This additive value parameterization is also called the "statistical" model
 #' because it depends on statistical decomposition of genetic values.
 #'
-#' Breeding values and deviations are defined in a reference population of
+#' Additive genetic values and deviations are defined in a reference population of
 #' infinite size that has the observed genotype frequencies at each locus,
 #' with the genotypes at different loci independent. A locus's average
 #' effect is the regression of its genetic value on its own dosage under
 #' its own genotype frequencies, and the epistatic value of a pair of loci
 #' is averaged over each partner's genotype frequencies. These are the least
 #' squares effects of the reference population at any ploidy and any level
-#' of inbreeding, and in it the breeding values, dominance deviations and
+#' of inbreeding, and in it the additive genetic values, dominance deviations and
 #' epistatic deviations are uncorrelated. Variances are then taken over the
 #' individuals in \code{pop}, so linkage disequilibrium between loci,
 #' including between the two loci of an epistatic pair, appears in the
 #' variances and covariances rather than in the effects
 #' \insertCite{wang2006Models}{AlphaSimR}.
 #'
-#' The breeding values are therefore not always the least squares fit of
+#' The additive genetic values are therefore not always the least squares fit of
 #' genetic values to all dosages in \code{pop} itself. For a diploid trait
 #' without epistasis or imprinting they are, even with linkage
 #' disequilibrium, when genotypes arise from random union of gametes with
@@ -995,7 +995,7 @@ varPPop = function(x, level = 1L) {
 #' when dominance, linkage disequilibrium and departures from Hardy-Weinberg
 #' proportions occur together, as after selfing a segregating population or
 #' in a cross between populations that differ in allele frequency:
-#' breeding values and dominance deviations can then be correlated in
+#' additive genetic values and dominance deviations can then be correlated in
 #' \code{pop}, which \code{covAD_L} reports, and \code{varA} can be above or
 #' below the additive variance of a joint fit. The difference is usually
 #' small, and the Quantitative Genetics article demonstrates it.
@@ -1070,6 +1070,13 @@ varPPop = function(x, level = 1L) {
 #' within-trait covariances between components, such as \code{covAD_L},
 #' are only given as vectors.
 #'
+#' TODO: The canonical additive component is \code{agv}.
+#' The former name \code{bv} is retained as an identical compatibility alias
+#' in the returned list, which TODO.
+#' The \href{https://gaynorr.github.io/AlphaSimR/articles/AGV_BV_GCA.html#calculations}{AGV, BV and GCA article}
+#' compares this decomposition of individuals' own genetic values with
+#' parental genetic merit for specified mates and roles.
+#'
 #' @section Imprinting:
 #' With imprinting, as in traits added with
 #' \code{\link[=SimParam-addTrait]{addTrait}}, the two heterozygotes of a
@@ -1093,21 +1100,22 @@ varPPop = function(x, level = 1L) {
 #' \code{pop} as its own mates, and defines the dominance deviations as what
 #' those leave, so the two are correlated. In a population with Hardy-Weinberg
 #' genotype frequencies and the same allele frequency in mothers and fathers,
-#' as he assumes, the breeding values here are the means of his two, and
+#' as he assumes, the additive genetic values here are the means of his two, and
 #' \code{varA + varI} with \code{splitImp=TRUE} is the mean of his two
 #' additive variances.
 #'
 #' With \code{splitImp=TRUE}, the imprinting deviations (\code{id}) are
-#' fitted after the breeding values and before the dominance deviations, by
-#' regression on the paternal less the maternal dosage. The breeding values
-#' alone are the additive genetic values, because the average effect of a
-#' locus is defined by total dosage. Breeding values and imprinting deviations
+#' fitted after the additive genetic values and before the dominance deviations, by
+#' regression on the paternal less the maternal dosage after removing the part
+#' explained by total dosage. The additive genetic values use total dosage
+#' alone. Additive genetic values and imprinting deviations
 #' together are the origin-specific additive values of
 #' \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}, who fit maternal
-#' and paternal dosages separately. The breeding values do
+#' and paternal dosages separately, under the same locus-wise reference
+#' convention. The additive genetic values do
 #' not change, and the dominance deviations are those without
 #' \code{splitImp} less the imprinting deviations, so
-#' \code{gv[, t] = mu[t] + bv[, t] + id[, t] + dd[, t] + aa[, t]}.
+#' \code{gv[, t] = mu[t] + agv[, t] + id[, t] + dd[, t] + aa[, t]}.
 #' In the reference population all of these are uncorrelated.
 #'
 #' Imprinting deviations are a property of the population as well as of the
@@ -1116,12 +1124,12 @@ varPPop = function(x, level = 1L) {
 #' cross between two populations, so the imprinting deviations and
 #' \code{varI} can then differ from zero without any imprinting effects.
 #' Conversely, they are zero where dosage already tells which parent an allele
-#' came from, as in a testcross to one inbred male, because the breeding values
+#' came from, as in a testcross to one inbred male, because the additive genetic values
 #' have then taken all of it. In founders the order of the haplotypes is
 #' arbitrary, and so are the imprinting deviations and the part of the
-#' imprinting that the breeding values take.
+#' imprinting that the additive genetic values take.
 #'
-#' The breeding values describe the individuals in \code{pop}. With
+#' The additive genetic values describe the individuals in \code{pop}. With
 #' imprinting, an individual's expected progeny also depend on whether it is
 #' used as a mother or as a father, which they do not take into account. See
 #' \code{\link{gca}} for values that do.
@@ -1175,13 +1183,13 @@ varPPop = function(x, level = 1L) {
 #' \item{covN_L}{an nTraits vector of contributions to non-additive genetic variances
 #'   due to linkage disequilibrium}
 #' \item{covAD_L}{an nTraits vector of within-trait covariances
-#'   between breeding values and dominance deviations}
+#'   between additive genetic values and dominance deviations}
 #' \item{covAAA_L}{an nTraits vector of within-trait covariances
-#'   between breeding values and additive-by-additive epistatic deviations}
+#'   between additive genetic values and additive-by-additive epistatic deviations}
 #' \item{covDAA_L}{an nTraits vector of within-trait covariances
 #'   between dominance deviations and additive-by-additive epistatic deviations}
 #' \item{covAN_L}{an nTraits vector of within-trait covariances
-#'   between breeding values and non-additive deviations}
+#'   between additive genetic values and non-additive deviations}
 #' \item{genicCovG}{an nTraits by nTraits matrix of total genic variances
 #'   and covariances between traits}
 #' \item{genicCovA}{an nTraits by nTraits matrix of additive genic variances
@@ -1208,15 +1216,16 @@ varPPop = function(x, level = 1L) {
 #'   genetic variances and covariances}
 #' \item{covN_LMat}{as \code{covG_LMat}, for non-additive genetic variances and covariances}
 #' \item{gv}{a matrix of genetic values with dimensions nInd by nTraits}
-#' \item{mu}{an nTraits vector of population mean of genetic values \eqn{\bar{G}} (breeding value parameterization)}
+#' \item{mu}{an nTraits vector of population mean of genetic values \eqn{\bar{G}} (additive value parameterization)}
 #' \item{mu_HW}{an nTraits vector of genetic value means expected under
 #'   Hardy-Weinberg and linkage equilibrium at the observed allele frequencies}
 #' \item{mu_LE}{an nTraits vector of genetic value means expected under
 #'   linkage equilibrium at the observed genotype frequencies of each locus}
-#' \item{bv}{an nInd by nTraits matrix of breeding values (breeding value parameterization)}
-#' \item{dd}{an nInd by nTraits matrix of dominance deviations (breeding value parameterization)}
-#' \item{aa}{an nInd by nTraits matrix of additive-by-additive epistatic deviations (breeding value parameterization)}
-#' \item{nd}{an nInd by nTraits matrix of non-additive deviations (breeding value parameterization)}
+#' \item{agv}{an nInd by nTraits matrix of additive genetic values (additive value parameterization)}
+#' \item{bv}{a compatibility alias of \code{agv}, retained for existing scripts TODO}
+#' \item{dd}{an nInd by nTraits matrix of dominance deviations (additive value parameterization)}
+#' \item{aa}{an nInd by nTraits matrix of additive-by-additive epistatic deviations (additive value parameterization)}
+#' \item{nd}{an nInd by nTraits matrix of non-additive deviations (additive value parameterization)}
 #' \item{gv_mu}{an nTraits vector of trait intercepts \eqn{\mu_0} (genotypic parameterization)}
 #' \item{gv_a}{an nInd by nTraits matrix of additive genotypic effect
 #'   contributions to genetic values (genotypic parameterization)}
@@ -1240,7 +1249,7 @@ varPPop = function(x, level = 1L) {
 #' of the imprinting component, named as those of the others: \code{varI},
 #' \code{genicVarI}, \code{covI_HW}, \code{covI_L}, \code{genicCovI},
 #' \code{covI_HWMat}, \code{covI_LMat}, and its within-trait covariances
-#' with breeding values, dominance deviations and epistatic deviations,
+#' with additive genetic values, dominance deviations and epistatic deviations,
 #' \code{covAI_L}, \code{covDI_L} and \code{covIAA_L}.
 #'
 #' @references
@@ -1273,7 +1282,7 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
   # Blank nInd x nTrait matrices
   gv = matrix(NA_real_, nrow=nInd, ncol=nTraits)
   colnames(gv) = traitNames
-  bv = dd = aa = nd = idev = gv_a = gv_d = gv_i = gv_aa = gv_n = gv
+  agv = dd = aa = nd = idev = gv_a = gv_d = gv_i = gv_aa = gv_n = gv
 
   # Blank nTrait vectors
   genicVarA = rep(NA_real_, nTraits)
@@ -1310,7 +1319,7 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
     mu[i] = tmp$mu # mean gv for the trait in the pop
     mu_HW[i] = tmp$mu_HWE
     mu_LE[i] = tmp$mu_LE
-    bv[,i] = tmp$bv
+    agv[,i] = tmp$agv
     nd[,i] = rep(0,pop@nInd)
     gv_mu[i] = tmp$gv_mu # trait gv intercept
     gv_a[,i] = tmp$gv_a
@@ -1377,11 +1386,11 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
       covDI_L[i] = 0
       covIAA_L[i] = 0
     } else {
-      covAD_L[i] = popVar(cbind(bv[,i],dd[,i]))[1,2]
-      covAAA_L[i] = popVar(cbind(bv[,i],aa[,i]))[1,2]
+      covAD_L[i] = popVar(cbind(agv[,i],dd[,i]))[1,2]
+      covAAA_L[i] = popVar(cbind(agv[,i],aa[,i]))[1,2]
       covDAA_L[i] = popVar(cbind(dd[,i],aa[,i]))[1,2]
-      covAN_L[i] = popVar(cbind(bv[,i],nd[,i]))[1,2]
-      covAI_L[i] = popVar(cbind(bv[,i],idev[,i]))[1,2]
+      covAN_L[i] = popVar(cbind(agv[,i],nd[,i]))[1,2]
+      covAI_L[i] = popVar(cbind(agv[,i],idev[,i]))[1,2]
       covDI_L[i] = popVar(cbind(dd[,i],idev[,i]))[1,2]
       covIAA_L[i] = popVar(cbind(idev[,i],aa[,i]))[1,2]
     }
@@ -1392,7 +1401,7 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
   varG = popVar(gv)
   rownames(varG) = colnames(varG) = traitNames
 
-  varA = popVar(bv)
+  varA = popVar(agv)
   rownames(varA) = colnames(varA) = traitNames
 
   varD = popVar(dd)
@@ -1485,15 +1494,15 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
                 mu=mu, # mean gv for the trait in the pop
                 mu_HW=mu_HW,
                 mu_LE=mu_LE,
-                bv=bv,
+                agv=agv,
                 dd=dd,
                 aa=aa,
                 nd=nd,
                 gv_mu=gv_mu, # trait gv intercept
                 gv_a=gv_a,
                 gv_d=gv_d,
-                gv_i=gv_i,
                 gv_aa=gv_aa,
+                gv_i=gv_i,
                 gv_n=gv_n,
                 alpha=alpha,
                 alpha_HW=alpha_HW)
@@ -1513,6 +1522,8 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
                     covI_LMat=varI-genicCovI-covI_HWMat,
                     id=idev))
   }
+  # TODO: Append for AGV/BV transition, will be removed later.
+  output$bv = agv
   return(output)
 }
 
@@ -1528,7 +1539,8 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #'
 #' @details
-#' This is the variance of additive genetic (breeding) values in \code{pop}.
+#' This is the variance of additive genetic values from \code{\link{agv}}
+#' in \code{pop}.
 #' Variances and covariances use the population divisor \code{nInd},
 #' rather than the sample divisor \code{nInd - 1} (see \code{\link{popVar}}).
 #'
@@ -1536,6 +1548,8 @@ genParam = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #' background theory and its demonstration.
 #'
 #' @return An nTraits by nTraits matrix of variances and covariances between traits.
+#'
+#' @seealso \code{\link{agv}} and \code{\link{genParam}}.
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -1598,6 +1612,8 @@ varA = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' @return An nTraits by nTraits matrix of variances and covariances between traits.
 #'
+#' @seealso \code{\link{dd}} and \code{\link{genParam}}.
+#'
 #' @examples
 #' #Create founder haplotypes
 #' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -1659,6 +1675,8 @@ varD = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #'
 #' @return An nTraits by nTraits matrix of variances and covariances between traits.
 #'
+#' @seealso \code{\link{id}} and \code{\link{genParam}}.
+#'
 #' @examples
 #' #Create founder haplotypes
 #' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -1699,6 +1717,8 @@ varI = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' @return An nTraits by nTraits matrix of variances and covariances between traits.
 #'
+#' @seealso \code{\link{aa}} and \code{\link{genParam}}.
+#'
 #' @examples
 #' #Create founder haplotypes
 #' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
@@ -1738,6 +1758,8 @@ varAA = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
+#' 
+#' @seealso \code{\link{nd}} and \code{\link{genParam}}.
 #'
 #' @return An nTraits by nTraits matrix of variances and covariances between traits.
 #'
@@ -1773,9 +1795,9 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
   genParam(pop,simParam=simParam,nThreads=nThreads)$varN
 }
 
-#' @title Breeding value
+#' @title Additive genetic value
 #'
-#' @description Returns breeding values for all traits
+#' @description Returns additive genetic values for all traits
 #'
 #' @param pop an object of \code{\link{Pop-class}}
 #' @param simParam an object of class \code{\link{SimParam}}. If
@@ -1785,25 +1807,40 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #'
 #' @details
-#' Breeding values derive from the breeding value parameterization of genetic values.
+#' Additive genetic values (AGV) derive from the additive value parameterization of
+#' genetic values.
 #' They have mean zero in \code{pop},
 #' which supplies the reference quantities used by \code{\link{genParam}}.
 #' Evaluating the same individual in a different population can therefore
 #' change its returned values.
 #'
-#' These are additive genetic values: the part of individuals' own genetic
-#' values that allele dosages explain in the reference population that
-#' \code{pop} defines (see \code{\link{genParam}}). They predict the values of
-#' progeny only for purely additive traits, or for diploid traits without
-#' imprinting or epistasis when \code{pop} has Hardy-Weinberg genotype
-#' frequencies and mates at random within itself. \code{\link{gca}} gives the expected values of
-#' progeny for a given population of mates in general.
+#' AGV is the part of individuals' own genetic values explained by allele dosage,
+#' using the locus-wise reference convention of \code{\link{genParam}}.
+#' This need not equal the joint regression of genetic values on all loci
+#' in \code{pop} when loci are in linkage disequilibrium.
+#' \code{\link{varA}} gives the variance of AGV.
+#' AGV predicts the value of progeny only for purely additive traits, or
+#' for diploid traits without imprinting or epistasis when \code{pop}
+#' has Hardy-Weinberg genotype frequencies and mates at random within itself.
+#' \code{\link{gca}} gives the expected values of progeny
+#' for a given population of mates in general. TODO: add bv().
+#'
+#' TODO:  \code{agv()} gives exactly the values returned by \code{\link{bv}}
+#' in this version. The name \code{agv} makes their additive meaning explicit;
+#' \code{bv} retains its existing behavior for compatibility.
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
-#' background theory and its demonstration.
+#' background theory and its demonstration. The
+#' \href{https://gaynorr.github.io/AlphaSimR/articles/AGV_BV_GCA.html}{AGV, BV and GCA article}
+#' compares AGV for individuals' own genetic values with breeding values and
+#' GCA for progeny performance.
 #'
+#' TODO: Review what we actually want to show here under imprinting section of agv() docs!
+#' TODO: We should probably mention that agv(pop) + id(pop) gives the AGV* in eq6
+#'       mentioned in #' \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}.
+#'       Best to mention this in imprinting to avoid overloading the help page with details.
 #' @section Imprinting:
-#' For traits with imprinting, a breeding value from \code{bv} is neither an
+#' For traits with imprinting, an additive genetic value is neither an
 #' individual's value as a mother nor its value as a father.
 #' It uses total allele dosage as its predictor,
 #' without a separate parent-of-origin term.
@@ -1824,7 +1861,7 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #' @references
 #' \insertAllCited{}
 #'
-#' @seealso \code{\link{gca}}, \code{\link{genParam}}
+#' @seealso \code{\link{varA}}, \code{\link{bv}}, \code{\link{gca}}, and \code{\link{genParam}}.
 #'
 #' @examples
 #' #Create founder haplotypes
@@ -1837,11 +1874,46 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' #Create population
 #' pop = newPop(founderPop, simParam=SP)
-#' bv(pop, simParam=SP)
+#' agv(pop, simParam=SP)
+#'
+#' @export
+agv = function(pop,simParam=NULL,nThreads=NULL){
+  genParam(pop,simParam=simParam,nThreads=nThreads)$agv
+}
+
+#' @title Breeding value (TODO: legacy additive genetic value)
+#'
+#' @description Returns additive genetic values for all traits under the
+#' existing breeding-value name.
+#'
+#' @inheritParams agv
+#'
+#' @details
+#' \code{bv()} is the legacy implementation of additive genetic values
+#' now available as \code{\link{agv}}.
+#'
+#' TODO: return back to this when we decide on the final implementation of BV.
+#' In this version \code{bv()} is not calculated as twice general combining ability.
+#' For progeny-based merit with specified mates and parental roles, see
+#' \code{\link{gca}}. No migration warning is issued by this function at the moment.
+#' The \href{https://gaynorr.github.io/AlphaSimR/articles/AGV_BV_GCA.html#using-values}{AGV, BV and GCA article}
+#' explains differences between these quantities.
+#'
+#' @return An nInd by nTraits matrix.
+#'
+#' @seealso \code{\link{agv}}, \code{\link{gca}}, and \code{\link{genParam}}.
+#'
+#' @examples
+#' founderPop = quickHaplo(nInd=10, nChr=1, segSites=10)
+#' SP = SimParam$new(founderPop)
+#' SP$addTrait(10, meanDD=0.5)
+#' \dontshow{SP$nThreads = 1L}
+#' pop = newPop(founderPop, simParam=SP)
+#' identical(bv(pop, simParam=SP), agv(pop, simParam=SP))
 #'
 #' @export
 bv = function(pop,simParam=NULL,nThreads=NULL){
-  genParam(pop,simParam=simParam,nThreads=nThreads)$bv
+  genParam(pop,simParam=simParam,nThreads=nThreads)$agv
 }
 
 #' @title Dominance deviations
@@ -1858,7 +1930,7 @@ bv = function(pop,simParam=NULL,nThreads=NULL){
 #' deviations? See \code{\link{genParam}}.
 #'
 #' @details
-#' Dominance deviations derive from the breeding value parameterization of genetic values.
+#' Dominance deviations derive from the additive value parameterization of genetic values.
 #' They have mean zero in \code{pop},
 #' which supplies the reference quantities used by \code{\link{genParam}}.
 #' Evaluating the same individual in a different population can therefore
@@ -1886,6 +1958,8 @@ bv = function(pop,simParam=NULL,nThreads=NULL){
 #' directly. The
 #' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
 #' shows an example.
+#'
+#' @seealso \code{\link{varD}} and \code{\link{genParam}}.
 #'
 #' @return An nInd by nTraits matrix.
 #'
@@ -1919,7 +1993,7 @@ dd = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #'
 #' @details
-#' Imprinting deviations derive from the breeding value parameterization of genetic values.
+#' Imprinting deviations derive from the additive value parameterization of genetic values.
 #' They have mean zero in \code{pop},
 #' which supplies the reference quantities used by \code{\link{genParam}}.
 #' Evaluating the same individual in a different population can therefore
@@ -1954,6 +2028,8 @@ dd = function(pop,simParam=NULL,nThreads=NULL,splitImp=FALSE){
 #' \href{https://gaynorr.github.io/AlphaSimR/articles/Imprinting.html}{Imprinting article}
 #' shows an example.
 #'
+#' @seealso \code{\link{varI}} and \code{\link{genParam}}.
+#'
 #' @return An nInd by nTraits matrix.
 #'
 #' @examples
@@ -1987,7 +2063,7 @@ id = function(pop,simParam=NULL,nThreads=NULL){
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #'
 #' @details
-#' Additive-by-additive epistatic deviations derive from the breeding value parameterization of genetic values.
+#' Additive-by-additive epistatic deviations derive from the additive value parameterization of genetic values.
 #' They have mean zero in \code{pop},
 #' which supplies the reference quantities used by \code{\link{genParam}}.
 #' Evaluating the same individual in a different population can therefore
@@ -1995,6 +2071,8 @@ id = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
+#'
+#' @seealso \code{\link{varAA}} and \code{\link{genParam}}.
 #'
 #' @return An nInd by nTraits matrix.
 #'
@@ -2029,7 +2107,7 @@ aa = function(pop,simParam=NULL,nThreads=NULL){
 #' If \code{NULL}, the number is obtained from \code{simParam$nThreads}.
 #'
 #' @details
-#' Non-additive deviations derive from the breeding value parameterization of genetic values.
+#' Non-additive deviations derive from the additive value parameterization of genetic values.
 #' They have mean zero in \code{pop},
 #' which supplies the reference quantities used by \code{\link{genParam}}.
 #' Evaluating the same individual in a different population can therefore
@@ -2038,6 +2116,8 @@ aa = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
+#'
+#' @seealso \code{\link{varN}} and \code{\link{genParam}}.
 #'
 #' @return An nInd by nTraits matrix.
 #'
@@ -2424,6 +2504,8 @@ genicVarN = function(pop,simParam=NULL,nThreads=NULL){
 #'
 #' See the \href{https://gaynorr.github.io/AlphaSimR/articles/QuanGen.html}{Quantitative Genetics article} for
 #' background theory and its demonstration.
+#'
+#' @seealso \code{\link{varG}} and \code{\link{genParam}}.
 #'
 #' @return
 #' If \code{pop} is a \code{\link{Pop-class}} or
