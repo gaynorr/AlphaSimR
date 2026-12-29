@@ -48,7 +48,7 @@ effective population sizes are multiplied by \code{ploidy/2}, as in
 limits them and recombination varies along the chromosome. Sites are
 sampled with weights equal to the local recombination rate to this power.
 The default of 1 spreads them evenly over the genetic map, and 0 spreads
-them evenly over base pairs. See details.}
+them evenly over the physical map. See details.}
 
 \item{nThreads}{if OpenMP is available, this will allow for simulating
 chromosomes in parallel. If the value is NULL, the number of threads is
@@ -72,9 +72,9 @@ cottonLandraceD, cottonEliteA, cottonEliteD, potato, pig, sheep,
 chickenBroiler and chickenLayer. The help page of \code{\link{founderPreset}}
 describes them and gives their sources. The generic model is GENERIC of
 \code{\link{runMacs}}, and cattle has the history of its CATTLE model. The
-others are approximations that combine published estimates with assumptions. The WHEAT and MAIZE models of
-\code{\link{runMacs}} do not represent those species well and are not
-available here.
+others are approximations that combine published estimates with assumptions.
+The WHEAT and MAIZE models of \code{\link{runMacs}} do not represent those
+species well and are not available here.
 
 Each preset describes one chromosome of average length for the species, and
 \code{nChr} sets how many of them to simulate. Use
@@ -96,21 +96,32 @@ Traits and SNP chips can only use the sites that are kept. With
 large regions around the centromeres that hardly recombine, so most of the
 QTL and markers do too. The default spreads them over the genetic map
 instead. It changes neither the simulated history nor how many sites
-mutate, only which of them are kept.
+mutate, only which of them are kept. Regions that hardly recombine have as
+many segregating sites per base pair as other regions, because the
+simulation has no selection. In real populations selection removes much of
+the diversity in such regions.
 
 The last 1,000 generations are simulated with the exact coalescent
 \insertCite{hudson1983Properties}{AlphaSimR}, using the algorithm that
 \insertCite{kelleher2016Efficient;textual}{AlphaSimR} published for their
-simulator msprime, and earlier ones with the approximation SMC'
-\insertCite{marjoram2006Fast}{AlphaSimR}, an approach described by
-\insertCite{nelson2020Accounting;textual}{AlphaSimR}. When \code{segSites}
-is given, or recombination varies along the chromosome, crossovers happen
-only at the boundaries of blocks. A chromosome with uniform recombination
-has at least 20,000 blocks of equal length. If recombination varies, it has
-at least 100,000, which are physically shorter where recombination is more
-frequent. Linkage
-disequilibrium is too strong between sites closer together than a block,
-which is about 5,000 base pairs on a chromosome of 100 million base pairs.
+simulator msprime, and earlier generations with the approximation SMC'
+\insertCite{marjoram2006Fast}{AlphaSimR}. Changing between the two at some
+point in the past was described by
+\insertCite{nelson2020Accounting;textual}{AlphaSimR}. No part of the history
+is left out. SMC' simplifies which ancestral chromosomes can share an
+ancestor, which matters most in recent generations.
+
+To save time, crossovers are not placed between every two base pairs when
+\code{segSites} is given or recombination varies along the chromosome. The
+chromosome is divided into blocks instead, and crossovers happen only at the
+boundaries between them. A chromosome with uniform recombination has at least
+20,000 blocks of equal length. If recombination varies, it has at least
+100,000, which are physically shorter where recombination is more frequent.
+Sites in the same block are never separated by a crossover, so linkage
+disequilibrium between them is stronger than it would be if crossovers could
+happen anywhere. With 20,000 blocks this affects sites less than about 5,000
+base pairs apart on a chromosome of 100 million base pairs. Every site is
+still simulated, and has a position of its own within its block.
 
 Run times grow with the genetic length of the chromosomes and with
 historical population sizes, and little with the number of founders. The

@@ -2,7 +2,7 @@
 % Please edit documentation in R/simFoundersPresets.R
 \name{founderPreset}
 \alias{founderPreset}
-\title{Preset models of species}
+\title{Preset demographic models of species}
 \usage{
 founderPreset(name)
 }
@@ -40,7 +40,8 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
   \item{maizeElite}{The landraces followed by breeding of inbred lines, with
     a shared phase of three cycles and then two heterotic groups bred apart
     for six. The first group resembles Stiff Stalk and the second non-Stiff
-    Stalk, in that they lose 27 and 7 percent of their diversity while apart
+    Stalk, in that they lose 27 and 7 percent of the diversity they had when
+    they were separated
     \insertCite{vanheerwaarden2012Historical}{AlphaSimR}.}
   \item{wheatLandraceAB, wheatLandraceD}{Bread wheat landraces. The A and B
     genomes descend from domesticated emmer, with the effective sizes of
@@ -48,13 +49,13 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
     passes through a severe bottleneck when bread wheat formed, chosen to
     give its present low diversity.}
   \item{wheatEliteAB, wheatEliteD}{The landraces followed by ten breeding
-    cycles of inbred lines, which lose 29 percent of their diversity, as in
-    cultivars from the United States
+    cycles of inbred lines, which end with 29 percent less diversity than the
+    landraces, as in cultivars from the United States
     \insertCite{niu2023Whole}{AlphaSimR}.}
   \item{soybeanLandrace, soybeanElite}{The history and diversity are from
-    \insertCite{kim2021Patterns;textual}{AlphaSimR}. Elite soybean loses
-    28 percent of its diversity
-    \insertCite{hyten2006Impacts}{AlphaSimR} over eight breeding cycles. This
+    \insertCite{kim2021Patterns;textual}{AlphaSimR}. Elite soybean goes
+    through eight breeding cycles and ends with 28 percent less diversity than
+    the landraces \insertCite{hyten2006Impacts}{AlphaSimR}. This
     is a simplification, because most of the loss is thought to come from the
     few landraces that were introduced to North America.}
   \item{riceIndica, riceJaponica}{Domestication as described by
@@ -65,8 +66,9 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
   \item{barleyLandrace, barleyElite}{Domestication as described by
     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
     found by \insertCite{morrell2007Genetic;textual}{AlphaSimR} and
-    \insertCite{russell2016Exome;textual}{AlphaSimR}. Elite barley follows
-    from ten breeding cycles that lose 2 percent.}
+    \insertCite{russell2016Exome;textual}{AlphaSimR}. Elite barley goes
+    through ten breeding cycles and ends with 2 percent less diversity than
+    the landraces.}
   \item{oat}{Hexaploid oat with the diversity found by
     \insertCite{nan2023Genome;textual}{AlphaSimR} and the linkage
     disequilibrium found by
@@ -184,9 +186,10 @@ assemblies
 Some centromeres are placed by assumption. Those of chromosomes 1 to 12 of
 pig and 1 to 3 of sheep are put in the middle. Those of all cattle
 chromosomes, 13 to 18 of pig, 4 to 26 of sheep, 2 of potato, and 10 and 12 to
-38 of chicken are put at the end. Chromosomes are in the order of their numbers, and those of
-several subgenomes in the order 1A, 1B, 2A, 2B in wheat and 1A, 1C, 1D, 2A in
-oat. The average chromosome always has its centromere in the middle.
+38 of chicken are put at the end. Chromosomes are in the order of their
+numbers, and those of several subgenomes in the order 1A, 1B, 2A, 2B in wheat
+and 1A, 1C, 1D, 2A in oat. The average chromosome always has its centromere
+in the middle.
 
 Chromosomes of different lengths usually call for different numbers of
 sites. A single value of \code{segSites} puts as many on the shortest

@@ -256,10 +256,11 @@ SP$addSnpChip(nSnpPerChr=perChr(700))
 
 `founderModel()` describes a history by the present effective population
 size, `Ne`, and the sizes before it, `histNe`, from `histGen` generations
-ago, together with the genome. In this example, a population of
+ago, together with the genome. In the next example, a population of
 5,000 shrank to 200 in the last 100 generations, and most crossovers
-fall near the ends of the chromosomes. The map gives points along a
-chromosome as shares of its physical and genetic length:
+fall near the ends of the chromosomes. The map gives the physical and
+genetic positions of points along a chromosome, both relative to its
+length, from 0 at the start to 1 at the end:
 
 ```{r simFoundersModel}
 recMap = data.frame(phys=c(0, 0.2, 0.8, 1),
@@ -275,8 +276,9 @@ founders
 QTL and markers can only be placed on the sites that `segSites` keeps.
 When recombination varies, there is a choice between keeping sites
 spread evenly over the genetic map, which is the default, and evenly
-over base pairs, as sequencing would find them. The argument `mapWeight`
-makes that choice. In the model above, the middle 60 percent of the
+over the physical map, as sequencing would find them. The argument
+`mapWeight` makes that choice, with 1 for the genetic map and 0 for the
+physical map. In the model above, the middle 60 percent of the
 chromosome has only 10 percent of the crossovers:
 
 ```{r simFoundersWeight}

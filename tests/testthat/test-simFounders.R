@@ -18,7 +18,6 @@ getHaplos = function(pop, chr=1){
   if(pop@inbred){
     H = H[seq(1, nrow(H), by=pop@ploidy),,drop=FALSE]
   }
-  storage.mode(H) = "double"
   H
 }
 

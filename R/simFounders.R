@@ -19,17 +19,26 @@
 #' the outcrossing rate. See details.
 #' @param recMap how recombination varies along a chromosome. NULL makes it
 #' uniform. Otherwise a data frame with columns \code{phys} and \code{gen},
-#' the physical and genetic positions of points along the chromosome as shares
-#' of its length. Both must rise from 0 to 1. A list of data frames gives each
-#' chromosome a map of its own.
-#' @param centromere physical position of the centromere as a share of the
-#' chromosome's length
+#' the physical and genetic positions of points along the chromosome. Both are
+#' relative positions that rise from 0 at the start of the chromosome to 1 at
+#' its end, whatever its length. A list of data frames gives each chromosome a
+#' map of its own. See details.
+#' @param centromere physical position of the centromere, relative to the
+#' length of the chromosome. It is a single point, with 0 for the start of the
+#' chromosome, 0.5 for its middle and 1 for its end.
 #'
 #' @details
 #' The arguments \code{bp}, \code{genLen} and \code{centromere} take either
 #' one value or one for each chromosome. Together with \code{recMap} they set
 #' the number of chromosomes the model describes, which is the number
 #' \code{\link{simFounders}} simulates by default.
+#'
+#' The lengths of a chromosome are given by \code{bp} and \code{genLen}, which
+#' can have any size, and \code{recMap} only describes how the genetic length
+#' is divided along the physical length. On a chromosome of 200 million base
+#' pairs and 1.5 Morgans, a row with \code{phys=0.2} and \code{gen=0.4} means
+#' that the first 40 million base pairs have 0.6 Morgans. Recombination is
+#' uniform between one row and the next.
 #'
 #' Population sizes count individuals, whatever their ploidy.
 #'
@@ -109,7 +118,8 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
     }
     if(!is.list(recMap) || length(recMap)==0L ||
        !all(vapply(recMap, isMap, TRUE))){
-      stop("recMap must be a data frame with columns phys and gen that both rise from 0 to 1, or a list of them")
+      stop("recMap must be a data frame with columns phys and gen, or a list of them. ",
+           "Both columns are relative positions, which rise from 0 to 1 whatever the chromosome's length")
     }
   }
   n = c(length(bp), length(genLen), length(centromere), length(recMap))
@@ -124,16 +134,48 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
             class="founderModel")
 }
 
+#' @title Check for finite numbers
+#'
+#' @description
+#' Tests an argument of \code{\link{founderModel}} or \code{\link{simFounders}}.
+#'
+#' @param x the object to test
+#'
+#' @return TRUE if \code{x} is numeric, has at least one value and has no missing or
+#' infinite values, and FALSE otherwise
+#'
+#' @keywords internal
 .isFinite = function(x){
   is.numeric(x) && length(x)>0L && all(is.finite(x))
 }
 
-# Share of recombination that is left with a given selfing rate. It is one
-# minus the inbreeding coefficient s/(2-s) that the rate leads to.
+#' @title Recombination left by selfing
+#'
+#' @description
+#' Calculates the share of recombination that remains effective in a population
+#' with a given selfing rate. It is one minus the inbreeding coefficient
+#' \eqn{s/(2-s)} that a selfing rate of \eqn{s} leads to.
+#'
+#' @param selfing selfing rate, from 0 to less than 1
+#'
+#' @return the share, from 1 without selfing toward 0
+#'
+#' @keywords internal
 .selfingRec = function(selfing){
   2*(1-selfing)/(2-selfing)
 }
 
+#' @title Check for positive whole numbers
+#'
+#' @description
+#' Tests an argument of \code{\link{simFounders}}, such as a number of individuals.
+#'
+#' @param x the object to test
+#'
+#' @return TRUE if \code{x} has at least one value and all of them are whole numbers
+#' from 1 to the largest integer, and FALSE otherwise
+#'
+#' @keywords internal
 .isWhole = function(x){
   .isFinite(x) && all(x>=1 & x==round(x) & x<=.Machine$integer.max)
 }
@@ -170,7 +212,7 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' limits them and recombination varies along the chromosome. Sites are
 #' sampled with weights equal to the local recombination rate to this power.
 #' The default of 1 spreads them evenly over the genetic map, and 0 spreads
-#' them evenly over base pairs. See details.
+#' them evenly over the physical map. See details.
 #' @param nThreads if OpenMP is available, this will allow for simulating
 #' chromosomes in parallel. If the value is NULL, the number of threads is
 #' automatically detected.
@@ -184,9 +226,9 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' chickenBroiler and chickenLayer. The help page of \code{\link{founderPreset}}
 #' describes them and gives their sources. The generic model is GENERIC of
 #' \code{\link{runMacs}}, and cattle has the history of its CATTLE model. The
-#' others are approximations that combine published estimates with assumptions. The WHEAT and MAIZE models of
-#' \code{\link{runMacs}} do not represent those species well and are not
-#' available here.
+#' others are approximations that combine published estimates with assumptions.
+#' The WHEAT and MAIZE models of \code{\link{runMacs}} do not represent those
+#' species well and are not available here.
 #'
 #' Each preset describes one chromosome of average length for the species, and
 #' \code{nChr} sets how many of them to simulate. Use
@@ -208,21 +250,32 @@ founderModel = function(Ne, histNe=NULL, histGen=NULL, bp=1e8, genLen=1,
 #' large regions around the centromeres that hardly recombine, so most of the
 #' QTL and markers do too. The default spreads them over the genetic map
 #' instead. It changes neither the simulated history nor how many sites
-#' mutate, only which of them are kept.
+#' mutate, only which of them are kept. Regions that hardly recombine have as
+#' many segregating sites per base pair as other regions, because the
+#' simulation has no selection. In real populations selection removes much of
+#' the diversity in such regions.
 #'
 #' The last 1,000 generations are simulated with the exact coalescent
 #' \insertCite{hudson1983Properties}{AlphaSimR}, using the algorithm that
 #' \insertCite{kelleher2016Efficient;textual}{AlphaSimR} published for their
-#' simulator msprime, and earlier ones with the approximation SMC'
-#' \insertCite{marjoram2006Fast}{AlphaSimR}, an approach described by
-#' \insertCite{nelson2020Accounting;textual}{AlphaSimR}. When \code{segSites}
-#' is given, or recombination varies along the chromosome, crossovers happen
-#' only at the boundaries of blocks. A chromosome with uniform recombination
-#' has at least 20,000 blocks of equal length. If recombination varies, it has
-#' at least 100,000, which are physically shorter where recombination is more
-#' frequent. Linkage
-#' disequilibrium is too strong between sites closer together than a block,
-#' which is about 5,000 base pairs on a chromosome of 100 million base pairs.
+#' simulator msprime, and earlier generations with the approximation SMC'
+#' \insertCite{marjoram2006Fast}{AlphaSimR}. Changing between the two at some
+#' point in the past was described by
+#' \insertCite{nelson2020Accounting;textual}{AlphaSimR}. No part of the history
+#' is left out. SMC' simplifies which ancestral chromosomes can share an
+#' ancestor, which matters most in recent generations.
+#'
+#' To save time, crossovers are not placed between every two base pairs when
+#' \code{segSites} is given or recombination varies along the chromosome. The
+#' chromosome is divided into blocks instead, and crossovers happen only at the
+#' boundaries between them. A chromosome with uniform recombination has at least
+#' 20,000 blocks of equal length. If recombination varies, it has at least
+#' 100,000, which are physically shorter where recombination is more frequent.
+#' Sites in the same block are never separated by a crossover, so linkage
+#' disequilibrium between them is stronger than it would be if crossovers could
+#' happen anywhere. With 20,000 blocks this affects sites less than about 5,000
+#' base pairs apart on a chromosome of 100 million base pairs. Every site is
+#' still simulated, and has a position of its own within its block.
 #'
 #' Run times grow with the genetic length of the chromosomes and with
 #' historical population sizes, and little with the number of founders. The
@@ -318,7 +371,7 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
     stop("nInd*ploidy is too large")
   }
   if(nInd*indHap<2){
-    stop("at least two haplotypes are needed, and with inbred=TRUE each individual is only one. ",
+    stop("at least two haplotypes are needed, and with inbred=TRUE each individual has only one. ",
          "Simulate two or more individuals and keep one, for example simFounders(2, inbred=TRUE)[1]")
   }
 
@@ -397,19 +450,43 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
       genLen=vapply(sets, `[[`, 0, "genLen"))
 }
 
-# Divides a chromosome into blocks for simCoalescent.
-#
-# Returns a list with the settings simCoalescent takes, the chromosome's
-# genetic length and centromere in Morgans, and a function that converts
-# positions in blocks to Morgans.
+#' @title Divide a chromosome into blocks
+#'
+#' @description
+#' Prepares one chromosome for \code{simCoalescent}, which places crossovers only
+#' at the boundaries between blocks. See the details of
+#' \code{\link{simFounders}}.
+#'
+#' @param bp physical length in base pairs
+#' @param genLen genetic length in Morgans
+#' @param mutRate mutation rate per base pair per generation
+#' @param selfing selfing rate during the history
+#' @param recMap data frame with the relative physical and genetic positions of
+#' points along the chromosome, or NULL for uniform recombination
+#' @param centromere relative physical position of the centromere, from 0 to 1
+#' @param segSites number of sites to keep, or NULL to keep every site
+#' @param mapWeight power of the local recombination rate that weights the sites to keep
+#'
+#' @return a list with
+#' \describe{
+#'   \item{settings}{the list of settings \code{simCoalescent} takes for a
+#'     chromosome, in which lengths and rates are per block}
+#'   \item{genLen}{genetic length in Morgans}
+#'   \item{centromere}{genetic position of the centromere in Morgans}
+#'   \item{toGenetic}{a function that converts positions from
+#'     \code{simCoalescent} to Morgans}
+#' }
+#'
+#' @keywords internal
 .founderBlocks = function(bp, genLen, mutRate, selfing, recMap, centromere,
                           segSites, mapWeight){
   # Resolving single base pairs is much slower when ancient population sizes
   # are large, and is not needed when few sites are kept. Linkage
-  # disequilibrium is too strong within a block. With 20,000 blocks on a
-  # uniform map, or 100,000 with a recombination map, mean r2 was close to
-  # that with ten or four times as many at distances over about 5 kb. A map
-  # needs more because blocks where recombination is frequent have more of it.
+  # disequilibrium within a block is stronger than if crossovers could fall
+  # between any two base pairs. With 20,000 blocks on a uniform map, or
+  # 100,000 with a recombination map, mean r2 was close to that with ten or
+  # four times as many at distances over about 5 kb. A map needs more because
+  # blocks where recombination is frequent have more of it.
   # At least four blocks per site keep sites from sharing a block too often.
   nBlocks = max(1, min(round(bp), .Machine$integer.max))
   if(!is.null(recMap)){
@@ -458,7 +535,18 @@ simFounders = function(nInd, nChr=NULL, segSites=NULL, inbred=FALSE,
        })
 }
 
-# Checks a model that may have been changed since it was made
+#' @title Check a founder model
+#'
+#' @description
+#' Repeats the checks of \code{\link{founderModel}}, because a user can change
+#' the elements of a model after it was made. It also checks the elements that only
+#' presets have, which \code{\link{founderPreset}} describes.
+#'
+#' @param model a list of class \code{founderModel}
+#'
+#' @return the model, or an error if any of its elements is not valid
+#'
+#' @keywords internal
 .checkFounderModel = function(model){
   fields = names(formals(founderModel))
   # A misspelled element would otherwise be ignored

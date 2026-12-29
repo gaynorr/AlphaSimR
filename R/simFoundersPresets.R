@@ -1,4 +1,4 @@
-#' @title Preset models of species
+#' @title Preset demographic models of species
 #'
 #' @description
 #' Returns one of the preset models of \code{\link{simFounders}} with the
@@ -30,7 +30,8 @@
 #'   \item{maizeElite}{The landraces followed by breeding of inbred lines, with
 #'     a shared phase of three cycles and then two heterotic groups bred apart
 #'     for six. The first group resembles Stiff Stalk and the second non-Stiff
-#'     Stalk, in that they lose 27 and 7 percent of their diversity while apart
+#'     Stalk, in that they lose 27 and 7 percent of the diversity they had when
+#'     they were separated
 #'     \insertCite{vanheerwaarden2012Historical}{AlphaSimR}.}
 #'   \item{wheatLandraceAB, wheatLandraceD}{Bread wheat landraces. The A and B
 #'     genomes descend from domesticated emmer, with the effective sizes of
@@ -38,13 +39,13 @@
 #'     passes through a severe bottleneck when bread wheat formed, chosen to
 #'     give its present low diversity.}
 #'   \item{wheatEliteAB, wheatEliteD}{The landraces followed by ten breeding
-#'     cycles of inbred lines, which lose 29 percent of their diversity, as in
-#'     cultivars from the United States
+#'     cycles of inbred lines, which end with 29 percent less diversity than the
+#'     landraces, as in cultivars from the United States
 #'     \insertCite{niu2023Whole}{AlphaSimR}.}
 #'   \item{soybeanLandrace, soybeanElite}{The history and diversity are from
-#'     \insertCite{kim2021Patterns;textual}{AlphaSimR}. Elite soybean loses
-#'     28 percent of its diversity
-#'     \insertCite{hyten2006Impacts}{AlphaSimR} over eight breeding cycles. This
+#'     \insertCite{kim2021Patterns;textual}{AlphaSimR}. Elite soybean goes
+#'     through eight breeding cycles and ends with 28 percent less diversity than
+#'     the landraces \insertCite{hyten2006Impacts}{AlphaSimR}. This
 #'     is a simplification, because most of the loss is thought to come from the
 #'     few landraces that were introduced to North America.}
 #'   \item{riceIndica, riceJaponica}{Domestication as described by
@@ -55,8 +56,9 @@
 #'   \item{barleyLandrace, barleyElite}{Domestication as described by
 #'     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
 #'     found by \insertCite{morrell2007Genetic;textual}{AlphaSimR} and
-#'     \insertCite{russell2016Exome;textual}{AlphaSimR}. Elite barley follows
-#'     from ten breeding cycles that lose 2 percent.}
+#'     \insertCite{russell2016Exome;textual}{AlphaSimR}. Elite barley goes
+#'     through ten breeding cycles and ends with 2 percent less diversity than
+#'     the landraces.}
 #'   \item{oat}{Hexaploid oat with the diversity found by
 #'     \insertCite{nan2023Genome;textual}{AlphaSimR} and the linkage
 #'     disequilibrium found by
@@ -174,9 +176,10 @@
 #' Some centromeres are placed by assumption. Those of chromosomes 1 to 12 of
 #' pig and 1 to 3 of sheep are put in the middle. Those of all cattle
 #' chromosomes, 13 to 18 of pig, 4 to 26 of sheep, 2 of potato, and 10 and 12 to
-#' 38 of chicken are put at the end. Chromosomes are in the order of their numbers, and those of
-#' several subgenomes in the order 1A, 1B, 2A, 2B in wheat and 1A, 1C, 1D, 2A in
-#' oat. The average chromosome always has its centromere in the middle.
+#' 38 of chicken are put at the end. Chromosomes are in the order of their
+#' numbers, and those of several subgenomes in the order 1A, 1B, 2A, 2B in wheat
+#' and 1A, 1C, 1D, 2A in oat. The average chromosome always has its centromere
+#' in the middle.
 #'
 #' Chromosomes of different lengths usually call for different numbers of
 #' sites. A single value of \code{segSites} puts as many on the shortest
@@ -221,9 +224,23 @@ founderPreset = function(name){
   .getFounderPreset(name, wholeGenome=TRUE)
 }
 
-# Finds a preset by name and returns it as a founderModel. With wholeGenome,
-# presets that have a table of chromosomes describe all of them, and otherwise
-# one average chromosome.
+#' @title Find a preset
+#'
+#' @description
+#' Finds a preset of \code{\link{simFounders}} by name and turns it into a model
+#' that \code{\link{simFounders}} can use.
+#'
+#' @param name name of the preset, which is not case sensitive
+#' @param wholeGenome should the model describe every chromosome of the species. If
+#' FALSE, or if the preset has no table of chromosomes, it describes one average
+#' chromosome.
+#'
+#' @return a list of class \code{founderModel}. Its physical lengths are in base
+#' pairs and its genetic lengths in Morgans, both per chromosome. Only the
+#' positions in its recombination maps, and its centromeres, are relative to the
+#' length of the chromosome.
+#'
+#' @keywords internal
 .getFounderPreset = function(name, wholeGenome){
   presets = .founderPresets
   i = NA_integer_
@@ -266,11 +283,23 @@ founderPreset = function(name){
   model
 }
 
-# Makes a recombination map with an outer and a middle zone on each arm, and a
-# central zone around the centromere where recombination is rare. The
-# arguments are the shares of the physical and genetic lengths that the two
-# outer zones and the central zone have. The zones of an arm are as long as
-# the arm is, so the rate within each zone is the same on both.
+#' @title Make a recombination map from zones
+#'
+#' @description
+#' Makes a recombination map with an outer and a middle zone on each arm, and a
+#' central zone around the centromere. The zones of an arm are in proportion to its
+#' length, so the recombination rate of a zone is the same on both arms. The middle
+#' zones have what the outer zones and the central zone leave.
+#'
+#' @param outerPhys share of the physical length in the two outer zones together
+#' @param centralPhys share of the physical length in the central zone
+#' @param outerGen share of the genetic length in the two outer zones together
+#' @param centralGen share of the genetic length in the central zone
+#' @param centromere relative physical position of the centromere, from 0 to 1
+#'
+#' @return a data frame for the \code{recMap} argument of \code{\link{founderModel}}
+#'
+#' @keywords internal
 .zoneMap = function(outerPhys, centralPhys, outerGen, centralGen, centromere){
   zones = function(outer, central){
     arm = c(outer, 1-outer-central)
@@ -287,12 +316,23 @@ founderPreset = function(name){
   output
 }
 
-# Adds breeding of inbred lines to the front of a history. Time in it is
-# counted in breeding cycles. Each cycle begins with a cross between inbred
-# lines, and selfing back to homozygosity recombines at about twice the rate
-# of a single meiosis. The size is the one that loses the given share of
-# diversity over the cycles. The history before it keeps its own
-# recombination, which selfing reduces.
+#' @title Add breeding cycles to a history
+#'
+#' @description
+#' Adds breeding of inbred lines as the most recent period of a history. Time in
+#' that period is counted in breeding cycles. Each cycle begins with a cross
+#' between inbred lines, and selfing back to homozygosity recombines at about twice
+#' the rate of a single meiosis. The history before it keeps its own recombination,
+#' which selfing reduces.
+#'
+#' @param model a list of class \code{founderModel}
+#' @param cycles number of breeding cycles
+#' @param loss share of the diversity at the start of the breeding cycles that is lost
+#' by their end, which sets the effective population size during them
+#'
+#' @return the model with the breeding cycles added
+#'
+#' @keywords internal
 .addBreeding = function(model, cycles, loss){
   histRec = model$histRec
   if(is.null(histRec)){
@@ -305,10 +345,23 @@ founderPreset = function(name){
   model
 }
 
-# Makes a founderModel from the sizes of a population at points in time, in
-# generations ago. Between two points the size changes exponentially, in equal
-# steps with the size at the middle of each. A time given twice is an
-# instant change, and the last size holds from the last time on.
+#' @title Make a model with exponential changes in size
+#'
+#' @description
+#' Makes a \code{\link{founderModel}} from the sizes of a population at points in
+#' time. Between two points the size changes exponentially, which is approximated
+#' by steps of equal duration that each have the size at their middle.
+#'
+#' @param time generations ago, in increasing order and beginning with 0. A time given
+#' twice makes the size change at once.
+#' @param size effective population size at each time. The last one also applies to all
+#' earlier generations.
+#' @param ... further arguments of \code{\link{founderModel}}
+#' @param steps number of steps between two points with different sizes
+#'
+#' @return a list of class \code{founderModel}
+#'
+#' @keywords internal
 .knotModel = function(time, size, ..., steps=20){
   histNe = numeric()
   histGen = numeric()
@@ -325,8 +378,21 @@ founderPreset = function(name){
   founderModel(Ne=histNe[1L], histNe=histNe[-1L], histGen=histGen, ...)
 }
 
-# Gives a model a table of chromosomes and makes its own chromosome their
-# average
+#' @title Add the chromosomes of a species
+#'
+#' @description
+#' Gives a model the actual chromosomes of a species, and makes the one chromosome
+#' it describes their average.
+#'
+#' @param model a list of class \code{founderModel}
+#' @param chromosomes data frame with a row for each chromosome and the columns
+#' \code{bp}, its physical length in base pairs, \code{genLen}, its genetic length in
+#' Morgans, and \code{centromere}, the relative physical position of its
+#' centromere from 0 to 1
+#'
+#' @return the model with the table as its element \code{chromosomes}
+#'
+#' @keywords internal
 .addChromosomes = function(model, chromosomes){
   model$bp = round(mean(chromosomes$bp))
   model$genLen = mean(chromosomes$genLen)
@@ -334,13 +400,34 @@ founderPreset = function(name){
   model
 }
 
-# The selfing rate that leads to an inbreeding coefficient
+#' @title Selfing rate from inbreeding
+#'
+#' @description
+#' Calculates the selfing rate that leads to an inbreeding coefficient.
+#'
+#' @param inbreeding inbreeding coefficient, from 0 to less than 1
+#'
+#' @return the selfing rate
+#'
+#' @keywords internal
 .selfingRate = function(inbreeding){
   2*inbreeding/(1+inbreeding)
 }
 
-# Gives a model another selfing rate for periods that start at the given time
-# or earlier
+#' @title Change the selfing rate of older periods
+#'
+#' @description
+#' Gives the older part of a history a selfing rate of its own. The rate changes
+#' recombination during those periods and not the effective population sizes.
+#'
+#' @param model a list of class \code{founderModel}
+#' @param time generations ago. The rate applies to periods that begin at this time
+#' or earlier.
+#' @param selfing selfing rate of those periods
+#'
+#' @return the model with relative recombination in its element \code{histRec}
+#'
+#' @keywords internal
 .setOlderSelfing = function(model, time, selfing){
   older = c(0,model$histGen)>=time
   model$histRec = ifelse(older, .selfingRec(selfing)/.selfingRec(model$selfing), 1)
@@ -356,8 +443,8 @@ founderPreset = function(name){
 #  moveZones, FALSE if the zones do not follow the centromere
 #  zoneChr, the chromosomes that have the zones, if the others are uniform
 #  ploidy, the only ploidy the preset is for
-#  chromosomes, the length and centromere of every chromosome, and its genetic
-#   length if known
+#  chromosomes, the physical length, genetic length and centromere of every
+#   chromosome
 # The bp of a preset with a table of chromosomes is their average length. Sizes
 # described as fitted give the diversity named beside them.
 .founderPresets = local({

@@ -99,6 +99,10 @@ beyond the lines a change needs.
 
 Comments explain *why*, in full prose sentences, in `src/` as well as `R/`.
 
+Document new internal R functions with roxygen, as exported ones are: a
+title, a description, every argument with its unit or scale, and the return
+value, ending in `@keywords internal` and without `@export`.
+
 Use American English spelling in code, comments, documentation, tests
 and `NEWS.md`: "penalize", "behavior", "toward", not "penalise",
 "behaviour", "towards".

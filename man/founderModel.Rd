@@ -39,12 +39,14 @@ the outcrossing rate. See details.}
 
 \item{recMap}{how recombination varies along a chromosome. NULL makes it
 uniform. Otherwise a data frame with columns \code{phys} and \code{gen},
-the physical and genetic positions of points along the chromosome as shares
-of its length. Both must rise from 0 to 1. A list of data frames gives each
-chromosome a map of its own.}
+the physical and genetic positions of points along the chromosome. Both are
+relative positions that rise from 0 at the start of the chromosome to 1 at
+its end, whatever its length. A list of data frames gives each chromosome a
+map of its own. See details.}
 
-\item{centromere}{physical position of the centromere as a share of the
-chromosome's length}
+\item{centromere}{physical position of the centromere, relative to the
+length of the chromosome. It is a single point, with 0 for the start of the
+chromosome, 0.5 for its middle and 1 for its end.}
 }
 \value{
 a list of class \code{founderModel}
@@ -58,6 +60,13 @@ The arguments \code{bp}, \code{genLen} and \code{centromere} take either
 one value or one for each chromosome. Together with \code{recMap} they set
 the number of chromosomes the model describes, which is the number
 \code{\link{simFounders}} simulates by default.
+
+The lengths of a chromosome are given by \code{bp} and \code{genLen}, which
+can have any size, and \code{recMap} only describes how the genetic length
+is divided along the physical length. On a chromosome of 200 million base
+pairs and 1.5 Morgans, a row with \code{phys=0.2} and \code{gen=0.4} means
+that the first 40 million base pairs have 0.6 Morgans. Recombination is
+uniform between one row and the next.
 
 Population sizes count individuals, whatever their ploidy.
 
