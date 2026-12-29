@@ -1838,6 +1838,7 @@ varN = function(pop,simParam=NULL,nThreads=NULL){
 #' TODO: Review what we actually want to show here under imprinting section of agv() docs!
 #' TODO: We should probably mention that agv(pop) + id(pop) gives the AGV* in eq6
 #'       mentioned in #' \insertCite{lopezcarbonell2026Breeding;textual}{AlphaSimR}.
+#'       Best to mention this in imprinting to avoid overloading the help page with details.
 #' @section Imprinting:
 #' For traits with imprinting, an additive genetic value is neither an
 #' individual's value as a mother nor its value as a father.
