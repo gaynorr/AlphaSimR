@@ -190,6 +190,16 @@ test_that("quickHaplo samples independent alleles with a frequency of one half",
   expect_equal(length(AlphaSimR:::sampleBytes(13)), 13L)
 })
 
+test_that("quickHaplo refuses sizes that are missing or negative", {
+  expect_error(quickHaplo(nInd=NA_integer_, nChr=1, segSites=8), "missing")
+  expect_error(quickHaplo(nInd=-1, nChr=1, segSites=8), "negative")
+  expect_error(quickHaplo(nInd=2, nChr=2, segSites=c(8, NA)), "missing")
+  # The C++ function checks its length as well
+  for(n in list(NA_real_, NaN, Inf, -1, 2.5, 2^60)){
+    expect_error(AlphaSimR:::sampleBytes(n), "whole number")
+  }
+})
+
 test_that("quickHaplo gives every value of a byte equally often", {
   skip_on_cran()
   set.seed(4103)

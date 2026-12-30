@@ -248,6 +248,11 @@ arma::imat rngDiagnosticsSampleInt(arma::uword n, arma::uword N,
 // bytes than an integer can count.
 // [[Rcpp::export]]
 Rcpp::RawVector sampleBytes(double n) {
+  // Converting a double that R_xlen_t cannot hold, or NaN, is undefined
+  // behavior, so the length is checked first. NaN fails the first comparison.
+  if (!(n >= 0 && n <= R_XLEN_T_MAX) || n != std::floor(n)) {
+    Rcpp::stop("The number of bytes must be a whole number that R can index");
+  }
   Rcpp::RawVector output(Rcpp::no_init(static_cast<R_xlen_t>(n)));
   dqrng::rng64_t rngPointer = alphasimrRng::createRng();
   alphasimrRng::rngEngine &rng = *rngPointer;
@@ -271,6 +276,10 @@ arma::imat rngDiagnosticsShuffle(arma::uword n, arma::uword reps,
                                  uint64_t seed) {
   dqrng::rng64_t rng = alphasimrRng::createRng(seed);
   arma::imat output(reps, n);
+  if (n == 0) {
+    // A matrix without columns has no memory for a row to point to
+    return output;
+  }
 
   for (arma::uword rep = 0; rep < reps; ++rep) {
     arma::uvec x(n);

@@ -832,6 +832,10 @@ quickHaplo = function(nInd,nChr,segSites,genLen=1,ploidy=2L,inbred=FALSE){
   nInd = as.integer(nInd)
   nChr = as.integer(nChr)
   segSites = as.integer(segSites)
+  if(anyNA(c(nInd,nChr,segSites,ploidy)) ||
+     any(c(nInd,nChr,segSites,ploidy)<0L)){
+    stop("nInd, nChr, segSites and ploidy must not be missing or negative")
+  }
   if(length(segSites)==1) segSites = rep(segSites,nChr)
   if(length(genLen)==1) genLen = rep(genLen,nChr)
   nBins = segSites%/%8L + (segSites%%8L > 0L)
