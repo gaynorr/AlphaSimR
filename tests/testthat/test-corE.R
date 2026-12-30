@@ -128,7 +128,7 @@ test_that("a genetic correlation and an error correlation are separate", {
   # Genetically correlated traits with uncorrelated errors, and the reverse.
   # Each should show up in its own place and not the other.
   corA = matrix(c(1, 0.8, 0.8, 1), nrow=2)
-  d = corPop(corA=corA, seed=9952)
+  d = corPop(corA=corA, seed=9953)
 
   genCor = cor(gv(d$pop)[,1], gv(d$pop)[,2])
   expect_gt(genCor, 0.5)

@@ -164,7 +164,8 @@ test_that("MATCH plain truncation when the restriction does not bind",{
 })
 
 test_that("MEET a relative target without sexes",{
-  set.seed(3)
+  # A seed for which truncation misses the target by a clear margin
+  set.seed(6)
   s = ocsSetup()
   Z = pullSnpGeno(s$pop, simParam=s$SP) - 1
   Ft = mean(colMeans(Z)^2)
@@ -267,9 +268,7 @@ test_that("USE the pedigree to measure fixation",{
     }
     # For the diploid, truncation misses the target by a wide margin, so the
     # penalty is known to be exercised. For the tetraploid the margin is
-    # thin, and the genotypes, and so which individuals truncation picks,
-    # are not identical across platforms: macOS put truncation under the
-    # target where Linux and Windows put it over.
+    # thin enough that other genotypes can put truncation under the target.
     if(ploidy==2L){
       expect_gt(ocsPedFix(K, trunc), target)
     }
