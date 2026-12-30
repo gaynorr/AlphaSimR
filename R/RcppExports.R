@@ -713,6 +713,10 @@ rngDiagnosticsSampleInt <- function(n, N, reps, seed) {
     .Call(`_AlphaSimR_rngDiagnosticsSampleInt`, n, N, reps, seed)
 }
 
+rngDiagnosticsShuffle <- function(n, reps, seed) {
+    .Call(`_AlphaSimR_rngDiagnosticsShuffle`, n, reps, seed)
+}
+
 rngDiagnosticsSamplePoisson <- function(lambda, reps, seed) {
     .Call(`_AlphaSimR_rngDiagnosticsSamplePoisson`, lambda, reps, seed)
 }

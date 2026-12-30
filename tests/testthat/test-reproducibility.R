@@ -243,3 +243,38 @@ test_that("standalone MapPop helpers respect explicit thread counts", {
   added2 <- pullMarkerHaplo(founder2, markers = "x", nThreads = 1L)
   expect_true(isTRUE(all.equal(unname(added1), unname(added2))))
 })
+
+test_that("shuffles give the same order on every platform", {
+  # Meiosis shuffles a parent's chromosomes for every gamete. The order must
+  # not depend on the C++ standard library, as it did with std::shuffle, which
+  # on macOS gave another order and moved the random number stream. These
+  # values are integers, so unlike the seeded results in
+  # test-seededResults.R they are compared on every platform.
+  expected = list(
+    "2" = c("01", "01", "01", "01", "01", "10"),
+    "3" = c("210", "021", "021", "021", "021", "102"),
+    "4" = c("3120", "0321", "3210", "2103", "2310", "3012"),
+    "6" = c("312504", "042153", "240513", "451320", "352104", "054231"),
+    "8" = c("31250674", "72654013", "64173025", "35210476", "63725104",
+            "35406271"))
+  for(n in names(expected)){
+    draws = AlphaSimR:::rngDiagnosticsShuffle(n = as.integer(n), reps = 6L,
+                                              seed = 201L)
+    expect_identical(apply(draws, 1, paste, collapse = ""), expected[[n]])
+  }
+
+  # Nothing to shuffle
+  expect_equal(AlphaSimR:::rngDiagnosticsShuffle(n = 1L, reps = 2L, seed = 1L),
+               matrix(0L, nrow = 2L, ncol = 1L))
+  expect_equal(dim(AlphaSimR:::rngDiagnosticsShuffle(n = 0L, reps = 2L,
+                                                     seed = 1L)), c(2L, 0L))
+})
+
+test_that("shuffles give every order equally often", {
+  skip_on_cran()
+  draws = AlphaSimR:::rngDiagnosticsShuffle(n = 4L, reps = 48000L, seed = 202L)
+  counts = table(apply(draws, 1, paste, collapse = ""))
+  expect_equal(length(counts), 24L)
+  # Each of the 24 orders is expected 2,000 times
+  expect_true(all(abs(counts/2000 - 1) < 0.15))
+})

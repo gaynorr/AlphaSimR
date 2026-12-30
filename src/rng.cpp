@@ -241,6 +241,26 @@ arma::imat rngDiagnosticsSampleInt(arma::uword n, arma::uword N,
   return output;
 }
 
+// Shuffles 0..n-1 reps times, each in a row of the output and each starting
+// from that order.
+// [[Rcpp::export]]
+arma::imat rngDiagnosticsShuffle(arma::uword n, arma::uword reps,
+                                 uint64_t seed) {
+  dqrng::rng64_t rng = alphasimrRng::createRng(seed);
+  arma::imat output(reps, n);
+
+  for (arma::uword rep = 0; rep < reps; ++rep) {
+    arma::uvec x(n);
+    for (arma::uword i = 0; i < n; ++i) {
+      x(i) = i;
+    }
+    alphasimrRng::shuffle(x, *rng);
+    output.row(rep) = arma::conv_to<arma::irowvec>::from(x.t());
+  }
+
+  return output;
+}
+
 // [[Rcpp::export]]
 arma::ivec rngDiagnosticsSamplePoisson(double lambda, arma::uword reps,
                                        uint64_t seed) {
