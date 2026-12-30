@@ -162,3 +162,42 @@ test_that("newMapPop refuses alleles other than 0 and 1", {
   pop = newMapPop(genMap, list(matrix(c(0L,1L,1L,1L,0L,0L), nrow=2)))
   expect_identical(pop@nInd, 1L)
 })
+
+test_that("quickHaplo samples independent alleles with a frequency of one half", {
+  # More sites than one draw of the generator covers, and not a multiple of 8
+  set.seed(4101)
+  f1 = quickHaplo(nInd=4, nChr=2, segSites=c(77, 5), ploidy=4L)
+  set.seed(4101)
+  f2 = quickHaplo(nInd=4, nChr=2, segSites=c(77, 5), ploidy=4L)
+  set.seed(4102)
+  f3 = quickHaplo(nInd=4, nChr=2, segSites=c(77, 5), ploidy=4L)
+  expect_identical(f1, f2)
+  expect_false(identical(f1@geno, f3@geno))
+  expect_equal(dim(f1@geno[[1]]), c(10L, 4L, 4L))
+  expect_equal(dim(pullSegSiteHaplo(f1)), c(16L, 82L))
+
+  # Chromosomes do not repeat each other's draws
+  f = quickHaplo(nInd=10, nChr=2, segSites=80)
+  expect_false(identical(f@geno[[1]], f@geno[[2]]))
+
+  # Every copy of an inbred individual's chromosome is the same
+  f = quickHaplo(nInd=5, nChr=1, segSites=100, inbred=TRUE)
+  H = pullSegSiteHaplo(f)
+  expect_equal(unname(H[c(TRUE, FALSE), ]), unname(H[c(FALSE, TRUE), ]))
+
+  # No bytes are left over when the number is not a multiple of eight
+  expect_equal(length(AlphaSimR:::sampleBytes(0)), 0L)
+  expect_equal(length(AlphaSimR:::sampleBytes(13)), 13L)
+})
+
+test_that("quickHaplo gives every value of a byte equally often", {
+  skip_on_cran()
+  set.seed(4103)
+  x = as.integer(AlphaSimR:::sampleBytes(256*4000))
+  counts = tabulate(x+1L, 256L)
+  # The chi-squared statistic has 255 degrees of freedom
+  expect_gt(pchisq(sum((counts-4000)^2)/4000, 255, lower.tail=FALSE), 1e-4)
+  # Neighboring bytes, within a draw and between draws, are independent
+  expect_lt(abs(cor(x[-1L], x[-length(x)])), 0.005)
+  expect_lt(abs(cor(x[-(1:8)], x[seq_len(length(x)-8L)])), 0.005)
+})

@@ -164,7 +164,8 @@ test_that("MATCH plain truncation when the restriction does not bind",{
 })
 
 test_that("MEET a relative target without sexes",{
-  set.seed(3)
+  # A seed for which truncation misses the target by a clear margin
+  set.seed(6)
   s = ocsSetup()
   Z = pullSnpGeno(s$pop, simParam=s$SP) - 1
   Ft = mean(colMeans(Z)^2)

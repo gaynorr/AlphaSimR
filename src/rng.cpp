@@ -241,6 +241,29 @@ arma::imat rngDiagnosticsSampleInt(arma::uword n, arma::uword N,
   return output;
 }
 
+// Returns n random bytes, for genotypes in which every allele is sampled
+// independently with a frequency of one half. Each draw supplies eight bytes,
+// taken from its lowest byte up, so the result does not depend on the byte
+// order of the machine. n is a double because a chromosome can need more
+// bytes than an integer can count.
+// [[Rcpp::export]]
+Rcpp::RawVector sampleBytes(double n) {
+  Rcpp::RawVector output(Rcpp::no_init(static_cast<R_xlen_t>(n)));
+  dqrng::rng64_t rngPointer = alphasimrRng::createRng();
+  alphasimrRng::rngEngine &rng = *rngPointer;
+  unsigned char *out = RAW(output);
+  const R_xlen_t len = output.size();
+  uint64_t bits = 0;
+  for (R_xlen_t i = 0; i < len; ++i) {
+    if ((i % 8) == 0) {
+      bits = rng();
+    }
+    out[i] = static_cast<unsigned char>(bits & 0xffU);
+    bits >>= 8;
+  }
+  return output;
+}
+
 // Shuffles 0..n-1 reps times, each in a row of the output and each starting
 // from that order.
 // [[Rcpp::export]]
