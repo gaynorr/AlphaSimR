@@ -7,7 +7,7 @@
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different results when individuals in the training population share a genotype, and for hexaploids and octoploids. So does `RRBLUP_GCA` when hybrids share inbred parents. The differences start at the level of rounding, and estimated variance components stay well within their Monte Carlo error.
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
 * `quickHaplo` gives different founders, because their alleles are sampled with a faster method. Their distribution has not changed.
-* Simulations that make crosses, doubled haploids or other progeny give different results on macOS, because the chromosomes of a parent are now put in random order in the same way on every platform. Rounding can still make results on Apple Silicon differ from those on Windows and Linux.
+* Simulations that make crosses, doubled haploids or other progeny give different results on macOS, because the chromosomes of a parent are now put in random order in the same way on every platform. A seed now gives the same genotypes on macOS, Windows and Linux, except that founders from `runMacs` and `runMacs2` can still differ.
 
 ## Genotype storage
 

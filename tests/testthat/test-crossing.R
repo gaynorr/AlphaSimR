@@ -268,9 +268,7 @@ test_that("USE the pedigree to measure fixation",{
     }
     # For the diploid, truncation misses the target by a wide margin, so the
     # penalty is known to be exercised. For the tetraploid the margin is
-    # thin, and the genotypes, and so which individuals truncation picks,
-    # are not identical across platforms: macOS put truncation under the
-    # target where Linux and Windows put it over.
+    # thin enough that other genotypes can put truncation under the target.
     if(ploidy==2L){
       expect_gt(ocsPedFix(K, trunc), target)
     }

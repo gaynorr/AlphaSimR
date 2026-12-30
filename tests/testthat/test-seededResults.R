@@ -19,17 +19,13 @@ context("seededResults")
 # values and phenotypes are real numbers whose last digits can depend on
 # the platform's math library, so they are compared with a tolerance.
 #
-# The stored values hold on x86-64, where Windows and Linux agree exactly.
-# On Apple Silicon the crossing, pedigree drop, polyploid meiosis and
-# recombination tracking results differed. One reason was that meiosis used
-# std::shuffle, whose order depends on the C++ standard library, which
-# AlphaSimR's own shuffle has replaced. Another may be that clang fuses
-# multiplications and additions on arm64, which can change the last bit of a
-# crossover position and so, at times, the locus it falls next to. The
-# compiler flag that stops this is not one R CMD check accepts from a
-# package, so the comparison is skipped on other architectures. It is also
-# skipped on CRAN, whose machines include Apple Silicon. CI on x86-64 Linux
-# and Windows still catches a moved stream.
+# The stored values hold on Windows and Linux on x86-64 and on macOS on
+# Apple Silicon, which CI checks. Results with meiosis differed on macOS
+# while it used std::shuffle, whose order depends on the C++ standard
+# library. Other architectures have not been tried, so the comparison is
+# skipped on them. A last-bit difference in rounding could in principle move
+# a crossover past a locus, though none did in 6.5 million simulated meioses
+# of one chromosome, so the comparison is also skipped on CRAN.
 
 seededExpected = list(
   founders = list(

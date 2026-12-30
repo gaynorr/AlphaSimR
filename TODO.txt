@@ -4,3 +4,6 @@ Random number draws, after the next release of dqrng (issue 387):
   src/rng.cpp. Adopt them if they are clearly faster in meiosis. Doing so
   changes seeded results and needs that dqrng version in LinkingTo, and its
   distributions need C++20.
+  Weigh the speed against reproducibility: dqrng can change how its
+  distributions draw between versions, as this release does for normals, and
+  each such change would move AlphaSimR's seeded results.
