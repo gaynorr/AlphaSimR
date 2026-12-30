@@ -67,8 +67,12 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
     found by \insertCite{morrell2007Genetic;textual}{AlphaSimR} and
     \insertCite{russell2016Exome;textual}{AlphaSimR}. Elite barley goes
-    through ten breeding cycles and ends with 2 percent less diversity than
-    the landraces.}
+    through ten breeding cycles and ends with 15 percent less diversity than
+    the landraces. This is a compromise between the loss of 27 percent found by
+    \insertCite{morrell2014Resequencing;textual}{AlphaSimR} and linkage
+    disequilibrium that
+    \insertCite{chen2022Evolutionary;textual}{AlphaSimR} found to be only
+    about 1.2 times as extensive in cultivars.}
   \item{oat}{Hexaploid oat with the diversity found by
     \insertCite{nan2023Genome;textual}{AlphaSimR} and the linkage
     disequilibrium found by
@@ -95,19 +99,21 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
     and the genetic lengths of
     \insertCite{marand2017Meiotic;textual}{AlphaSimR}.}
   \item{pig}{A commercial line of European origin, with the history of
-    \insertCite{groenen2012Analyses;textual}{AlphaSimR}, the diversity found
-    by \insertCite{bosse2012Regions;textual}{AlphaSimR} and the genetic
-    lengths of \insertCite{tortereau2012High;textual}{AlphaSimR}.}
-  \item{sheep}{A European breed, with the diversity and linkage
-    disequilibrium found by \insertCite{li2020Whole;textual}{AlphaSimR} and
-    the recombination of
-    \insertCite{johnston2020Variants;textual}{AlphaSimR}.}
+    \insertCite{groenen2012Analyses;textual}{AlphaSimR}, a diversity of
+    0.0022 from \insertCite{noskova2021Characterization;textual}{AlphaSimR}
+    and the genetic lengths of \insertCite{tortereau2012High;textual}{AlphaSimR}.}
+  \item{sheep}{A European breed, with the linkage disequilibrium found by
+    \insertCite{li2020Whole;textual}{AlphaSimR} and the recombination of
+    \insertCite{johnston2020Variants;textual}{AlphaSimR}. The diversity of
+    0.002 is within the range that
+    \insertCite{lv2022Whole;textual}{AlphaSimR} found in breeds.}
   \item{chickenBroiler, chickenLayer}{Closed commercial lines with effective
     sizes of 100 and 30, chosen from the ranges in
     \insertCite{andreescu2007Linkage;textual}{AlphaSimR} and
     \insertCite{abasht2009Extent;textual}{AlphaSimR}. The diversity of
     broilers is that within lines in
-    \insertCite{chicken2004Genetic;textual}{AlphaSimR}. Recombination is from
+    \insertCite{qanbari2019Genetics;textual}{AlphaSimR}, and that of layers is
+    within the range they found. Recombination is from
     \insertCite{elferink2010Regional;textual}{AlphaSimR}.}
 }
 
@@ -122,6 +128,9 @@ breeding cycles are often assumed. Some presets miss a published value:
     \insertCite{beissinger2016Recent;textual}{AlphaSimR} observed away from
     genes, 0.0119 against 0.0069, because the history they estimated is used
     unchanged. The diversity of maizeElite is too high as a result.
+  \item Diversity in cattle is about 0.0009, against 0.0015 in Holsteins
+    \insertCite{neumann2023Genomic}{AlphaSimR}, because the published history
+    is used unchanged.
   \item The A and B genomes of the wheat landraces are about 13 percent more
     diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
   \item Linkage disequilibrium in the A and B genomes of the wheat landraces
@@ -130,22 +139,37 @@ breeding cycles are often assumed. Some presets miss a published value:
   \item Linkage disequilibrium in barleyLandrace extends more than twice as
     far as in wild barley, where 1.25 times was published.
   \item Linkage disequilibrium in cottonEliteA and cottonEliteD extends two to
-    three times as far as published.
+    three times as far as in the study it was compared with. Published values
+    conflict, and it falls to half within 288 to 320 kb in the cultivars of
+    \insertCite{li2021Genomic;textual}{AlphaSimR}, which is closer to the
+    presets.
   \item Linkage disequilibrium in rapeseedA is as published up to about 30 kb
     but extends too far beyond that.
 }
+Published linkage disequilibrium was measured in different ways, such as the
+distance at which it falls to half of its maximum or to a fixed value, so
+agreement with it is approximate.
+
 The diversity of potato comes partly from crosses with wild species. Gene
-flow is not simulated, so a large ancient population stands in for it.
+flow is not simulated, so a large ancient population stands in for it. Gene
+flow is also left out of the other presets. Apart from the split in
+maizeElite, each preset is a single population, without groups such as winter
+and spring types. The presets for rice, oat and rapeseed do not
+represent modern breeding lines.
 
 Mutation rates are from the sources of the history or diversity in maize,
 soybean, barley, oat and rapeseed, and otherwise from
 \insertCite{zhao2022Population;textual}{AlphaSimR} for wheat,
 \insertCite{gaut1996Substitution;textual}{AlphaSimR} for rice,
-\insertCite{grover2017Comparative;textual}{AlphaSimR} for cotton,
-\insertCite{zhang2022Revisiting;textual}{AlphaSimR} for pig,
+\insertCite{delatorre2017Contrasting;textual}{AlphaSimR} for cotton,
+\insertCite{rochus2025Estimating;textual}{AlphaSimR} for pig,
 \insertCite{bergeron2023Evolution;textual}{AlphaSimR} for sheep, which is
-the rate of goat, and \insertCite{wang2020Genomes;textual}{AlphaSimR} for
-chicken. The rate for potato is assumed.
+the rate of goat, and
+\insertCite{lopezcortegano2026Rate;textual}{AlphaSimR} for chicken. The
+rates of pig, goat and chicken were measured in families. The rate for potato
+is assumed, and those of the other crops mostly come from the divergence of
+species, sometimes of related ones. Ancient population sizes were fitted to
+diversity given these rates, so they should not be read as estimates.
 
 Every chromosome has a genetic length measured in the species, except for 11
 small ones in chicken that are given 55 centimorgans. The sources not named
@@ -180,8 +204,16 @@ recombination the zones have comes from data in each species:
     centromere is. It is uniform on the smaller chromosomes of chicken.
 }
 
+The genetic lengths of livestock are averages of the two sexes. To give the
+sexes different rates, use \code{setRecombRatio} in \code{\link{SimParam}}.
+
 Lengths and centromeres of the actual chromosomes are from genome
-assemblies
+assemblies. These are ARS-UCD1.2 for cattle, Sscrofa11.1 for pig,
+Oar_rambouillet_v1.0 for sheep, RefGen_v2 of B73 for maize, except
+RefGen_v3 for chromosome 10, RefSeq v1.0 of Chinese Spring for wheat, release 7
+of Nipponbare for rice, MorexV3 for barley, OT3098 v2 for oat, ZS11 for
+rapeseed, TM-1 for cotton, DM v6.1 for potato, and those of Williams 82 and
+chicken in the references
 \insertCite{schneider2016Inbreeding,zhao2023Centromere,garg2023Near,navratilova2022Prospects,kamal2022Mosaic,song2020Eight,hu2019Gossypium,pham2020Construction,huang2023Evolutionary}{AlphaSimR}.
 Some centromeres are placed by assumption. Those of chromosomes 1 to 12 of
 pig and 1 to 3 of sheep are put in the middle. Those of all cattle

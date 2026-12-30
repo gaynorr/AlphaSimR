@@ -57,8 +57,12 @@
 #'     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
 #'     found by \insertCite{morrell2007Genetic;textual}{AlphaSimR} and
 #'     \insertCite{russell2016Exome;textual}{AlphaSimR}. Elite barley goes
-#'     through ten breeding cycles and ends with 2 percent less diversity than
-#'     the landraces.}
+#'     through ten breeding cycles and ends with 15 percent less diversity than
+#'     the landraces. This is a compromise between the loss of 27 percent found by
+#'     \insertCite{morrell2014Resequencing;textual}{AlphaSimR} and linkage
+#'     disequilibrium that
+#'     \insertCite{chen2022Evolutionary;textual}{AlphaSimR} found to be only
+#'     about 1.2 times as extensive in cultivars.}
 #'   \item{oat}{Hexaploid oat with the diversity found by
 #'     \insertCite{nan2023Genome;textual}{AlphaSimR} and the linkage
 #'     disequilibrium found by
@@ -85,19 +89,21 @@
 #'     and the genetic lengths of
 #'     \insertCite{marand2017Meiotic;textual}{AlphaSimR}.}
 #'   \item{pig}{A commercial line of European origin, with the history of
-#'     \insertCite{groenen2012Analyses;textual}{AlphaSimR}, the diversity found
-#'     by \insertCite{bosse2012Regions;textual}{AlphaSimR} and the genetic
-#'     lengths of \insertCite{tortereau2012High;textual}{AlphaSimR}.}
-#'   \item{sheep}{A European breed, with the diversity and linkage
-#'     disequilibrium found by \insertCite{li2020Whole;textual}{AlphaSimR} and
-#'     the recombination of
-#'     \insertCite{johnston2020Variants;textual}{AlphaSimR}.}
+#'     \insertCite{groenen2012Analyses;textual}{AlphaSimR}, a diversity of
+#'     0.0022 from \insertCite{noskova2021Characterization;textual}{AlphaSimR}
+#'     and the genetic lengths of \insertCite{tortereau2012High;textual}{AlphaSimR}.}
+#'   \item{sheep}{A European breed, with the linkage disequilibrium found by
+#'     \insertCite{li2020Whole;textual}{AlphaSimR} and the recombination of
+#'     \insertCite{johnston2020Variants;textual}{AlphaSimR}. The diversity of
+#'     0.002 is within the range that
+#'     \insertCite{lv2022Whole;textual}{AlphaSimR} found in breeds.}
 #'   \item{chickenBroiler, chickenLayer}{Closed commercial lines with effective
 #'     sizes of 100 and 30, chosen from the ranges in
 #'     \insertCite{andreescu2007Linkage;textual}{AlphaSimR} and
 #'     \insertCite{abasht2009Extent;textual}{AlphaSimR}. The diversity of
 #'     broilers is that within lines in
-#'     \insertCite{chicken2004Genetic;textual}{AlphaSimR}. Recombination is from
+#'     \insertCite{qanbari2019Genetics;textual}{AlphaSimR}, and that of layers is
+#'     within the range they found. Recombination is from
 #'     \insertCite{elferink2010Regional;textual}{AlphaSimR}.}
 #' }
 #'
@@ -112,6 +118,9 @@
 #'     \insertCite{beissinger2016Recent;textual}{AlphaSimR} observed away from
 #'     genes, 0.0119 against 0.0069, because the history they estimated is used
 #'     unchanged. The diversity of maizeElite is too high as a result.
+#'   \item Diversity in cattle is about 0.0009, against 0.0015 in Holsteins
+#'     \insertCite{neumann2023Genomic}{AlphaSimR}, because the published history
+#'     is used unchanged.
 #'   \item The A and B genomes of the wheat landraces are about 13 percent more
 #'     diverse than \insertCite{cheng2019Frequent;textual}{AlphaSimR} found.
 #'   \item Linkage disequilibrium in the A and B genomes of the wheat landraces
@@ -120,22 +129,37 @@
 #'   \item Linkage disequilibrium in barleyLandrace extends more than twice as
 #'     far as in wild barley, where 1.25 times was published.
 #'   \item Linkage disequilibrium in cottonEliteA and cottonEliteD extends two to
-#'     three times as far as published.
+#'     three times as far as in the study it was compared with. Published values
+#'     conflict, and it falls to half within 288 to 320 kb in the cultivars of
+#'     \insertCite{li2021Genomic;textual}{AlphaSimR}, which is closer to the
+#'     presets.
 #'   \item Linkage disequilibrium in rapeseedA is as published up to about 30 kb
 #'     but extends too far beyond that.
 #' }
+#' Published linkage disequilibrium was measured in different ways, such as the
+#' distance at which it falls to half of its maximum or to a fixed value, so
+#' agreement with it is approximate.
+#'
 #' The diversity of potato comes partly from crosses with wild species. Gene
-#' flow is not simulated, so a large ancient population stands in for it.
+#' flow is not simulated, so a large ancient population stands in for it. Gene
+#' flow is also left out of the other presets. Apart from the split in
+#' maizeElite, each preset is a single population, without groups such as winter
+#' and spring types. The presets for rice, oat and rapeseed do not
+#' represent modern breeding lines.
 #'
 #' Mutation rates are from the sources of the history or diversity in maize,
 #' soybean, barley, oat and rapeseed, and otherwise from
 #' \insertCite{zhao2022Population;textual}{AlphaSimR} for wheat,
 #' \insertCite{gaut1996Substitution;textual}{AlphaSimR} for rice,
-#' \insertCite{grover2017Comparative;textual}{AlphaSimR} for cotton,
-#' \insertCite{zhang2022Revisiting;textual}{AlphaSimR} for pig,
+#' \insertCite{delatorre2017Contrasting;textual}{AlphaSimR} for cotton,
+#' \insertCite{rochus2025Estimating;textual}{AlphaSimR} for pig,
 #' \insertCite{bergeron2023Evolution;textual}{AlphaSimR} for sheep, which is
-#' the rate of goat, and \insertCite{wang2020Genomes;textual}{AlphaSimR} for
-#' chicken. The rate for potato is assumed.
+#' the rate of goat, and
+#' \insertCite{lopezcortegano2026Rate;textual}{AlphaSimR} for chicken. The
+#' rates of pig, goat and chicken were measured in families. The rate for potato
+#' is assumed, and those of the other crops mostly come from the divergence of
+#' species, sometimes of related ones. Ancient population sizes were fitted to
+#' diversity given these rates, so they should not be read as estimates.
 #'
 #' Every chromosome has a genetic length measured in the species, except for 11
 #' small ones in chicken that are given 55 centimorgans. The sources not named
@@ -170,8 +194,16 @@
 #'     centromere is. It is uniform on the smaller chromosomes of chicken.
 #' }
 #'
+#' The genetic lengths of livestock are averages of the two sexes. To give the
+#' sexes different rates, use \code{setRecombRatio} in \code{\link{SimParam}}.
+#'
 #' Lengths and centromeres of the actual chromosomes are from genome
-#' assemblies
+#' assemblies. These are ARS-UCD1.2 for cattle, Sscrofa11.1 for pig,
+#' Oar_rambouillet_v1.0 for sheep, RefGen_v2 of B73 for maize, except
+#' RefGen_v3 for chromosome 10, RefSeq v1.0 of Chinese Spring for wheat, release 7
+#' of Nipponbare for rice, MorexV3 for barley, OT3098 v2 for oat, ZS11 for
+#' rapeseed, TM-1 for cotton, DM v6.1 for potato, and those of Williams 82 and
+#' chicken in the references
 #' \insertCite{schneider2016Inbreeding,zhao2023Centromere,garg2023Near,navratilova2022Prospects,kamal2022Mosaic,song2020Eight,hu2019Gossypium,pham2020Construction,huang2023Evolutionary}{AlphaSimR}.
 #' Some centromeres are placed by assumption. Those of chromosomes 1 to 12 of
 #' pig and 1 to 3 of sheep are put in the middle. Those of all cattle
@@ -664,9 +696,12 @@ founderPreset = function(name){
   # (Morrell and Clegg 2007), of which landraces have lost 27 percent (Russell
   # et al. 2016). The decline from 25,000 to 10,000 years ago and the
   # bottleneck 8,000 years ago are from Guo et al. (2025). The size in the
-  # bottleneck, 9,651, was fitted to diversity. The present size, the loss of
-  # 2 percent in elite barley and its ten cycles are assumed, with linkage
-  # disequilibrium in mind.
+  # bottleneck, 9,651, was fitted to diversity. The present size is assumed.
+  # Elite barley loses 15 percent over ten cycles, which is a compromise. Morrell
+  # et al. (2014) found 27 percent less diversity in western cultivars than in
+  # landraces, but with only 7 loci. Chen et al. (2022) found linkage
+  # disequilibrium only about 1.2 times as extensive in cultivars, which calls
+  # for a much smaller loss.
   mutRate = 6.13e-9
   barley = .knotModel(c(0,8000,8000,10000,25000),
                       c(100000,100000,9651,9651,0.0058/(4*mutRate)),
@@ -686,7 +721,7 @@ founderPreset = function(name){
                genLen=c(143.2, 172.9, 180.1, 146.5, 189.9, 142.2, 162.5)/100,
                centromere=1e6*c(206, 301, 268, 276, 205, 257, 328)/barleyBp))
   presets$barleyLandrace = barley
-  presets$barleyElite = .addBreeding(barley, cycles=10, loss=0.02)
+  presets$barleyElite = .addBreeding(barley, cycles=10, loss=0.15)
 
   # Hexaploid oat, with one generation a year and one history for its three
   # subgenomes. The mutation rate is the one used by Nan et al. (2023). The size since domestication, 12,657, was fitted to the
@@ -761,7 +796,8 @@ founderPreset = function(name){
   presets$rapeseedC$zones = c(0.27, 0.4, 0.51, 0.15)
 
   # Upland cotton, with one generation a year, one history for both subgenomes
-  # and the mutation rate in Grover et al. (2017). From Ning et al. (2026) are the diversities of 0.00215 in wild
+  # and the mutation rate of De La Torre et al. (2017), as reported by Grover et
+  # al. (2017). From Ning et al. (2026) are the diversities of 0.00215 in wild
   # cotton and 0.00209 in landraces, to which the size of 52,917 was fitted,
   # domestication 5,500 years ago, and inbreeding coefficients of 0.47 in wild
   # and about 0.75 in domesticated cotton.
@@ -841,42 +877,47 @@ founderPreset = function(name){
     centromere=potatoCentromere))
 
   # Pig, a commercial line of European origin, with three years a generation
-  # and the mutation rate of Zhang et al. (2022). The ancestral size of 196,836
-  # was fitted to the diversity of 0.00165 in European commercial pigs, from
-  # Bosse et al. (2012). A bottleneck in the last ice age and domestication
-  # follow Groenen et al. (2012), with assumed depths. Breeds formed 150
-  # generations ago with a size of 250, which was tuned to linkage
+  # and the mutation rate Rochus et al. (2025) measured in 38 trios of
+  # two commercial lines. The ancestral size of 152,335 was fitted to a diversity
+  # of 0.0022, the lower of the two values Noskova et al. (2021) give for Swiss
+  # Large White. The higher one is 0.0028, and Bosse et al. (2012) found 0.00165
+  # in European commercial pigs with older data. A bottleneck in the last ice
+  # age and domestication follow Groenen et al. (2012), with assumed depths.
+  # Breeds formed 150 generations ago with a size of 250, which was tuned to linkage
   # disequilibrium, and lines closed 40 generations ago with a size of 75.
-  size = 196836
+  size = 152335
   pig = .knotModel(c(0,40,40,150,150,3300,3300,6700,6700,7700,7700),
                    c(75,75,250,250,size/4,size/4,size/2,size/2,size/10,size/10,
-                     size), mutRate=3.6e-9)
+                     size), mutRate=6.3e-9)
   # Recombination is most frequent near the ends of the chromosomes, wherever
   # the centromere is. The zones were fitted to the mean rates over four
   # pedigrees in Additional file 1 of Tortereau et al. (2012).
   pig$zones = c(0.33, 0.37, 0.56, 0.18)
   pig$moveZones = FALSE
-  # Lengths of the 18 autosomes in Sscrofa10.2, and the mean of the four maps in
+  # Lengths of the 18 autosomes in Sscrofa11.1, and the mean of the four maps in
   # Tortereau et al. (2012). Chromosomes 13 to 18 are acrocentric. The
   # centromeres of the others are put in the middle.
   presets$pig = .addChromosomes(pig, data.frame(
-    bp=c(315321322, 162569375, 144787322, 143465943, 111506441, 157765593,
-         134764511, 148491826, 153670197, 79102373, 87690581, 63588571,
-         218635234, 153851969, 157681621, 86898991, 69701581, 61220071),
+    bp=c(274330532, 151935994, 132848913, 130910915, 104526007, 170843587,
+         121844099, 138966237, 139512083, 69359453, 79169978, 61602749,
+         208334590, 141755446, 140412725, 79944280, 63494081, 55982971),
     genLen=c(139.75, 120.5, 115.25, 120, 109.75, 142.25, 128, 114, 122.75,
              103.25, 82.75, 94.5, 112.25, 120.75, 109.5, 82.25, 76, 60.5)/100,
     centromere=rep(c(0.5,0), c(12,6))))
 
   # Sheep, a European breed, with three years a generation. The mutation rate is
-  # that of goat (Bergeron et al. 2023). The ancestral size of 79,878 was fitted
-  # to the diversity of 0.00105 in European breeds, and the size of 155 in the
-  # last 50 generations tuned to their linkage disequilibrium, both from Li et
-  # al. (2020), who estimated recent sizes of 74 to 199. Domestication was about
+  # the one measured in goat (Bergeron et al. 2023). The ancestral size of
+  # 156,680 was fitted to a diversity of 0.002. Lv et al. (2022) found 0.0017 to
+  # 0.0031 in breeds, and most of the earlier estimates they list are from 0.0016
+  # to 0.0028. Li et al. (2020) found 0.00105 in European breeds, from sites with
+  # few missing genotypes. The size of 155 in the last 50 generations was tuned to
+  # the linkage disequilibrium in Li et al. (2020), who estimated recent sizes of
+  # 74 to 199. Domestication was about
   # 3,370 generations ago. The depths of the bottlenecks are assumed.
-  size = 79878
+  size = 156680
   sheep = .knotModel(c(0,50,50,200,200,3370,3370,3670,3670,6700,6700,13300,13300),
                      c(155,155,300,300,size/2,size/2,size/10,size/10,size/2,
-                       size/2,size/4,size/4,size), mutRate=5.87e-9)
+                       size/2,size/4,size/4,size), mutRate=5.26e-9)
   # Fitted to the sex-averaged map of Soay sheep (Johnston et al. 2020) in the
   # same way as in cattle
   sheep$zones = c(0.44, 0.23, 0.53, 0.17)
@@ -894,18 +935,19 @@ founderPreset = function(name){
              82.7, 75.2, 76.5, 87.1, 75.1, 71.0, 66.6)/100,
     centromere=rep(c(0.5,0), c(3,23))))
 
-  # Chicken, with one generation a year and the mutation rate of Wang et al.
-  # (2020), who date domestication to 9,500 years ago. The ancestral size of
-  # 808,258 was fitted to a diversity of 0.004 within a broiler line
-  # (International Chicken Polymorphism Map Consortium 2004). It halves at
+  # Chicken, with one generation a year and the mutation rate Lopez-Cortegano et
+  # al. (2026) measured in 194 trios of a broiler line. Domestication was 9,500
+  # years ago (Wang et al. 2020). The ancestral size of 367,401 was fitted to the
+  # diversity of 0.0032 to 0.0034 within broiler lines (Qanbari et al. 2019). In
+  # layers it gives 0.0016, and they found 0.0015 to 0.0020. The size halves at
   # domestication, which is assumed. Breeds formed 150 generations ago with a
   # size of 350, which was tuned to linkage disequilibrium in Andreescu et al.
   # (2007). Lines closed 60 generations ago with a size of 100 in broilers
   # (Andreescu et al. 2007) and 30 in layers (Abasht et al. 2009).
   chicken = function(size){
     model = .knotModel(c(0,60,60,150,150,9500,9500),
-                       c(size,size,350,350,808258/2,808258/2,808258),
-                       mutRate=1.91e-9)
+                       c(size,size,350,350,367401/2,367401/2,367401),
+                       mutRate=3.49e-9)
     # Lengths of the 38 autosomes and centromeres in megabases (Huang et al.
     # 2023). Centromeres of chromosomes 1 to 9 and 11 were read off figures,
     # and the others are put at the end.

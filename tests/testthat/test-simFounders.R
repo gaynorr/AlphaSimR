@@ -261,11 +261,11 @@ test_that("PRESET diversity of each species is the published one", {
   # 0.0069 that was observed
   published = c(maizeLandrace=0.0119, soybeanLandrace=0.0012, soybeanElite=0.0012*0.72,
                 riceIndica=0.0016, riceJaponica=0.0006,
-                barleyLandrace=0.0058*0.73, barleyElite=0.0058*0.73*0.98,
+                barleyLandrace=0.0058*0.73, barleyElite=0.0058*0.73*0.85,
                 oat=0.00103, rapeseedA=0.00054, rapeseedC=0.000497,
                 cottonLandraceA=0.00209, cottonLandraceD=0.00209,
-                cottonEliteA=0.00103, cottonEliteD=0.00103, pig=0.00165,
-                sheep=0.00105, chickenBroiler=0.004)
+                cottonEliteA=0.00103, cottonEliteD=0.00103, pig=0.0022,
+                sheep=0.002, chickenBroiler=0.0033)
   for(name in names(published)){
     m = founderPreset(name)
     expect_equal(2*m$mutRate*meanPairTime(m$Ne, m$histNe, m$histGen),
