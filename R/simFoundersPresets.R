@@ -57,12 +57,14 @@
 #'     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
 #'     found by \insertCite{morrell2007Genetic;textual}{AlphaSimR} and
 #'     \insertCite{russell2016Exome;textual}{AlphaSimR}. Elite barley goes
-#'     through ten breeding cycles and ends with 15 percent less diversity than
-#'     the landraces. This is a compromise between the loss of 27 percent found by
-#'     \insertCite{morrell2014Resequencing;textual}{AlphaSimR} and linkage
-#'     disequilibrium that
-#'     \insertCite{chen2022Evolutionary;textual}{AlphaSimR} found to be only
-#'     about 1.2 times as extensive in cultivars.}
+#'     through ten breeding cycles and ends with 4 percent less diversity than
+#'     the landraces. This loss was chosen to make linkage disequilibrium about
+#'     1.2 times as extensive as in the landraces, as
+#'     \insertCite{chen2022Evolutionary;textual}{AlphaSimR} found in the exomes
+#'     of 815 accessions. It describes cultivars as a whole, and a single
+#'     breeding program is likely to have lost more.
+#'     \insertCite{morrell2014Resequencing;textual}{AlphaSimR} found a loss of 27
+#'     percent, but at only 7 loci.}
 #'   \item{oat}{Hexaploid oat with the diversity found by
 #'     \insertCite{nan2023Genome;textual}{AlphaSimR} and the linkage
 #'     disequilibrium found by
@@ -77,10 +79,12 @@
 #'     cotton, with the diversity and the date of domestication from
 #'     \insertCite{ning2026Genomic;textual}{AlphaSimR} and the genetic lengths of
 #'     \insertCite{yu2012High;textual}{AlphaSimR}. The subgenomes share a
-#'     history but have chromosomes of different sizes. Elite cotton has half
-#'     the diversity of the landraces. It is lost in a bottleneck 450 to 1,700
-#'     years ago and in 150 years of breeding, with the times read from the
-#'     history estimated by \insertCite{xu2026Genomic;textual}{AlphaSimR}.}
+#'     history but have chromosomes of different sizes. Elite cotton has 65
+#'     percent less diversity than the landraces, as in cultivars from the United
+#'     States and other countries \insertCite{li2021Cotton}{AlphaSimR}. It is
+#'     lost in a bottleneck 450 to 1,700 years ago and in 150 years of breeding,
+#'     with the times read from the history estimated by
+#'     \insertCite{xu2026Genomic;textual}{AlphaSimR}.}
 #'   \item{potato}{Cultivated tetraploid potato, which needs
 #'     \code{ploidy=4}, with the diversity found by
 #'     \insertCite{sun2025Phased;textual}{AlphaSimR} in ten European cultivars,
@@ -128,14 +132,21 @@
 #'   \item Linkage disequilibrium in maizeElite extends too far.
 #'   \item Linkage disequilibrium in barleyLandrace extends more than twice as
 #'     far as in wild barley, where 1.25 times was published.
-#'   \item Linkage disequilibrium in cottonEliteA and cottonEliteD extends two to
-#'     three times as far as in the study it was compared with. Published values
-#'     conflict, and it falls to half within 288 to 320 kb in the cultivars of
-#'     \insertCite{li2021Genomic;textual}{AlphaSimR}, which is closer to the
-#'     presets.
+#'   \item Linkage disequilibrium falls to half within about 260 kb in
+#'     cottonEliteA and 170 kb in cottonEliteD, against 288 to 320 kb across the
+#'     genome in the cultivars of
+#'     \insertCite{li2021Genomic;textual}{AlphaSimR}.
 #'   \item Linkage disequilibrium in rapeseedA is as published up to about 30 kb
-#'     but extends too far beyond that.
+#'     but extends too far beyond that. In rapeseedC it does not extend far
+#'     enough, falling to 0.3 within about 0.3 Mb, against 1.4 Mb.
 #' }
+#' Some published values are themselves uncertain. The loss of diversity in elite
+#' soybean was measured in 102 genes, and the loss in elite wheat is that of
+#' cultivars from the United States and may be smaller elsewhere. The diversity
+#' of oat comes from one study of 115 accessions that left out rare variants, so
+#' it may be too low. The diversity of potato comes from ten chosen cultivars,
+#' and other studies found less.
+#'
 #' Published linkage disequilibrium was measured in different ways, such as the
 #' distance at which it falls to half of its maximum or to a fixed value, so
 #' agreement with it is approximate.
@@ -697,11 +708,13 @@ founderPreset = function(name){
   # et al. 2016). The decline from 25,000 to 10,000 years ago and the
   # bottleneck 8,000 years ago are from Guo et al. (2025). The size in the
   # bottleneck, 9,651, was fitted to diversity. The present size is assumed.
-  # Elite barley loses 15 percent over ten cycles, which is a compromise. Morrell
-  # et al. (2014) found 27 percent less diversity in western cultivars than in
-  # landraces, but with only 7 loci. Chen et al. (2022) found linkage
-  # disequilibrium only about 1.2 times as extensive in cultivars, which calls
-  # for a much smaller loss.
+  # Elite barley loses 4 percent over ten cycles. No genome-wide estimate of the
+  # loss was found, so it was chosen to make linkage disequilibrium about 1.2
+  # times as extensive as in landraces, which Chen et al. (2022) found in the
+  # exomes of 815 accessions. In simulations, losses of 3 and 5 percent gave 1.12
+  # and 1.25 times. Morrell et al. (2014) found 27 percent less diversity in
+  # western cultivars, but with only 7 loci and 13 cultivated lines, so it was
+  # given no weight.
   mutRate = 6.13e-9
   barley = .knotModel(c(0,8000,8000,10000,25000),
                       c(100000,100000,9651,9651,0.0058/(4*mutRate)),
@@ -721,7 +734,7 @@ founderPreset = function(name){
                genLen=c(143.2, 172.9, 180.1, 146.5, 189.9, 142.2, 162.5)/100,
                centromere=1e6*c(206, 301, 268, 276, 205, 257, 328)/barleyBp))
   presets$barleyLandrace = barley
-  presets$barleyElite = .addBreeding(barley, cycles=10, loss=0.15)
+  presets$barleyElite = .addBreeding(barley, cycles=10, loss=0.04)
 
   # Hexaploid oat, with one generation a year and one history for its three
   # subgenomes. The mutation rate is the one used by Nan et al. (2023). The size since domestication, 12,657, was fitted to the
@@ -828,15 +841,20 @@ founderPreset = function(name){
   # chromosomes A07, A09, D07 and D10, whose maps change direction
   cottonA$zones = c(0.15, 0.52, 0.62, 0.11)
   cottonD$zones = c(0.2, 0.39, 0.63, 0.07)
-  # Cultivars have a diversity of 0.00103 (Ning et al. 2026), half that of
-  # landraces. The times are read off Fig. S2 of Xu et al. (2026): cultivars
+  # Cultivars have 65 percent less diversity than landraces, 0.000374 against
+  # 0.00107 in 438 cultivars from the United States and other countries and 256
+  # landraces (Li et al. 2021, Genome Biology 22:119). The loss was 69 percent in
+  # 929 Chinese cultivars. Ning et al. (2026) found 50 percent, but in 10
+  # cultivars and 20 landraces. Only the loss is taken from Li et al., because
+  # their diversities are about half those of Ning et al. in the landraces too.
+  # The times are read off Fig. S2 of Xu et al. (2026): cultivars
   # separated 150 years ago and have had a size of about 250 since, and there
-  # was a bottleneck from 1,700 to 450 years ago. Its size of 1,477 was fitted
+  # was a bottleneck from 1,700 to 450 years ago. Its size of 814 was fitted
   # to diversity. Theirs is far smaller, as is the one they estimated for the
   # time since domestication, but such sizes would leave the landraces with much
   # less diversity than they have.
   addLoss = function(model){
-    model$histNe = c(model$Ne, 1477, model$Ne, model$histNe)
+    model$histNe = c(model$Ne, 814, model$Ne, model$histNe)
     model$histGen = c(150, 450, 1700, model$histGen)
     model$histRec = c(1, 1, 1, model$histRec)
     model$Ne = 250

@@ -67,12 +67,14 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
     found by \insertCite{morrell2007Genetic;textual}{AlphaSimR} and
     \insertCite{russell2016Exome;textual}{AlphaSimR}. Elite barley goes
-    through ten breeding cycles and ends with 15 percent less diversity than
-    the landraces. This is a compromise between the loss of 27 percent found by
-    \insertCite{morrell2014Resequencing;textual}{AlphaSimR} and linkage
-    disequilibrium that
-    \insertCite{chen2022Evolutionary;textual}{AlphaSimR} found to be only
-    about 1.2 times as extensive in cultivars.}
+    through ten breeding cycles and ends with 4 percent less diversity than
+    the landraces. This loss was chosen to make linkage disequilibrium about
+    1.2 times as extensive as in the landraces, as
+    \insertCite{chen2022Evolutionary;textual}{AlphaSimR} found in the exomes
+    of 815 accessions. It describes cultivars as a whole, and a single
+    breeding program is likely to have lost more.
+    \insertCite{morrell2014Resequencing;textual}{AlphaSimR} found a loss of 27
+    percent, but at only 7 loci.}
   \item{oat}{Hexaploid oat with the diversity found by
     \insertCite{nan2023Genome;textual}{AlphaSimR} and the linkage
     disequilibrium found by
@@ -87,10 +89,12 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
     cotton, with the diversity and the date of domestication from
     \insertCite{ning2026Genomic;textual}{AlphaSimR} and the genetic lengths of
     \insertCite{yu2012High;textual}{AlphaSimR}. The subgenomes share a
-    history but have chromosomes of different sizes. Elite cotton has half
-    the diversity of the landraces. It is lost in a bottleneck 450 to 1,700
-    years ago and in 150 years of breeding, with the times read from the
-    history estimated by \insertCite{xu2026Genomic;textual}{AlphaSimR}.}
+    history but have chromosomes of different sizes. Elite cotton has 65
+    percent less diversity than the landraces, as in cultivars from the United
+    States and other countries \insertCite{li2021Cotton}{AlphaSimR}. It is
+    lost in a bottleneck 450 to 1,700 years ago and in 150 years of breeding,
+    with the times read from the history estimated by
+    \insertCite{xu2026Genomic;textual}{AlphaSimR}.}
   \item{potato}{Cultivated tetraploid potato, which needs
     \code{ploidy=4}, with the diversity found by
     \insertCite{sun2025Phased;textual}{AlphaSimR} in ten European cultivars,
@@ -138,14 +142,21 @@ breeding cycles are often assumed. Some presets miss a published value:
   \item Linkage disequilibrium in maizeElite extends too far.
   \item Linkage disequilibrium in barleyLandrace extends more than twice as
     far as in wild barley, where 1.25 times was published.
-  \item Linkage disequilibrium in cottonEliteA and cottonEliteD extends two to
-    three times as far as in the study it was compared with. Published values
-    conflict, and it falls to half within 288 to 320 kb in the cultivars of
-    \insertCite{li2021Genomic;textual}{AlphaSimR}, which is closer to the
-    presets.
+  \item Linkage disequilibrium falls to half within about 260 kb in
+    cottonEliteA and 170 kb in cottonEliteD, against 288 to 320 kb across the
+    genome in the cultivars of
+    \insertCite{li2021Genomic;textual}{AlphaSimR}.
   \item Linkage disequilibrium in rapeseedA is as published up to about 30 kb
-    but extends too far beyond that.
+    but extends too far beyond that. In rapeseedC it does not extend far
+    enough, falling to 0.3 within about 0.3 Mb, against 1.4 Mb.
 }
+Some published values are themselves uncertain. The loss of diversity in elite
+soybean was measured in 102 genes, and the loss in elite wheat is that of
+cultivars from the United States and may be smaller elsewhere. The diversity
+of oat comes from one study of 115 accessions that left out rare variants, so
+it may be too low. The diversity of potato comes from ten chosen cultivars,
+and other studies found less.
+
 Published linkage disequilibrium was measured in different ways, such as the
 distance at which it falls to half of its maximum or to a fixed value, so
 agreement with it is approximate.
