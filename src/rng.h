@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <dqrng_generator.h>
 #include <memory>
+#include <utility>
 
 // Do not include dqrng_distribution.h, or a dqrng header that includes it.
 // In dqrng 0.4.1 it overrides how Boost's normal distribution draws from
@@ -26,8 +27,62 @@ dqrng::rng64_t createRng();
 dqrng::rng64_t createRng(uint64_t seed);
 rngPtr cloneStream(const dqrng::rng64_t &baseRng, uint64_t stream);
 
+// Samples one integer from 0..range-1 without bias.
+//
+// The high 64 bits of the product of a draw and range are the sample, and the
+// low 64 bits say when a draw has to be rejected, as described by Lemire
+// (2019), ACM Transactions on Modeling and Computer Simulation 29(1):3. The
+// product is made from two 32-bit halves because standard C++ has no 128-bit
+// integer, so range must be from 1 to 2^32-1.
+inline uint64_t sampleBelow(uint64_t range, rngEngine &rng) {
+  uint64_t high, low;
+  auto multiply = [&]() {
+    const uint64_t draw = rng();
+    const uint64_t bottom = (draw & 0xffffffffULL) * range;
+    const uint64_t top = (draw >> 32) * range + (bottom >> 32);
+    high = top >> 32;
+    low = (top << 32) | (bottom & 0xffffffffULL);
+  };
+  multiply();
+  if (low < range) {
+    // 2^64 modulo range
+    const uint64_t threshold = (0 - range) % range;
+    while (low < threshold) {
+      multiply();
+    }
+  }
+  return high;
+}
+
+// Randomly permutes x, which must have fewer than 65,536 elements.
+//
+// std::shuffle is not used because the C++ standard does not say how it turns
+// random numbers into a permutation. The library used on macOS gives another
+// order than the one used on Windows and Linux, and takes a different number
+// of draws, so every simulation with meiosis gave different results there.
+// This function gives the order that Windows and Linux gave before, so their
+// seeded results did not change. Changing how it draws moves every seeded
+// result.
+//
+// It is a Fisher-Yates shuffle that takes the positions of two elements from
+// each draw. An even number of elements leaves one over, which is placed
+// first with a draw of its own.
 template <typename T> inline void shuffle(arma::Col<T> &x, rngEngine &rng) {
-  std::shuffle(x.begin(), x.end(), rng);
+  const arma::uword n = x.n_elem;
+  if (n < 2) {
+    return;
+  }
+  arma::uword i = 1;
+  if ((n % 2) == 0) {
+    std::swap(x[i], x[sampleBelow(2, rng)]);
+    ++i;
+  }
+  for (; i < n; i += 2) {
+    // Element i goes to one of i+1 positions and the next to one of i+2
+    const uint64_t both = sampleBelow(uint64_t(i + 1) * uint64_t(i + 2), rng);
+    std::swap(x[i], x[both / (i + 2)]);
+    std::swap(x[i + 1], x[both % (i + 2)]);
+  }
 }
 
 // A reusable Gamma(shape, scale) sampler.

@@ -154,11 +154,13 @@ not cover `runMacs`, whose output can differ in the last bits between
 platforms, the fits of several traits by conjugate gradient, whose
 estimates differ by about 1e-6 between BLAS libraries, or the other
 genomic and pedigree prediction models, so a change there still needs
-review. The stored values hold only on x86-64, where Windows and Linux
-agree exactly: on Apple Silicon, meiosis gives different results, most
-likely because clang fuses multiply-adds on arm64. The comparison is
-therefore skipped on other architectures and on CRAN, and regenerated
-values must come from an x86-64 machine.
+review. The stored values hold on Windows and Linux on x86-64 and on macOS
+on Apple Silicon, and the comparison is skipped on other architectures and
+on CRAN. To keep them the same everywhere, do not draw random numbers with
+the C++ standard library's distributions or `std::shuffle`. The standard
+does not say how they use the generator, so each library gives its own
+results: `std::shuffle` is why meiosis once differed on macOS. Use the
+functions in `src/rng.h` instead.
 
 **Results must not depend on `nThreads`.** The invariant is the constant in
 `src/misc.h`:

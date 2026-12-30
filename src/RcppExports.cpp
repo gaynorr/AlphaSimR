@@ -1259,6 +1259,30 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// sampleBytes
+Rcpp::RawVector sampleBytes(double n);
+RcppExport SEXP _AlphaSimR_sampleBytes(SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(sampleBytes(n));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rngDiagnosticsShuffle
+arma::imat rngDiagnosticsShuffle(arma::uword n, arma::uword reps, uint64_t seed);
+RcppExport SEXP _AlphaSimR_rngDiagnosticsShuffle(SEXP nSEXP, SEXP repsSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::uword >::type n(nSEXP);
+    Rcpp::traits::input_parameter< arma::uword >::type reps(repsSEXP);
+    Rcpp::traits::input_parameter< uint64_t >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(rngDiagnosticsShuffle(n, reps, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rngDiagnosticsSamplePoisson
 arma::ivec rngDiagnosticsSamplePoisson(double lambda, arma::uword reps, uint64_t seed);
 RcppExport SEXP _AlphaSimR_rngDiagnosticsSamplePoisson(SEXP lambdaSEXP, SEXP repsSEXP, SEXP seedSEXP) {
@@ -1393,6 +1417,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_AlphaSimR_quadSameHomolog", (DL_FUNC) &_AlphaSimR_quadSameHomolog, 7},
     {"_AlphaSimR_quadGameteTerms", (DL_FUNC) &_AlphaSimR_quadGameteTerms, 11},
     {"_AlphaSimR_rngDiagnosticsSampleInt", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleInt, 4},
+    {"_AlphaSimR_sampleBytes", (DL_FUNC) &_AlphaSimR_sampleBytes, 1},
+    {"_AlphaSimR_rngDiagnosticsShuffle", (DL_FUNC) &_AlphaSimR_rngDiagnosticsShuffle, 3},
     {"_AlphaSimR_rngDiagnosticsSamplePoisson", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSamplePoisson, 3},
     {"_AlphaSimR_rngDiagnosticsSampleGamma", (DL_FUNC) &_AlphaSimR_rngDiagnosticsSampleGamma, 4},
     {"_AlphaSimR_segSitesTreeMoments", (DL_FUNC) &_AlphaSimR_segSitesTreeMoments, 4},

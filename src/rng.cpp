@@ -241,6 +241,58 @@ arma::imat rngDiagnosticsSampleInt(arma::uword n, arma::uword N,
   return output;
 }
 
+// Returns n random bytes, for genotypes in which every allele is sampled
+// independently with a frequency of one half. Each draw supplies eight bytes,
+// taken from its lowest byte up, so the result does not depend on the byte
+// order of the machine. n is a double because a chromosome can need more
+// bytes than an integer can count.
+// [[Rcpp::export]]
+Rcpp::RawVector sampleBytes(double n) {
+  // Converting a double that R_xlen_t cannot hold, or NaN, is undefined
+  // behavior, so the length is checked first. NaN fails the first comparison.
+  if (!(n >= 0 && n <= R_XLEN_T_MAX) || n != std::floor(n)) {
+    Rcpp::stop("The number of bytes must be a whole number that R can index");
+  }
+  Rcpp::RawVector output(Rcpp::no_init(static_cast<R_xlen_t>(n)));
+  dqrng::rng64_t rngPointer = alphasimrRng::createRng();
+  alphasimrRng::rngEngine &rng = *rngPointer;
+  unsigned char *out = RAW(output);
+  const R_xlen_t len = output.size();
+  uint64_t bits = 0;
+  for (R_xlen_t i = 0; i < len; ++i) {
+    if ((i % 8) == 0) {
+      bits = rng();
+    }
+    out[i] = static_cast<unsigned char>(bits & 0xffU);
+    bits >>= 8;
+  }
+  return output;
+}
+
+// Shuffles 0..n-1 reps times, each in a row of the output and each starting
+// from that order.
+// [[Rcpp::export]]
+arma::imat rngDiagnosticsShuffle(arma::uword n, arma::uword reps,
+                                 uint64_t seed) {
+  dqrng::rng64_t rng = alphasimrRng::createRng(seed);
+  arma::imat output(reps, n);
+  if (n == 0) {
+    // A matrix without columns has no memory for a row to point to
+    return output;
+  }
+
+  for (arma::uword rep = 0; rep < reps; ++rep) {
+    arma::uvec x(n);
+    for (arma::uword i = 0; i < n; ++i) {
+      x(i) = i;
+    }
+    alphasimrRng::shuffle(x, *rng);
+    output.row(rep) = arma::conv_to<arma::irowvec>::from(x.t());
+  }
+
+  return output;
+}
+
 // [[Rcpp::export]]
 arma::ivec rngDiagnosticsSamplePoisson(double lambda, arma::uword reps,
                                        uint64_t seed) {

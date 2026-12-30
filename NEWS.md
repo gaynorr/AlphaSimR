@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.3.9001
+# AlphaSimR 3.0.3.9002
 
 ## Changes to results from a seed
 
@@ -6,6 +6,8 @@
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give different estimates when they estimate the variance components, because their REML simulates records from deviates of -1 or 1 rather than normal deviates, simulates more of them for training populations of fewer than 1,000 individuals (see Genomic selection), and because of a bug fix below.
 * `RRBLUP`, `RRBLUP_D`, `RRBLUP_GCA` and `RRBLUP_SCA` with `solver="cg"` give slightly different results when individuals in the training population share a genotype, and for hexaploids and octoploids. So does `RRBLUP_GCA` when hybrids share inbred parents. The differences start at the level of rounding, and estimated variance components stay well within their Monte Carlo error.
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
+* `quickHaplo` gives different founders, because their alleles are sampled with a faster method. Their distribution has not changed.
+* Simulations that make crosses, doubled haploids or other progeny give different results on macOS, because the chromosomes of a parent are now put in random order in the same way on every platform. A seed now gives the same genotypes on macOS, Windows and Linux, except that founders from `runMacs` and `runMacs2` can still differ.
 
 ## Genotype storage
 
@@ -54,6 +56,7 @@
 * `writePlink` is about a hundred times faster.
 * Meiosis with quadrivalents is about five times faster.
 * `runMacs` and `runMacs2` take about 15 percent less time, with the same results.
+* `quickHaplo` is about twenty times faster with many sites.
 * Making a few individuals, as code that loops over families does, takes about 40 percent less time, and combining small populations about half as long.
 * Taking individuals from a population, as in `pop[1:10]`, is much faster with many loci, and so is selection.
 * Genetic values of diploids are calculated up to about twice as fast for traits without epistasis. The gain is greatest with many QTL.

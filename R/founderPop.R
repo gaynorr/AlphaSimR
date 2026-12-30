@@ -832,6 +832,10 @@ quickHaplo = function(nInd,nChr,segSites,genLen=1,ploidy=2L,inbred=FALSE){
   nInd = as.integer(nInd)
   nChr = as.integer(nChr)
   segSites = as.integer(segSites)
+  if(anyNA(c(nInd,nChr,segSites,ploidy)) ||
+     any(c(nInd,nChr,segSites,ploidy)<0L)){
+    stop("nInd, nChr, segSites and ploidy must not be missing or negative")
+  }
   if(length(segSites)==1) segSites = rep(segSites,nChr)
   if(length(genLen)==1) genLen = rep(genLen,nChr)
   nBins = segSites%/%8L + (segSites%%8L > 0L)
@@ -842,9 +846,8 @@ quickHaplo = function(nInd,nChr,segSites,genLen=1,ploidy=2L,inbred=FALSE){
   for(i in seq_len(nChr)){
     genMap[[i]] = seq(0,genLen[i],length.out=segSites[i])
     names(genMap[[i]]) = paste(i, 1:segSites[i], sep="_")
-    geno[[i]] = array(sample(as.raw(0:255),
-                             nInd*ploidy*nBins[i],
-                             replace=TRUE),
+    # Multiplied as doubles, because the product can overflow an integer
+    geno[[i]] = array(sampleBytes(as.numeric(nInd)*ploidy*nBins[i]),
                       dim = c(nBins[i],ploidy,nInd))
 
     if(inbred){
