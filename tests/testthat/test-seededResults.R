@@ -92,8 +92,8 @@ seededReal = c("addEff", "domEff", "impEff", "gv", "pheno", "varComp")
 for (scenario in names(seededExpected)) {
   test_that(paste("SEEDED", scenario, "results match the stored values"), {
     skip_on_cran()
-    skip_if(R.version$arch != "x86_64",
-            "stored seeded results hold only on x86-64")
+    skip_if(!(R.version$arch %in% c("x86_64", "aarch64")),
+            "stored seeded results are checked only on x86-64 and arm64")
     observed = seededScenarios[[scenario]]()
     expected = seededExpected[[scenario]]
     expect_identical(sort(names(observed)), sort(names(expected)))
