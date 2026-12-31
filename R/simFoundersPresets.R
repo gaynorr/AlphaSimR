@@ -34,10 +34,13 @@
 #'     they were separated
 #'     \insertCite{vanheerwaarden2012Historical}{AlphaSimR}.}
 #'   \item{wheatLandraceAB, wheatLandraceD}{Bread wheat landraces. The A and B
-#'     genomes descend from domesticated emmer, with the effective sizes of
-#'     \insertCite{thuillet2005Estimation;textual}{AlphaSimR}. The D genome
-#'     passes through a severe bottleneck when bread wheat formed, chosen to
-#'     give its present low diversity.}
+#'     genomes descend from domesticated emmer, with the effective sizes that
+#'     \insertCite{thuillet2005Estimation;textual}{AlphaSimR} estimated in durum
+#'     wheat and its ancestors. The D genome descends from \emph{Aegilops
+#'     tauschii}, with the diversity found by
+#'     \insertCite{cheng2019Frequent;textual}{AlphaSimR}, and passes through a
+#'     severe bottleneck when bread wheat formed, chosen to give its present low
+#'     diversity.}
 #'   \item{wheatEliteAB, wheatEliteD}{The landraces followed by ten breeding
 #'     cycles of inbred lines, which end with 29 percent less diversity than the
 #'     landraces, as in cultivars from the United States
@@ -173,7 +176,9 @@
 #' diversity given these rates, so they should not be read as estimates.
 #'
 #' Every chromosome has a genetic length measured in the species, except for 11
-#' small ones in chicken that are given 55 centimorgans. The sources not named
+#' small ones in chicken that are given 55 centimorgans. Chromosomes 1D and 4D of
+#' wheat are probably too short, because their maps have few markers and leave out
+#' about 27 and 36 Mb at one end. The sources not named
 #' above are \insertCite{bauer2013Intraspecific;textual}{AlphaSimR}
 #' for maize, \insertCite{shaltoukirizi2026Mapping;textual}{AlphaSimR} for
 #' wheat, \insertCite{song2016Construction;textual}{AlphaSimR} for soybean,
@@ -536,9 +541,10 @@ founderPreset = function(name){
   size = 370000*exp(-log(370000/6150)*middle/15000)
   maize = founderModel(Ne=size[1L], histNe=c(size[-1L],123000),
                        histGen=seq(step, 15000, by=step),
-                       genLen=1.476, mutRate=3e-8)
+                       genLen=1.508, mutRate=3e-8)
   # Fitted to the mean of the 23 maps of Bauer et al. (2013, Table S3). The
-  # genetic lengths are also the mean of these maps.
+  # genetic lengths are the means of their Table S2, which corrects for the
+  # parts of chromosomes that some of the maps do not cover.
   maize$zones = c(0.13, 0.47, 0.5, 0.12)
   # Lengths of the B73 reference and the centers of its functional centromeres
   # in megabases (Schneider et al. 2016, Table S2), on RefGen_v2 for
@@ -548,8 +554,8 @@ founderPreset = function(name){
   maizeCentromere = c(134.95, 93.75, 86.15, 105.55, 102.9, 49.95, 55.3, 50.1,
                       52.05, 50.95)
   maize$chromosomes = data.frame(bp=maizeBp,
-                                 genLen=c(2.13, 1.63, 1.56, 1.5, 1.58, 1.27,
-                                          1.41, 1.35, 1.24, 1.09),
+                                 genLen=c(2.17, 1.66, 1.57, 1.44, 1.61, 1.31,
+                                          1.41, 1.41, 1.37, 1.13),
                                  centromere=1e6*maizeCentromere/maizeBp)
   maize$bp = round(mean(maizeBp))
   presets$maizeLandrace = maize
@@ -570,8 +576,8 @@ founderPreset = function(name){
   # inbreeding coefficient of 0.98. The ancestral size gives the diversity
   # of wild emmer, 0.00308 (Cheng et al. 2019), at the mutation rate used here.
   # The sizes of domesticated emmer and of landraces are from Thuillet et al.
-  # (2005). The mutation rate is that of Zhao et al. (2022, bioRxiv
-  # 2022.04.07.487499). They
+  # (2005), who studied durum wheat. The mutation rate and the times are those
+  # of Zhao et al. (2022, bioRxiv 2022.04.07.487499). They
   # leave the A and B genomes of landraces with a diversity of
   # 0.00152, while Cheng et al. found 0.00126 in A and 0.00143 in B.
   mutRate = 6.5e-9
@@ -580,11 +586,15 @@ founderPreset = function(name){
   wheatAB = founderModel(Ne=6000, histNe=c(12000,wildNe),
                          histGen=c(8400,10000),
                          mutRate=mutRate, selfing=selfing)
-  # Bread wheat formed from few plants. A size of 19.788 for 100 generations
-  # leaves the D genome with a diversity of 0.000201, the value for common
-  # wheat in Niu et al. (2023).
-  wheatD = founderModel(Ne=6000, histNe=c(19.788,wildNe),
-                        histGen=c(8400,8500),
+  # The D genome descends from Aegilops tauschii, with a diversity of 0.001043
+  # (Cheng et al. 2019). Zhao et al. date its split to 11,700 years ago. They
+  # explain the later date of the A and B genomes by gene flow, which was rare
+  # in the D genome. Bread wheat formed from few plants. A size of 37.464 for 100
+  # generations leaves the D genome with a diversity of 0.000201, the value for
+  # common wheat in Niu et al. (2023).
+  tauschiiNe = round(0.001043/(4*mutRate))
+  wheatD = founderModel(Ne=6000, histNe=c(37.464,tauschiiNe),
+                        histGen=c(11700,11800),
                         mutRate=mutRate, selfing=selfing)
   # Fitted to the map of all 21 chromosomes in Shaltouki-Rizi et al. (2026,
   # Supplementary File 1), which also gives the genetic lengths below

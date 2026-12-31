@@ -279,7 +279,7 @@ test_that("PRESET diversity of each species is the published one", {
 
 test_that("PRESET chromosomes add up to the published genetic lengths", {
   # In Morgans. A single wrong length in a table changes the total.
-  total = c(cattle=24.01, maizeLandrace=14.76, wheatEliteAB=23.578,
+  total = c(cattle=24.01, maizeLandrace=15.08, wheatEliteAB=23.578,
             wheatEliteD=11.485, soybeanElite=25.467, riceIndica=14.308,
             barleyElite=11.373, oat=26.883, rapeseedA=11.935, rapeseedC=12.839,
             cottonEliteA=17.268, cottonEliteD=16.531, potato=8.22, pig=19.54)

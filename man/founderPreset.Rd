@@ -44,10 +44,13 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
     they were separated
     \insertCite{vanheerwaarden2012Historical}{AlphaSimR}.}
   \item{wheatLandraceAB, wheatLandraceD}{Bread wheat landraces. The A and B
-    genomes descend from domesticated emmer, with the effective sizes of
-    \insertCite{thuillet2005Estimation;textual}{AlphaSimR}. The D genome
-    passes through a severe bottleneck when bread wheat formed, chosen to
-    give its present low diversity.}
+    genomes descend from domesticated emmer, with the effective sizes that
+    \insertCite{thuillet2005Estimation;textual}{AlphaSimR} estimated in durum
+    wheat and its ancestors. The D genome descends from \emph{Aegilops
+    tauschii}, with the diversity found by
+    \insertCite{cheng2019Frequent;textual}{AlphaSimR}, and passes through a
+    severe bottleneck when bread wheat formed, chosen to give its present low
+    diversity.}
   \item{wheatEliteAB, wheatEliteD}{The landraces followed by ten breeding
     cycles of inbred lines, which end with 29 percent less diversity than the
     landraces, as in cultivars from the United States
@@ -183,7 +186,9 @@ species, sometimes of related ones. Ancient population sizes were fitted to
 diversity given these rates, so they should not be read as estimates.
 
 Every chromosome has a genetic length measured in the species, except for 11
-small ones in chicken that are given 55 centimorgans. The sources not named
+small ones in chicken that are given 55 centimorgans. Chromosomes 1D and 4D of
+wheat are probably too short, because their maps have few markers and leave out
+about 27 and 36 Mb at one end. The sources not named
 above are \insertCite{bauer2013Intraspecific;textual}{AlphaSimR}
 for maize, \insertCite{shaltoukirizi2026Mapping;textual}{AlphaSimR} for
 wheat, \insertCite{song2016Construction;textual}{AlphaSimR} for soybean,
