@@ -48,14 +48,18 @@
 #'   \item{soybeanLandrace, soybeanElite}{The history and diversity are from
 #'     \insertCite{kim2021Patterns;textual}{AlphaSimR}. Elite soybean goes
 #'     through eight breeding cycles and ends with 28 percent less diversity than
-#'     the landraces \insertCite{hyten2006Impacts}{AlphaSimR}. This
+#'     the landraces, as in North American cultivars
+#'     \insertCite{hyten2006Impacts,wen2015Genomic}{AlphaSimR}. This
 #'     is a simplification, because most of the loss is thought to come from the
-#'     few landraces that were introduced to North America.}
+#'     few landraces that were introduced to North America. Panels of cultivars
+#'     from around the world have lost less.}
 #'   \item{riceIndica, riceJaponica}{Domestication as described by
 #'     \insertCite{gutaker2020Genomic;textual}{AlphaSimR}, with the diversity
-#'     given by \insertCite{huang2012Map;textual}{AlphaSimR} and the genetic
-#'     lengths of \insertCite{fragoso2017Genetic;textual}{AlphaSimR}. Japonica is
-#'     tropical japonica.}
+#'     that \insertCite{wang2018Genomic;textual}{AlphaSimR} found within groups of
+#'     cultivated rice and \insertCite{tao2026Pan;textual}{AlphaSimR} in its wild
+#'     ancestor, and the genetic lengths of
+#'     \insertCite{fragoso2017Genetic;textual}{AlphaSimR}. Japonica is tropical
+#'     japonica.}
 #'   \item{barleyLandrace, barleyElite}{Domestication as described by
 #'     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
 #'     found by \insertCite{morrell2007Genetic;textual}{AlphaSimR} and
@@ -134,6 +138,10 @@
 #'   \item Linkage disequilibrium in the A and B genomes of the wheat landraces
 #'     extends a little under half as far as published.
 #'   \item Linkage disequilibrium in maizeElite extends too far.
+#'   \item Linkage disequilibrium in soybeanLandrace falls to half within about
+#'     50 kb in the chromosome arms and 330 kb around the centromeres, against 75
+#'     and 900 kb in the landraces of
+#'     \insertCite{song2015Fingerprinting;textual}{AlphaSimR}.
 #'   \item Linkage disequilibrium in barleyLandrace extends more than twice as
 #'     far as in wild barley, where 1.25 times was published.
 #'   \item Linkage disequilibrium falls to half within about 260 kb in
@@ -151,9 +159,11 @@
 #'     \insertCite{acharya2026GWAS}{AlphaSimR}.
 #' }
 #' Some published values are themselves uncertain. The loss of diversity in elite
-#' soybean was measured in 102 genes, and the loss in elite wheat is that of
-#' cultivars from the United States and may be smaller elsewhere. The diversity
-#' of oat was measured in 22 hulled accessions.
+#' wheat is that of cultivars from the United States and may be smaller
+#' elsewhere. Published diversities of rice differ widely.
+#' \insertCite{huang2012Map;textual}{AlphaSimR} found a third to half as much as
+#' the presets have, but sequenced each cultivated accession only about once. The
+#' diversity of oat was measured in 22 hulled accessions.
 #' \insertCite{liu2025Reference;textual}{AlphaSimR} found 0.0008 instead of 0.001
 #' in a larger sample, but sequenced it less deeply. The diversity lost in the
 #' domestication of oat is not known. Published diversities of rapeseed differ
@@ -687,19 +697,28 @@ founderPreset = function(name){
                         116.8, 117.3, 132.7)/100,
                centromere=soybeanCentromere/soybeanLength))
   presets$soybeanLandrace = soybean
-  # North American cultivars have 72 percent of the diversity of landraces
-  # (Hyten et al. 2006). They attribute most of that to the few landraces that
-  # were introduced, so giving all of it to breeding is a simplification. The
-  # number of cycles is assumed.
+  # North American cultivars have 72 percent of the diversity of landraces in
+  # 102 genes (Hyten et al. 2006), and 1,062 improved lines had 70 percent at
+  # about 36,000 SNPs (Wen et al. 2015). Panels of cultivars from around the world
+  # have lost 10 to 25 percent, so this preset is for North America. Hyten et al.
+  # attribute most of the loss to the few landraces that were introduced, so
+  # giving all of it to breeding is a simplification. The number of cycles is
+  # assumed.
   presets$soybeanElite = .addBreeding(soybean, cycles=8, loss=0.28)
 
   # Rice, with one generation a year and the mutation rate of Gaut et al. (1996)
-  # for grasses. Diversities are from Huang et al. (2012):
-  # 0.003 in the wild ancestor, 0.0016 in indica and 0.0006 in japonica. The
-  # times are from Gutaker et al. (2020). The sizes 15,972 and 50,769 were
-  # fitted to diversity, and 3,000 and 7,000 tuned to linkage disequilibrium.
+  # for grasses. Wang et al. (2018) sequenced 3,010 cultivated accessions. Their
+  # Extended Data Figure 3 shows a diversity of 0.0029 to 0.0037 in four groups
+  # of indica, of which 0.0033 is the middle, and about 0.0017 in tropical
+  # japonica. The wild ancestor has 0.0057 (Tao et al. 2026). Huang et al. (2012)
+  # found a third to half as much, but at a depth of one to two reads,
+  # where many variants are missed. The times are from Gutaker et al. (2020). The
+  # sizes 9,894 and 72,369 were fitted to diversity. The size 4,000 was tuned to
+  # linkage disequilibrium and 7,000 agrees with it, as it falls to half within
+  # 80 to 180 kb. Mather et al. (2007) and Huang et al. (2012) found 75 and 123
+  # kb in indica, and 150 in tropical and 167 in all japonica.
   mutRate = 6.5e-9
-  wildNe = 0.003/(4*mutRate)
+  wildNe = 0.0057/(4*mutRate)
   selfing = .selfingRate(0.98)
   # Lengths and centromeres in megabases from release 7 of the MSU Rice Genome
   # Annotation Project. Genetic lengths are the mean over the ten populations of
@@ -716,11 +735,11 @@ founderPreset = function(name){
   # Fitted to the map of 1,619 bins in Yu et al. (2011, Table S2)
   riceZones = c(0.67, 0.17, 0.87, 0.03)
   presets$riceIndica = .addChromosomes(
-    .knotModel(c(0,3500,3500,6000,6000), c(3000,3000,15972,15972,wildNe),
+    .knotModel(c(0,3500,3500,6000,6000), c(4000,4000,9894,9894,wildNe),
                mutRate=mutRate, selfing=selfing), riceChromosomes)
   presets$riceJaponica = .addChromosomes(
     .knotModel(c(0,2500,2500,4500,4500,9000,9000),
-               c(7000,7000,50769/75,50769/75,50769,50769,wildNe),
+               c(7000,7000,72369/75,72369/75,72369,72369,wildNe),
                mutRate=mutRate, selfing=selfing), riceChromosomes)
   presets$riceIndica$zones = riceZones
   presets$riceJaponica$zones = riceZones

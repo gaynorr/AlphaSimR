@@ -58,14 +58,18 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
   \item{soybeanLandrace, soybeanElite}{The history and diversity are from
     \insertCite{kim2021Patterns;textual}{AlphaSimR}. Elite soybean goes
     through eight breeding cycles and ends with 28 percent less diversity than
-    the landraces \insertCite{hyten2006Impacts}{AlphaSimR}. This
+    the landraces, as in North American cultivars
+    \insertCite{hyten2006Impacts,wen2015Genomic}{AlphaSimR}. This
     is a simplification, because most of the loss is thought to come from the
-    few landraces that were introduced to North America.}
+    few landraces that were introduced to North America. Panels of cultivars
+    from around the world have lost less.}
   \item{riceIndica, riceJaponica}{Domestication as described by
     \insertCite{gutaker2020Genomic;textual}{AlphaSimR}, with the diversity
-    given by \insertCite{huang2012Map;textual}{AlphaSimR} and the genetic
-    lengths of \insertCite{fragoso2017Genetic;textual}{AlphaSimR}. Japonica is
-    tropical japonica.}
+    that \insertCite{wang2018Genomic;textual}{AlphaSimR} found within groups of
+    cultivated rice and \insertCite{tao2026Pan;textual}{AlphaSimR} in its wild
+    ancestor, and the genetic lengths of
+    \insertCite{fragoso2017Genetic;textual}{AlphaSimR}. Japonica is tropical
+    japonica.}
   \item{barleyLandrace, barleyElite}{Domestication as described by
     \insertCite{guo2025Haplotype;textual}{AlphaSimR}, with the diversity
     found by \insertCite{morrell2007Genetic;textual}{AlphaSimR} and
@@ -144,6 +148,10 @@ breeding cycles are often assumed. Some presets miss a published value:
   \item Linkage disequilibrium in the A and B genomes of the wheat landraces
     extends a little under half as far as published.
   \item Linkage disequilibrium in maizeElite extends too far.
+  \item Linkage disequilibrium in soybeanLandrace falls to half within about
+    50 kb in the chromosome arms and 330 kb around the centromeres, against 75
+    and 900 kb in the landraces of
+    \insertCite{song2015Fingerprinting;textual}{AlphaSimR}.
   \item Linkage disequilibrium in barleyLandrace extends more than twice as
     far as in wild barley, where 1.25 times was published.
   \item Linkage disequilibrium falls to half within about 260 kb in
@@ -161,9 +169,11 @@ breeding cycles are often assumed. Some presets miss a published value:
     \insertCite{acharya2026GWAS}{AlphaSimR}.
 }
 Some published values are themselves uncertain. The loss of diversity in elite
-soybean was measured in 102 genes, and the loss in elite wheat is that of
-cultivars from the United States and may be smaller elsewhere. The diversity
-of oat was measured in 22 hulled accessions.
+wheat is that of cultivars from the United States and may be smaller
+elsewhere. Published diversities of rice differ widely.
+\insertCite{huang2012Map;textual}{AlphaSimR} found a third to half as much as
+the presets have, but sequenced each cultivated accession only about once. The
+diversity of oat was measured in 22 hulled accessions.
 \insertCite{liu2025Reference;textual}{AlphaSimR} found 0.0008 instead of 0.001
 in a larger sample, but sequenced it less deeply. The diversity lost in the
 domestication of oat is not known. Published diversities of rapeseed differ

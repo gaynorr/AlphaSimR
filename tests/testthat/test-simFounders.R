@@ -260,7 +260,7 @@ test_that("PRESET diversity of each species is the published one", {
   # The history of maizeLandrace is used as published and gives more than the
   # 0.0069 that was observed
   published = c(maizeLandrace=0.0119, soybeanLandrace=0.0012, soybeanElite=0.0012*0.72,
-                riceIndica=0.0016, riceJaponica=0.0006,
+                riceIndica=0.0033, riceJaponica=0.0017,
                 barleyLandrace=0.0058*0.73, barleyElite=0.0058*0.73*0.96,
                 oat=0.00103, rapeseedA=0.00155, rapeseedC=0.00137,
                 cottonLandraceA=0.00209, cottonLandraceD=0.00209,
