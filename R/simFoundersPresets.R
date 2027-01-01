@@ -73,10 +73,11 @@
 #'     disequilibrium found by
 #'     \insertCite{peng2022Reference;textual}{AlphaSimR}. The three subgenomes
 #'     share one history, so 21 chromosomes make a whole genome.}
-#'   \item{rapeseedA, rapeseedC}{Landraces of oilseed rape, one preset for each
-#'     subgenome, with the diversity, linkage disequilibrium and shape of the
-#'     history found by \insertCite{lu2019Whole;textual}{AlphaSimR}, which has a
-#'     bottleneck when the species formed, and the genetic lengths of
+#'   \item{rapeseedA, rapeseedC}{Oilseed rape, one preset for each subgenome. The
+#'     diversity is the one \insertCite{wang2023Interploidy;textual}{AlphaSimR}
+#'     found across the species. The shape of the history is from
+#'     \insertCite{lu2019Whole;textual}{AlphaSimR} and has a bottleneck when the
+#'     species formed. The genetic lengths are those of
 #'     \insertCite{cai2014Complex;textual}{AlphaSimR}.}
 #'   \item{cottonLandraceA, cottonLandraceD, cottonEliteA, cottonEliteD}{Upland
 #'     cotton, with the diversity and the date of domestication from
@@ -139,16 +140,28 @@
 #'     cottonEliteA and 170 kb in cottonEliteD, against 288 to 320 kb across the
 #'     genome in the cultivars of
 #'     \insertCite{li2021Genomic;textual}{AlphaSimR}.
-#'   \item Linkage disequilibrium in rapeseedA is as published up to about 30 kb
-#'     but extends too far beyond that. In rapeseedC it does not extend far
-#'     enough, falling to 0.3 within about 0.3 Mb, against 1.4 Mb.
+#'   \item Linkage disequilibrium in rapeseedA falls to 0.1 within about 2 Mb,
+#'     against 0.04 to 1.2 Mb in the panels of
+#'     \insertCite{zhou2017Genome;textual}{AlphaSimR} and
+#'     \insertCite{xu2016Genome;textual}{AlphaSimR}. In rapeseedC it takes about
+#'     5 Mb, between the 1.5 and 7.8 Mb of the same panels.
+#'   \item Linkage disequilibrium in oat is the same in all three subgenomes. In
+#'     breeding lines from the southern United States it extends about five times
+#'     as far in the C subgenome as in the other two
+#'     \insertCite{acharya2026GWAS}{AlphaSimR}.
 #' }
 #' Some published values are themselves uncertain. The loss of diversity in elite
 #' soybean was measured in 102 genes, and the loss in elite wheat is that of
 #' cultivars from the United States and may be smaller elsewhere. The diversity
-#' of oat comes from one study of 115 accessions that left out rare variants, so
-#' it may be too low. The diversity of potato comes from ten chosen cultivars,
-#' and other studies found less.
+#' of oat was measured in 22 hulled accessions.
+#' \insertCite{liu2025Reference;textual}{AlphaSimR} found 0.0008 instead of 0.001
+#' in a larger sample, but sequenced it less deeply. The diversity lost in the
+#' domestication of oat is not known. Published diversities of rapeseed differ
+#' threefold. The lowest are those of
+#' \insertCite{lu2019Whole;textual}{AlphaSimR}, who left out variants with a
+#' frequency below 5 percent. The diversity of potato comes from ten chosen
+#' cultivars and counts small insertions and deletions as well as SNPs, and other
+#' studies found less.
 #'
 #' Published linkage disequilibrium was measured in different ways, such as the
 #' distance at which it falls to half of its maximum or to a fixed value, so
@@ -748,7 +761,9 @@ founderPreset = function(name){
 
   # Hexaploid oat, with one generation a year and one history for its three
   # subgenomes. The mutation rate is the one used by Nan et al. (2023). The size since domestication, 12,657, was fitted to the
-  # diversity of 0.00103 in Nan et al. (2023). The ancestral size assumes that
+  # diversity of 0.00103 that Nan et al. (2023) found in 22 hulled oats. Liu et
+  # al. (2025) found 0.00082 in a larger sample, but at 7 instead of 13 reads per
+  # site and mapped to another species, Avena fatua. The ancestral size assumes that
   # domestication lost 11 percent, which was tuned to linkage disequilibrium
   # along with the size of 5,000 in the last 100 generations.
   mutRate = 6.5e-9
@@ -777,16 +792,22 @@ founderPreset = function(name){
                  0.291, 0.539, 0.302, 0.459, 0.423, 0.387, 0.306, 0.604, 0.330,
                  0.661, 0.566, 0.475)))
 
-  # Rapeseed, with a history for each subgenome. The mutation rate and
-  # diversities are from Lu et al. (2019): 0.000723 and 0.000745 in relatives of
-  # the two ancestors, and 0.00054 and 0.000497 in the A and C genomes of
-  # landraces. So is the shape of the history, read off their Supplementary
-  # Figure 10a: a size of 2,700 from 7,500 to 1,800 years ago and of 20,000
-  # after it. Both were multiplied by a number fitted to diversity, 4.04 in A
-  # and 3.87 in C. The ancestors outcross and rapeseed has an inbreeding
+  # Rapeseed, with a history for each subgenome. The diversities are from Wang et
+  # al. (2023): 0.00217 and 0.00298 in the species of the two ancestors, and
+  # 0.00155 and 0.00137 in the A and C genomes of 283 accessions. Zou et al.
+  # (2019, Plant Biotechnology Journal 17:1998) found 0.00178 and 0.00125 in
+  # European rapeseed, and assembled genomes differ at 2.2 to 5.2 SNPs per kb
+  # (Song et al. 2020). Lu et al. (2019) found only 0.00054 and 0.000497, but at 5
+  # reads per site and without variants below a frequency of 5 percent, so their
+  # diversities are not used. The mutation rate is that of both Wang et al. and
+  # Lu et al. The shape of the history is read off Supplementary Figure 10a of Lu
+  # et al.: a size of 2,700 from 7,500 to 1,800 years ago and of 20,000 after it.
+  # Both were multiplied by a number fitted to diversity, 6.356 in A and 2.477 in
+  # C. The ancestors outcross and rapeseed has an inbreeding
   # coefficient of 0.54, from about 70 percent selfing. The sizes for the last
-  # 60 generations were tuned to linkage disequilibrium in landraces, in the
-  # same paper. That they differ between subgenomes stands in for crosses with
+  # 60 generations were tuned to linkage disequilibrium in several panels, where
+  # it extends from 0.04 to 1.2 Mb in A and from 1.5 to 7.8 Mb in C before r2
+  # falls to 0.1 (Zhou et al. 2017, Xu et al. 2016). That they differ between subgenomes stands in for crosses with
   # Brassica rapa, which the model does not have.
   mutRate = 1.5e-8
   rapeseed = function(recent, scale, ancestral, chromosomes){
@@ -802,13 +823,13 @@ founderPreset = function(name){
                   32302721, 28329074, 65862748, 26592803)
   rapeseedCBp = c(57880920, 65293782, 79061710, 71179181, 59550008, 52512057,
                   60986212, 53660391, 68416614)
-  presets$rapeseedA = rapeseed(90, 4.04, 0.000723, data.frame(
+  presets$rapeseedA = rapeseed(110, 6.356, 0.00217, data.frame(
     bp=rapeseedABp,
     genLen=c(105.1, 144.8, 233.2, 69.5, 83.5, 87.4, 155.9, 79.9, 143.9,
              90.3)/100,
     centromere=1e6*c(19.79, 21.61, 37.97, 8.84, 26.84, 16.27, 8.21, 9.50, 40.53,
                      9.79)/rapeseedABp))
-  presets$rapeseedC = rapeseed(70, 3.87, 0.000745, data.frame(
+  presets$rapeseedC = rapeseed(70, 2.477, 0.00298, data.frame(
     bp=rapeseedCBp,
     genLen=c(190.1, 127.1, 110.4, 200.2, 186.9, 100.7, 93.7, 172.3, 102.5)/100,
     centromere=1e6*c(31.35, 41.71, 49.14, 25.61, 32.83, 2.08, 15.37, 16.06,
@@ -876,14 +897,19 @@ founderPreset = function(name){
   presets$cottonEliteD = addLoss(cottonD)
 
   # Potato, an autotetraploid, with one generation a year. The ancestral size
-  # of 273,450 plants was fitted to the diversity of 0.018 between the 40
-  # haplotypes of ten cultivars (Sun et al. 2025). The mutation rate and a
-  # halving of the size at domestication 8,000 years ago are assumed. The base
-  # of 20 plants for 15 generations was tuned to the linkage disequilibrium in
-  # Vos et al. (2017). It also gives about 8 distinct haplotypes in 10 kb, and
-  # 18 percent of pairs alike, where Sun et al. found 9 and 21.5 percent.
-  potato = .knotModel(c(0,15,15,8000,8000),
-                      c(20,20,273450/2,273450/2,273450), mutRate=1e-8)
+  # of 280,740 plants was fitted to the diversity of 0.018 between the 40
+  # haplotypes of ten cultivars (Sun et al. 2025), which counts small insertions
+  # and deletions too. The mutation rate and a halving of the size at
+  # domestication 8,000 years ago are assumed. The base of 35 plants for 30
+  # generations was tuned to linkage disequilibrium and to haplotype sharing. The
+  # 90th percentile of r2 between allele dosages halves within 1.2 to 1.5 Mb in
+  # the chromosome arms, where most markers are. Vos et al. (2017) found 0.6 to
+  # 1.5 Mb and Sharma et al. (2024, Theoretical and Applied Genetics 137:180) 1.1
+  # Mb. There are about 8 distinct haplotypes in 10 kb, and 20 percent of pairs are
+  # alike, where Sun et al. found 9 and 21.5 percent. A shorter and smaller base
+  # can give the same sharing, but its linkage disequilibrium extends too far.
+  potato = .knotModel(c(0,30,30,8000,8000),
+                      c(35,35,280740/2,280740/2,280740), mutRate=1e-8)
   potato$ploidy = 4L
   # Fitted to the crossovers of the Upotato 1 population in Figure 2 of Jiang et
   # al. (2023). They show hardly any in the central zone, for which 0.5 percent

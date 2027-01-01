@@ -83,10 +83,11 @@ autosomes. The generic model has no chromosomes of its own and stays the same.
     disequilibrium found by
     \insertCite{peng2022Reference;textual}{AlphaSimR}. The three subgenomes
     share one history, so 21 chromosomes make a whole genome.}
-  \item{rapeseedA, rapeseedC}{Landraces of oilseed rape, one preset for each
-    subgenome, with the diversity, linkage disequilibrium and shape of the
-    history found by \insertCite{lu2019Whole;textual}{AlphaSimR}, which has a
-    bottleneck when the species formed, and the genetic lengths of
+  \item{rapeseedA, rapeseedC}{Oilseed rape, one preset for each subgenome. The
+    diversity is the one \insertCite{wang2023Interploidy;textual}{AlphaSimR}
+    found across the species. The shape of the history is from
+    \insertCite{lu2019Whole;textual}{AlphaSimR} and has a bottleneck when the
+    species formed. The genetic lengths are those of
     \insertCite{cai2014Complex;textual}{AlphaSimR}.}
   \item{cottonLandraceA, cottonLandraceD, cottonEliteA, cottonEliteD}{Upland
     cotton, with the diversity and the date of domestication from
@@ -149,16 +150,28 @@ breeding cycles are often assumed. Some presets miss a published value:
     cottonEliteA and 170 kb in cottonEliteD, against 288 to 320 kb across the
     genome in the cultivars of
     \insertCite{li2021Genomic;textual}{AlphaSimR}.
-  \item Linkage disequilibrium in rapeseedA is as published up to about 30 kb
-    but extends too far beyond that. In rapeseedC it does not extend far
-    enough, falling to 0.3 within about 0.3 Mb, against 1.4 Mb.
+  \item Linkage disequilibrium in rapeseedA falls to 0.1 within about 2 Mb,
+    against 0.04 to 1.2 Mb in the panels of
+    \insertCite{zhou2017Genome;textual}{AlphaSimR} and
+    \insertCite{xu2016Genome;textual}{AlphaSimR}. In rapeseedC it takes about
+    5 Mb, between the 1.5 and 7.8 Mb of the same panels.
+  \item Linkage disequilibrium in oat is the same in all three subgenomes. In
+    breeding lines from the southern United States it extends about five times
+    as far in the C subgenome as in the other two
+    \insertCite{acharya2026GWAS}{AlphaSimR}.
 }
 Some published values are themselves uncertain. The loss of diversity in elite
 soybean was measured in 102 genes, and the loss in elite wheat is that of
 cultivars from the United States and may be smaller elsewhere. The diversity
-of oat comes from one study of 115 accessions that left out rare variants, so
-it may be too low. The diversity of potato comes from ten chosen cultivars,
-and other studies found less.
+of oat was measured in 22 hulled accessions.
+\insertCite{liu2025Reference;textual}{AlphaSimR} found 0.0008 instead of 0.001
+in a larger sample, but sequenced it less deeply. The diversity lost in the
+domestication of oat is not known. Published diversities of rapeseed differ
+threefold. The lowest are those of
+\insertCite{lu2019Whole;textual}{AlphaSimR}, who left out variants with a
+frequency below 5 percent. The diversity of potato comes from ten chosen
+cultivars and counts small insertions and deletions as well as SNPs, and other
+studies found less.
 
 Published linkage disequilibrium was measured in different ways, such as the
 distance at which it falls to half of its maximum or to a fixed value, so

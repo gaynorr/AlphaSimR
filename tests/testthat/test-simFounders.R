@@ -262,7 +262,7 @@ test_that("PRESET diversity of each species is the published one", {
   published = c(maizeLandrace=0.0119, soybeanLandrace=0.0012, soybeanElite=0.0012*0.72,
                 riceIndica=0.0016, riceJaponica=0.0006,
                 barleyLandrace=0.0058*0.73, barleyElite=0.0058*0.73*0.96,
-                oat=0.00103, rapeseedA=0.00054, rapeseedC=0.000497,
+                oat=0.00103, rapeseedA=0.00155, rapeseedC=0.00137,
                 cottonLandraceA=0.00209, cottonLandraceD=0.00209,
                 cottonEliteA=0.00209*0.35, cottonEliteD=0.00209*0.35, pig=0.0022,
                 sheep=0.002, chickenBroiler=0.0033)
