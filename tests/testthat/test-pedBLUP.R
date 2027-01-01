@@ -549,6 +549,9 @@ test_that("ERROR inputs are checked", {
 })
 
 test_that("pedBLUP takes Vu and Ve from an earlier fit's slots without a warning", {
+  # With this few records about one simulation in seven has its estimate at the
+  # edge of the range searched, and the first fit then warns. This seed does not.
+  set.seed(9108)
   founderPop = quickHaplo(nInd=20, nChr=1, segSites=10)
   SP = SimParam$new(founderPop)
   SP$nThreads = 1L

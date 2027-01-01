@@ -1,4 +1,4 @@
-# AlphaSimR 3.0.3.9002
+# AlphaSimR 3.0.3.9003
 
 ## Changes to results from a seed
 
@@ -8,6 +8,13 @@
 * `pedigreeCross` with `nSelf` gives different results when an individual is selfed more than once or individuals are selfed different numbers of times, because it uses the new `nGen` argument of `self`.
 * `quickHaplo` gives different founders, because their alleles are sampled with a faster method. Their distribution has not changed.
 * Simulations that make crosses, doubled haploids or other progeny give different results on macOS, because the chromosomes of a parent are now put in random order in the same way on every platform. A seed now gives the same genotypes on macOS, Windows and Linux, except that founders from `runMacs` and `runMacs2` can still differ.
+
+## Founder genomes
+
+* New `simFounders` simulates founder haplotypes from a demographic history, as `runMacs` does. It is much faster with many founders, and its recombination can vary along the chromosomes. It has presets for maize, wheat, soybean, rice, barley, oat, rapeseed, cotton, potato, pig, sheep and chicken, along with the generic model of `runMacs`. It is now recommended over `runMacs`, which stays available and unchanged.
+* New `founderModel` describes other histories and genomes for `simFounders`, including a history of selfing.
+* New `founderPreset` returns a preset with the actual chromosomes of the species, each with its own length and centromere, for use in `simFounders`. Its help page describes the presets and their sources.
+* The article on [demographic models](https://gaynorr.github.io/AlphaSimR/articles/DemographicModels.html) now starts with `simFounders`.
 
 ## Genotype storage
 
@@ -82,6 +89,7 @@
 
 ## Bug fixes
 
+* `pullSegSiteGeno`, `pullSegSiteHaplo` and other functions that access all segregating sites work when a chromosome has no sites.
 * `genParam` returns zero in `alpha` and `alpha_HW` at loci where every individual has the same genotype. For traits with epistasis it sometimes gave an arbitrary value there. Breeding values, deviations and variances are not affected.
 * `setEBV` with `value="female"` or `value="male"` and a `targetPop` gives the correct values for solutions of `RRBLUP_GCA` and `RRBLUP_SCA`. The additive effects were halved, so `RRBLUP_GCA` values had half the spread they should have, without a change in ranking, and the dominance in `RRBLUP_SCA` values had twice the weight it should have, which could change the ranking.
 * `RRBLUP_SCA` gives each parent its own additive effects in the predictions `setEBV` returns for `value="female"` and `value="male"`. The additive effects of the two parents were averaged, which could change the ranking of parents considerably. Predicted genetic values and variance components are not affected.

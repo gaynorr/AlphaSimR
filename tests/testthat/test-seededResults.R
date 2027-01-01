@@ -79,11 +79,15 @@ seededExpected = list(
     qtl = c(86585, 86166),
     impEff = c(-0.22695827889475007, 0.12299516346290559),
     gv = c(-1.806127583199292, 0.89419484678525751, 2.4635587547794611,
-           -1.037369230516773, -1.9964222387939643, -0.87914051426870532))
+           -1.037369230516773, -1.9964222387939643, -0.87914051426870532)),
+  coalescent = list(
+    capped = 871047, nLoci = c(2445L, 4571L), every = 4183498855,
+    pos = c(2.2929521583053676, 4.4584839066618116))
 )
 
 # Observations that are real numbers rather than exact
-seededReal = c("addEff", "domEff", "impEff", "gv", "pheno", "varComp")
+seededReal = c("addEff", "domEff", "impEff", "gv", "pheno", "varComp",
+               "pos")
 
 for (scenario in names(seededExpected)) {
   test_that(paste("SEEDED", scenario, "results match the stored values"), {

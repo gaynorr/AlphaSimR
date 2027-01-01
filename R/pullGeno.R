@@ -574,7 +574,7 @@ pullSegSiteGeno = function(
       nThreads = NULL
     ) {
       if (is(pop, "MapPop")) {
-        allLoci = unlist(c(sapply(pop@nLoci, function(x) 1:x)))
+        allLoci = unlist(c(sapply(pop@nLoci, function(x) seq_len(x))))
         lociTot = pop@nLoci
         if (is.null(nThreads)) {
           nThreads = getNumThreads()
@@ -585,7 +585,7 @@ pullSegSiteGeno = function(
       } else {
         simParam = getSimParam(simParam)
 
-        allLoci = unlist(c(sapply(simParam$segSites, function(x) 1:x)))
+        allLoci = unlist(c(sapply(simParam$segSites, function(x) seq_len(x))))
         lociTot = simParam$segSites
         nThreads = .getNThreads(nThreads, simParam)
         map = simParam$genMap
@@ -1013,7 +1013,7 @@ pullSegSiteHaplo = function(
       nThreads = NULL
     ) {
       if (is(pop, "MapPop")) {
-        allLoci = unlist(c(sapply(pop@nLoci, function(x) 1:x)))
+        allLoci = unlist(c(sapply(pop@nLoci, function(x) seq_len(x))))
         lociTot = pop@nLoci
         if (is.null(nThreads)) {
           nThreads = getNumThreads()
@@ -1023,7 +1023,7 @@ pullSegSiteHaplo = function(
         map = pop@genMap
       } else {
         simParam = getSimParam(simParam)
-        allLoci = unlist(c(sapply(simParam$segSites, function(x) 1:x)))
+        allLoci = unlist(c(sapply(simParam$segSites, function(x) seq_len(x))))
         lociTot = simParam$segSites
         nThreads = .getNThreads(nThreads, simParam)
         map = simParam$genMap
@@ -1672,7 +1672,7 @@ pullSegSiteAf = function(
       pop = samplePop(pop, sample)
 
       if (is(pop, "MapPop")) {
-        allLoci = unlist(c(sapply(pop@nLoci, function(x) 1:x)))
+        allLoci = unlist(c(sapply(pop@nLoci, function(x) seq_len(x))))
         lociTot = pop@nLoci
         if (is.null(nThreads)) {
           nThreads = getNumThreads()
@@ -1682,7 +1682,7 @@ pullSegSiteAf = function(
         map = pop@genMap
       } else {
         simParam = getSimParam(simParam)
-        allLoci = unlist(c(sapply(simParam$segSites, function(x) 1:x)))
+        allLoci = unlist(c(sapply(simParam$segSites, function(x) seq_len(x))))
         lociTot = simParam$segSites
         nThreads = .getNThreads(nThreads, simParam)
         map = simParam$genMap
@@ -1866,7 +1866,7 @@ pullMarkerAf = function(
       pop = samplePop(pop, sample)
 
       if (is(pop, "MapPop")) {
-        allLoci = unlist(c(sapply(pop@nLoci, function(x) 1:x)))
+        allLoci = unlist(c(sapply(pop@nLoci, function(x) seq_len(x))))
         lociTot = pop@nLoci
         if (is.null(nThreads)) {
           nThreads = getNumThreads()
@@ -1876,7 +1876,7 @@ pullMarkerAf = function(
         map = pop@genMap
       } else {
         simParam = getSimParam(simParam)
-        allLoci = unlist(c(sapply(simParam$segSites, function(x) 1:x)))
+        allLoci = unlist(c(sapply(simParam$segSites, function(x) seq_len(x))))
         lociTot = simParam$segSites
         nThreads = .getNThreads(nThreads, simParam)
         map = simParam$genMap

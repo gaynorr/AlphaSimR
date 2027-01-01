@@ -99,6 +99,10 @@ beyond the lines a change needs.
 
 Comments explain *why*, in full prose sentences, in `src/` as well as `R/`.
 
+Document new internal R functions with roxygen, as exported ones are: a
+title, a description, every argument with its unit or scale, and the return
+value, ending in `@keywords internal` and without `@export`.
+
 Use American English spelling in code, comments, documentation, tests
 and `NEWS.md`: "penalize", "behavior", "toward", not "penalise",
 "behaviour", "towards".
@@ -148,8 +152,8 @@ values as the helper describes, never loosen the comparison, and list the
 change under "Changes to results from a seed" in `NEWS.md`. The scenarios
 cover `quickHaplo` founders, trait sampling, phenotypes, crossing,
 selection, doubled haploids, selfing, pedigree drops, mutation,
-recombination tracking, polyploid meiosis, and a one-trait `RRBLUP_D` fit
-by conjugate gradient, whose REML draws from the C++ generator. They do
+recombination tracking, polyploid meiosis, `simFounders`, and a one-trait
+`RRBLUP_D` fit by conjugate gradient, whose REML draws from the C++ generator. They do
 not cover `runMacs`, whose output can differ in the last bits between
 platforms, the fits of several traits by conjugate gradient, whose
 estimates differ by about 1e-6 between BLAS libraries, or the other

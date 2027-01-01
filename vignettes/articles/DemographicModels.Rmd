@@ -50,9 +50,11 @@ mutations. Forward-in-time simulators model populations across
 generations, offering greater flexibility for modeling selection and
 other processes, typically at greater computational cost.
 
-`AlphaSimR` supports founder genome simulation with the bundled
-coalescent simulator `MaCS` [@chen2009Fast], including preset
-demographic models, or external tools such as `msprime`
+`AlphaSimR` supports founder genome simulation with its own coalescent
+simulator through `simFounders()`, including preset demographic models
+for many species, with the bundled older simulator `MaCS`
+[@chen2009Fast] through `runMacs()`, or with external tools such as
+`msprime`
 [@baumdicker2022Efficient] and the associated project `stdpopsim` with a
 catalog of demographic models [@lauterbur2023stdpopsimzoo]. `AlphaSimR`
 can also import founder genome data, real or simulated. This article
@@ -60,16 +62,16 @@ assumes that you are familiar with the content of `vignette("Genome")`.
 
 ------------------------------------------------------------------------
 
-# Preset demographic models with `runMacs()`
+# Preset demographic models with `simFounders()`
 
-`AlphaSimR` bundles `MaCS` [@chen2009Fast] to facilitate simulation
-without requiring a separate installation. We call `MaCS` via the
-`runMacs()` function. For example, to sample genomes of 20 diploid
-individuals with 2 chromosomes using a "generic" demographic model, we
-run:
+`simFounders()` simulates founders with a coalescent simulator that is
+part of `AlphaSimR`, so it needs no separate installation. It uses the
+algorithm published for `msprime` [@kelleher2016Efficient]. For example,
+to sample genomes of 20 diploid individuals with 2 chromosomes using a
+"generic" demographic model, we run:
 
 ```{r preset}
-foundersGeneric = runMacs(nInd=20, nChr=2, species="GENERIC")
+foundersGeneric = simFounders(nInd=20, nChr=2, model="generic")
 print(foundersGeneric)
 print(foundersGeneric@nLoci)
 haps = pullSegSiteHaplo(foundersGeneric)
@@ -93,7 +95,7 @@ linkage disequilibrium (LD). For LD, we calculate $r^2$, the squared
 correlation between haplotype alleles at two loci. To limit computation,
 we randomly select up to 1,000 segregating loci and calculate LD for all
 pairs of these loci. We average their $r^2$ values in 200-kb distance
-bins up to 5 Mb. The `GENERIC` model has a constant recombination rate
+bins up to 5 Mb. The `generic` model has a constant recombination rate
 of $10^{-8}$ per bp per generation, so genetic distances divided by this
 rate give physical distances.
 
@@ -117,7 +119,7 @@ spectra = matrix(data=0, nrow=nHap - 1L, ncol=nReps)
 ldBreaks = seq(0, 5e6, by=2e5)
 ld = matrix(NA_real_, nrow=length(ldBreaks) - 1L, ncol=nReps)
 for (rep in seq_len(nReps)) {
-  foundersGeneric = runMacs(nInd=nInd, nChr=1, species="GENERIC")
+  foundersGeneric = simFounders(nInd=nInd, nChr=1, model="generic")
   nSites[rep] = foundersGeneric@nLoci
   haps = pullSegSiteHaplo(foundersGeneric)
   counts = colSums(haps)
@@ -175,8 +177,8 @@ matplot(distanceMb, ld, type="l", lty=1,
 lines(distanceMb, rowMeans(ld, na.rm=TRUE), col="red", lwd=2)
 ```
 
-To control the number of segregating sites retained, `runMacs()` uses
-the `segSites` argument, where the default `segSites=NULL` retains all
+To control the number of segregating sites retained, `simFounders()`
+uses the `segSites` argument, where the default `segSites=NULL` retains all
 segregating sites. Requesting more sites than were generated raises an
 error. Retained sites can subsequently be assigned as QTL or markers in
 `SimParam`.
@@ -185,6 +187,140 @@ Argument `inbred=TRUE` simulates one whole-chromosome haplotype per
 individual and then copies this haplotype across all homologues. This
 creates fully inbred founders but does not simulate a history of
 selfing.
+
+## Presets for crops and livestock
+
+Besides `generic`, there are presets for these species:
+
+| Species  | Presets |
+|----------|---------|
+| Cattle   | `cattle` |
+| Maize    | `maizeLandrace`, `maizeElite` |
+| Wheat    | `wheatLandraceAB`, `wheatLandraceD`, `wheatEliteAB`, `wheatEliteD` |
+| Soybean  | `soybeanLandrace`, `soybeanElite` |
+| Rice     | `riceIndica`, `riceJaponica` |
+| Barley   | `barleyLandrace`, `barleyElite` |
+| Oat      | `oat` |
+| Rapeseed | `rapeseedA`, `rapeseedC` |
+| Cotton   | `cottonLandraceA`, `cottonLandraceD`, `cottonEliteA`, `cottonEliteD` |
+| Potato   | `potato`, with `ploidy=4` |
+| Pig      | `pig` |
+| Sheep    | `sheep` |
+| Chicken  | `chickenBroiler`, `chickenLayer` |
+
+The help page of `founderPreset()` describes them with their sources.
+These presets combine published estimates with assumptions, so treat them
+as plausible examples rather than fitted models. Recombination varies along
+the chromosomes of most of them, with the average shape for the species.
+
+All chromosomes of a preset are alike, with the average length for the
+species. Here are the seven chromosomes of the D genome for
+50 elite wheat lines:
+
+```{r simFoundersWheat}
+wheatD = simFounders(nInd=50, nChr=7, segSites=500, inbred=TRUE,
+                     model="wheatEliteD")
+wheatD@genLen
+```
+
+The A and B genomes have a different history, so they take a second call
+with `model="wheatEliteAB"`. `cChr()` then joins the two into one
+genome.
+
+## Actual chromosomes
+
+Average chromosomes suit most simulations, and make it simple to spread
+sites, QTL and markers equally. When the differences between chromosomes
+matter, `founderPreset()` returns the model with the actual chromosomes of
+the species. The number of sites should then follow the lengths of the
+chromosomes, because an equal number would crowd the short ones:
+
+```{r simFoundersActual}
+model = founderPreset("wheatEliteD")
+perChr = function(total) round(total*model$genLen/sum(model$genLen))
+wheatD = simFounders(nInd=50, segSites=perChr(3500), inbred=TRUE,
+                     model=model)
+data.frame(genLen=wheatD@genLen, centromere=wheatD@centromere,
+           nSites=wheatD@nLoci)
+```
+
+The numbers of QTL and SNP per chromosome can be divided in the same way:
+
+```{r simFoundersActualTraits}
+SP = SimParam$new(wheatD)
+SP$addTrait(nQtlPerChr=perChr(70))
+SP$addSnpChip(nSnpPerChr=perChr(700))
+```
+
+## Describing another population
+
+`founderModel()` describes a history by the present effective population
+size, `Ne`, and the sizes before it, `histNe`, from `histGen` generations
+ago, together with the genome. In the next example, a population of
+5,000 shrank to 200 in the last 100 generations, and most crossovers
+fall near the ends of the chromosomes. The map gives the physical and
+genetic positions of points along a chromosome, both relative to its
+length, from 0 at the start to 1 at the end:
+
+```{r simFoundersModel}
+recMap = data.frame(phys=c(0, 0.2, 0.8, 1),
+                    gen=c(0, 0.45, 0.55, 1))
+model = founderModel(Ne=200, histNe=5000, histGen=100,
+                     bp=1e8, genLen=1, recMap=recMap)
+founders = simFounders(nInd=100, nChr=2, segSites=1000, model=model)
+founders
+```
+
+## Which sites are kept
+
+QTL and markers can only be placed on the sites that `segSites` keeps.
+When recombination varies, there is a choice between keeping sites
+spread evenly over the genetic map, which is the default, and evenly
+over the physical map, as sequencing would find them. The argument
+`mapWeight` makes that choice, with 1 for the genetic map and 0 for the
+physical map. In the model above, the middle 60 percent of the
+chromosome has only 10 percent of the crossovers:
+
+```{r simFoundersWeight}
+inMiddle = function(mapWeight) {
+  pop = simFounders(nInd=100, nChr=5, segSites=1000, model=model,
+                    mapWeight=mapWeight)
+  pos = unlist(pop@genMap)
+  mean(pos > 0.45 & pos < 0.55)
+}
+c(genetic=inMiddle(1), physical=inMiddle(0))
+```
+
+With `mapWeight=0`, more than half of the sites are inherited almost as
+one block, and so are the QTL sampled from them.
+
+------------------------------------------------------------------------
+
+# Preset demographic models with `runMacs()`
+
+`runMacs()` is the older interface for simulating founders. It calls the
+coalescent simulator `MaCS` [@chen2009Fast], which is bundled with
+`AlphaSimR`. We recommend `simFounders()` for new simulations:
+
+- It stays fast with many founders. Simulating one chromosome of the
+  cattle history for 500 individuals took about half a second, against
+  about 20 seconds with `runMacs()`. With 10 to 25 individuals the two
+  take similar times.
+- Recombination can vary along a chromosome.
+- A model can describe chromosomes of different lengths, each with its own
+  centromere.
+- It has presets for more species. Its presets for maize and wheat replace
+  the `MAIZE` and `WHEAT` models of `runMacs()`, which do not represent
+  those species well.
+
+`runMacs()` remains available, so that existing scripts keep working. It
+returns the same kind of object, and its `segSites` and `inbred` arguments
+have the same meaning:
+
+```{r presetMacs}
+foundersMacs = runMacs(nInd=20, nChr=2, species="GENERIC")
+print(foundersMacs)
+```
 
 ## What are the parameters of the preset demographic models?
 
@@ -486,7 +622,7 @@ demographic options.
 
 ## Diploid and polyploid simulations
 
-All the above examples use `ploidy=2`, including for `WHEAT`, which
+All the above examples of `runMacs()` use `ploidy=2`, including for `WHEAT`, which
 represents an allohexaploid with three diploid subgenomes. We use the
 diploid coalescent simulation for `WHEAT` because the subgenomes have
 largely independent histories. This does not hold for autopolyploids.
@@ -503,7 +639,7 @@ it across all homologues; it does not simulate ancestral selfing.
 
 `runMacs2()` supports population-size changes and a simple
 two-population split (`split` is in generations ago). More elaborate
-structure requires `runMacs(manualCommand=...)`; but sample allocations,
+structure with `MaCS` requires `runMacs(manualCommand=...)`; but sample allocations,
 backward-in-time population joins, migration, and population-specific
 events must be coordinated (see the [MaCS
 documentation](https://github.com/gchen98/macs#readme) and the [`ms`
@@ -824,8 +960,8 @@ founders have been generated [@bancic2025Plant].
 
 # Continue a breeding simulation
 
-Founder genomes generated with `runMacs()`, `runMacs2()`, `msprime`, or
-`stdpopsim` can all be used for breeding simulations once stored in a
+Founder genomes generated with `runMacs()`, `runMacs2()`,
+`simFounders()`, `msprime`, or `stdpopsim` can all be used for breeding simulations once stored in a
 `MapPop`. Here we continue with `foundersMsprime`.
 
 ```{r breeding, eval=runPython}

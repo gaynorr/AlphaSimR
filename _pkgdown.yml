@@ -49,6 +49,9 @@ reference:
     Create or import the founder haplotypes and genetic map that start a
     simulation.
   contents:
+  - simFounders
+  - founderModel
+  - founderPreset
   - runMacs
   - runMacs2
   - quickHaplo

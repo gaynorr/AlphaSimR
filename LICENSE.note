@@ -1,9 +1,10 @@
 AlphaSimR as a whole is released under the MIT license. Its terms are
 given by R's MIT license template together with the file LICENSE.
 
-The package also contains source code written by a third party and
-released under a different license. That code, and its license, are set
-out below.
+The package also contains source code written by a third party, code that
+follows a published algorithm, and data from a publication, that are
+released under different licenses. They, and their licenses, are set out
+below.
 
 ================================================================================
 Markovian Coalescent Simulator (MaCS)
@@ -86,3 +87,29 @@ summary, the modifications are:
 
 Modifications are copyright the AlphaSimR authors and are released under
 the Apache License, Version 2.0, on the same terms as the original.
+
+================================================================================
+Algorithms for the coalescent with recombination
+================================================================================
+
+Files:      src/coalescent.cpp
+
+Copyright:  2016 Kelleher et al.
+
+Source:     S1 Text of the reference, Algorithms H, R and C, and Algorithm T
+            of its main text
+
+Reference:  Kelleher J, Etheridge AM, McVean G (2016) Efficient coalescent
+            simulation and genealogical analysis for large sample sizes.
+            PLOS Computational Biology 12:e1004842.
+            https://doi.org/10.1371/journal.pcbi.1004842
+
+License:    Creative Commons Attribution 4.0 International,
+            https://creativecommons.org/licenses/by/4.0/
+
+The code was written for AlphaSimR and follows the algorithms as published.
+It adds a second population, changes over time in population size and
+recombination, recombination maps, the approximation SMC' for distant
+history, and the sampling of sites. The authors' own implementation, msprime,
+is released under the GNU General Public License. The code was compared with
+the source code of msprime in December 2026, and no copied code was found.
